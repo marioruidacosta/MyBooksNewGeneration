@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import { rowKey } from '../sync/api'
 import type { Book } from '../sync/model'
 import { LibraryStore } from '../sync/store'
 import { ChallengesPage } from './ChallengesPage'
+import { CHALLENGE_PREFIX } from './datedChallenge'
 
 const api: SyncApi = {
   pull: async () => ({ rows: [], last: 0 }),
@@ -130,6 +131,62 @@ describe('reading challenges', () => {
     store.create(book('undated'))
     show()
     expect(screen.getByText(/1 read book has no finish date/)).toBeInTheDocument()
+  })
+
+  it('aChallengeWithDatesCountsTheBooksFinishedBetweenThem', async () => {
+    store.create(book('in', { dateRead: day(2026, 10, 20) }))
+    store.create(book('before', { dateRead: day(2026, 9, 30) }))
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'New challenge' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'New challenge' })).getByRole('radio', { name: 'Dates' }))
+    const dialog = screen.getByRole('dialog', { name: 'New challenge' })
+    await user.type(within(dialog).getByLabelText('Name'), 'Autumn')
+    fireEvent.change(within(dialog).getByLabelText('From'), { target: { value: '2026-10-01' } })
+    fireEvent.change(within(dialog).getByLabelText('To'), { target: { value: '2026-11-30' } })
+    await user.type(within(dialog).getByLabelText('Books to read'), '4')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+    const [key] = store.prefKeys(CHALLENGE_PREFIX)
+    expect(JSON.parse(store.pref(key) ?? '')).toEqual({ name: 'Autumn', goal: 4, start: '2026-10-01', end: '2026-11-30' })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // 3 November is day 34 of 61: 2 books by now, 1 read.
+    expect(screen.getByText('Autumn · 1 of 4 books')).toBeInTheDocument()
+    expect(screen.getByText('1 Oct – 30 Nov 2026 · 1 book behind schedule')).toBeInTheDocument()
+  })
+
+  it('aChallengeWithDatesExplainsWhatIsWrong', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'New challenge' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'New challenge' })).getByRole('radio', { name: 'Dates' }))
+    const dialog = screen.getByRole('dialog', { name: 'New challenge' })
+    await user.type(within(dialog).getByLabelText('Name'), 'Autumn')
+    await user.type(within(dialog).getByLabelText('Books to read'), '4')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Choose the first and the last day')
+    expect(store.prefKeys(CHALLENGE_PREFIX)).toEqual([])
+  })
+
+  it('aChallengeWithDatesCanBeEditedAndRemoved', async () => {
+    store.setPref(CHALLENGE_PREFIX + 'c1', JSON.stringify({ name: 'Winter', goal: 5, start: '2026-12-01', end: '2027-02-28' }))
+    const user = userEvent.setup()
+    show()
+    expect(screen.getByText('1 Dec 2026 – 28 Feb 2027 · Starts on 1 Dec')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit Winter' }))
+    let dialog = screen.getByRole('dialog', { name: 'Edit Winter' })
+    const goal = within(dialog).getByLabelText('Books to read')
+    expect(goal).toHaveValue('5')
+    await user.clear(goal)
+    await user.type(goal, '6')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(JSON.parse(store.pref(CHALLENGE_PREFIX + 'c1') ?? '').goal).toBe(6)
+
+    await user.click(screen.getByRole('button', { name: 'Edit Winter' }))
+    dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    expect(store.pref(CHALLENGE_PREFIX + 'c1')).toBeNull()
+    expect(screen.queryByText(/^Winter ·/)).not.toBeInTheDocument()
   })
 
   it('aGoalOfZeroCountsAsNoGoal', () => {

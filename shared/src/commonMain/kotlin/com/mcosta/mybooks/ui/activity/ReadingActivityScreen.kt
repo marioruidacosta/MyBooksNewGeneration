@@ -1,5 +1,20 @@
 package com.mcosta.mybooks.ui.activity
 
+import kotlinx.datetime.atStartOfDayIn
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.LocalDate
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import com.mcosta.mybooks.ui.today as currentDate
+import com.mcosta.mybooks.ui.localDate
+import com.mcosta.mybooks.ui.detail.DayPicker
+import com.mcosta.mybooks.domain.shortText
+import com.mcosta.mybooks.domain.datesText
+import com.mcosta.mybooks.domain.Pace
+import com.mcosta.mybooks.domain.MAX_CHALLENGE_NAME
+import com.mcosta.mybooks.domain.DatedChallenge
+import com.mcosta.mybooks.domain.ChallengeProgress
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +76,9 @@ private const val GRID_COLUMNS = 4
 /** The goal being edited: a year with a goal, or a new challenge (year chosen in the dialog). */
 private data class GoalEdit(val year: Int, val goal: Int?, val isNew: Boolean)
 
+/** A challenge with dates being edited, or a new one ([challenge] null). */
+private data class DatedEdit(val challenge: DatedChallenge?)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReadingActivityScreen(
@@ -74,6 +92,7 @@ fun ReadingActivityScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<GoalEdit?>(null) }
+    var editingDates by remember { mutableStateOf<DatedEdit?>(null) }
 
     Scaffold(
         topBar = {
@@ -131,7 +150,22 @@ fun ReadingActivityScreen(
                 items(state.readThisYear.chunked(GRID_COLUMNS)) { row -> CoverRow(row, onOpenBook) }
             }
             item { Heading("Challenges") }
-            if (state.others.isEmpty()) item { Hint("Your other years' challenges will be listed here.") }
+            if (state.others.isEmpty() && state.dated.isEmpty()) item { Hint("Your other years' challenges will be listed here.") }
+            items(state.dated, key = { "dated:" + it.challenge.id }) { progress ->
+                val c = progress.challenge
+                Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("${c.name} · ${ChallengeProgress(0, c.goal, progress.read).countText()}", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "${c.datesText()} · ${if (progress.pace == Pace.Upcoming) "Starts on ${c.start.shortText()}" else progress.pace.text()}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    IconButton(onClick = { editingDates = DatedEdit(c) }) { Icon(Icons.Filled.Edit, "Edit ${c.name}") }
+                }
+                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+            }
             items(state.others, key = { it.progress.year }) { challenge ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onOpenYear(challenge.progress.year) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
@@ -160,9 +194,21 @@ fun ReadingActivityScreen(
         }
     }
 
+    editingDates?.let { edit ->
+        DatedDialog(
+            challenge = edit.challenge,
+            onSave = { name, goal, start, end ->
+                viewModel.saveDated(edit.challenge?.id, name, goal, start, end).also { if (it == null) editingDates = null }
+            },
+            onRemove = edit.challenge?.let { c -> { viewModel.removeDated(c.id); editingDates = null } },
+            onYear = if (edit.challenge == null) ({ editingDates = null; editing = GoalEdit(state.year + 1, null, isNew = true) }) else null,
+            onDismiss = { editingDates = null },
+        )
+    }
     editing?.let { edit ->
         GoalDialog(
             edit = edit,
+            onDates = { editing = null; editingDates = DatedEdit(null) },
             onSave = { year, goal -> viewModel.setGoal(year, goal).also { if (it == null) editing = null } },
             onRemove = if (edit.goal != null) ({ viewModel.removeGoal(edit.year); editing = null }) else null,
             onDismiss = { editing = null },
@@ -197,9 +243,95 @@ private fun CurrentChallenge(state: ReadingActivityState, onSet: () -> Unit, mod
     }
 }
 
+/** A new challenge is for a year or between two dates. */
+@Composable
+private fun KindChoice(dates: Boolean, onChange: (Boolean) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+        SegmentedButton(selected = !dates, onClick = { onChange(false) }, shape = SegmentedButtonDefaults.itemShape(0, 2), label = { Text("A year") })
+        SegmentedButton(selected = dates, onClick = { onChange(true) }, shape = SegmentedButtonDefaults.itemShape(1, 2), label = { Text("Dates") })
+    }
+}
+
+/** A challenge between two dates, new ([challenge] null) or edited; [onSave] returns the problem to show, or null when saved. */
+@Composable
+private fun DatedDialog(
+    challenge: DatedChallenge?,
+    onSave: (name: String, goal: String, start: LocalDate?, end: LocalDate?) -> String?,
+    onRemove: (() -> Unit)?,
+    onYear: (() -> Unit)?,
+    onDismiss: () -> Unit,
+) {
+    var name by remember { mutableStateOf(challenge?.name.orEmpty()) }
+    var goal by remember { mutableStateOf(challenge?.goal?.toString().orEmpty()) }
+    var start by remember { mutableStateOf(challenge?.start) }
+    var end by remember { mutableStateOf(challenge?.end) }
+    var picking by remember { mutableStateOf<Boolean?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(challenge?.let { "Edit ${it.name}" } ?: "New challenge") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (onYear != null) KindChoice(dates = true) { if (!it) onYear() }
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(MAX_CHALLENGE_NAME); error = null },
+                    label = { Text("Name") },
+                    placeholder = { Text("Summer reading") },
+                    singleLine = true,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { picking = true }, modifier = Modifier.weight(1f)) {
+                        Text(start?.let { "From ${it.shortText()} ${it.year}" } ?: "From…")
+                    }
+                    OutlinedButton(onClick = { picking = false }, modifier = Modifier.weight(1f)) {
+                        Text(end?.let { "To ${it.shortText()} ${it.year}" } ?: "To…")
+                    }
+                }
+                OutlinedTextField(
+                    value = goal,
+                    onValueChange = { goal = it.filter(Char::isDigit).take(3); error = null },
+                    label = { Text("Books to read") },
+                    singleLine = true,
+                    isError = error != null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = { TextButton(onClick = { error = onSave(name, goal, start, end) }) { Text("Save") } },
+        dismissButton = {
+            Row {
+                if (onRemove != null) TextButton(onClick = onRemove) { Text("Remove") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        },
+    )
+    picking?.let { first ->
+        val zone = TimeZone.currentSystemDefault()
+        val shown = (if (first) start else end) ?: start ?: currentDate()
+        DayPicker(
+            initial = shown.atStartOfDayIn(zone).toEpochMilliseconds(),
+            onPicked = { ms ->
+                val day = localDate(ms)
+                if (first) start = day else end = day
+                error = null
+                picking = null
+            },
+            onDismiss = { picking = null },
+        )
+    }
+}
+
 /** Sets or edits a year's goal; [onSave] returns the problem to show, or null when saved. */
 @Composable
-private fun GoalDialog(edit: GoalEdit, onSave: (year: String, goal: String) -> String?, onRemove: (() -> Unit)?, onDismiss: () -> Unit) {
+private fun GoalDialog(
+    edit: GoalEdit,
+    onSave: (year: String, goal: String) -> String?,
+    onRemove: (() -> Unit)?,
+    onDates: () -> Unit,
+    onDismiss: () -> Unit,
+) {
     var year by remember { mutableStateOf(edit.year.toString()) }
     var goal by remember { mutableStateOf(edit.goal?.toString().orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -208,6 +340,7 @@ private fun GoalDialog(edit: GoalEdit, onSave: (year: String, goal: String) -> S
         title = { Text(if (edit.isNew) "New challenge" else "${edit.year} reading goal") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (edit.isNew) KindChoice(dates = false) { if (it) onDates() }
                 if (edit.isNew) {
                     OutlinedTextField(
                         value = year,

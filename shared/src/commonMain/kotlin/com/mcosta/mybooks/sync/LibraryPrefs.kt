@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.sync
 
+import com.mcosta.mybooks.challenges.DatedChallenges
+import com.mcosta.mybooks.challenges.CHALLENGE_PREFIX
 import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import com.mcosta.mybooks.physical.BOOKCASE_PREFIX
@@ -16,9 +18,11 @@ class LibraryPrefs(
     private val hidden: HiddenSuggestions,
     private val shares: ShareTracker? = null,
     private val bookcases: BookcaseStore? = null,
+    private val challenges: DatedChallenges? = null,
 ) : SyncedPrefs {
     override val keys: Collection<String>
-        get() = listOf(PinnedTags.KEY, HiddenSuggestions.KEY) + shares?.exclusionKeys().orEmpty() + bookcases?.keys.orEmpty()
+        get() = listOf(PinnedTags.KEY, HiddenSuggestions.KEY) + shares?.exclusionKeys().orEmpty() + bookcases?.keys.orEmpty() +
+            challenges?.keys.orEmpty()
 
     override fun get(key: String): String? = when (key) {
         PinnedTags.KEY -> pinned.stored()
@@ -26,6 +30,7 @@ class LibraryPrefs(
         else -> when {
             isShareExclusionKey(key) -> shares?.exclusionValue(key)
             key.startsWith(BOOKCASE_PREFIX) -> bookcases?.value(key)
+            key.startsWith(CHALLENGE_PREFIX) -> challenges?.value(key)
             else -> null
         }
     }
@@ -37,6 +42,7 @@ class LibraryPrefs(
             else -> when {
                 isShareExclusionKey(key) -> shares?.storeExclusion(key, value)
                 key.startsWith(BOOKCASE_PREFIX) -> bookcases?.pulled(key, value)
+                key.startsWith(CHALLENGE_PREFIX) -> challenges?.pulled(key, value)
             }
         }
     }

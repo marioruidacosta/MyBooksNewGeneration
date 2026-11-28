@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.ui.activity
 
+import com.mcosta.mybooks.library.MemoryPreferences
+import com.mcosta.mybooks.domain.DatedChallenge
+import com.mcosta.mybooks.challenges.DatedChallenges
 import com.mcosta.mybooks.MainDispatcherTest
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.ChallengeRepository
@@ -119,5 +122,28 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         vm.showStats(2025)
         assertEquals(2025, vm.state.value.stats?.year)
         assertEquals(1, vm.state.value.stats?.perMonth?.get(5))
+    }
+
+    @Test
+    fun challengesWithDatesCountTheirBooksAndCanBeSavedAndRemoved() = runTest {
+        read("Oct", "2026-10-20")
+        read("Sep", "2026-09-30")
+        val prefs = MemoryPreferences()
+        val dated = DatedChallenges(prefs, { prefs.values.keys }, {})
+        val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, dated = dated)
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        val from = LocalDate.parse("2026-10-01")
+        val to = LocalDate.parse("2026-11-30")
+        assertEquals("Give the challenge a name", vm.saveDated(null, " ", "4", from, to))
+        assertEquals("Choose the first and the last day", vm.saveDated(null, "Autumn", "4", from, null))
+        assertNull(vm.saveDated(null, " Autumn ", "4", from, to))
+        val autumn = vm.state.value.dated.single()
+        // 3 November is day 34 of 61: 2 books by now, 1 read.
+        assertEquals(DatedProgress(DatedChallenge(autumn.challenge.id, "Autumn", 4, from, to), 1, Pace.Behind(1)), autumn)
+
+        assertNull(vm.saveDated(autumn.challenge.id, "Autumn", "5", from, to))
+        assertEquals(5, vm.state.value.dated.single().challenge.goal)
+        vm.removeDated(autumn.challenge.id)
+        assertEquals(emptyList(), vm.state.value.dated)
     }
 }
