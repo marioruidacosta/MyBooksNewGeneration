@@ -62,6 +62,8 @@ fun ShelfScreen(
     onBack: () -> Unit,
     onOpenBook: (Long) -> Unit,
     onScan: (() -> Unit)?,
+    /** Adds the books on this shelf from a photo of their spines; null where spines can't be read. */
+    onPhotograph: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -93,6 +95,7 @@ fun ShelfScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (onScan != null) Button(onClick = onScan, modifier = Modifier.weight(1f)) { Text("Scan") }
+                if (onPhotograph != null) Button(onClick = onPhotograph, modifier = Modifier.weight(1f)) { Text("Photo") }
                 OutlinedButton(onClick = { picking = true }, modifier = Modifier.weight(1f)) { Text("Pick from library") }
             }
             if (books.isEmpty()) {

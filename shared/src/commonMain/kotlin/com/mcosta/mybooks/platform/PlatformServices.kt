@@ -80,6 +80,8 @@ class PlatformServices(
     val documents: DocumentPicker,
     /** Null where reading text from photos isn't available (quotes are then typed). */
     val pageReader: PageReader? = null,
+    /** Null where reading book spines from a photo isn't available ("Photograph a shelf" is then hidden). */
+    val spineReader: SpineReader? = null,
     /** Null where sharing pictures isn't available (the Share button is then hidden). */
     val imageSharer: ImageSharer? = null,
     /** Null where background notifications aren't available (the setting is then hidden). */
