@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.library
 
+import com.mcosta.mybooks.challenges.DatedChallenges
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import com.mcosta.mybooks.Sharing
@@ -148,6 +149,12 @@ class LibrarySpace(
         persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
     )
 
+    /** Reading challenges with dates. */
+    val datedChallenges = DatedChallenges(
+        libraryPrefs, libraryPrefs::keys, prefChanged,
+        persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
+    )
+
     private val sharing: Sharing? = sharingFor(
         id, device.social, database.shareStateDao(), spaceScope,
         uuidOf = { bookId -> database.bookDao().getById(bookId)?.uuid },
@@ -240,7 +247,7 @@ class LibrarySpace(
             challenges = database.challengeDao(),
             queue = database.syncQueueDao(),
             state = database.syncStateDao(),
-            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases),
+            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges),
             shareState = database.shareStateDao(),
         ),
         syncRecorder, spaceScope, device.clock, sharing?.tracker, coverStore, ebookFiles,
@@ -253,6 +260,7 @@ class LibrarySpace(
         pinnedTags.reload()
         hiddenSuggestions.reload()
         bookcases.reload()
+        datedChallenges.reload()
         // "Don't share this book" used to stay on the phone: upload what was set before it synced.
         try {
             sharing?.tracker?.carryExclusionsOver()

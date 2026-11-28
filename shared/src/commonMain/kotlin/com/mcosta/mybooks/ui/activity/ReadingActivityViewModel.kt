@@ -1,5 +1,12 @@
 package com.mcosta.mybooks.ui.activity
 
+import kotlin.uuid.Uuid
+import kotlin.uuid.ExperimentalUuidApi
+import kotlinx.coroutines.flow.flowOf
+import com.mcosta.mybooks.domain.readBetween
+import com.mcosta.mybooks.domain.datedProblem
+import com.mcosta.mybooks.domain.DatedChallenge
+import com.mcosta.mybooks.challenges.DatedChallenges
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
@@ -28,6 +35,9 @@ import kotlinx.datetime.TimeZone
 /** A year's challenge and where it stands. */
 data class YearChallenge(val progress: ChallengeProgress, val pace: Pace)
 
+/** A challenge with dates, the books read toward it and where it stands. */
+data class DatedProgress(val challenge: DatedChallenge, val read: Int, val pace: Pace)
+
 data class ReadingActivityState(
     val loaded: Boolean = false,
     val year: Int = 0,
@@ -37,6 +47,8 @@ data class ReadingActivityState(
     val readThisYear: List<Book> = emptyList(),
     /** The other years with a goal, newest first. */
     val others: List<YearChallenge> = emptyList(),
+    /** The challenges with dates, ending last first. */
+    val dated: List<DatedProgress> = emptyList(),
     /** Read books without a read date (they count toward no year). */
     val withoutDate: Int = 0,
     /** The years the statistics can show (with books read, and this year), newest first. */
@@ -51,11 +63,15 @@ class ReadingActivityViewModel(
     private val challenges: ChallengeRepository,
     today: () -> LocalDate = { currentDate() },
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    /** The library's challenges with dates; null where there are none (no library open). */
+    private val dated: DatedChallenges? = null,
 ) : ViewModel() {
     /** The statistics' year; null is this year. */
     private val statsYear = MutableStateFlow<Int?>(null)
 
-    val state: StateFlow<ReadingActivityState> = combine(repo.observeBooks(null, ""), challenges.observe(), statsYear) { books, goals, chosen ->
+    val state: StateFlow<ReadingActivityState> = combine(
+        repo.observeBooks(null, ""), challenges.observe(), statsYear, dated?.challenges ?: flowOf(emptyList()),
+    ) { books, goals, chosen, withDates ->
         val date = today()
         fun challenge(year: Int, goal: Int): YearChallenge {
             val progress = ChallengeProgress(year, goal, books.readIn(year, timeZone).size)
@@ -67,6 +83,10 @@ class ReadingActivityViewModel(
             current = goals.firstOrNull { it.year == date.year }?.let { challenge(it.year, it.goal) },
             readThisYear = books.readIn(date.year, timeZone),
             others = goals.filter { it.year != date.year }.map { challenge(it.year, it.goal) },
+            dated = withDates.map { c ->
+                val read = books.readBetween(c, timeZone).size
+                DatedProgress(c, read, c.pace(read, date))
+            },
             withoutDate = books.readWithoutDate().size,
             statsYears = statsYears(books, date.year, timeZone),
             stats = readingStats(books, chosen ?: date.year, timeZone),
@@ -97,6 +117,21 @@ class ReadingActivityViewModel(
 
     fun removeGoal(year: Int) {
         viewModelScope.launch { challenges.remove(year) }
+    }
+
+    /** Saves a challenge with dates ([id] null: a new one); returns the problem to show, or null when saved. */
+    @OptIn(ExperimentalUuidApi::class)
+    fun saveDated(id: String?, name: String, goal: String, start: LocalDate?, end: LocalDate?): String? {
+        datedProblem(name, goal, start, end)?.let { return it }
+        val store = dated ?: return null
+        val challenge = DatedChallenge(id ?: Uuid.random().toString(), name.trim(), goal.trim().toInt(), start!!, end!!)
+        viewModelScope.launch { store.save(challenge) }
+        return null
+    }
+
+    fun removeDated(id: String) {
+        val store = dated ?: return
+        viewModelScope.launch { store.remove(id) }
     }
 }
 

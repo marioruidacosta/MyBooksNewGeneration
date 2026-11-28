@@ -502,7 +502,7 @@ fun MyBooksNavHost(
             }
             screen(Routes.READING_ACTIVITY) {
                 ReadingActivityScreen(
-                    viewModel = viewModel { ReadingActivityViewModel(container.repository, container.challenges) },
+                    viewModel = viewModel { ReadingActivityViewModel(container.repository, container.challenges, dated = container.datedChallenges) },
                     onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenYear = { nav.navigate(Routes.readYear(it)) },

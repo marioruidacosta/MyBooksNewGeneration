@@ -258,6 +258,9 @@ class AppContainer(
     /** The bookcases of the physical library. */
     val bookcases get() = space.bookcases
 
+    /** Reading challenges with dates. */
+    val datedChallenges get() = space.datedChallenges
+
     /** The monthly notification of New in Portugal books by your authors and publishers. */
     val releaseAlerts get() = space.releaseAlerts
 
