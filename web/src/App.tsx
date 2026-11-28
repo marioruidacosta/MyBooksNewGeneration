@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { photoCopies } from './share/photoCopies'
 import {
   Link,
   Outlet,
@@ -555,6 +556,8 @@ export function App({ createApi = (owner) => createSupabaseSyncApi(supabase, own
       store,
       client: supabase,
       owner: userId ?? '',
+      // Friends see a shared book's cover photo through a public copy of it.
+      ...photoCopies(supabase.storage, userId ?? '', (id) => store.bookTimes(id).cover_url ?? 0),
       readSharing: async () => {
         try {
           const { data, error } = await supabase.from('profiles').select('share_activity').eq('id', userId ?? '').maybeSingle()
@@ -576,7 +579,9 @@ export function App({ createApi = (owner) => createSupabaseSyncApi(supabase, own
     })
     let live = true
     void next.start().then(() => {
-      if (live) setPublisher(next)
+      if (!live) return
+      setPublisher(next)
+      next.sharePhotoCovers()
     })
     return () => {
       live = false

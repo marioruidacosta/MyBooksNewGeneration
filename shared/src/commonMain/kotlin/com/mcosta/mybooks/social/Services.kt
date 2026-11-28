@@ -118,4 +118,6 @@ class SocialServices(
     val activity: ActivityService,
     /** The library sync endpoint; null where sync is unavailable. */
     val sync: com.mcosta.mybooks.sync.SyncApi? = null,
+    /** Public copies of shared books' cover photos; null where photos aren't shared. */
+    val sharedCovers: com.mcosta.mybooks.share.SharedCovers? = null,
 )

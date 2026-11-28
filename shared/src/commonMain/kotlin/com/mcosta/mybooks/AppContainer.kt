@@ -324,6 +324,8 @@ internal fun sharingFor(
     uuidOf: suspend (Long) -> String? = { null },
     exclusions: ShareExclusions? = null,
     bookIdOf: suspend (String) -> Long? = { null },
+    coverStore: CoverStore? = null,
+    prefs: Preferences? = null,
     loadBook: suspend (Long) -> Book?,
 ): Sharing? {
     if (social == null || id !is LibraryId.Account) return null
@@ -333,7 +335,10 @@ internal fun sharingFor(
     lateinit var status: SharingStatus
     val activeOwner = { status.state.value.activeOwner }
     val lock = ShareLock()
-    val publisher = Publisher(dao, loadBook, social.activity, activeOwner, scope, lock = lock)
+    val publisher = Publisher(
+        dao, loadBook, social.activity, activeOwner, scope, lock = lock, covers = social.sharedCovers, coverStore = coverStore,
+        prefs = prefs,
+    )
     val tracker = ShareTracker(
         dao, activeOwner, onPending = publisher::requestSync, lock = lock, uuidOf = uuidOf,
         exclusions = exclusions, bookIdOf = bookIdOf,

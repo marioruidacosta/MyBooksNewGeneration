@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.share
 
+import com.mcosta.mybooks.data.Preferences
+import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.ShareStateDao
 import com.mcosta.mybooks.data.db.ShareStateEntity
 import com.mcosta.mybooks.domain.Book
@@ -36,9 +38,18 @@ class Publisher(
     private val debounce: Duration = 2.seconds,
     private val newShareId: () -> String = ::randomShareId,
     private val lock: ShareLock = ShareLock(),
+    /** Where cover photos get their public copies; null: photos aren't shared. */
+    private val covers: SharedCovers? = null,
+    /** The library's cover photos, which [covers] copies. */
+    private val coverStore: CoverStore? = null,
+    /** Remembers that the books shared before were sent again with their photos ([SHARED_PHOTO_COVERS]). */
+    private val prefs: Preferences? = null,
 ) {
     private var timer: Job? = null
     private val running = Mutex()
+
+    /** The photo (its cover reference) and path of each public copy uploaded while the app runs, by shared id. */
+    private val copies = mutableMapOf<String, Pair<String, String>>()
 
     fun requestSync() {
         timer?.cancel()
@@ -52,6 +63,7 @@ class Publisher(
     suspend fun syncNow() = running.withLock {
         val owner = activeOwner() ?: return@withLock
         dao.adoptOrphans(owner)
+        sendPhotoCoversOnce(owner)
         for (waiting in dao.pendingFor(owner)) {
             // Another account signed in meanwhile: its session must not upload this account's books.
             if (activeOwner() != owner) return@withLock
@@ -86,23 +98,72 @@ class Publisher(
         when {
             row.deleted || book == null -> {
                 activity.unpublish(row.shareId)
+                removeCopy(row.shareId)
                 lock.mutex.withLock { if (dao.get(row.bookId) == row) dao.delete(row.bookId) }
             }
             row.excluded -> {
                 activity.unpublish(row.shareId)
+                removeCopy(row.shareId)
                 lock.mutex.withLock { if (dao.get(row.bookId) == row) dao.upsert(row.copy(pending = false)) }
             }
             else -> {
-                val sent = book.publicState(row.shareId)
+                val photo = sharedPhoto(row.shareId, book)
+                val sent = book.publicState(row.shareId, photo)
                 activity.publish(sent, row.before(book))
                 lock.mutex.withLock {
                     if (dao.get(row.bookId) != row) return
                     // The server has the book now, so "before" is done with. Edited during the upload: send again.
-                    val unchanged = loadBook(row.bookId)?.publicState(row.shareId) == sent
+                    val unchanged = loadBook(row.bookId)?.publicState(row.shareId, photo) == sent
                     dao.upsert(row.withoutBefore().copy(pending = !unchanged))
                 }
             }
         }
+    }
+
+    /**
+     * The path of the public copy of [book]'s cover photo, uploaded unless this photo already was; null when its cover
+     * isn't a photo here or the upload fails (the book goes without a cover, and gets it at its next publish).
+     */
+    private suspend fun sharedPhoto(shareId: String, book: Book): String? {
+        val covers = covers ?: return null
+        val ref = book.coverUrl?.takeIf { coverStore?.isLocal(it) == true } ?: return null
+        copies[shareId]?.let { (uploaded, path) -> if (uploaded == ref) return path }
+        val jpeg = coverStore?.read(ref) ?: return null
+        return try {
+            covers.upload(shareId, jpeg).also { copies[shareId] = ref to it }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logSocialError(e)
+            null
+        }
+    }
+
+    /** Takes down the public copy of an unpublished book's photo; one left behind is only reachable by its link. */
+    private suspend fun removeCopy(shareId: String) {
+        copies.remove(shareId)
+        val covers = covers ?: return
+        try {
+            covers.remove(shareId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logSocialError(e)
+        }
+    }
+
+    /** Once: the books shared before photos had public copies go again, with their photo. */
+    private suspend fun sendPhotoCoversOnce(owner: String) {
+        val prefs = prefs ?: return
+        if (covers == null || coverStore == null || prefs.get(SHARED_PHOTO_COVERS) == "1") return
+        lock.mutex.withLock {
+            for (row in dao.all()) {
+                if (row.owner != owner || row.pending || row.excluded || row.deleted) continue
+                val book = loadBook(row.bookId) ?: continue
+                if (coverStore.isLocal(book.coverUrl)) dao.upsert(row.copy(pending = true))
+            }
+        }
+        prefs.set(SHARED_PHOTO_COVERS, "1")
     }
 
     /** The shared id belongs to another account (e.g. a backup restored by someone else): start afresh. */

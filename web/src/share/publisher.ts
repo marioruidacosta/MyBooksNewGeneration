@@ -57,14 +57,20 @@ export type PublicState = {
   current_page: number | null
 }
 
-/** What the community sees of this book. Cover photos taken in the app are local files, so they're left out. */
-export function publicState(book: Book): PublicState {
+/** Set once the shared books with a cover photo have been sent again with it (see [Publisher.sharePhotoCovers]). */
+export const SHARED_PHOTO_COVERS = 'share.photo_covers'
+
+/**
+ * What the community sees of this book. A cover photo is private: it is shared as [photo], the path of its public
+ * copy, when there is one (none: no cover).
+ */
+export function publicState(book: Book, photo: string | null = null): PublicState {
   return {
     id: book.id,
     isbn: book.isbn,
     title: cut(book.title, MAX_SHARED_TEXT),
     authors: cut(book.authors, MAX_SHARED_TEXT),
-    cover_url: book.coverUrl !== null && book.coverUrl.startsWith('https://') ? book.coverUrl : null,
+    cover_url: book.coverUrl !== null && book.coverUrl.startsWith('https://') ? book.coverUrl : book.coverUrl === 'photo' ? photo : null,
     status: DB_STATUS[book.status],
     rating: book.rating,
     progress: book.progressPercent,
@@ -114,6 +120,13 @@ export type PublisherOptions = {
    * can't be read. Left out, the server alone decides.
    */
   readSharing?: () => Promise<boolean | 'unknown'>
+  /**
+   * Makes the public copy of a book's cover photo, before the book is published; resolves to its path. A failure
+   * publishes the book without a cover (it gets one at its next publish). Left out, photos aren't shared.
+   */
+  sharePhoto?: (id: string) => Promise<string>
+  /** Removes that copy once the book is unpublished; a failure leaves it (it is only reachable by its link). */
+  unsharePhoto?: (id: string) => Promise<void>
 }
 
 type Entry = PendingPublish
@@ -150,6 +163,8 @@ export class Publisher {
   private readonly owner: string | undefined
   private readonly currentOwner: PublisherOptions['currentOwner'] | undefined
   private readonly readSharing: PublisherOptions['readSharing'] | undefined
+  private readonly sharePhoto: PublisherOptions['sharePhoto'] | undefined
+  private readonly unsharePhoto: PublisherOptions['unsharePhoto'] | undefined
   /** Whether the account shares, as last read; null until then. */
   private sharing: boolean | null = null
 
@@ -179,6 +194,23 @@ export class Publisher {
     this.owner = options.owner
     this.currentOwner = options.currentOwner
     this.readSharing = options.readSharing
+    this.sharePhoto = options.sharePhoto
+    this.unsharePhoto = options.unsharePhoto
+  }
+
+  /**
+   * Sends again, once per account, the shared books whose cover is a photo: they were shared without it before
+   * photos had public copies. Waits for the shared ids; does nothing when they can't be read.
+   */
+  sharePhotoCovers(): void {
+    if (!this.idsKnown || this.store.pref(SHARED_PHOTO_COVERS) === '1') return
+    for (const id of this.ids) {
+      const book = this.store.book(id)
+      if (book?.coverUrl === 'photo' && !this.isExcluded(id) && !this.pending.has(id)) {
+        this.queuePublish(book, book, false, { reshare: true })
+      }
+    }
+    this.store.setPref(SHARED_PHOTO_COVERS, '1')
   }
 
   /** Starts listening to the store and reads the shared ids; resolves when that first read is over. */
@@ -557,13 +589,16 @@ export class Publisher {
 
   private async send(id: string, entry: Entry, current: Book | undefined): Promise<'sent' | 'dropped' | 'retry'> {
     try {
+      const book = entry.kind === 'publish' ? (current ?? entry.after) : null
+      const photo = book?.coverUrl === 'photo' ? await this.photoCopy(id) : null
       const { error } =
-        entry.kind === 'publish'
+        entry.kind === 'publish' && book
           ? await this.client.rpc('publish_book', {
-              book: publicState(current ?? entry.after),
-              before: entry.before ? publicState(entry.before) : null,
+              book: publicState(book, photo),
+              before: entry.before ? publicState(entry.before, photo) : null,
             })
           : await this.client.rpc('unpublish_book', { id })
+      if (!error && entry.kind === 'unpublish') void this.unsharePhoto?.(id).catch(() => {})
       if (!error) return 'sent'
       if (isRefusal(error.code)) {
         console.warn(`Publisher: the server refused book ${id}: ${error.message}`)
@@ -572,6 +607,17 @@ export class Publisher {
       return 'retry'
     } catch {
       return 'retry'
+    }
+  }
+
+  /** The path of the public copy of book [id]'s cover photo; null when it can't be made (the book goes without). */
+  private async photoCopy(id: string): Promise<string | null> {
+    if (!this.sharePhoto) return null
+    try {
+      return await this.sharePhoto(id)
+    } catch (e) {
+      console.warn(`Publisher: book ${id}'s cover photo couldn't be shared: ${e instanceof Error ? e.message : String(e)}`)
+      return null
     }
   }
 
