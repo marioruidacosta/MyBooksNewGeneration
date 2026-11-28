@@ -80,6 +80,8 @@ import com.mcosta.mybooks.data.ebooks.EbookMatcher
 import com.mcosta.mybooks.ui.activity.YearReviewScreen
 import com.mcosta.mybooks.ui.activity.YearReviewViewModel
 import com.mcosta.mybooks.ui.scan.BatchScanViewModel
+import com.mcosta.mybooks.ui.shelfphoto.ShelfPhotoScreen
+import com.mcosta.mybooks.ui.shelfphoto.ShelfPhotoViewModel
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.celebrate.CelebrationDialog
 import com.mcosta.mybooks.ui.celebrate.CelebrationViewModel
@@ -130,6 +132,8 @@ object Routes {
     const val LENT = "lent"
     /** Scanning several books in a row. */
     const val SCAN_SEVERAL = "scan-several"
+    /** Adding the books on a shelf from a photo of their spines. */
+    const val SHELF_PHOTO = "shelf-photo"
     /** Adding an ebook file: {key} finds it in [com.mcosta.mybooks.AppContainer.pendingFiles]; {book} when from a book's page. */
     const val ADD_EBOOK = "add-ebook/{key}?book={book}"
     const val CLASSICS = "classics"
@@ -155,6 +159,8 @@ object Routes {
     const val UNPLACED = "physical/unplaced"
     const val SHELF_SCAN = "physical/shelf/{id}/scan"
     fun shelfScan(id: String) = "physical/shelf/$id/scan"
+    const val SHELF_PHOTO_ON = "physical/shelf/{id}/photo"
+    fun shelfPhoto(id: String) = "physical/shelf/$id/photo"
     fun bookcase(id: String) = "physical/case/$id"
     fun bookcaseEdit(id: String? = null) = if (id == null) "physical/edit" else "physical/edit?id=$id"
     fun physicalShelf(id: String) = "physical/shelf/$id"
@@ -353,6 +359,7 @@ fun MyBooksNavHost(
                     onOpenTag = { nav.navigate(Routes.tag(it)) },
                     onOpenLent = { nav.navigate(Routes.LENT) },
                     onScanSeveral = { nav.navigate(Routes.SCAN_SEVERAL) },
+                    onPhotographShelf = services.spineReader?.let { { nav.navigate(Routes.SHELF_PHOTO) } },
                     onAddEbook = pickEbook?.let { pick -> { pick(null) } },
                     onClassics = ebookPlatform?.let { { nav.navigate(Routes.CLASSICS) } },
                     onRefresh = syncRefresh,
@@ -445,6 +452,13 @@ fun MyBooksNavHost(
                     onBack = { nav.popBackStack() },
                     onAddManually = { nav.navigate(Routes.add(it)) },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
+                )
+            }
+            screen(Routes.SHELF_PHOTO) {
+                val reader = services.spineReader
+                if (reader != null) ShelfPhotoScreen(
+                    viewModel = viewModel { ShelfPhotoViewModel(container.repository, container.publicSearch::search, reader) },
+                    onBack = { nav.popBackStack() },
                 )
             }
             screen(Routes.LENT) {
@@ -671,6 +685,15 @@ fun MyBooksNavHost(
                     onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onScan = { nav.navigate(Routes.shelfScan(shelfId)) },
+                    onPhotograph = services.spineReader?.let { { nav.navigate(Routes.shelfPhoto(shelfId)) } },
+                )
+            }
+            screen(Routes.SHELF_PHOTO_ON, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
+                val shelfId = entry.savedStateHandle.get<String>("id").orEmpty()
+                val reader = services.spineReader
+                if (reader != null) ShelfPhotoScreen(
+                    viewModel = viewModel { ShelfPhotoViewModel(container.repository, container.publicSearch::search, reader, shelfId) },
+                    onBack = { nav.popBackStack() },
                 )
             }
             screen(Routes.SHELF_SCAN, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->

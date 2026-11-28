@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material3.AlertDialog
@@ -105,6 +106,8 @@ fun HomeScreen(
     onOpenLent: () -> Unit = {},
     /** Scan several books in a row. */
     onScanSeveral: () -> Unit = {},
+    /** Add the books on a shelf from a photo of their spines; null where spines can't be read. */
+    onPhotographShelf: (() -> Unit)? = null,
     /** Pick an EPUB or PDF from the phone, and Free classics; null where there is no reader. */
     onAddEbook: (() -> Unit)? = null,
     onClassics: (() -> Unit)? = null,
@@ -145,6 +148,13 @@ fun HomeScreen(
                         leadingIcon = { Icon(Icons.Filled.DocumentScanner, null) },
                         onClick = { addMenuOpen = false; onScanSeveral() },
                     )
+                    onPhotographShelf?.let { photograph ->
+                        DropdownMenuItem(
+                            text = { Text("Photograph a shelf") },
+                            leadingIcon = { Icon(Icons.Filled.PhotoCamera, null) },
+                            onClick = { addMenuOpen = false; photograph() },
+                        )
+                    }
                     DropdownMenuItem(
                         text = { Text("Enter manually") },
                         leadingIcon = { Icon(Icons.Filled.Edit, null) },
