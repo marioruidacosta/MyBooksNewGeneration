@@ -1,0 +1,126 @@
+package com.mcosta.mybooks.share
+
+import com.mcosta.mybooks.data.FakeBookDao
+import com.mcosta.mybooks.data.FakeShareStateDao
+import com.mcosta.mybooks.data.covers.CoverStore
+import com.mcosta.mybooks.data.db.ShareStateEntity
+import com.mcosta.mybooks.data.db.toBook
+import com.mcosta.mybooks.data.db.toEntity
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.library.MemoryPreferences
+import com.mcosta.mybooks.social.FakeSocial
+import com.mcosta.mybooks.social.supabase.coverLink
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** Shared books with a cover photo publish a public copy of it, so friends see the photo. */
+class SharedCoversTest {
+    private val fake = FakeSocial()
+    private val ana = fake.addUser("ana")
+    private val books = FakeBookDao()
+    private val shares = FakeShareStateDao()
+    private val coverStore = CoverStore(FakeFileSystem(), "/covers".toPath())
+    private val prefs = MemoryPreferences()
+
+    /** The public bucket: what was uploaded and removed. */
+    private val covers = object : SharedCovers {
+        val uploaded = mutableListOf<String>()
+        val removed = mutableListOf<String>()
+        var fail = false
+        override suspend fun upload(shareId: String, jpeg: ByteArray): String {
+            if (fail) error("offline")
+            uploaded += shareId
+            return "shared-covers/$ana/$shareId.jpg"
+        }
+        override suspend fun remove(shareId: String) {
+            removed += shareId
+        }
+    }
+
+    init {
+        fake.signInAs(ana)
+    }
+
+    private fun TestScope.publisher() = Publisher(
+        shares, loadBook = { books.getById(it)?.toBook() }, activity = fake.activityService,
+        activeOwner = { ana }, scope = backgroundScope, covers = covers, coverStore = coverStore, prefs = prefs,
+    )
+
+    private suspend fun book(cover: String?): Long =
+        books.insert(Book(title = "Dune", status = ReadingStatus.READING, coverUrl = cover).toEntity())
+
+    private suspend fun row(bookId: Long, pending: Boolean = true, deleted: Boolean = false) = ShareStateEntity(
+        bookId, "s$bookId", ana, hasBefore = false, beforeStatus = null, beforeRating = null, beforeProgress = null,
+        beforeReview = "", pending = pending, excluded = false, deleted = deleted,
+    ).also { shares.upsert(it) }
+
+    @Test
+    fun aPhotoCoverIsPublishedAsItsPublicCopyUploadedOnce() = runTest {
+        prefs.set(SHARED_PHOTO_COVERS, "1")
+        val id = book(coverStore.save(byteArrayOf(1, 2, 3)))
+        row(id)
+        val publisher = publisher()
+        publisher.syncNow()
+        assertEquals("shared-covers/$ana/s$id.jpg", fake.published.last().first.coverUrl)
+
+        // A progress update: the same photo isn't uploaded again.
+        books.update(books.getById(id)!!.toBook().copy(progressPercent = 40).toEntity())
+        row(id)
+        publisher.syncNow()
+        assertEquals(listOf("s$id"), covers.uploaded)
+        assertEquals("shared-covers/$ana/s$id.jpg", fake.published.last().first.coverUrl)
+    }
+
+    @Test
+    fun whenTheUploadFailsTheBookIsPublishedWithoutACover() = runTest {
+        prefs.set(SHARED_PHOTO_COVERS, "1")
+        covers.fail = true
+        val id = book(coverStore.save(byteArrayOf(1)))
+        row(id)
+        publisher().syncNow()
+        assertNull(fake.published.single().first.coverUrl)
+        assertTrue(!shares.get(id)!!.pending)
+    }
+
+    @Test
+    fun unpublishingRemovesTheCopy() = runTest {
+        prefs.set(SHARED_PHOTO_COVERS, "1")
+        val id = book(coverStore.save(byteArrayOf(1)))
+        row(id, deleted = true)
+        publisher().syncNow()
+        assertEquals(listOf("s$id"), fake.unpublished)
+        assertEquals(listOf("s$id"), covers.removed)
+    }
+
+    @Test
+    fun booksSharedBeforeAreSentAgainOnceWithTheirPhoto() = runTest {
+        val photo = book(coverStore.save(byteArrayOf(1)))
+        val link = book("https://covers.openlibrary.org/b/id/1-M.jpg")
+        row(photo, pending = false)
+        row(link, pending = false)
+        val publisher = publisher()
+        publisher.syncNow()
+        assertEquals(listOf("s$photo"), fake.published.map { it.first.shareId })
+        assertEquals("1", prefs.get(SHARED_PHOTO_COVERS))
+
+        publisher.syncNow()
+        assertEquals(1, fake.published.size)
+    }
+
+    @Test
+    fun aSharedCoverPhotoIsServedFromThisServer() {
+        assertEquals(
+            "https://x.supabase.co/storage/v1/object/public/shared-covers/u1/b1.jpg",
+            coverLink("shared-covers/u1/b1.jpg", "https://x.supabase.co"),
+        )
+        assertEquals("https://covers.openlibrary.org/b/id/1-M.jpg", coverLink("https://covers.openlibrary.org/b/id/1-M.jpg", "https://x.supabase.co"))
+        assertNull(coverLink(null, "https://x.supabase.co"))
+    }
+}

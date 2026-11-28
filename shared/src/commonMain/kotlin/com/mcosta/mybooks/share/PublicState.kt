@@ -15,13 +15,16 @@ private val SPACES = Regex("""\s+""")
 fun blurbOf(description: String?): String? =
     description?.replace(SPACES, " ")?.trim()?.take(BLURB_MAX)?.trim()?.takeIf { it.isNotEmpty() }
 
-/** What the community sees of this book. Cover photos taken in the app are local files, so they're left out. */
-fun Book.publicState(shareId: String) = PublicBookState(
+/**
+ * What the community sees of this book. A cover photo is private: it is shared as [photo], the path of its public copy,
+ * when there is one (none: no cover).
+ */
+fun Book.publicState(shareId: String, photo: String? = null) = PublicBookState(
     shareId = shareId,
     isbn = isbn,
     title = title.take(MAX_SHARED_TEXT),
     authors = authors.take(MAX_SHARED_TEXT),
-    coverUrl = coverUrl?.takeIf { it.startsWith("https://") },
+    coverUrl = coverUrl?.takeIf { it.startsWith("https://") } ?: photo,
     status = status,
     rating = rating,
     progress = progressPercent,

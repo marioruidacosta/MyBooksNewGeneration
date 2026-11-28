@@ -156,6 +156,8 @@ class LibrarySpace(
             persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
         ),
         bookIdOf = { uuid -> database.bookDao().getByUuid(uuid)?.id },
+        coverStore = coverStore,
+        prefs = libraryPrefs,
     ) { bookId -> repository.getBook(bookId) }
 
     /** Whether this account shares its reading activity; null for the no-account library (it never publishes) and without the community. */

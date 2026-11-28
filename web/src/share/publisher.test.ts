@@ -75,7 +75,11 @@ const stores: LibraryStore[] = []
 const publishers: Publisher[] = []
 
 async function setup(
-  opts: { shared?: string[]; books?: Book[]; retryDelays?: number[]; readSharing?: () => Promise<boolean | 'unknown'>; untrusted?: boolean; owner?: string; currentOwner?: () => string | null | 'unknown' | Promise<string | null | 'unknown'> } = {},
+  opts: {
+    shared?: string[]; books?: Book[]; retryDelays?: number[]; readSharing?: () => Promise<boolean | 'unknown'>; untrusted?: boolean; owner?: string;
+    currentOwner?: () => string | null | 'unknown' | Promise<string | null | 'unknown'>
+    sharePhoto?: (id: string) => Promise<string>; unsharePhoto?: (id: string) => Promise<void>
+  } = {},
 ) {
   const api = new FakeApi()
   const rpc = new FakeRpc()
@@ -87,6 +91,7 @@ async function setup(
   if (!opts.untrusted) store.setPref(SHARE_EXCLUSIONS_SYNCED, '1')
   const publisher = new Publisher({
     store, client: rpc, debounceMs: 0, retryDelays: opts.retryDelays ?? [5], readSharing: opts.readSharing, owner: opts.owner ?? 'u1', currentOwner: opts.currentOwner ?? (() => 'u1'),
+    sharePhoto: opts.sharePhoto, unsharePhoto: opts.unsharePhoto,
   })
   publishers.push(publisher)
   await publisher.start()
@@ -157,6 +162,66 @@ describe('publicState (PublicStateTest.kt)', () => {
       expect(publicFieldsDiffer(b, { ...b, ...change })).toBe(true)
     }
   })
+})
+
+describe('cover photos (shared copies)', () => {
+  it('aPhotoCoverIsSharedAsThePathOfItsPublicCopy', () => {
+    const b = book('b1', { coverUrl: 'photo' })
+    expect(publicState(b).cover_url).toBeNull()
+    expect(publicState(b, 'shared-covers/u1/b1.jpg').cover_url).toBe('shared-covers/u1/b1.jpg')
+    // A link cover is shared as it is, whatever the photo.
+    expect(publicState(book('b2', { coverUrl: 'https://covers.openlibrary.org/b/id/1-M.jpg' }), 'x').cover_url)
+      .toBe('https://covers.openlibrary.org/b/id/1-M.jpg')
+  })
+
+  it('aSharedBookWithAPhotoCoverPublishesItsPublicCopy', async () => {
+    const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
+    const { rpc, store, publisher } = await setup({ shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto })
+    store.edit('books', 'b1', { status: 'READING' })
+    await publisher.idle()
+    expect(sharePhoto).toHaveBeenCalledWith('b1')
+    expect((rpc.of('publish_book')[0].args.book as { cover_url: string }).cover_url).toBe('shared-covers/u1/b1.jpg')
+  }, T)
+
+  it('whenTheCopyFailsTheBookIsStillPublishedWithoutACover', async () => {
+    const sharePhoto = vi.fn(async () => {
+      throw new Error('Object not found')
+    })
+    const { rpc, store, publisher } = await setup({ shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto })
+    store.edit('books', 'b1', { status: 'READING' })
+    await publisher.idle()
+    const sent = rpc.of('publish_book')
+    expect(sent).toHaveLength(1)
+    expect((sent[0].args.book as { cover_url: string | null }).cover_url).toBeNull()
+  }, T)
+
+  it('unpublishingRemovesThePublicCopy', async () => {
+    const unsharePhoto = vi.fn(async () => {})
+    const { store, publisher } = await setup({ shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], unsharePhoto })
+    store.remove('books', 'b1')
+    await publisher.idle()
+    expect(unsharePhoto).toHaveBeenCalledWith('b1')
+  }, T)
+
+  it('booksSharedBeforeGetTheirPhotoCoversOnce', async () => {
+    const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
+    const { rpc, store, publisher } = await setup({
+      shared: ['b1', 'b2'],
+      books: [book('b1', { coverUrl: 'photo' }), book('b2', { coverUrl: 'https://covers.openlibrary.org/b/id/1-M.jpg' }), book('b3', { coverUrl: 'photo' })],
+      sharePhoto,
+    })
+    await publisher.idle()
+    rpc.calls.length = 0
+    publisher.sharePhotoCovers()
+    await publisher.idle()
+    // Only the shared book with a photo goes again (b3 isn't shared, b2's cover was shared already).
+    expect(rpc.of('publish_book').map((c) => (c.args.book as { id: string }).id)).toEqual(['b1'])
+    expect(store.pref('share.photo_covers')).toBe('1')
+    rpc.calls.length = 0
+    publisher.sharePhotoCovers()
+    await publisher.idle()
+    expect(rpc.of('publish_book')).toHaveLength(0)
+  }, T)
 })
 
 describe('the publisher', () => {

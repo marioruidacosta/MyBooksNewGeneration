@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { coverLink } from './coverLink'
 import type { Status } from '../sync/model'
 import {
   FEED_PAGE_SIZE, NO_SCORE, type ActivityKind, type BookReview, type BookScore, type BookSuggestion, type FeedBook, type FeedCursor,
@@ -138,7 +139,7 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     createdAt: Date.parse(row.created_at),
     createdAtText: row.created_at,
     book: {
-      shareId: row.book_id, isbn: row.isbn ?? null, title: row.title, authors: row.authors, coverUrl: row.cover_url ?? null,
+      shareId: row.book_id, isbn: row.isbn ?? null, title: row.title, authors: row.authors, coverUrl: coverLink(row.cover_url ?? null),
       blurb: row.book_blurb ?? null, pages: row.book_pages ?? null, currentPage: row.book_current_page ?? null,
     },
     review: row.review ?? null,
@@ -389,7 +390,7 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
       })[]
       return rows.map((r) => {
         const book: FeedBook = {
-          shareId: r.book_id, isbn: r.isbn ?? null, title: r.title, authors: r.authors, coverUrl: r.cover_url ?? null,
+          shareId: r.book_id, isbn: r.isbn ?? null, title: r.title, authors: r.authors, coverUrl: coverLink(r.cover_url ?? null),
           blurb: null, pages: r.pages ?? null, currentPage: r.current_page ?? null,
         }
         return { person: person(r.actor_id, r), book, progress: r.progress ?? null, updatedAt: Date.parse(r.updated_at) }
@@ -483,7 +484,7 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
         id: r.id,
         sender: person(r.sender_id, r),
         book: {
-          shareId: `suggestion:${r.id}`, isbn: r.isbn ?? null, title: r.title, authors: r.authors, coverUrl: r.cover_url ?? null,
+          shareId: `suggestion:${r.id}`, isbn: r.isbn ?? null, title: r.title, authors: r.authors, coverUrl: coverLink(r.cover_url ?? null),
           blurb: r.blurb ?? null, pages: r.pages ?? null, currentPage: null,
         },
         note: r.note ?? '',

@@ -47,14 +47,14 @@ internal data class FeedRow(
     @SerialName("book_current_page") val bookCurrentPage: Int? = null,
 )
 
-internal fun FeedRow.toEntry(avatarUrl: (String?) -> String?) = FeedEntry(
+internal fun FeedRow.toEntry(avatarUrl: (String?) -> String?, coverLink: (String?) -> String? = { it }) = FeedEntry(
     id = id,
     actor = Person(actorId, username, displayName, avatarUrl(avatarPath)),
     kind = ActivityKind.valueOf(kind.uppercase()),
     rating = rating,
     progress = progress,
     createdAt = Instant.parse(createdAt),
-    book = FeedBook(bookId, isbn, title, authors, coverUrl, bookBlurb, bookPages, bookCurrentPage),
+    book = FeedBook(bookId, isbn, title, authors, coverLink(coverUrl), bookBlurb, bookPages, bookCurrentPage),
     review = review,
     likeCount = likeCount,
     likedByMe = likedByMe,
@@ -209,9 +209,9 @@ internal data class FriendReadingRow(
     @SerialName("updated_at") val updatedAt: String,
 )
 
-internal fun FriendReadingRow.toReading(avatarUrl: (String?) -> String?) = FriendReading(
+internal fun FriendReadingRow.toReading(avatarUrl: (String?) -> String?, coverLink: (String?) -> String? = { it }) = FriendReading(
     person = Person(actorId, username, displayName, avatarUrl(avatarPath)),
-    book = FeedBook(bookId, isbn, title, authors, coverUrl, pages = pages, currentPage = currentPage),
+    book = FeedBook(bookId, isbn, title, authors, coverLink(coverUrl), pages = pages, currentPage = currentPage),
     progress = progress,
     updatedAt = Instant.parse(updatedAt),
 )
@@ -277,10 +277,10 @@ internal data class BookSuggestionRow(
     val seen: Boolean = false,
 )
 
-internal fun BookSuggestionRow.toSuggestion(avatarUrl: (String?) -> String?) = BookSuggestion(
+internal fun BookSuggestionRow.toSuggestion(avatarUrl: (String?) -> String?, coverLink: (String?) -> String? = { it }) = BookSuggestion(
     id = id,
     sender = Person(senderId, username, displayName, avatarUrl(avatarPath)),
-    book = FeedBook("suggestion:$id", isbn, title, authors, coverUrl, blurb, pages),
+    book = FeedBook("suggestion:$id", isbn, title, authors, coverLink(coverUrl), blurb, pages),
     note = note,
     createdAt = Instant.parse(createdAt),
     seen = seen,

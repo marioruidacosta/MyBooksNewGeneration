@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.social.supabase
 
+import com.mcosta.mybooks.share.SharedCovers
 import com.mcosta.mybooks.social.ActivityService
 import com.mcosta.mybooks.social.AuthService
 import com.mcosta.mybooks.social.FriendsService
@@ -166,6 +167,8 @@ internal class SupabaseSocial(
     private val avatarBase = client.supabaseUrl.let { if (it.startsWith("http")) it else "https://$it" }.trimEnd('/')
 
     private fun avatarUrl(path: String?): String? = path?.let { "$avatarBase/storage/v1/object/public/avatars/$it" }
+
+    private fun coverLink(url: String?): String? = coverLink(url, avatarBase)
 
     private fun me(): String = currentUserId() ?: throw SocialException(SocialException.Kind.OTHER, "not signed in")
 
@@ -402,7 +405,7 @@ internal class SupabaseSocial(
     }
 
     private fun page(rows: List<FeedRow>): FeedPage {
-        val entries = rows.map { it.toEntry(::avatarUrl) }
+        val entries = rows.map { it.toEntry(::avatarUrl, ::coverLink) }
         val next = entries.takeIf { it.size >= FEED_PAGE_SIZE }?.last()?.let { FeedCursor(it.createdAt, it.id) }
         return FeedPage(entries, next)
     }
@@ -481,7 +484,7 @@ internal class SupabaseSocial(
         }
 
         override suspend fun friendsReading(): List<FriendReading> = call {
-            client.postgrest.rpc("friends_reading").decodeList<FriendReadingRow>().map { it.toReading(::avatarUrl) }
+            client.postgrest.rpc("friends_reading").decodeList<FriendReadingRow>().map { it.toReading(::avatarUrl, ::coverLink) }
         }
 
         override suspend fun friendsWithBook(isbn: String): List<FriendWithBook> = call {
@@ -505,7 +508,7 @@ internal class SupabaseSocial(
         }
 
         override suspend fun bookSuggestions(): List<BookSuggestion> = call {
-            client.postgrest.rpc("my_book_suggestions").decodeList<BookSuggestionRow>().map { it.toSuggestion(::avatarUrl) }
+            client.postgrest.rpc("my_book_suggestions").decodeList<BookSuggestionRow>().map { it.toSuggestion(::avatarUrl, ::coverLink) }
         }
 
         override suspend fun markSuggestionsSeen(ids: List<Long>) = call {
@@ -519,5 +522,17 @@ internal class SupabaseSocial(
         }
     }
 
-    val services = SocialServices(auth, profiles, friends, safety, activity, SupabaseSync(client))
+    private val sharedCovers = object : SharedCovers {
+        override suspend fun upload(shareId: String, jpeg: ByteArray): String {
+            val path = "${me()}/$shareId.jpg"
+            client.storage.from(SHARED_COVERS).upload(path, jpeg) { upsert = true }
+            return "$SHARED_COVERS/$path"
+        }
+
+        override suspend fun remove(shareId: String) {
+            client.storage.from(SHARED_COVERS).delete("${me()}/$shareId.jpg")
+        }
+    }
+
+    val services = SocialServices(auth, profiles, friends, safety, activity, SupabaseSync(client), sharedCovers)
 }
