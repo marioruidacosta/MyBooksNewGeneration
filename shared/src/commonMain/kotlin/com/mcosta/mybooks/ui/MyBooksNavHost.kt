@@ -367,7 +367,7 @@ fun MyBooksNavHost(
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                     onAddManually = { nav.navigate(Routes.add()) },
                     onScan = {
-                        scope.launch {
+                        if (services.liveScanner != null) nav.navigate(Routes.SCAN_SEVERAL) else scope.launch {
                             when (val outcome = services.scanner.scan()) {
                                 is ScanOutcome.Isbn -> {
                                     val existing = container.repository.findByIsbn(outcome.isbn)

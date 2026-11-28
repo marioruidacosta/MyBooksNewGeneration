@@ -1,5 +1,12 @@
 package com.mcosta.mybooks.ui.scan
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Box
+import com.mcosta.mybooks.domain.isBookBarcode
+import com.mcosta.mybooks.domain.findIsbn
+import com.mcosta.mybooks.domain.Isbn
+import com.mcosta.mybooks.platform.ScanFrame
+import com.mcosta.mybooks.platform.CameraRead
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,8 +62,9 @@ import com.mcosta.mybooks.ui.library.label
 import kotlinx.coroutines.launch
 
 /**
- * Scan several books in a row: the scanner opens again after each one until it is closed (Back). Every book found is
- * added to the chosen shelf at once; the list shows what happened to each barcode, with Undo.
+ * Scan books in a row with the live camera and its wide frame: a book's barcode is added at once, a printed ISBN waits
+ * for Add. Where the camera isn't available (none, or not allowed), Google's scanner opens again after each book until
+ * it is closed (Back). The list shows what happened to each book, with Undo.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +79,10 @@ fun BatchScanScreen(
     val services = LocalPlatformServices.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var scanning by rememberSaveable { mutableStateOf(true) }
+    // The live camera, unless it isn't there or can't run: then Google's scanner, opened again after each book.
+    var live by rememberSaveable { mutableStateOf(services.liveScanner != null) }
+    var scanning by rememberSaveable { mutableStateOf(services.liveScanner == null) }
+    val recent = remember { RecentReads() }
     var typing by rememberSaveable { mutableStateOf(false) }
     val tell = { text: String ->
         scope.launch {
@@ -82,7 +93,7 @@ fun BatchScanScreen(
     }
 
     LaunchedEffect(scanning) {
-        while (scanning) {
+        while (scanning && !live) {
             when (val outcome = services.scanner.scan()) {
                 is ScanOutcome.Isbn -> if (!viewModel.scanned(outcome.isbn)) tell("Already scanned")
                 ScanOutcome.NotAnIsbn -> tell("That barcode isn't a book's ISBN")
@@ -106,12 +117,40 @@ fun BatchScanScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(if (viewModel.scanningOntoShelf) "Scan onto this shelf" else "Scan several") },
+                title = { Text(if (viewModel.scanningOntoShelf) "Scan onto this shelf" else "Scan books") },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
+        Column(Modifier.padding(padding).fillMaxSize()) {
+        val camera = services.liveScanner
+        if (live && camera != null) {
+            Box(Modifier.fillMaxWidth().height(260.dp)) {
+                camera.Camera(
+                    Modifier.fillMaxSize(),
+                    ScanFrame.Isbn,
+                    onRead = { read ->
+                        when (read) {
+                            // Price codes and other barcodes are ignored without a word; a book in view is read once.
+                            is CameraRead.Barcode -> if (isBookBarcode(read.raw) && recent.fresh(read.raw)) viewModel.scanned(read.raw)
+                            is CameraRead.Text -> findIsbn(read.text)?.let(Isbn::normalize)?.let { if (recent.fresh(it)) viewModel.printed(it) }
+                        }
+                    },
+                    onUnavailable = { why ->
+                        tell("$why: using the barcode scanner instead")
+                        live = false
+                        scanning = true
+                    },
+                )
+                Text(
+                    "Point at the barcode or the printed ISBN",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                )
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (viewModel.scanningOntoShelf) {
@@ -130,15 +169,18 @@ fun BatchScanScreen(
                             }
                         }
                     }
-                    Button(onClick = { scanning = true }, enabled = !scanning, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(18.dp))
-                        Text(if (state.items.isEmpty()) "Start scanning" else "Scan more", Modifier.padding(start = 8.dp))
+                    if (!live) {
+                        Button(onClick = { scanning = true }, enabled = !scanning, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(18.dp))
+                            Text(if (state.items.isEmpty()) "Start scanning" else "Scan more", Modifier.padding(start = 8.dp))
+                        }
                     }
                     OutlinedButton(onClick = { scanning = false; typing = true }, modifier = Modifier.fillMaxWidth()) {
                         Text("Enter ISBN manually")
                     }
                     Text(
                         when {
+                            state.items.isEmpty() && live -> "Books are added as they're read. A printed ISBN waits for Add."
                             state.items.isEmpty() -> "The scanner opens again after each book. Press Back in the scanner to stop."
                             viewModel.scanningOntoShelf && state.placed == 1 -> "1 book placed"
                             viewModel.scanningOntoShelf -> "${state.placed} books placed"
@@ -155,17 +197,26 @@ fun BatchScanScreen(
                     item,
                     onUndo = { viewModel.undo(item.isbn) },
                     onRetry = { viewModel.retry(item.isbn) },
+                    onConfirm = { viewModel.confirm(item.isbn) },
                     onAddManually = { onAddManually(item.isbn) },
                     onOpenBook = onOpenBook,
                 )
                 HorizontalDivider()
             }
         }
+        }
     }
 }
 
 @Composable
-private fun ScanRow(item: ScanItem, onUndo: () -> Unit, onRetry: () -> Unit, onAddManually: () -> Unit, onOpenBook: (Long) -> Unit) {
+private fun ScanRow(
+    item: ScanItem,
+    onUndo: () -> Unit,
+    onRetry: () -> Unit,
+    onAddManually: () -> Unit,
+    onOpenBook: (Long) -> Unit,
+    onConfirm: () -> Unit = {},
+) {
     val result = item.result
     val book = when (result) {
         is ScanResult.Added -> result.book
@@ -198,6 +249,7 @@ private fun ScanRow(item: ScanItem, onUndo: () -> Unit, onRetry: () -> Unit, onA
                     is ScanResult.Undone -> "Undone"
                     is ScanResult.Placed -> "On this shelf"
                     is ScanResult.AlreadyOnShelf -> "Already on this shelf"
+                    ScanResult.Printed -> "Read from the printed ISBN"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = when (result) {
@@ -212,6 +264,7 @@ private fun ScanRow(item: ScanItem, onUndo: () -> Unit, onRetry: () -> Unit, onA
             is ScanResult.Added, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
             ScanResult.NotFound -> TextButton(onClick = onAddManually) { Text("Add by hand") }
             is ScanResult.Failed -> TextButton(onClick = onRetry) { Text("Retry") }
+            ScanResult.Printed -> TextButton(onClick = onConfirm) { Text("Add") }
             else -> Unit
         }
     }

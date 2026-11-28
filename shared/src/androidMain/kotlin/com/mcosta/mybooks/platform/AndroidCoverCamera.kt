@@ -142,6 +142,7 @@ fun androidPlatformServices(
         documents = AndroidDocumentPicker(activity, results),
         pageReader = AndroidPageReader(),
         spineReader = AndroidSpineReader(),
+        liveScanner = AndroidLiveScanner(),
         imageSharer = AndroidImageSharer(activity),
         shareText = { text ->
             val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text)
