@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { IsbnKeypad } from '../scan/IsbnKeypad'
 import type { LibraryStore } from '../sync/store'
 import { addBook, inLibrary } from './addBook'
 import { defaultLookup, isbnQuery, NotFoundWithErrors, type Found, type Lookup } from './lookup'
@@ -43,6 +44,7 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn }: 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [added, setAdded] = useState<{ id: string; title: string } | null>(null)
+  const [keypad, setKeypad] = useState(false)
 
   const search = async (text: string = query) => {
     const q = text.trim()
@@ -104,7 +106,19 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn }: 
         <button type="submit" disabled={busy}>
           Search
         </button>
+        <button type="button" onClick={() => setKeypad(true)}>
+          Enter ISBN manually
+        </button>
       </form>
+      {keypad && (
+        <IsbnKeypad
+          onLookUp={(isbn) => {
+            setQuery(isbn)
+            void search(isbn)
+          }}
+          onClose={() => setKeypad(false)}
+        />
+      )}
       {busy && <p className="loading">Searching…</p>}
       {error && (
         <p className="error" role="alert">

@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
 import { StrictMode } from 'react'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rowKey, type SyncApi } from '../sync/api'
@@ -322,5 +322,39 @@ describe('AddPage', () => {
     )
     expect(await screen.findByText('Blindness')).toBeInTheDocument()
     expect(lookupIsbn).toHaveBeenCalledTimes(1)
+  })
+
+  it('typingAnIsbnOnTheKeypadLooksItUp', async () => {
+    const store = await open()
+    const lookupIsbn = vi.fn(() => Promise.resolve(found({ isbn: '9789720047144', title: 'O Primo Basílio' })))
+    const user = userEvent.setup()
+    render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    const pad = screen.getByRole('dialog', { name: 'Enter ISBN' })
+    await user.click(within(pad).getByRole('button', { name: '978-' }))
+    for (const d of '9720047144') await user.click(within(pad).getByRole('button', { name: d }))
+    expect(within(pad).getByText('978 972 004714 4')).toBeInTheDocument()
+    expect(within(pad).getByLabelText('The check digit is right')).toBeInTheDocument()
+    await user.click(within(pad).getByRole('button', { name: 'Look up' }))
+    expect(lookupIsbn).toHaveBeenCalledWith('9789720047144')
+    expect(await screen.findByText('O Primo Basílio')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('aWrongLastDigitIsExplainedAndNotLookedUp', async () => {
+    const store = await open()
+    const lookupIsbn = vi.fn(() => Promise.resolve(null))
+    const user = userEvent.setup()
+    render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    const pad = screen.getByRole('dialog', { name: 'Enter ISBN' })
+    await user.click(within(pad).getByRole('button', { name: '979-' }))
+    await user.click(within(pad).getByRole('button', { name: '978-' }))
+    for (const d of '9720047145') await user.click(within(pad).getByRole('button', { name: d }))
+    expect(within(pad).getByRole('alert')).toHaveTextContent("The last digit doesn't match. Check the number.")
+    expect(within(pad).getByRole('button', { name: 'Look up' })).toBeDisabled()
+    await user.click(within(pad).getByRole('button', { name: 'Delete last digit' }))
+    expect(within(pad).queryByRole('alert')).not.toBeInTheDocument()
+    expect(lookupIsbn).not.toHaveBeenCalled()
   })
 })

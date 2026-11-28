@@ -24,6 +24,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -71,6 +72,7 @@ fun BatchScanScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     var scanning by rememberSaveable { mutableStateOf(true) }
+    var typing by rememberSaveable { mutableStateOf(false) }
     val tell = { text: String ->
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -91,6 +93,13 @@ fun BatchScanScreen(
                 }
             }
         }
+    }
+
+    if (typing) {
+        IsbnKeypadSheet(
+            onLookUp = { isbn -> if (!viewModel.scanned(isbn)) tell("Already scanned") },
+            onDismiss = { typing = false },
+        )
     }
 
     Scaffold(
@@ -124,6 +133,9 @@ fun BatchScanScreen(
                     Button(onClick = { scanning = true }, enabled = !scanning, modifier = Modifier.fillMaxWidth()) {
                         Icon(Icons.Filled.QrCodeScanner, null, Modifier.size(18.dp))
                         Text(if (state.items.isEmpty()) "Start scanning" else "Scan more", Modifier.padding(start = 8.dp))
+                    }
+                    OutlinedButton(onClick = { scanning = false; typing = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text("Enter ISBN manually")
                     }
                     Text(
                         when {
