@@ -2,8 +2,8 @@ import type { Book, Status } from '../sync/model'
 
 /**
  * The fields a status change sets, as the app's `withStatusDates`: Reading starts now unless it already has a start,
- * Read finishes now unless it already has a finish (a start after the finish is dropped), and To read / To buy forget
- * the dates and the progress. Only what differs from the book is returned, so nothing unchanged is stamped.
+ * Read finishes now unless it already has a finish (a start after the finish is dropped) and, newly Read, is read to the
+ * end (its last page and 100%), and To read / To buy forget the dates and the progress. Only what differs from the book is returned, so nothing unchanged is stamped.
  */
 export function statusChange(book: Book, status: Status, now: number): Record<string, unknown> {
   const before = book.status
@@ -17,6 +17,10 @@ export function statusChange(book: Book, status: Status, now: number): Record<st
   } else if (status === 'READ') {
     dateRead = book.dateRead ?? (before !== 'READ' ? now : null)
     dateStarted = book.dateStarted !== null && (dateRead === null || book.dateStarted <= dateRead) ? book.dateStarted : null
+    if (before !== 'READ') {
+      if (book.pageCount !== null && book.pageCount > 0) currentPage = book.pageCount
+      progressPercent = 100
+    }
   } else {
     dateRead = null
     dateStarted = null

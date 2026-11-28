@@ -203,17 +203,34 @@ class BookDetailViewModel(
     private val _progressError = MutableStateFlow<String?>(null)
     val progressError: StateFlow<String?> = _progressError.asStateFlow()
 
+    private val _finishPrompt = MutableStateFlow(false)
+    /** The progress just reached the end (the last page, or 100% and over): "Finished? Mark as Read". */
+    val finishPrompt: StateFlow<Boolean> = _finishPrompt.asStateFlow()
+
     /** Updates reading progress from typed [input]: a page number, or a percentage when [byPages] is false. */
     fun updateProgress(input: String, byPages: Boolean) {
         val progress = parseProgress(input, byPages)
         _progressError.value = (progress as? ProgressInput.Invalid)?.message
+        if (progress is ProgressInput.Invalid) return
         viewModelScope.launch {
             when (progress) {
                 is ProgressInput.Page -> repo.setProgressPages(id, progress.page)
                 is ProgressInput.Percent -> repo.setProgressPercent(id, progress.percent)
                 is ProgressInput.Invalid -> Unit
             }
+            val book = repo.getBook(id)
+            if (book != null && book.status == ReadingStatus.READING && book.progressPercent == 100) _finishPrompt.value = true
         }
+    }
+
+    /** "Mark as Read": the read date is today, and the progress goes to the end. */
+    fun markFinished() {
+        _finishPrompt.value = false
+        viewModelScope.launch { repo.setStatus(id, ReadingStatus.READ) }
+    }
+
+    fun dismissFinish() {
+        _finishPrompt.value = false
     }
 
     fun setCover(coverRef: String) {

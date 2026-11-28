@@ -481,18 +481,17 @@ describe('BookPage', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   }, T)
 
-  it('progressOver100IsRefused', async () => {
+  it('progressOver100IsTheEndAndAsksToMarkRead', async () => {
     const store = await open(book({ status: 'READING', progressPercent: 40 }))
-    const edit = vi.spyOn(store, 'edit')
     const user = userEvent.setup({ delay: null })
     show(store)
     const box = screen.getByLabelText('Progress (%)')
     await user.clear(box)
     await user.type(box, '150')
     await user.tab()
-    expect(edit).not.toHaveBeenCalled()
-    expect(store.book('1')?.progressPercent).toBe(40)
-    expect(screen.getByRole('alert')).toHaveTextContent("Progress (%) can't be more than 100.")
+    expect(store.book('1')?.progressPercent).toBe(100)
+    await user.click(within(screen.getByRole('dialog', { name: 'Finished?' })).getByRole('button', { name: 'Not yet' }))
+    expect(store.book('1')?.status).toBe('READING')
 
     await user.clear(box)
     await user.type(box, '100')
@@ -609,14 +608,15 @@ describe('BookPage', () => {
   }, T)
 
   it('markAsReadSetsTheStatusAndDate', async () => {
-    const store = await open(book({ status: 'READING', dateStarted: 100 }))
+    const store = await open(book({ status: 'READING', dateStarted: 100, pageCount: 300, currentPage: 120, progressPercent: 40 }))
     vi.spyOn(Date, 'now').mockReturnValue(9_000_000)
     const user = userEvent.setup({ delay: null })
     show(store)
 
     await user.click(screen.getByRole('button', { name: 'Mark as read' }))
 
-    expect(store.book('1')).toMatchObject({ status: 'READ', dateStarted: 100, dateRead: 9_000_000 })
+    // Read to the end: the last page and 100%.
+    expect(store.book('1')).toMatchObject({ status: 'READ', dateStarted: 100, dateRead: 9_000_000, currentPage: 300, progressPercent: 100 })
     expect(screen.queryByRole('button', { name: 'Mark as read' })).not.toBeInTheDocument()
   }, T)
 
@@ -630,6 +630,19 @@ describe('BookPage', () => {
 
     expect(store.book('1')).toMatchObject({ currentPage: 50, progressPercent: 25 })
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25')
+  }, T)
+
+  it('theLastPageAsksToMarkRead', async () => {
+    const store = await open(book({ status: 'READING', pageCount: 200 }))
+    vi.spyOn(Date, 'now').mockReturnValue(9_000_000)
+    const user = userEvent.setup({ delay: null })
+    show(store)
+
+    await user.type(screen.getByLabelText('Current page'), '200')
+    await user.tab()
+    await user.click(within(screen.getByRole('dialog', { name: 'Finished?' })).getByRole('button', { name: 'Mark as read' }))
+
+    expect(store.book('1')).toMatchObject({ status: 'READ', dateRead: 9_000_000, currentPage: 200, progressPercent: 100 })
   }, T)
 
   it('withoutAPageCountThePercentageIsKept', async () => {

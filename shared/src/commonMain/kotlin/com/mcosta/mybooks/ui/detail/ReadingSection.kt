@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -47,6 +48,7 @@ import com.mcosta.mybooks.ui.components.animatedProgress
 @Composable
 fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
     val error by viewModel.progressError.collectAsStateWithLifecycle()
+    val finishing by viewModel.finishPrompt.collectAsStateWithLifecycle()
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     var byPages by rememberSaveable(book.id) { mutableStateOf(book.currentPage != null || book.progressPercent == null) }
     var input by rememberSaveable(book.id) { mutableStateOf("") }
@@ -90,6 +92,16 @@ fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
             Button(onClick = submit, enabled = input.isNotEmpty()) { Text("Update") }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+    }
+
+    if (finishing) {
+        AlertDialog(
+            onDismissRequest = viewModel::dismissFinish,
+            title = { Text("Finished?") },
+            text = { Text("You're at the end of “${book.title}”. Mark it as Read, finished today?") },
+            confirmButton = { TextButton(onClick = viewModel::markFinished) { Text("Mark as Read") } },
+            dismissButton = { TextButton(onClick = viewModel::dismissFinish) { Text("Not yet") } },
+        )
     }
 
     if (pickingDate) {

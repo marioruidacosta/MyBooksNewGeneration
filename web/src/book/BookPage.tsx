@@ -17,9 +17,10 @@ import { usePhone } from '../ui/usePhone'
 import { AtAGlance } from './AtAGlance'
 import { CoverSlider } from './CoverSlider'
 import { DateField } from './DateField'
+import { FinishDialog } from './FinishDialog'
 import { Field } from './Field'
 import { parseWhole } from './parse'
-import { progressChange } from './progress'
+import { atTheEnd, progressChange } from './progress'
 import { statusChange } from './status'
 import { QuoteList } from './QuoteList'
 import { TagInput } from './TagInput'
@@ -75,6 +76,8 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   const [coverLink, setCoverLink] = useState('')
   const [coverError, setCoverError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // The progress just reached the end: "Finished?".
+  const [finishing, setFinishing] = useState(false)
   const shared = useIsShared(id)
 
   if (!book) {
@@ -117,7 +120,19 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   const currentPage = (text: string) => {
     const next = parseWhole(text)
     if (next === undefined || next === book.currentPage) return false
-    edit(next !== null && book.pageCount !== null && book.pageCount > 0 ? progressChange(book, { page: next }) : { current_page: next })
+    const change = next !== null && book.pageCount !== null && book.pageCount > 0 ? progressChange(book, { page: next }) : { current_page: next }
+    edit(change)
+    if (atTheEnd(book, change)) setFinishing(true)
+    return true
+  }
+  /** Past 100% is 100%: the end of the book, which asks "Finished?". */
+  const percent = (text: string) => {
+    const typed = parseWhole(text)
+    const next = typed === undefined || typed === null ? typed : Math.min(100, typed)
+    if (next === undefined || next === book.progressPercent) return false
+    const change = { progress_percent: next }
+    edit(change)
+    if (atTheEnd(book, change)) setFinishing(true)
     return true
   }
   const day = (field: string) => (next: number | null) => {
@@ -250,7 +265,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                 <DateField label="Started" value={book.dateStarted} onCommit={day('date_started')} />
                 <DateField label="Finished" value={book.dateRead} onCommit={day('date_read')} />
                 <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
-                <Field kind="number" label="Progress (%)" max={100} shown={show(book.progressPercent)} onCommit={whole('progress_percent', book.progressPercent)} />
+                <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
               </div>
               {book.status !== 'READ' && (
                 <button type="button" className="primary reading-done" onClick={() => edit(statusChange(book, 'READ', Date.now()))}>
@@ -374,6 +389,9 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
           <BookFriends book={book} />
           </div>
         </div>
+        {finishing && (
+          <FinishDialog title={book.title} onFinish={() => edit(statusChange(book, 'READ', Date.now()))} onClose={() => setFinishing(false)} />
+        )}
       </main>
     </CoverContext.Provider>
   )

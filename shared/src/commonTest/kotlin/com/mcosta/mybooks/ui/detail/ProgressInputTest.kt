@@ -10,7 +10,9 @@ class ProgressInputTest {
         assertEquals(ProgressInput.Percent(100), parseProgress("100", byPages = false))
         assertEquals(ProgressInput.Invalid("Enter a page number"), parseProgress("", byPages = true))
         assertEquals(ProgressInput.Invalid("Enter a page number"), parseProgress("-3", byPages = true))
-        assertEquals(ProgressInput.Invalid("Enter a percentage from 0 to 100"), parseProgress("101", byPages = false))
-        assertEquals(ProgressInput.Invalid("Enter a percentage from 0 to 100"), parseProgress("half", byPages = false))
+        // Past the end is the end: 110% is typed by someone who has finished.
+        assertEquals(ProgressInput.Percent(100), parseProgress("110", byPages = false))
+        assertEquals(ProgressInput.Invalid("Enter a percentage"), parseProgress("-1", byPages = false))
+        assertEquals(ProgressInput.Invalid("Enter a percentage"), parseProgress("half", byPages = false))
     }
 }

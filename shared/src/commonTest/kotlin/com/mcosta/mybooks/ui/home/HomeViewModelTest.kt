@@ -96,9 +96,10 @@ class HomeViewModelTest : MainDispatcherTest() {
         val id = (repo.save(Book(title = "Emma", status = ReadingStatus.READING)) as SaveResult.Saved).id
         val vm = vm()
         backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
-        assertEquals(false, vm.updateProgress(id, "150", byPages = false))
-        assertEquals("Enter a percentage from 0 to 100", vm.progressError.value)
-        assertEquals(true, vm.updateProgress(id, "100", byPages = false))
+        assertEquals(false, vm.updateProgress(id, "half", byPages = false))
+        assertEquals("Enter a percentage", vm.progressError.value)
+        assertEquals(true, vm.updateProgress(id, "110", byPages = false))
+        assertEquals(100, repo.getBook(id)!!.progressPercent)
         assertNull(vm.progressError.value)
         assertEquals("Emma", vm.finishPrompt.value?.title)
         vm.dismissFinish()

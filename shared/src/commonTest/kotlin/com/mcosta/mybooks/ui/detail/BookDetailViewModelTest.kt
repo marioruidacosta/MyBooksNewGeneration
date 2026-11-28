@@ -139,13 +139,38 @@ class BookDetailViewModelTest : MainDispatcherTest() {
     fun invalidProgressShowsErrorAndChangesNothing() = runTest {
         val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READING)) as SaveResult.Saved).id
         val (vm, _) = inStore(id)
-        vm.updateProgress("150", byPages = false)
-        assertEquals("Enter a percentage from 0 to 100", vm.progressError.value)
+        vm.updateProgress("half", byPages = false)
+        assertEquals("Enter a percentage", vm.progressError.value)
         vm.updateProgress("abc", byPages = true)
         assertEquals("Enter a page number", vm.progressError.value)
         assertNull(vm.book.value?.progressPercent)
         vm.updateProgress("10", byPages = true)
         assertNull(vm.progressError.value)
+    }
+
+    @Test
+    fun reachingTheLastPageAsksIfFinished() = runTest {
+        val id = (repo.save(Book(title = "Dune", pageCount = 200, status = ReadingStatus.READING)) as SaveResult.Saved).id
+        val (vm, _) = inStore(id)
+        vm.updateProgress("120", byPages = true)
+        assertEquals(false, vm.finishPrompt.value)
+        vm.updateProgress("200", byPages = true)
+        assertEquals(true, vm.finishPrompt.value)
+        vm.markFinished()
+        assertEquals(false, vm.finishPrompt.value)
+        assertEquals(ReadingStatus.READ, repo.getBook(id)!!.status)
+    }
+
+    @Test
+    fun overAHundredPercentAsksAndNotYetKeepsReading() = runTest {
+        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READING)) as SaveResult.Saved).id
+        val (vm, _) = inStore(id)
+        vm.updateProgress("110", byPages = false)
+        assertEquals(100, vm.book.value?.progressPercent)
+        assertEquals(true, vm.finishPrompt.value)
+        vm.dismissFinish()
+        assertEquals(false, vm.finishPrompt.value)
+        assertEquals(ReadingStatus.READING, repo.getBook(id)!!.status)
     }
 
     @Test
