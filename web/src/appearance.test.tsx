@@ -41,8 +41,8 @@ describe('appearance', () => {
     meta.remove()
   })
 
-  it('sixLooksCanBeChosen', () => {
-    expect(THEMES.map((t) => t.label)).toEqual(['Night', 'Paper', 'Sepia', 'Midnight', 'Sage', 'Bordeaux'])
+  it('sevenLooksCanBeChosen', () => {
+    expect(THEMES.map((t) => t.label)).toEqual(['Night', 'Paper', 'Sepia', 'Midnight', 'Sage', 'Bordeaux', 'Pop Art'])
     window.localStorage.setItem(THEME_KEY, 'sage')
     expect(loadTheme()).toBe('sage')
   })
@@ -60,6 +60,7 @@ describe('appearance', () => {
   it('eachLookPaintsTheBrowsersBarsWithItsPaper', () => {
     expect(themeColor('sepia')).toBe('#f3e9d2')
     expect(themeColor('sage')).toBe('#eef1e6')
+    expect(themeColor('popart')).toBe('#fff4d1')
     expect(themeColor('midnight')).toBe('#0e1522')
     expect(themeColor('bordeaux')).toBe('#1c0f13')
   })
@@ -76,6 +77,7 @@ describe('appearance', () => {
       ['bordeaux', 'night', 'bordeaux', '#1c0f13'],
       ['sepia', 'sepia', undefined, '#f3e9d2'],
       ['sage', 'sage', undefined, '#eef1e6'],
+      ['popart', 'popart', undefined, '#fff4d1'],
       ['night', 'night', undefined, '#0f1c18'],
       ['nonsense', 'night', undefined, '#0f1c18'],
     ] as const) {

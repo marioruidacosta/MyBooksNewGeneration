@@ -1,8 +1,9 @@
 /**
  * The site's looks: Night (the reading room after dark, the default), Paper (light, following the system), Sepia and
- * Sage (light whatever the system says), and Midnight and Bordeaux (Night's room in ink blue and in wine).
+ * Sage (light whatever the system says), Midnight and Bordeaux (Night's room in ink blue and in wine), and Pop Art (a
+ * comic strip: dots, black outlines, red and yellow; light too).
  */
-export type Theme = 'night' | 'paper' | 'sepia' | 'midnight' | 'sage' | 'bordeaux'
+export type Theme = 'night' | 'paper' | 'sepia' | 'midnight' | 'sage' | 'bordeaux' | 'popart'
 
 export const THEMES: { id: Theme; label: string }[] = [
   { id: 'night', label: 'Night' },
@@ -11,6 +12,7 @@ export const THEMES: { id: Theme; label: string }[] = [
   { id: 'midnight', label: 'Midnight' },
   { id: 'sage', label: 'Sage' },
   { id: 'bordeaux', label: 'Bordeaux' },
+  { id: 'popart', label: 'Pop Art' },
 ]
 
 /** Where this browser keeps the chosen look. */
@@ -26,6 +28,7 @@ const PAPERS: Partial<Record<Theme, string>> = {
   midnight: '#0e1522',
   sage: '#eef1e6',
   bordeaux: '#1c0f13',
+  popart: '#fff4d1',
 }
 
 /** The look chosen in this browser; Night until one is chosen. */
