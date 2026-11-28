@@ -4,7 +4,8 @@ import {
   flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable,
   type RowSelectionState, type SortingState, type VisibilityState,
 } from '@tanstack/react-table'
-import { progressChange } from '../book/progress'
+import { FinishDialog } from '../book/FinishDialog'
+import { atTheEnd, progressChange } from '../book/progress'
 import { statusChange } from '../book/status'
 import { bookToFields } from '../sync/codec'
 import type { PortraitFetch } from '../quotes/daily'
@@ -205,6 +206,8 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(loadVisibility)
   const [view, setView] = useState<LibraryView>(loadView)
+  // The book whose progress just reached its end: "Finished?".
+  const [finishing, setFinishing] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const table = useReactTable({
@@ -363,8 +366,22 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
       <ReadingShelf
         books={books}
         onOpen={onOpen}
-        onProgress={(b, input) => store.edit('books', b.id, progressChange(b, input))}
+        onProgress={(b, input) => {
+          const change = progressChange(b, input)
+          store.edit('books', b.id, change)
+          if (atTheEnd(b, change)) setFinishing(b.id)
+        }}
       />
+      {finishing !== null && (() => {
+        const done = store.book(finishing)
+        return done ? (
+          <FinishDialog
+            title={done.title}
+            onFinish={() => store.edit('books', done.id, statusChange(done, 'READ', Date.now()))}
+            onClose={() => setFinishing(null)}
+          />
+        ) : null
+      })()}
       </div>
 
       <div className="toolbar">

@@ -124,6 +124,22 @@ class BookRepositoryTest {
     }
 
     @Test
+    fun markReadFillsTheProgressToTheLastPage() = runTest {
+        val id = saveOk(Book(title = "Dune", status = ReadingStatus.READING, pageCount = 300, currentPage = 120, progressPercent = 40))
+        repo.setStatus(id, ReadingStatus.READ)
+        assertEquals(300, get(id).currentPage)
+        assertEquals(100, get(id).progressPercent)
+    }
+
+    @Test
+    fun markReadWithoutAPageCountIsAHundredPercent() = runTest {
+        val id = saveOk(Book(title = "Dune", status = ReadingStatus.READING, progressPercent = 60))
+        repo.setStatus(id, ReadingStatus.READ)
+        assertNull(get(id).currentPage)
+        assertEquals(100, get(id).progressPercent)
+    }
+
+    @Test
     fun savingAsReadSetsDateRead() = runTest {
         val id = saveOk(Book(title = "Dune", status = ReadingStatus.READ))
         assertEquals(1000L, get(id).dateRead)
@@ -167,14 +183,14 @@ class BookRepositoryTest {
     }
 
     @Test
-    fun finishingKeepsDateStartedAndProgress() = runTest {
+    fun finishingKeepsDateStartedAndGoesToTheLastPage() = runTest {
         val id = saveOk(Book(title = "Dune", pageCount = 200, status = ReadingStatus.READING))
         repo.setProgressPages(id, 50)
         now = 9000L
         repo.setStatus(id, ReadingStatus.READ)
         assertEquals(1000L, get(id).dateStarted)
         assertEquals(9000L, get(id).dateRead)
-        assertEquals(50, get(id).currentPage)
+        assertEquals(200, get(id).currentPage)
     }
 
     @Test

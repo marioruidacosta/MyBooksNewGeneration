@@ -167,7 +167,15 @@ class BookRepository(
 
     suspend fun setStatus(id: Long, status: ReadingStatus) {
         val before = dao.getById(id)?.status ?: return
-        modify(id) { withStatusDates(it.copy(status = status), it.status) }
+        modify(id) { stored ->
+            val dated = withStatusDates(stored.copy(status = status), stored.status)
+            // A book marked Read has been read to the end: its last page, and 100%.
+            if (status == ReadingStatus.READ && stored.status != ReadingStatus.READ) {
+                dated.copy(currentPage = dated.pageCount?.takeIf { it > 0 } ?: dated.currentPage, progressPercent = 100)
+            } else {
+                dated
+            }
+        }
         dao.getById(id)?.toBook()?.let { announceIfFinished(before, it) }
     }
 

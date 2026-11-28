@@ -37,12 +37,10 @@ export function ProgressEditor({ book, onSave, onClose }: { book: Book; onSave: 
   return (
     <span className="shelf-edit">
       <span className="shelf-edit__row">
-      {byPages && <span aria-hidden="true">Page</span>}
       <input
         ref={input}
         type="number"
         min={0}
-        max={byPages ? undefined : 100}
         inputMode="numeric"
         aria-label={byPages ? `Current page of ${book.title}` : `Percent read of ${book.title}`}
         aria-invalid={invalid || undefined}
@@ -66,7 +64,7 @@ export function ProgressEditor({ book, onSave, onClose }: { book: Book; onSave: 
       </span>
       {invalid && (
         <span className="shelf-edit__error" role="alert">
-          {byPages ? 'Type a page number' : 'Type a percentage from 0 to 100'}
+          {byPages ? 'Type a page number' : 'Type a percentage'}
         </span>
       )}
     </span>

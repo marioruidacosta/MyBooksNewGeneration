@@ -621,13 +621,18 @@ describe('LibraryPage', () => {
     expect(within(shelf).queryByRole('spinbutton')).not.toBeInTheDocument()
     expect(within(shelf).getByRole('progressbar', { name: 'Alpha progress' })).toHaveAttribute('aria-valuenow', '60')
 
-    // Leaving the field saves too; a page past the end caps the percentage at 100 and leaves the status alone.
+    // Leaving the field saves too; a page past the end caps the percentage at 100 and asks whether it's finished.
     await user.click(within(shelf).getByRole('button', { name: 'Update progress for Alpha' }))
     const again = within(shelf).getByRole('spinbutton', { name: 'Current page of Alpha' })
     await user.clear(again)
     await user.type(again, '230')
     await user.tab()
     expect(store.book('a')).toMatchObject({ currentPage: 230, progressPercent: 100, status: 'READING' })
+    const asked = screen.getByRole('dialog', { name: 'Finished?' })
+    expect(asked).toHaveTextContent("You're at the end of “Alpha”")
+    await user.click(within(asked).getByRole('button', { name: 'Not yet' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(store.book('a')?.status).toBe('READING')
 
     // The cover still opens the book.
     await user.click(within(shelf).getByRole('link', { name: 'Alpha' }))
@@ -647,14 +652,31 @@ describe('LibraryPage', () => {
     await user.type(input, '40{Enter}')
     expect(store.book('a')).toMatchObject({ currentPage: null, progressPercent: 40 })
 
-    // Something that is not 0 to 100 is not saved.
+    // Something that is not a percentage is not saved.
     await user.click(within(shelf).getByRole('button', { name: 'Update progress for Alpha' }))
     const bad = within(shelf).getByRole('spinbutton', { name: 'Percent read of Alpha' })
     await user.clear(bad)
-    await user.type(bad, '140{Enter}')
+    await user.type(bad, '-5{Enter}')
     expect(store.book('a')?.progressPercent).toBe(40)
     expect(bad).toHaveAttribute('aria-invalid', 'true')
-    expect(within(shelf).getByRole('alert')).toHaveTextContent('Type a percentage from 0 to 100')
+    expect(within(shelf).getByRole('alert')).toHaveTextContent('Type a percentage')
+  }, T)
+
+  it('shelfProgressPastTheEndAsksAndMarksTheBookRead', async () => {
+    const store = await open([
+      book('a', { title: 'Alpha', status: 'READING', dateStarted: 1, pageCount: null, currentPage: null, progressPercent: 40 }),
+    ])
+    vi.spyOn(Date, 'now').mockReturnValue(9_000_000)
+    const user = userEvent.setup({ delay: null })
+    show(store)
+    const shelf = screen.getByRole('region', { name: 'Reading now' })
+
+    // 110% is typed by someone who has finished: it is 100%, and the book may be marked read.
+    await user.click(within(shelf).getByRole('button', { name: 'Update progress for Alpha' }))
+    await user.type(within(shelf).getByRole('spinbutton', { name: 'Percent read of Alpha' }), '110{Enter}')
+    expect(store.book('a')?.progressPercent).toBe(100)
+    await user.click(within(screen.getByRole('dialog', { name: 'Finished?' })).getByRole('button', { name: 'Mark as read' }))
+    expect(store.book('a')).toMatchObject({ status: 'READ', dateRead: 9_000_000, progressPercent: 100 })
   }, T)
 
   it('escapeLeavesProgressUnchanged', async () => {
