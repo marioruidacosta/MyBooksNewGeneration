@@ -532,6 +532,12 @@ internal class SupabaseSocial(
         override suspend fun remove(shareId: String) {
             client.storage.from(SHARED_COVERS).delete("${me()}/$shareId.jpg")
         }
+
+        override suspend fun forIsbn(isbn: String): String? {
+            val result = client.postgrest.rpc("shared_cover_for", buildJsonObject { put("isbn", isbn) })
+            val path = (Json.parseToJsonElement(result.data) as? JsonPrimitive)?.takeIf { it.isString }?.content
+            return coverLink(path, avatarBase)?.takeIf { path != null }
+        }
     }
 
     val services = SocialServices(auth, profiles, friends, safety, activity, SupabaseSync(client), sharedCovers)

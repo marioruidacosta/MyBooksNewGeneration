@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.data.covers.CoverSuggestions
+import com.mcosta.mybooks.data.covers.CoverSuggestion
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
@@ -56,7 +58,43 @@ class BookDetailViewModel(
     private val ebookRepo: EbookRepository? = null,
     /** What Wikidata knows about the work, under the header's details; null shows only the book's own details. */
     private val bookFacts: BookFactsSource? = null,
+    /** Finds a cover for a book without one; null suggests none. */
+    private val coverSuggestions: CoverSuggestions? = null,
 ) : ViewModel() {
+    private val _coverSuggestion = MutableStateFlow<CoverSuggestion?>(null)
+    /** A cover found for the book while it has none ([loadCoverSuggestion]); null when there is none. */
+    val coverSuggestion: StateFlow<CoverSuggestion?> = _coverSuggestion.asStateFlow()
+    private val _coverSuggestionError = MutableStateFlow<String?>(null)
+    val coverSuggestionError: StateFlow<String?> = _coverSuggestionError.asStateFlow()
+    private var coverAsked = false
+
+    /** Looks once for a cover, when the book has an ISBN and no cover. */
+    fun loadCoverSuggestion() {
+        val source = coverSuggestions ?: return
+        if (coverAsked) return
+        coverAsked = true
+        viewModelScope.launch {
+            val book = repo.getBook(id)?.takeIf { it.coverUrl.isNullOrBlank() } ?: return@launch
+            _coverSuggestion.value = source.suggest(book.isbn)
+        }
+    }
+
+    /** Makes the suggested cover the book's (a reader's photo is copied to the phone first). */
+    fun useSuggestedCover() {
+        val source = coverSuggestions ?: return
+        val suggestion = _coverSuggestion.value ?: return
+        _coverSuggestionError.value = null
+        viewModelScope.launch {
+            val cover = source.coverFor(suggestion)
+            if (cover == null) {
+                _coverSuggestionError.value = "The cover couldn't be fetched. Try again later."
+                return@launch
+            }
+            repo.setCover(id, cover)
+            _coverSuggestion.value = null
+        }
+    }
+
     private val _facts = MutableStateFlow<BookFacts?>(null)
     /** The work's facts, loaded when the details are first shown ([loadFacts]). */
     val facts: StateFlow<BookFacts?> = _facts.asStateFlow()

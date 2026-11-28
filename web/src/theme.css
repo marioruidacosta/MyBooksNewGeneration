@@ -537,6 +537,16 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 
 .cover-panel { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 0.875rem 1.25rem; align-items: end; }
 .cover-panel h2, .cover-panel .hint, .cover-panel [role='alert'], .cover-panel [role='status'] { grid-column: 1 / -1; }
+/* A cover found for a book without one: its picture beside where it comes from and "Use this cover". */
+.cover-suggestion {
+  display: flex; align-items: center; gap: 1rem; margin: 0 0 1.25rem; padding: 0.75rem;
+  border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-deep);
+}
+.cover-suggestion img { width: 4.5rem; height: 6.75rem; flex: none; object-fit: cover; box-shadow: var(--book-shadow); }
+.cover-suggestion__text { display: flex; flex-direction: column; align-items: flex-start; gap: 0.375rem; min-width: 0; }
+.cover-suggestion--compact { margin: 0; padding: 0.25rem 0.5rem; gap: 0.5rem; border: 0; background: none; }
+.cover-suggestion--compact img { width: 2.25rem; height: 3.375rem; }
+.cover-suggestion--compact .cover-suggestion__text { flex-direction: row; align-items: center; flex-wrap: wrap; }
 .cover-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
 /* ---------- Add, Import, Tidy ---------- */

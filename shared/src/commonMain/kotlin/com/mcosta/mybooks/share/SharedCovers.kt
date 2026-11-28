@@ -13,4 +13,7 @@ interface SharedCovers {
 
     /** Removes the copy for [shareId]; none is fine. */
     suspend fun remove(shareId: String)
+
+    /** The link of a photo another reader shared for a book with [isbn] (one the caller may see); null when none. */
+    suspend fun forIsbn(isbn: String): String? = null
 }

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import type { CoverSources } from '../covers/coverSuggestion'
 import { IDBFactory } from 'fake-indexeddb'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -62,10 +63,12 @@ afterEach(async () => {
   await Promise.all(stores.splice(0).map((s) => s.close()))
 })
 
+const noCovers: CoverSources = { readerCover: async () => null, catalogueCover: async () => null }
+
 describe('TidyPage', () => {
   it('showsTheListsWithCounts', async () => {
     const store = await open(book({ id: 'a', coverUrl: null }), book({ id: 'b', title: 'Other', authors: 'X', isbn: '9780140449136', pageCount: null }))
-    render(<TidyPage store={store} owner="u1" storage={storage} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />)
 
     expect(screen.getByRole('tab', { name: 'Missing cover (1)' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Missing pages (1)' })).toBeInTheDocument()
@@ -78,7 +81,7 @@ describe('TidyPage', () => {
     const user = userEvent.setup({ delay: null })
     const onOpenBook = vi.fn()
     const store = await open(book({ id: 'a', coverUrl: null }))
-    render(<TidyPage store={store} owner="u1" storage={storage} onOpenBook={onOpenBook} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} onOpenBook={onOpenBook} />)
 
     await user.click(screen.getByRole('button', { name: /^Blindness/ }))
 
@@ -92,7 +95,7 @@ describe('TidyPage', () => {
       isbn: '9780156007757', title: 'Blindness', authors: ['José Saramago'], publisher: 'Theirs', year: 1995,
       pages: 300, coverUrl: 'https://c.example/new.jpg', description: null,
     })
-    render(<TidyPage store={store} owner="u1" storage={storage} lookup={lookup} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} lookup={lookup} />)
 
     await user.click(screen.getByRole('button', { name: 'Look up' }))
 
@@ -108,7 +111,7 @@ describe('TidyPage', () => {
       book({ id: 'b', title: 'Blindness: a novel', publisher: 'House' }),
     )
     store.createQuote({ id: 'q1', bookId: 'b', text: 'A line', page: null, dateAdded: 1, position: null, deleted: false })
-    render(<TidyPage store={store} owner="u1" storage={storage} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />)
 
     await user.click(screen.getByRole('tab', { name: 'Possible duplicates (1)' }))
     await user.click(screen.getByRole('button', { name: 'Merge' }))
@@ -138,7 +141,7 @@ describe('TidyPage merging, more', () => {
     const user = userEvent.setup({ delay: null })
     pulled = [{ table: 'bookmarks', id: 'm1', fields: { book_id: 'b', deleted: false }, times: { book_id: 1 }, seq: 1 }]
     const store = await open(book({ id: 'a' }), book({ id: 'b', title: 'Blindness: a novel' }))
-    render(<TidyPage store={store} owner="u1" storage={storage} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />)
 
     await user.click(screen.getByRole('tab', { name: 'Possible duplicates (1)' }))
     await user.click(screen.getByRole('button', { name: 'Merge' }))
@@ -153,7 +156,7 @@ describe('TidyPage merging, more', () => {
       book({ id: 'b', title: 'Blindness: one' }),
       book({ id: 'c', title: 'Blindness: two', publisher: 'House' }),
     )
-    render(<TidyPage store={store} owner="u1" storage={storage} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />)
 
     await user.click(screen.getByRole('tab', { name: 'Possible duplicates (1)' }))
     await user.click(screen.getByRole('radio', { name: /Blindness: one/ }))
@@ -171,7 +174,7 @@ describe('TidyPage merging, more', () => {
       book({ id: 'b', title: 'Blindness: one', publisher: 'House' }),
       book({ id: 'c', title: 'Blindness: two' }),
     )
-    render(<TidyPage store={store} owner="u1" storage={storage} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />)
     await user.click(screen.getByRole('tab', { name: 'Possible duplicates (1)' }))
 
     // Leave "two" out: only the other two merge.
@@ -186,7 +189,7 @@ describe('TidyPage merging, more', () => {
   it('aGroupWithFewerThanTwoCheckedCannotMerge', async () => {
     const user = userEvent.setup({ delay: null })
     const store = await open(book({ id: 'a', title: 'Blindness' }), book({ id: 'b', title: 'Blindness: one' }))
-    render(<TidyPage store={store} owner="u1" storage={storage} />)
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />)
     await user.click(screen.getByRole('tab', { name: 'Possible duplicates (1)' }))
     await user.click(screen.getByRole('checkbox', { name: 'Not a duplicate: Blindness: one' }))
     expect(screen.getByRole('button', { name: 'Merge' })).toBeDisabled()
@@ -202,7 +205,7 @@ describe('TidyPage merging, more', () => {
     store.createQuote({ id: 'q1', bookId: 'b', text: 'A line', page: 2, dateAdded: 1, position: null, deleted: false })
     render(
       <ToastProvider>
-        <TidyPage store={store} owner="u1" storage={storage} />
+        <TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />
       </ToastProvider>,
     )
     await user.click(screen.getByRole('tab', { name: 'Possible duplicates (1)' }))
@@ -230,7 +233,7 @@ describe('TidyPage merging, more', () => {
     const store = await open(keepBefore, dropBefore)
     render(
       <ToastProvider>
-        <TidyPage store={store} owner="u1" storage={storage} />
+        <TidyPage store={store} owner="u1" storage={storage} coverSources={noCovers} />
       </ToastProvider>,
     )
     await user.click(screen.getByRole('tab', { name: 'Possible duplicates (1)' }))
@@ -249,4 +252,15 @@ describe('TidyPage merging, more', () => {
     expect(store.book('a')).toMatchObject({ publisher: null, rating: 2 })
     expect(store.book('b')).toEqual(dropBefore)
   }, T)
+
+  it('aMissingCoverIsSuggestedAndUsedFromTheList', async () => {
+    const store = await open(book({ id: 'a', coverUrl: null }))
+    const user = userEvent.setup()
+    const sources: CoverSources = { readerCover: async () => null, catalogueCover: async () => 'https://covers.openlibrary.org/b/id/7-L.jpg' }
+    render(<TidyPage store={store} owner="u1" storage={storage} coverSources={sources} />)
+    const suggestion = await screen.findByRole('group', { name: 'Suggested cover for Blindness' })
+    await user.click(within(suggestion).getByRole('button', { name: 'Use' }))
+    expect(store.book('a')?.coverUrl).toBe('https://covers.openlibrary.org/b/id/7-L.jpg')
+    expect(await screen.findByText('Cover added to Blindness.')).toBeInTheDocument()
+  })
 })

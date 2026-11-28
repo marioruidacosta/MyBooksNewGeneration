@@ -2,6 +2,9 @@ import { useEffect, useState, useSyncExternalStore, type CSSProperties, type Dra
 import { coverColorCss } from '../covers/coverColor'
 import { CoverImage } from '../covers/CoverImage'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
+import { applySuggestion, type CoverSources } from '../covers/coverSuggestion'
+import { defaultCoverSources } from '../covers/defaultCoverSources'
+import { SuggestedCover } from '../covers/SuggestedCover'
 import { CoverContext, type CoverStorage } from '../covers/storage'
 import { allTags, STATUS_LABELS } from '../library/filters'
 import { supabase } from '../supabase'
@@ -41,6 +44,8 @@ type Props = {
   storage?: CoverStorage
   /** Makes a picture fit the bucket; the browser's canvas unless a test brings its own. */
   shrink?: (file: Blob) => Promise<Blob>
+  /** Where a cover is found for a book without one; a test brings its own. */
+  coverSources?: CoverSources
 }
 
 /** Pasting a picture anywhere but in a text box sets it as the cover. */
@@ -69,7 +74,7 @@ const ebookLine = (e: Ebook) =>
   [e.fileName, e.format, e.size !== null ? `${String(Math.max(1, Math.round(e.size / 1024)))} KB` : null].filter(Boolean).join(', ') || 'Yes'
 
 /** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
-export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
+export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources }: Props) {
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const phone = usePhone()
@@ -258,6 +263,17 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
             ebook={ebook ? ebookLine(ebook) : null}
           />
           <div className="book-main">
+          <SuggestedCover
+            book={book}
+            sources={coverSources}
+            onUse={(s) =>
+              applySuggestion(s, id, {
+                edit: (table, bookId, fields) => store.edit(table, bookId, fields),
+                upload: async (bookId, picture) => uploadCover(owner, bookId, await shrink(picture), store, storage),
+                fetchImpl: (url) => fetch(url),
+              })
+            }
+          />
           <form className="book-form" onSubmit={(e) => e.preventDefault()}>
             <fieldset className="book-section">
               <legend>Reading</legend>
