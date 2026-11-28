@@ -1,5 +1,10 @@
 package com.mcosta.mybooks.ui.edit
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material.icons.filled.Dialpad
+import com.mcosta.mybooks.ui.scan.IsbnKeypadSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -60,6 +65,7 @@ fun EditBookScreen(
     showReview: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var typingIsbn by rememberSaveable { mutableStateOf(false) }
     val f = state.form
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -123,7 +129,11 @@ fun EditBookScreen(
             }
             StatusSelector(f.status, { s -> viewModel.update { it.copy(status = s) } }, Modifier.fillMaxWidth())
             RatingStars(f.rating, onRate = { r -> viewModel.update { it.copy(rating = r) } })
-            Field("ISBN", f.isbn, keyboardOptions = isbnKeyboardOptions) { v -> viewModel.update { it.copy(isbn = v) } }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Field("ISBN", f.isbn, modifier = Modifier.weight(1f), keyboardOptions = isbnKeyboardOptions) { v -> viewModel.isbnChanged(v) }
+                IconButton(onClick = { typingIsbn = true }) { Icon(Icons.Filled.Dialpad, "Enter ISBN with the keypad") }
+            }
+            if (typingIsbn) IsbnKeypadSheet(onLookUp = viewModel::useIsbn, onDismiss = { typingIsbn = false })
             Field("Publisher", f.publisher) { v -> viewModel.update { it.copy(publisher = v) } }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field("Series", f.series, modifier = Modifier.weight(1f)) { v -> viewModel.update { it.copy(series = v) } }

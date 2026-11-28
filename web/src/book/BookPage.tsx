@@ -1,4 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type CSSProperties, type DragEvent } from 'react'
+import { defaultLookup, normalizeIsbn, type Lookup } from '../add/lookup'
+import { IsbnKeypad } from '../scan/IsbnKeypad'
+import { fillEmpty } from '../tidy/fillEmpty'
 import { coverColorCss } from '../covers/coverColor'
 import { CoverImage } from '../covers/CoverImage'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
@@ -46,6 +49,8 @@ type Props = {
   shrink?: (file: Blob) => Promise<Blob>
   /** Where a cover is found for a book without one; a test brings its own. */
   coverSources?: CoverSources
+  /** The book catalogues, for an ISBN entered here; a test brings its own. */
+  lookup?: Lookup
 }
 
 /** Pasting a picture anywhere but in a text box sets it as the cover. */
@@ -74,7 +79,7 @@ const ebookLine = (e: Ebook) =>
   [e.fileName, e.format, e.size !== null ? `${String(Math.max(1, Math.round(e.size / 1024)))} KB` : null].filter(Boolean).join(', ') || 'Yes'
 
 /** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
-export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources }: Props) {
+export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup }: Props) {
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const phone = usePhone()
@@ -83,6 +88,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   const [busy, setBusy] = useState(false)
   // The progress just reached the end: "Finished?".
   const [finishing, setFinishing] = useState(false)
+  const [typingIsbn, setTypingIsbn] = useState(false)
   const shared = useIsShared(id)
 
   if (!book) {
@@ -138,6 +144,29 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
     const change = { progress_percent: next }
     edit(change)
     if (atTheEnd(book, change)) setFinishing(true)
+    return true
+  }
+  /**
+   * The ISBN, typed or from the keypad. A complete, valid one is looked up, and what the catalogues know fills only
+   * the fields still empty (as the app does); nothing already there is overwritten.
+   */
+  const isbn = (text: string) => {
+    const next = text.trim() === '' ? null : text.trim()
+    if (next === book.isbn) return false
+    edit({ isbn: next })
+    const isbn13 = next === null ? null : normalizeIsbn(next)
+    if (isbn13) {
+      void lookup
+        .lookupIsbn(isbn13)
+        .then((found) => {
+          const now = store.book(id)
+          if (!found || !now) return
+          const fill = fillEmpty(now, found)
+          delete fill.isbn
+          if (Object.keys(fill).length > 0) edit(fill)
+        })
+        .catch(() => {})
+    }
     return true
   }
   const day = (field: string) => (next: number | null) => {
@@ -329,7 +358,13 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                     return true
                   }}
                 />
-                <Field label="ISBN" limit={BOOK_LIMITS.isbn} shown={book.isbn ?? ''} onCommit={nullableText('isbn', book.isbn)} />
+                <div className="field-with-button">
+                  <Field label="ISBN" limit={BOOK_LIMITS.isbn} shown={book.isbn ?? ''} onCommit={isbn} />
+                  <button type="button" className="quiet" aria-label="Enter ISBN with the keypad" onClick={() => setTypingIsbn(true)}>
+                    ⌨
+                  </button>
+                </div>
+                {typingIsbn && <IsbnKeypad onLookUp={(isbn13) => isbn(isbn13)} onClose={() => setTypingIsbn(false)} />}
                 <Field label="Publisher" shown={book.publisher ?? ''} onCommit={nullableText('publisher', book.publisher)} />
                 <Field kind="number" label="Year" shown={show(book.publishedYear)} onCommit={whole('published_year', book.publishedYear)} />
                 <Field kind="number" label="Pages" shown={show(book.pageCount)} onCommit={whole('page_count', book.pageCount)} />

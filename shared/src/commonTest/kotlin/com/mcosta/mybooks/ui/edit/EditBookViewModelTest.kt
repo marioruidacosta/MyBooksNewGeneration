@@ -174,4 +174,43 @@ class EditBookViewModelTest : MainDispatcherTest() {
         assertEquals(5, saved.rating)
         assertEquals("x", saved.notes)
     }
+
+    @Test
+    fun anIsbnFromTheKeypadOnAnEmptyNewBookFillsItIn() = runTest {
+        lookupResult = LookupResult.Found(Book(isbn = "9780441013593", title = "Dune", authors = "Frank Herbert"))
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        vm.useIsbn("9780441013593")
+        assertEquals("Dune", vm.state.value.form.title)
+        assertEquals("9780441013593", vm.state.value.form.isbn)
+    }
+
+    @Test
+    fun anIsbnFromTheKeypadFillsOnlyTheEmptyFields() = runTest {
+        lookupResult = LookupResult.Found(Book(isbn = "9780441013593", title = "Dune", authors = "Frank Herbert"))
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        vm.update { it.copy(title = "My own title") }
+        vm.useIsbn("9780441013593")
+        assertEquals("My own title", vm.state.value.form.title)
+        assertEquals("Frank Herbert", vm.state.value.form.authors)
+        assertEquals("9780441013593", vm.state.value.form.isbn)
+    }
+
+    @Test
+    fun typingACompleteIsbnLooksItUpOnce() = runTest {
+        var asked = 0
+        val counting = BookRepository(FakeBookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult { asked++; return LookupResult.Found(Book(title = "Dune", authors = "Frank Herbert")) }
+        })
+        val vm = EditBookViewModel(counting, bookId = null, isbn = null)
+        vm.isbnChanged("978044101359")
+        assertEquals(0, asked)
+        assertEquals("", vm.state.value.form.title)
+        vm.isbnChanged("9780441013593")
+        assertEquals(1, asked)
+        assertEquals("Dune", vm.state.value.form.title)
+        assertEquals("9780441013593", vm.state.value.form.isbn)
+        // The same ISBN again (a field redrawn) isn't looked up twice.
+        vm.isbnChanged("9780441013593")
+        assertEquals(1, asked)
+    }
 }

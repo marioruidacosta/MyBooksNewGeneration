@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.edit
 
+import com.mcosta.mybooks.domain.Isbn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
@@ -91,6 +92,32 @@ class EditBookViewModel(
         }
     }
 
+    /** The last ISBN looked up from the field, so a redrawn field doesn't ask again. */
+    private var filledFrom: String? = null
+
+    /** An ISBN from the keypad (13 digits). */
+    fun useIsbn(isbn: String) = isbnChanged(isbn)
+
+    /**
+     * The ISBN field changed (typed or from the keypad). Once it holds a complete, valid ISBN it's looked up, and what
+     * the book databases know fills only the fields still empty, the title too (as on the website); nothing typed is
+     * overwritten.
+     */
+    fun isbnChanged(text: String) {
+        update { it.copy(isbn = text) }
+        val isbn = Isbn.normalize(text) ?: return
+        if (isbn == filledFrom) return
+        filledFrom = isbn
+        _state.update { it.copy(loading = true, message = null) }
+        viewModelScope.launch {
+            val result = repo.lookup(isbn)
+            _state.update { s ->
+                if (result is LookupResult.Found) s.copy(loading = false, form = s.form.fillBlanks(result.book.toForm()))
+                else s.copy(loading = false, message = "Book not found — enter the details manually")
+            }
+        }
+    }
+
     fun update(transform: (BookForm) -> BookForm) {
         _state.update { it.copy(form = transform(it.form), error = null) }
     }
@@ -135,6 +162,19 @@ class EditBookViewModel(
         }
     }
 }
+
+/** This form with its empty fields taken from [found] (a lookup); what was typed stays. */
+private fun BookForm.fillBlanks(found: BookForm) = copy(
+    title = title.ifBlank { found.title },
+    authors = authors.ifBlank { found.authors },
+    publisher = publisher.ifBlank { found.publisher },
+    year = year.ifBlank { found.year },
+    pages = pages.ifBlank { found.pages },
+    coverUrl = coverUrl.ifBlank { found.coverUrl },
+    description = description.ifBlank { found.description },
+    series = series.ifBlank { found.series },
+    seriesNumber = seriesNumber.ifBlank { found.seriesNumber },
+)
 
 private fun Book.toForm() = BookForm(
     title = title,
