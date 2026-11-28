@@ -2,6 +2,9 @@
 
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.data.covers.CoverSuggestion
+import com.mcosta.mybooks.data.covers.CoverSuggestions
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
@@ -303,5 +306,28 @@ class BookDetailViewModelTest : MainDispatcherTest() {
         advanceUntilIdle()
         val back = quotes.observe(id).first().single()
         assertEquals(quote.copy(id = back.id), back)
+    }
+
+    @Test
+    fun aBookWithoutACoverIsSuggestedOneAndCanUseIt() = runTest {
+        val id = (repo.save(Book(title = "Dune", isbn = "9780441013593")) as SaveResult.Saved).id
+        val url = "https://covers.openlibrary.org/b/id/7-L.jpg"
+        val suggestions = CoverSuggestions({ null }, { url }, { null }, { "cover:x.jpg" })
+        val vm = BookDetailViewModel(repo, id, backgroundScope, coverSuggestions = suggestions)
+        vm.loadCoverSuggestion()
+        assertEquals(CoverSuggestion(CoverSuggestion.Kind.CATALOGUE, url), vm.coverSuggestion.value)
+        vm.useSuggestedCover()
+        assertEquals(url, repo.getBook(id)!!.coverUrl)
+        assertNull(vm.coverSuggestion.value)
+    }
+
+    @Test
+    fun aBookWithACoverIsSuggestedNothing() = runTest {
+        val id = (repo.save(Book(title = "Dune", isbn = "9780441013593", coverUrl = "https://covers.openlibrary.org/b/id/1-L.jpg")) as SaveResult.Saved).id
+        var asked = false
+        val vm = BookDetailViewModel(repo, id, backgroundScope, coverSuggestions = CoverSuggestions({ asked = true; null }, { asked = true; null }, { null }, { "" }))
+        vm.loadCoverSuggestion()
+        assertNull(vm.coverSuggestion.value)
+        assertEquals(false, asked)
     }
 }

@@ -1,4 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
+import { applySuggestion, type CoverSources } from '../covers/coverSuggestion'
+import { defaultCoverSources } from '../covers/defaultCoverSources'
+import { SuggestedCover } from '../covers/SuggestedCover'
 import { defaultLookup, NotFoundWithErrors, type Lookup } from '../add/lookup'
 import { CoverImage } from '../covers/CoverImage'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
@@ -20,6 +23,8 @@ type Props = {
   shrink?: (file: Blob) => Promise<Blob>
   /** Opens a listed book's own page. */
   onOpenBook?: (id: string) => void
+  /** Where a cover is found for a book without one; a test brings its own. */
+  coverSources?: CoverSources
 }
 
 type TabId = 'cover' | 'pages' | 'isbn' | 'duplicates'
@@ -27,7 +32,7 @@ type TabId = 'cover' | 'pages' | 'isbn' | 'duplicates'
 const quoteText = (n: number) => `${String(n)} ${n === 1 ? 'quote moves' : 'quotes move'}`
 
 /** Books that need tidying: what is missing, and likely duplicates, each with a quick fix. */
-export function TidyPage({ store, owner, storage, lookup = defaultLookup, shrink = shrinkToJpeg, onOpenBook }: Props) {
+export function TidyPage({ store, owner, storage, lookup = defaultLookup, shrink = shrinkToJpeg, onOpenBook, coverSources = defaultCoverSources }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const toast = useToast()
   const [tab, setTab] = useState<TabId>('cover')
@@ -154,6 +159,21 @@ export function TidyPage({ store, owner, storage, lookup = defaultLookup, shrink
       <button type="button" disabled={busy !== null} onClick={() => void lookUp(b)}>
         Look up
       </button>
+      {withUpload && (
+        <SuggestedCover
+          compact
+          book={b}
+          sources={coverSources}
+          onUse={async (s) => {
+            await applySuggestion(s, b.id, {
+              edit: (table, bookId, fields) => store.edit(table, bookId, fields),
+              upload: async (bookId, picture) => uploadCover(owner, bookId, await shrink(picture), store, storage),
+              fetchImpl: (url) => fetch(url),
+            })
+            setMessage(`Cover added to ${b.title}.`)
+          }}
+        />
+      )}
       {withUpload && (
         <label className="tidy-upload">
           <span>Upload cover</span>

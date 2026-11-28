@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import type { CoverSources } from '../covers/coverSuggestion'
 import { IDBFactory } from 'fake-indexeddb'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -54,10 +55,12 @@ function fakeStorage() {
 
 const jpeg = () => new Blob(['jpeg'], { type: 'image/jpeg' })
 
-function show(store: LibraryStore, extra: { shrink?: (f: Blob) => Promise<Blob> } = {}) {
+const noCovers: CoverSources = { readerCover: async () => null, catalogueCover: async () => null }
+
+function show(store: LibraryStore, extra: { shrink?: (f: Blob) => Promise<Blob>; coverSources?: CoverSources } = {}) {
   const fake = fakeStorage()
   const shrink = extra.shrink ?? vi.fn(async () => jpeg())
-  render(<BookPage store={store} owner="u1" id="1" storage={fake.storage} shrink={shrink} onBack={() => {}} />)
+  render(<BookPage store={store} owner="u1" id="1" storage={fake.storage} shrink={shrink} onBack={() => {}} coverSources={extra.coverSources ?? noCovers} />)
   return { ...fake, shrink }
 }
 
@@ -810,5 +813,24 @@ describe('BookPage', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Remove tag a' }))
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  }, T)
+
+  it('aBookWithoutACoverIsSuggestedOneAndCanUseIt', async () => {
+    const store = await open(book({ isbn: '9789722015981', coverUrl: null }))
+    const user = userEvent.setup({ delay: null })
+    show(store, { coverSources: { readerCover: async () => null, catalogueCover: async () => 'https://covers.openlibrary.org/b/id/7-L.jpg' } })
+    const suggestion = await screen.findByRole('group', { name: 'Suggested cover for Blindness' })
+    expect(suggestion).toHaveTextContent('A cover from the book catalogues')
+    await user.click(within(suggestion).getByRole('button', { name: 'Use this cover' }))
+    expect(store.book('1')?.coverUrl).toBe('https://covers.openlibrary.org/b/id/7-L.jpg')
+    expect(screen.queryByRole('group', { name: 'Suggested cover for Blindness' })).not.toBeInTheDocument()
+  }, T)
+
+  it('aBookWithACoverIsSuggestedNothing', async () => {
+    const store = await open(book({ isbn: '9789722015981', coverUrl: 'https://covers.openlibrary.org/b/id/1-L.jpg' }))
+    const readerCover = vi.fn(async () => null)
+    show(store, { coverSources: { readerCover, catalogueCover: async () => null } })
+    await Promise.resolve()
+    expect(readerCover).not.toHaveBeenCalled()
   }, T)
 })

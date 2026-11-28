@@ -190,6 +190,12 @@ fun BookDetailScreen(
                 facts = facts?.let { factRows(it, b.title) }.orEmpty(), factsUrl = facts?.pageUrl, onDetailsShown = viewModel::loadFacts,
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (b.coverUrl.isNullOrBlank()) {
+                    LaunchedEffect(b.id) { viewModel.loadCoverSuggestion() }
+                    val suggestion by viewModel.coverSuggestion.collectAsStateWithLifecycle()
+                    val suggestionError by viewModel.coverSuggestionError.collectAsStateWithLifecycle()
+                    suggestion?.let { SuggestedCoverCard(it, b.title, b.authors, suggestionError, viewModel::useSuggestedCover) }
+                }
                 StatusSelector(b.status, viewModel::setStatus, Modifier.fillMaxWidth())
                 if (physical != null && physicalState != null) {
                     WhereItIsCard(

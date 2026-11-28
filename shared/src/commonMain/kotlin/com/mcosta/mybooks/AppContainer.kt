@@ -1,5 +1,9 @@
 package com.mcosta.mybooks
 
+import io.ktor.http.isSuccess
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.request.get
+import com.mcosta.mybooks.data.covers.CoverSuggestions
 import com.mcosta.mybooks.data.Appearance
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.ReadingEvents
@@ -260,6 +264,18 @@ class AppContainer(
 
     /** Reading challenges with dates. */
     val datedChallenges get() = space.datedChallenges
+
+    /** A cover for a book without one: a photo another reader shared, else the catalogues'; kept in this library. */
+    val coverSuggestions: CoverSuggestions
+        get() {
+            val covers = space.coverStore
+            return CoverSuggestions(
+                readerCover = { isbn -> social?.sharedCovers?.forIsbn(isbn) },
+                catalogueCover = { isbn -> lookup.lookupCover(isbn)?.coverUrl },
+                download = { url -> http.get(url).takeIf { it.status.isSuccess() }?.bodyAsBytes() },
+                savePhoto = covers::save,
+            )
+        }
 
     /** The monthly notification of New in Portugal books by your authors and publishers. */
     val releaseAlerts get() = space.releaseAlerts
