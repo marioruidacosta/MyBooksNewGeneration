@@ -749,6 +749,47 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 [data-theme='sepia'] button.star.star--on { color: #b8892e; }
 [data-theme='sage'] button.star.star--on { color: #8c7a2b; }
 
+/* Pop Art: a comic strip. Ben-Day dots on cream, black ink and thick outlines, hard shadows, red and yellow. Light
+ * whatever the system says. */
+:root[data-theme='popart'] {
+  color-scheme: light;
+  --paper: #fff4d1; --paper-low: #fff8e2; --paper-deep: #ffeaa8; --paper-deeper: #ffd84a; --field: #ffffff;
+  --ink: #111111; --ink-soft: #3d3d3d; --rule: #111111; --rule-strong: #111111; --star-empty: #555555;
+  --teal: #c8102e; --on-teal: #ffffff; --teal-soft: #ffd400; --on-teal-soft: #111111;
+  --gold: #f2a900; --error: #b00020;
+  --status-reading: #1747c9; --status-to-read: #c8102e; --status-read: #0b7a35; --status-wishlist: #7a1fc4;
+  --book-shadow: 4px 4px 0 #111111;
+  --radius: 4px;
+}
+[data-theme='popart'] body {
+  background: radial-gradient(circle, rgb(200 16 46 / 0.16) 1.4px, transparent 1.9px) 0 0 / 12px 12px, var(--paper);
+  background-attachment: fixed;
+}
+[data-theme='popart'] :is(h1, h2, h3, legend, .wordmark) {
+  font-family: 'Arial Black', 'Helvetica Neue', Impact, system-ui, sans-serif;
+  font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em;
+}
+[data-theme='popart'] h1 { color: var(--ink); text-shadow: 3px 3px 0 #ffd400; }
+[data-theme='popart'] .wordmark { color: #c8102e; text-shadow: 2px 2px 0 #111111; }
+[data-theme='popart'] .app-bar { background: #ffd400; border-bottom: 3px solid #111111; backdrop-filter: none; }
+[data-theme='popart'] .app-bar nav a { color: #111111; }
+[data-theme='popart'] .app-bar nav a[aria-current='page'] { border-bottom-color: #c8102e; }
+[data-theme='popart'] button, [data-theme='popart'] input, [data-theme='popart'] select, [data-theme='popart'] textarea {
+  border-width: 2px; border-color: #111111;
+}
+[data-theme='popart'] button { box-shadow: 3px 3px 0 #111111; font-weight: 700; }
+[data-theme='popart'] button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111111; }
+[data-theme='popart'] button.quiet, [data-theme='popart'] button.star, [data-theme='popart'] button.star-btn,
+[data-theme='popart'] .tag-chip button, [data-theme='popart'] button.sort, [data-theme='popart'] .bottom-bar button { box-shadow: none; }
+[data-theme='popart'] :is(.challenge-card, .dialog, .cover-suggestion, .bulk-bar, .glance) {
+  border: 3px solid #111111; border-radius: 4px; box-shadow: 6px 6px 0 #111111;
+}
+[data-theme='popart'] .bulk-bar { background: #ffd400; color: #111111; }
+[data-theme='popart'] :is(.goal-bar, .shelf-progress) { background: #ffffff; border: 2px solid #111111; }
+[data-theme='popart'] :is(.goal-bar, .shelf-progress) > span { background: #c8102e; }
+[data-theme='popart'] button.star.star--on { color: #f2a900; }
+[data-theme='popart'] .bottom-bar { background: #ffd400; border-top: 3px solid #111111; }
+
 /* Midnight (ink blue) and Bordeaux (wine): Night's room in other colours. data-theme stays night, so every Night rule
  * applies; data-palette brings the colours, and these replace the few that Night writes out. */
 :root[data-theme='night'][data-palette='midnight'] {
@@ -1096,7 +1137,7 @@ html, body { overscroll-behavior-y: none; }
 }
 /* Sepia and Sage are light whatever the system says, so they always need the strip. */
 @media (display-mode: standalone) {
-  :root[data-theme='sepia'] body::before, :root[data-theme='sage'] body::before {
+  :root[data-theme='sepia'] body::before, :root[data-theme='sage'] body::before, :root[data-theme='popart'] body::before {
     content: ''; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
     background: #1e1b16; pointer-events: none;
   }
@@ -1194,8 +1235,14 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .dialog__choice legend { width: 100%; margin-bottom: 0.25rem; font-weight: 500; }
 .dialog .dialog__choice label { display: inline-flex; flex-direction: row; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; }
 .dialog__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-/* A date field has a width of its own: here it takes its column. */
+/* A date field has a width of its own (iPhone Safari keeps it even at width 100%): here it takes its column, drawn
+ * as a plain field, and on a phone the two fields stack. */
 .dialog__row input { width: 100%; min-width: 0; }
+.dialog__row input[type='date'] { -webkit-appearance: none; appearance: none; display: block; min-height: 2.75rem; }
+.dialog__row input[type='date']::-webkit-date-and-time-value { text-align: left; }
+@media (max-width: 30rem) {
+  .dialog__row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 .dialog__field input, .dialog__field textarea { width: 100%; }
 .dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 .report-reasons { border: 0; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.25rem; }

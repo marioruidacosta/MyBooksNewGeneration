@@ -17,7 +17,7 @@
       // and the colours of themeColor() there).
       try {
         var look = localStorage.getItem('mybooks.theme')
-        var papers = { night: '#0f1c18', sepia: '#f3e9d2', midnight: '#0e1522', sage: '#eef1e6', bordeaux: '#1c0f13' }
+        var papers = { night: '#0f1c18', sepia: '#f3e9d2', midnight: '#0e1522', sage: '#eef1e6', bordeaux: '#1c0f13', popart: '#fff4d1' }
         if (look !== 'paper' && !Object.prototype.hasOwnProperty.call(papers, look)) look = 'night'
         var palette = look === 'midnight' || look === 'bordeaux'
         document.documentElement.dataset.theme = palette ? 'night' : look

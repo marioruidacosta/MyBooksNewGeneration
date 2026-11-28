@@ -141,6 +141,7 @@ describe('the four extra looks', () => {
     sage: tokens(":root[data-theme='sage'] {"),
     midnight: tokens(":root[data-theme='night'][data-palette='midnight'] {"),
     bordeaux: tokens(":root[data-theme='night'][data-palette='bordeaux'] {"),
+    popart: tokens(":root[data-theme='popart'] {"),
   }
 
   it('everyLookIsReadable', () => {
@@ -158,16 +159,26 @@ describe('the four extra looks', () => {
   })
 
   it('sepiaAndSageStayLightWhateverTheSystemSays', () => {
+    expect(css).toMatch(/:root\[data-theme='popart'\] \{\s*color-scheme: light;/)
     expect(css).toMatch(/:root\[data-theme='sepia'\] \{\s*color-scheme: light;/)
     expect(css).toMatch(/:root\[data-theme='sage'\] \{\s*color-scheme: light;/)
   })
 
   it('sepiaAndSageGetTheDarkStatusStripInTheInstalledApp', () => {
     // Always light, so the white status text always needs it (Paper only when the system is light).
-    for (const look of ['sepia', 'sage']) {
+    for (const look of ['sepia', 'sage', 'popart']) {
       const strip = inMediaOf('@media (display-mode: standalone) {', `[data-theme='${look}'] body::before`)
       expect(strip, look).toMatch(/height:\s*env\(safe-area-inset-top\)/)
     }
+  })
+})
+
+describe('the challenge dialog on the phone', () => {
+  it('theDateFieldsStackAndFitTheirColumn', () => {
+    // iPhone Safari gives a date field a width of its own: side by side, they ran into each other.
+    const narrow = inMediaOf('@media (max-width: 30rem) {', '.dialog__row')
+    expect(narrow).toMatch(/grid-template-columns:\s*minmax\(0, 1fr\)/)
+    expect(css).toMatch(/\.dialog__row input\[type='date'\] \{[^}]*-webkit-appearance:\s*none/)
   })
 })
 
