@@ -43,4 +43,7 @@ data class Book(
     /** The physical shelf it sits on, and its order there; null when it has no place. Private: never shared. */
     val shelfId: String? = null,
     val shelfPosition: Double? = null,
+    /** The edition as printed ("1ª ed", "3.ª edição"), and who translated it (names, comma-separated). */
+    val edition: String? = null,
+    val translator: String? = null,
 )

@@ -1,5 +1,5 @@
 // The lookup request handler. Everything it touches (fetch, env, the JWT check) is injected, so the tests run offline.
-import { parseBnp } from "./bnp.ts";
+import { parseBnp, parseUnimarc } from "./bnp.ts";
 import { googleUrl, mapGoogle } from "./google.ts";
 
 export interface Deps {
@@ -57,7 +57,12 @@ export async function handle(req: Request, deps: Deps): Promise<Response> {
           return json({ error: "BNP is unavailable" }, 502);
         }
         const book = parseBnp(await res.text(), isbn);
-        return json(book ? { found: true, book } : { found: false });
+        if (!book) return json({ found: false });
+        // Best effort: without the UNIMARC record the book is still found, without these two fields.
+        const more = await upstream(`https://urn.porbase.org/isbn/unimarc/xml?id=${isbn}`)
+          .then(async (r) => (r.ok ? parseUnimarc(await r.text()) : (await r.body?.cancel(), null)))
+          .catch(() => null);
+        return json({ found: true, book: { ...book, edition: more?.edition ?? null, translator: more?.translator ?? null } });
       }
       case "google": {
         const q = (params.get("q") ?? "").trim();

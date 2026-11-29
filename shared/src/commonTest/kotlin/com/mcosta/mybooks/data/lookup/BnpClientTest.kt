@@ -87,4 +87,50 @@ class BnpClientTest {
         assertEquals("Porquê?", bnpTitle("Porquê?"))
         assertEquals("Quem? Eu?", bnpTitle("Quem? Eu?"))
     }
+
+    @Test
+    fun editionAndTranslatorsFromUnimarc() = runTest {
+        server.enqueue(xml("bnp_found.xml"))
+        server.enqueue(xml("bnp_unimarc.xml"))
+        val book = (client.lookup("9789722370769") as LookupResult.Found).book
+        assertEquals("1ª ed", book.edition)
+        assertEquals("Tânia Ganho", book.translator)
+        server.takeRequest()
+        assertEquals("/isbn/unimarc/xml?id=9789722370769", server.takeRequest().path)
+    }
+
+    @Test
+    fun severalTranslatorsAreJoined() = runTest {
+        val second = """<datafield ind1=" " ind2="1" tag="701"><subfield code="a">Lopes</subfield><subfield code="b">Ana</subfield><subfield code="4">730</subfield></datafield>"""
+        val illustrator = """<datafield ind1=" " ind2="1" tag="702"><subfield code="a">Silva</subfield><subfield code="b">Rui</subfield><subfield code="4">440</subfield></datafield>"""
+        server.enqueue(xml("bnp_found.xml"))
+        server.enqueue(xml("bnp_unimarc.xml").let { it.setBody(it.body.replace("</record>", second + illustrator + "</record>")) })
+        assertEquals("Ana Lopes, Tânia Ganho", (client.lookup("9789722370769") as LookupResult.Found).book.translator?.split(", ")?.sorted()?.joinToString(", "))
+    }
+
+    @Test
+    fun aFailedUnimarcRequestStillFindsTheBook() = runTest {
+        server.enqueue(xml("bnp_found.xml"))
+        server.enqueue(FakeResponse().setResponseCode(500))
+        val book = (client.lookup("9789726084884") as LookupResult.Found).book
+        assertEquals("A violência e o escárnio", book.title)
+        assertNull(book.edition)
+        assertNull(book.translator)
+    }
+
+    @Test
+    fun aMissAsksForNoUnimarcRecord() = runTest {
+        server.enqueue(xml("bnp_not_found.xml"))
+        client.lookup("9780000000002")
+        server.takeRequest()
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun editionLookupReadsOnlyTheUnimarcRecord() = runTest {
+        server.enqueue(xml("bnp_unimarc.xml"))
+        assertEquals(BnpEdition("1ª ed", "Tânia Ganho"), client.lookupEdition("9789722370769"))
+        assertEquals("/isbn/unimarc/xml?id=9789722370769", server.takeRequest().path)
+        assertEquals(0, server.requestCount)
+    }
 }
