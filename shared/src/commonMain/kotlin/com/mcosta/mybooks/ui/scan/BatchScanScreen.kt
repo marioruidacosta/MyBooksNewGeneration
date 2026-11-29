@@ -67,8 +67,8 @@ import com.mcosta.mybooks.ui.library.label
 import kotlinx.coroutines.launch
 
 /**
- * Scan books in a row with the live camera and its wide frame: a book's barcode is added at once, a printed ISBN waits
- * for Add. Where the camera isn't available (none, or not allowed), Google's scanner opens again after each book until
+ * Scan books in a row with the live camera and its wide frame: a book read (barcode or printed ISBN) that isn't in the
+ * library waits for Add or Skip. Where the camera isn't available (none, or not allowed), Google's scanner opens again after each book until
  * it is closed (Back). The list shows what happened to each book, with Undo.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -232,7 +232,7 @@ fun BatchScanScreen(
                     }
                     Text(
                         when {
-                            state.items.isEmpty() && live -> "Books are added as they're read. A printed ISBN waits for Add."
+                            state.items.isEmpty() && live -> "Each book read waits for Add or Skip."
                             state.items.isEmpty() -> "The scanner opens again after each book. Press Back in the scanner to stop."
                             viewModel.scanningOntoShelf && state.placed == 1 -> "1 book placed"
                             viewModel.scanningOntoShelf -> "${state.placed} books placed"
@@ -250,6 +250,7 @@ fun BatchScanScreen(
                     onUndo = { viewModel.undo(item.isbn) },
                     onRetry = { viewModel.retry(item.isbn) },
                     onConfirm = { viewModel.confirm(item.isbn) },
+                    onSkip = { viewModel.skip(item.isbn) },
                     onAddManually = { onAddManually(item.isbn) },
                     onOpenBook = onOpenBook,
                     onUseDetails = { viewModel.useDetails(item.isbn) },
@@ -289,6 +290,7 @@ private fun ScanRow(
     onAddManually: () -> Unit,
     onOpenBook: (Long) -> Unit,
     onConfirm: () -> Unit = {},
+    onSkip: () -> Unit = {},
     onUseDetails: () -> Unit = {},
 ) {
     val result = item.result
@@ -299,6 +301,7 @@ private fun ScanRow(
         is ScanResult.Undone -> result.book
         is ScanResult.Placed -> result.book
         is ScanResult.AlreadyOnShelf -> result.book
+        is ScanResult.Found -> result.book
         else -> null
     }
     Row(
@@ -326,6 +329,8 @@ private fun ScanRow(
                     is ScanResult.Placed -> "On this shelf"
                     is ScanResult.AlreadyOnShelf -> "Already on this shelf"
                     ScanResult.Printed -> "Read from the printed ISBN"
+                    is ScanResult.Found -> "Not in your library"
+                    ScanResult.Skipped -> "Not added"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = when (result) {
@@ -351,7 +356,10 @@ private fun ScanRow(
             is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
             ScanResult.NotFound -> TextButton(onClick = onAddManually) { Text("Add by hand") }
             is ScanResult.Failed -> TextButton(onClick = onRetry) { Text("Retry") }
-            ScanResult.Printed -> TextButton(onClick = onConfirm) { Text("Add") }
+            is ScanResult.Found, ScanResult.Printed -> Row {
+                TextButton(onClick = onSkip) { Text("Skip") }
+                Button(onClick = onConfirm) { Text("Add") }
+            }
             else -> Unit
         }
     }
