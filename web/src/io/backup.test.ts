@@ -12,7 +12,7 @@ const book = (id: string, over: Partial<Book> = {}): Book => ({
   id, isbn: null, title: 'T', authors: 'A', publisher: null, publishedYear: null, pageCount: null, coverUrl: null,
   description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 5, dateRead: null, dateStarted: null,
   currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null,
-  lentOn: null, shelfId: null, shelfPosition: null, deleted: false, ...over,
+  lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
 })
 
 describe('parseBackup', () => {
@@ -40,6 +40,12 @@ describe('parseBackup', () => {
       title: 'Old', authors: '', status: 'TO_READ', notes: '', review: '', tags: [], dateAdded: 0, rating: null,
     })
     expect(out.challenges).toEqual([])
+  })
+
+  it('readsEditionAndTranslator', () => {
+    const out = parseBackup(bytes('{"version":1,"books":[{"title":"O olhar mais azul","edition":"1ª ed","translator":"Tânia Ganho"},{"title":"Old"}]}'))
+    expect(out.books[0]).toMatchObject({ edition: '1ª ed', translator: 'Tânia Ganho' })
+    expect(out.books[1]).toMatchObject({ edition: null, translator: null })
   })
 
   it('refusesWhatIsNotAVersion1Backup', () => {
@@ -91,7 +97,7 @@ describe('writeBackup', () => {
     expect(Object.keys(written[0])).toEqual([
       'isbn', 'title', 'authors', 'publisher', 'publishedYear', 'pageCount', 'coverUrl', 'description', 'status', 'rating',
       'notes', 'dateAdded', 'dateRead', 'dateStarted', 'currentPage', 'progressPercent', 'review', 'shareId',
-      'shareExcluded', 'tags', 'series', 'seriesNumber', 'lentTo', 'lentOn', 'shelfId', 'shelfPosition', 'quotes', 'ebook', 'bookmarks',
+      'shareExcluded', 'tags', 'series', 'seriesNumber', 'lentTo', 'lentOn', 'shelfId', 'shelfPosition', 'edition', 'translator', 'quotes', 'ebook', 'bookmarks',
     ])
     expect(written[0]).toMatchObject({
       coverUrl: 'cover:b1.jpg', status: 'READ', rating: 4, tags: ['a'], shareId: null, shareExcluded: false, ebook: null,

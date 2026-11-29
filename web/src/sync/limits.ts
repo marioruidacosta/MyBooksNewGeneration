@@ -16,6 +16,8 @@ export const BOOK_LIMITS = {
   series_number: 100,
   lent_to: 100,
   shelf_id: 40,
+  edition: 100,
+  translator: 200,
 } as const
 
 export const MAX_QUOTE_TEXT = 5000

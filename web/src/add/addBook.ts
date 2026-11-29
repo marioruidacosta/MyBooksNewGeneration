@@ -43,6 +43,7 @@ export function addBook(store: LibraryStore, found: Found, now = Date.now(), sta
     description: found.description === null ? null : found.description.slice(0, BOOK_LIMITS.description),
     status, rating: null, notes: '', dateAdded: now, dateRead: null, dateStarted: null, currentPage: null,
     progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null,
+    edition: found.edition?.slice(0, BOOK_LIMITS.edition) ?? null, translator: found.translator?.slice(0, BOOK_LIMITS.translator) ?? null,
     deleted: false,
   })
   return { id, added: true }

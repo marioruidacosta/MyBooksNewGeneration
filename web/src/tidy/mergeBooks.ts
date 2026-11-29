@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = {
   notes: 'notes', date_added: 'date added', date_read: 'date read', date_started: 'date started',
   current_page: 'current page', progress_percent: 'progress', review: 'review', tags: 'tags', series: 'series',
   series_number: 'series number', lent_to: 'lent to', lent_on: 'lent on', shelf_id: 'shelf',
-  shelf_position: 'place on the shelf',
+  shelf_position: 'place on the shelf', edition: 'edition', translator: 'translator',
 }
 
 export type MergePlan = {

@@ -46,6 +46,8 @@ export function rowToBook(row: SyncRow): Book {
     lentOn: num(f, 'lent_on'),
     shelfId: str(f, 'shelf_id'),
     shelfPosition: float(f, 'shelf_position'),
+    edition: str(f, 'edition'),
+    translator: str(f, 'translator'),
     deleted: isDeleted(f),
   }
 }
@@ -59,7 +61,8 @@ export function bookToFields(b: Book): Fields {
     date_added: b.dateAdded, date_read: b.dateRead, date_started: b.dateStarted,
     current_page: b.currentPage, progress_percent: b.progressPercent, review: b.review,
     tags: b.tags.join(TAG_SEPARATOR), series: b.series, series_number: b.seriesNumber,
-    lent_to: b.lentTo, lent_on: b.lentOn, shelf_id: b.shelfId, shelf_position: b.shelfPosition, deleted: b.deleted,
+    lent_to: b.lentTo, lent_on: b.lentOn, shelf_id: b.shelfId, shelf_position: b.shelfPosition,
+    edition: b.edition, translator: b.translator, deleted: b.deleted,
   }
 }
 

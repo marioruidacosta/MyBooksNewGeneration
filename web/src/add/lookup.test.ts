@@ -150,6 +150,15 @@ describe('lookup minors batch B', () => {
   })
 })
 
+describe('BNP edition and translator', () => {
+  it('comeFromTheFunctionAnswer', async () => {
+    const api = createLookupApi(() =>
+      Promise.resolve({ data: { found: true, book: { isbn: '9789722370769', title: 'O olhar mais azul', authors: [], edition: '1ª ed', translator: 'Tânia Ganho' } }, error: null }),
+    )
+    expect(await api.bnp('9789722370769')).toMatchObject({ edition: '1ª ed', translator: 'Tânia Ganho' })
+  })
+})
+
 describe('Google answers only with the ISBN', () => {
   it('aResultWithoutTheIsbnIsNotTheBook', async () => {
     const a = fakes({ google: () => Promise.resolve([found({ title: 'El capote', isbn: '9788420000000' }), found({ title: 'No ISBN' })]) })

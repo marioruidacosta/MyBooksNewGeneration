@@ -14,5 +14,7 @@ export function fillEmpty(book: Book, found: Found): Record<string, unknown> {
   if ((book.pageCount === null || book.pageCount <= 0) && found.pages !== null) out.page_count = found.pages
   if (blank(book.coverUrl) && found.coverUrl) out.cover_url = found.coverUrl
   if (blank(book.description) && found.description) out.description = found.description
+  if (blank(book.edition) && found.edition) out.edition = found.edition
+  if (blank(book.translator) && found.translator) out.translator = found.translator
   return out
 }

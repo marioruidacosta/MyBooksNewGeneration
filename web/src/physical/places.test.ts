@@ -30,7 +30,7 @@ const book = (id: string, over: Partial<Book> = {}): Book => ({
   id, isbn: null, title: id, authors: 'Someone', publisher: null, publishedYear: null, pageCount: null, coverUrl: null,
   description: null, status: 'READ', rating: null, notes: '', dateAdded: 1, dateRead: null, dateStarted: null, currentPage: null,
   progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId: null,
-  shelfPosition: null, deleted: false, ...over,
+  shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
 })
 
 let store: LibraryStore

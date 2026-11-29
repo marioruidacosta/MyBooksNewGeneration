@@ -22,7 +22,7 @@ const ids = () => {
 const book = (id: string, title: string, shelfId: string | null = null, shelfPosition: number | null = null, status: Status = 'READ'): Book => ({
   id, isbn: null, title, authors: '', publisher: null, publishedYear: null, pageCount: null, coverUrl: null, description: null,
   status, rating: null, notes: '', dateAdded: 0, dateRead: null, dateStarted: null, currentPage: null, progressPercent: null,
-  review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId, shelfPosition, deleted: false,
+  review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId, shelfPosition, edition: null, translator: null, deleted: false,
 })
 
 describe('the stored format', () => {
