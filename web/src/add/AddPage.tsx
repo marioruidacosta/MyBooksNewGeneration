@@ -34,10 +34,12 @@ type Props = {
   onOpen: (id: string) => void
   /** An ISBN to look up as the page opens (from the jump box). */
   initialIsbn?: string
+  /** Opens the camera scanner; left out, there is no Scan button. */
+  onScan?: () => void
 }
 
 /** Add books: a search box (an ISBN or a title) and a list of pasted ISBNs. */
-export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn }: Props) {
+export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, onScan }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const [query, setQuery] = useState(initialIsbn ?? '')
   const [results, setResults] = useState<Found[] | null>(null)
@@ -109,6 +111,11 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn }: 
         <button type="button" onClick={() => setKeypad(true)}>
           Enter ISBN manually
         </button>
+        {onScan && (
+          <button type="button" onClick={onScan}>
+            Scan with the camera
+          </button>
+        )}
       </form>
       {keypad && (
         <IsbnKeypad

@@ -56,12 +56,14 @@ function ShelfRow({
 
 /** A shelf's books, left to right as a list: open one, take it off, change the order, or add more. */
 export function ShelfPage({
-  store, shelfId, onBack, onOpenBook,
+  store, shelfId, onBack, onOpenBook, onScan,
 }: {
   store: LibraryStore
   shelfId: string
   onBack: () => void
   onOpenBook: (id: string) => void
+  /** Scans books onto this shelf with the camera; left out, there is no Scan button. */
+  onScan?: () => void
 }) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const { bookcases } = useBookcases(store)
@@ -79,7 +81,10 @@ export function ShelfPage({
       <button type="button" className="quiet physical-back" onClick={onBack}>Back</button>
       <h1>Shelf {place.label}</h1>
       <p className="physical-lead">{place.bookcase.room} › {place.bookcase.name}</p>
-      <button type="button" className="primary physical-add" onClick={() => setPicking(true)}>Pick from library</button>
+      <div className="physical-actions">
+        <button type="button" className="primary physical-add" onClick={() => setPicking(true)}>Pick from library</button>
+        {onScan && <button type="button" onClick={onScan}>Scan books</button>}
+      </div>
       {shelf.length === 0 && <p className="empty">No books on this shelf yet.</p>}
       <ol className="place-list">
         {shelf.map((b, i) => (

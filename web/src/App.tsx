@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { findShelf } from './physical/model'
 import { photoCopies } from './share/photoCopies'
 import {
   Link,
@@ -46,6 +47,8 @@ import { InstallHint } from './pwa/InstallHint'
 // The import and tidy pages (with the ZIP reader and the import code) load when first opened.
 const ImportPage = lazy(() => import('./io/ImportPage').then((m) => ({ default: m.ImportPage })))
 const TidyPage = lazy(() => import('./tidy/TidyPage').then((m) => ({ default: m.TidyPage })))
+// The scanner and its readers load only when it opens.
+const ScanPage = lazy(() => import('./scan/ScanPage').then((m) => ({ default: m.ScanPage })))
 const YearPage = lazy(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })))
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
 const ChallengesPage = lazy(() => import('./year/ChallengesPage').then((m) => ({ default: m.ChallengesPage })))
@@ -152,7 +155,55 @@ function AddRoute() {
   const store = useStore()
   const navigate = useNavigate()
   const { isbn } = addRoute.useSearch()
-  return <AddPage key={isbn ?? ''} store={store} initialIsbn={isbn} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+  return (
+    <AddPage
+      key={isbn ?? ''}
+      store={store}
+      initialIsbn={isbn}
+      onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
+      onScan={() => void navigate({ to: '/scan' })}
+    />
+  )
+}
+
+function ScanRoute() {
+  const store = useStore()
+  const navigate = useNavigate()
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <ScanPage
+          store={store}
+          onOpenBook={(id) => void navigate({ to: '/book/$id', params: { id } })}
+          onAddByHand={(isbn) => void navigate({ to: '/add', search: { isbn } })}
+          onDone={() => void navigate({ to: '/' })}
+        />
+      </Suspense>
+    </PageBoundary>
+  )
+}
+
+function ShelfScanRoute() {
+  const store = useStore()
+  const navigate = useNavigate()
+  const { shelfId } = shelfScanRoute.useParams()
+  const place = findShelf(bookcasesOf(store), shelfId)
+  const back = () => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } })
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <ScanPage
+          key={shelfId}
+          store={store}
+          shelfId={shelfId}
+          title={place ? `Shelf ${place.label}` : undefined}
+          onOpenBook={(id) => void navigate({ to: '/book/$id', params: { id }, search: { from: `shelf:${shelfId}` } })}
+          onAddByHand={(isbn) => void navigate({ to: '/add', search: { isbn } })}
+          onDone={back}
+        />
+      </Suspense>
+    </PageBoundary>
+  )
 }
 
 function ImportRoute() {
@@ -348,6 +399,7 @@ function ShelfRoute() {
           shelfId={shelfId}
           onBack={back}
           onOpenBook={(id) => void navigate({ to: '/book/$id', params: { id }, search: { from: `shelf:${shelfId}` } })}
+          onScan={() => void navigate({ to: '/physical/shelf/$shelfId/scan', params: { shelfId } })}
         />
       </Suspense>
     </PageBoundary>
@@ -504,6 +556,18 @@ const shelfRoute = createRoute({
   beforeLoad: requireSession,
   component: ShelfRoute,
 })
+const shelfScanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/physical/shelf/$shelfId/scan',
+  beforeLoad: requireSession,
+  component: ShelfScanRoute,
+})
+const scanRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/scan',
+  beforeLoad: requireSession,
+  component: ScanRoute,
+})
 
 const editBookcaseRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -522,7 +586,7 @@ const newsRoute = createRoute({
   component: NewsRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, editBookcaseRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute])
 
 const router = createRouter({
   routeTree,
