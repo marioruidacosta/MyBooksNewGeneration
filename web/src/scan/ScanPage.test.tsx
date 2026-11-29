@@ -63,7 +63,7 @@ async function addFromTheCover(user: ReturnType<typeof userEvent.setup>) {
   await user.click(await screen.findByRole('button', { name: 'Take photo' }))
   expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('O Primo Basílio')
   expect(screen.getByRole('textbox', { name: 'Author' })).toHaveValue('Eça de Queirós')
-  await user.click(screen.getByRole('button', { name: 'Add' }))
+  await user.click(screen.getByRole('button', { name: 'To read' }))
   expect(await screen.findByText('Added to To read, with the cover photo')).toBeInTheDocument()
 }
 
@@ -75,9 +75,22 @@ describe('the scan page', () => {
     const row = (await within(list).findByText('Dune')).closest('li') as HTMLElement
     expect(within(row).getByText('Not in your library')).toBeInTheDocument()
     expect(store.books()).toHaveLength(0)
-    await user.click(within(row).getByRole('button', { name: 'Add' }))
+    await user.click(within(row).getByRole('button', { name: 'To read' }))
     expect(await within(list).findByText('Added to To read')).toBeInTheDocument()
     expect(store.books().find((b) => b.isbn === DUNE)?.title).toBe('Dune')
+  })
+
+  it('eachBookIsAddedToTheShelfChosenOnItsRow', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ codes: [DUNE] }))
+    // No choice at the top of the page, and no scanner details.
+    expect(screen.queryByText('Add the books to')).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Scanner details' })).not.toBeInTheDocument()
+    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    await user.click(within(row).getByRole('button', { name: 'To buy' }))
+    expect(await within(row).findByText('Added to To buy')).toBeInTheDocument()
+    expect(store.books().find((b) => b.isbn === DUNE)?.status).toBe('WISHLIST')
   })
 
   it('skipLeavesAScannedBookOut', async () => {
@@ -107,7 +120,7 @@ describe('the scan page', () => {
     show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3', 'ISBN 978-0-441-01359-3'] }))
     const row = await screen.findByText('Read from the printed ISBN')
     expect(store.books()).toHaveLength(0)
-    await user.click(within(row.closest('li') as HTMLElement).getByRole('button', { name: 'Add' }))
+    await user.click(within(row.closest('li') as HTMLElement).getByRole('button', { name: 'To read' }))
     expect(await screen.findByText('Added to To read')).toBeInTheDocument()
   })
 
@@ -146,28 +159,6 @@ describe('the scan page', () => {
     expect(play).toHaveBeenCalled()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Start the camera' })).not.toBeInTheDocument())
     play.mockRestore()
-  })
-
-  it('scannerDetailsSayWhatTheReadersSee', async () => {
-    // For a phone where nothing is read: how far the scanner gets, shown on the page.
-    const user = userEvent.setup()
-    const devices = { ...fakeDevices({ texts: ['ISBN 12'] }), barcode: async () => Promise.reject(new Error('chunk failed')) }
-    show(devices)
-    await user.click(await screen.findByRole('button', { name: 'Scanner details' }))
-    const details = await screen.findByRole('status', { name: 'Scanner details' })
-    await waitFor(() => expect(details).toHaveTextContent('Barcode reader: failed (chunk failed)'))
-    await waitFor(() => expect(details).toHaveTextContent('Last text: ISBN 12'))
-    expect(details).toHaveTextContent(/Text readings: [1-9]/)
-  })
-
-  it('scannerDetailsCountFramesAndCodes', async () => {
-    const user = userEvent.setup()
-    show(fakeDevices({ codes: [null, '5601234567890'] }))
-    await user.click(await screen.findByRole('button', { name: 'Scanner details' }))
-    const details = await screen.findByRole('status', { name: 'Scanner details' })
-    await waitFor(() => expect(details).toHaveTextContent('Last barcode: 5601234567890'))
-    expect(details).toHaveTextContent('Barcode reader: ready')
-    expect(details).toHaveTextContent(/Frames checked: [1-9]/)
   })
 
   it('leavingThePageStopsTheCamera', async () => {

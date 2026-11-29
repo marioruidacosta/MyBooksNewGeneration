@@ -90,16 +90,19 @@ export class ScanSession {
     return true
   }
 
-  /** Add: the book shown (looked up already), or a printed ISBN (looked up now, then added). */
-  async confirm(isbn: string): Promise<void> {
+  /**
+   * Add, to [status] (the reader's choice on the book's row; onto a shelf, To read): the book shown (looked up
+   * already), or a printed ISBN (looked up now, then added).
+   */
+  async confirm(isbn: string, status: Status = this.status): Promise<void> {
     const item = this.item(isbn)
     if (item?.result === 'found' && item.found) {
-      this.addFound(isbn, item.found, this.opts.shelfId === undefined ? this.status : 'TO_READ')
+      this.addFound(isbn, item.found, this.opts.shelfId === undefined ? status : 'TO_READ')
       return
     }
     if (item?.result !== 'printed') return
     this.set(isbn, { result: 'looking' })
-    await this.resolve(isbn, this.status, false)
+    await this.resolve(isbn, status, false)
   }
 
   /** Skip: the book shown, or a printed ISBN, is left out. */
@@ -119,11 +122,11 @@ export class ScanSession {
    * with the photo as its cover (onto a shelf: at its end). One with the same title and first author already in the
    * library isn't added again. Resolves to the scan list's key for it.
    */
-  async addFromCover(title: string, authors: string, photo: Blob): Promise<string> {
+  async addFromCover(title: string, authors: string, photo: Blob, chosen: Status = this.status): Promise<string> {
     const key = `cover-${++this.covers}`
     this.push(key)
     const shelf = this.opts.shelfId
-    const status = shelf === undefined ? this.status : 'TO_READ'
+    const status = shelf === undefined ? chosen : 'TO_READ'
     const add = async () => {
       const found = { isbn: null, title: title.trim(), authors: authors.split(',').map((a) => a.trim()).filter(Boolean), publisher: null, year: null, pages: null, coverUrl: null, description: null }
       const r = addBook(this.store, found, Date.now(), status)
