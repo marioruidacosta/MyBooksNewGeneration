@@ -1,16 +1,68 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { browserPageReader, type PageReader } from '../quotes/pageReader'
+import type { PageWord } from '../quotes/pageText'
+import { PhotoQuote } from '../quotes/PhotoQuote'
 import { MAX_QUOTE_TEXT, tooLongMessage } from '../sync/limits'
 import type { LibraryStore } from '../sync/store'
 import { Field } from './Field'
 import { parseWhole } from './parse'
 
-/** A book's quotes: each saved when focus leaves it, a form to add one, a button to delete. */
-export function QuoteList({ store, bookId }: { store: LibraryStore; bookId: string }) {
+type Props = {
+  store: LibraryStore
+  bookId: string
+  /** The page the reader is on: a quote from a photo starts with it. */
+  currentPage?: number | null
+  /** Reads a photo of a page; a test brings its own. */
+  pageReader?: () => Promise<PageReader>
+}
+
+/**
+ * A book's quotes: each saved when focus leaves it, a form to add one (typed, or From a photo: tap the passage's first
+ * and last words), a button to delete. The photo is only read, never kept.
+ */
+export function QuoteList({ store, bookId, currentPage = null, pageReader = browserPageReader }: Props) {
   const quotes = useSyncExternalStore(store.subscribe, () => store.quotes(bookId))
   const [text, setText] = useState('')
   const [page, setPage] = useState('')
   const [tooLong, setTooLong] = useState(false)
   const [problem, setProblem] = useState('')
+  const camera = useRef<HTMLInputElement>(null)
+  const reader = useRef<Promise<PageReader> | null>(null)
+  const [reading, setReading] = useState(false)
+  const [shot, setShot] = useState<{ photo: Blob; words: PageWord[]; size: { width: number; height: number } } | null>(null)
+  const [photoProblem, setPhotoProblem] = useState('')
+
+  // The reader (and its language data) is loaded on the first photo, and let go with the page.
+  useEffect(
+    () => () => {
+      void reader.current?.then((r) => r.close()).catch(() => {})
+      reader.current = null
+    },
+    [],
+  )
+
+  const readPhoto = async (photo: Blob) => {
+    setShot(null)
+    setPhotoProblem('')
+    setReading(true)
+    try {
+      reader.current ??= pageReader()
+      const read = await (await reader.current).read(photo)
+      if (read.words.length === 0) setPhotoProblem('No text found in the photo')
+      else setShot({ photo, ...read })
+    } catch (e) {
+      reader.current = null
+      setPhotoProblem(`Couldn't read the page (${e instanceof Error ? e.message : String(e)})`)
+    } finally {
+      setReading(false)
+    }
+  }
+
+  const useText = (t: string) => {
+    setText(t.slice(0, MAX_QUOTE_TEXT))
+    setPage(currentPage === null ? '' : String(currentPage))
+    setShot(null)
+  }
 
   const add = () => {
     const body = text.trim()
@@ -74,8 +126,38 @@ export function QuoteList({ store, bookId }: { store: LibraryStore; bookId: stri
         <button type="button" className="primary" onClick={add}>
           Add quote
         </button>
+        <button type="button" disabled={reading} onClick={() => camera.current?.click()}>
+          {reading ? 'Reading the page…' : 'From a photo'}
+        </button>
+        <input
+          ref={camera}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          aria-label="From a photo"
+          onChange={(e) => {
+            const photo = e.target.files?.[0]
+            // Cleared, so the same photo can be picked again.
+            e.target.value = ''
+            if (photo) void readPhoto(photo)
+          }}
+        />
         {problem && <small role="alert">{problem}</small>}
+        {photoProblem && <small role="alert">{photoProblem}</small>}
       </div>
+      {shot && (
+        <PhotoQuote
+          photo={shot.photo}
+          words={shot.words}
+          size={shot.size}
+          onUse={useText}
+          onRetake={() => {
+            setShot(null)
+            camera.current?.click()
+          }}
+        />
+      )}
     </section>
   )
 }

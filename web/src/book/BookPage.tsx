@@ -391,7 +391,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
             </fieldset>
           </form>
 
-          <QuoteList store={store} bookId={id} />
+          <QuoteList store={store} bookId={id} currentPage={book.currentPage} />
           <BookReviews book={book} />
 
           <section className="book-section cover-panel" aria-label="Cover">
