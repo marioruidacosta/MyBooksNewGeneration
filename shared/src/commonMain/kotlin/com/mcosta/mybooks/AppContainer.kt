@@ -158,9 +158,11 @@ class AppContainer(
     /** The stored session's user, read without waiting for the session to be restored. */
     private val storedUser: () -> String? = { storedSessionUserId(socialSettings) }
 
+    private val bnp = BnpClient(http)
+
     private val lookup = LookupChain(
         listOf(
-            BnpClient(http),
+            bnp,
             GoogleBooksClient(http, apiKey = googleBooksApiKey),
             OpenLibraryClient(http),
         )
@@ -184,6 +186,7 @@ class AppContainer(
         events = events,
         preferences = preferences,
         clock = clock,
+        editions = bnp::lookupEdition,
     )
 
     /** The libraries on this phone; one is open at a time. */

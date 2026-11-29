@@ -16,7 +16,9 @@ import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.AppDatabase
 import com.mcosta.mybooks.data.ebooks.EbookFiles
 import com.mcosta.mybooks.data.ebooks.EbookRepository
+import com.mcosta.mybooks.data.lookup.BnpEdition
 import com.mcosta.mybooks.data.lookup.BookLookupService
+import com.mcosta.mybooks.data.lookup.EditionFill
 import com.mcosta.mybooks.data.releases.ReleaseAlerts
 import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
@@ -52,6 +54,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
 /** What a library needs from the device: services that aren't kept per library. */
@@ -71,6 +74,8 @@ class DeviceServices(
     /** The device's own settings (appearance, notifications, sort order…). */
     val preferences: Preferences?,
     val clock: () -> Long,
+    /** A book's edition and translators from the National Library, for [EditionFill]; null leaves them unfilled. */
+    val editions: (suspend (isbn: String) -> BnpEdition?)? = null,
 )
 
 /**
@@ -215,6 +220,16 @@ class LibrarySpace(
     /** Looks up missing covers (e.g. after a Goodreads import) in the background. */
     val coverFinder = CoverFinder(repository, spaceScope)
 
+    /** Fills the books' edition and translator once from the National Library, after the library opens. */
+    private val editionFill = device.editions?.let { editions ->
+        EditionFill(
+            books = { repository.observeBooks(null, "").first() },
+            lookup = editions,
+            save = { book, base -> repository.save(book, base = base) },
+            prefs = libraryPrefs,
+        )
+    }
+
     /** Books' ebook files, reading positions and bookmarks. */
     val ebooks = EbookRepository(
         SyncingEbookDao(database.ebookDao(), database.bookDao(), syncRecorder),
@@ -272,6 +287,17 @@ class LibrarySpace(
             throw e
         } catch (_: Exception) {
             // Tried again at the next start; the books stay unshared on this device meanwhile.
+        }
+        editionFill?.let { fill ->
+            spaceScope.launch {
+                try {
+                    fill.run()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // A database error: the library isn't marked done, so the next start tries again.
+                }
+            }
         }
     }
 
