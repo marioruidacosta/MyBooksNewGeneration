@@ -4,10 +4,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.SaveResult
+import com.mcosta.mybooks.data.authors.catalogTitleKey
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.lookup.failureReason
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.authorKey
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,6 +23,8 @@ import kotlinx.coroutines.sync.withLock
 sealed interface ScanResult {
     data object Looking : ScanResult
     data class Added(val book: Book) : ScanResult
+    /** Added from a photo of its front cover (no ISBN), the photo as its cover. */
+    data class CoverAdded(val book: Book) : ScanResult
     /** Already in the library: nothing was added. */
     data class AlreadyHave(val book: Book) : ScanResult
     /** No book database knows it: it can be added by hand. */
@@ -49,8 +54,8 @@ data class BatchScanState(
     /** The shelf scanned books go to: To read or To buy. */
     val status: ReadingStatus = ReadingStatus.TO_READ,
 ) {
-    val added: Int get() = items.count { it.result is ScanResult.Added }
-    val placed: Int get() = items.count { it.result is ScanResult.Added || it.result is ScanResult.Placed }
+    val added: Int get() = items.count { it.result is ScanResult.Added || it.result is ScanResult.CoverAdded }
+    val placed: Int get() = items.count { it.result is ScanResult.Added || it.result is ScanResult.CoverAdded || it.result is ScanResult.Placed }
 }
 
 /** Scanning several books in a row: each barcode is looked up and added straight away, with Undo per book. */
@@ -58,6 +63,8 @@ class BatchScanViewModel(
     private val repo: BookRepository,
     /** The physical shelf the books go on, left to right in the order scanned; null to just add them. */
     private val shelfId: String? = null,
+    /** Stores a cover photo and gives its `cover:` reference (shrinking it first); null where covers can't be taken. */
+    private val savePhoto: (suspend (ByteArray) -> String)? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(BatchScanState())
     val state: StateFlow<BatchScanState> = _state.asStateFlow()
@@ -135,6 +142,10 @@ class BatchScanViewModel(
             repo.placeAtEnd(found.book.id, shelf)
             ScanResult.Added(repo.getBook(found.book.id) ?: found.book)
         }
+        is ScanResult.CoverAdded -> {
+            repo.placeAtEnd(found.book.id, shelf)
+            ScanResult.CoverAdded(repo.getBook(found.book.id) ?: found.book)
+        }
         is ScanResult.AlreadyHave -> {
             val book = found.book
             if (book.shelfId == shelf && book.status != ReadingStatus.WISHLIST) {
@@ -161,14 +172,44 @@ class BatchScanViewModel(
         }
     }
 
+    private var covers = 0
+
+    /**
+     * A book from a photo of its front cover, with the title and author the reader checked: saved without an ISBN and
+     * with the photo as its cover (onto a shelf: at its end). One with the same title and first author already in the
+     * library isn't added again. Returns the scan list's key for it.
+     */
+    fun addFromCover(title: String, authors: String, photo: ByteArray): String {
+        val key = "cover-${++covers}"
+        val status = _state.value.status
+        _state.update { it.copy(items = listOf(ScanItem(key, ScanResult.Looking)) + it.items) }
+        viewModelScope.launch {
+            val shelf = shelfId
+            if (shelf == null) set(key, fromCover(title.trim(), authors.trim(), photo, status))
+            else inOrder.withLock { set(key, onShelf(fromCover(title.trim(), authors.trim(), photo, ReadingStatus.TO_READ), shelf)) }
+        }
+        return key
+    }
+
+    private suspend fun fromCover(title: String, authors: String, photo: ByteArray, status: ReadingStatus): ScanResult {
+        val titleKey = catalogTitleKey(title)
+        val author = authorKey(authors.substringBefore(',').trim())
+        repo.observeBooks(null, "").first()
+            .firstOrNull { catalogTitleKey(it.title) == titleKey && authorKey(it.authors.substringBefore(',').trim()) == author }
+            ?.let { return ScanResult.AlreadyHave(it) }
+        val cover = savePhoto?.invoke(photo)
+        return when (val saved = repo.save(Book(title = title, authors = authors, coverUrl = cover, status = status))) {
+            is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.CoverAdded(it) } ?: ScanResult.NotFound
+            else -> ScanResult.NotFound
+        }
+    }
+
     /** Takes an added book back out of the library. */
     fun undo(isbn: String) {
         val item = _state.value.items.firstOrNull { it.isbn == isbn } ?: return
         when (val result = item.result) {
-            is ScanResult.Added -> {
-                set(isbn, ScanResult.Undone(result.book))
-                viewModelScope.launch { repo.delete(result.book.id) }
-            }
+            is ScanResult.Added -> takeOut(isbn, result.book)
+            is ScanResult.CoverAdded -> takeOut(isbn, result.book)
             is ScanResult.Placed -> {
                 set(isbn, ScanResult.Undone(result.book))
                 viewModelScope.launch {
@@ -178,6 +219,11 @@ class BatchScanViewModel(
             }
             else -> Unit
         }
+    }
+
+    private fun takeOut(key: String, book: Book) {
+        set(key, ScanResult.Undone(book))
+        viewModelScope.launch { repo.delete(book.id) }
     }
 
     /** Looks a barcode up again (after the book databases couldn't be reached). */

@@ -6,7 +6,13 @@ import type { Book, Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 
 /** What became of one ISBN, as in the app's batch scan (`ScanResult`). */
-export type ScanResultKind = 'looking' | 'added' | 'have' | 'notFound' | 'failed' | 'undone' | 'placed' | 'onShelf' | 'printed'
+export type ScanResultKind =
+  | 'looking' | 'added' | 'have' | 'notFound' | 'failed' | 'undone' | 'placed' | 'onShelf' | 'printed'
+  /** Added from a photo of its front cover (no ISBN), the photo as its cover. */
+  | 'coverAdded'
+
+/** Where a cover photo goes: put on the book as its photo cover (`uploadCover`). */
+export type CoverUpload = (bookId: string, photo: Blob) => Promise<void>
 
 export type ScanItem = {
   isbn: string
@@ -27,11 +33,12 @@ export class ScanSession {
   private listeners = new Set<() => void>()
   private chain: Promise<void> = Promise.resolve()
   private status: Status = 'TO_READ'
+  private covers = 0
 
   constructor(
     private readonly store: LibraryStore,
     private readonly lookup: Lookup,
-    private readonly opts: { shelfId?: string } = {},
+    private readonly opts: { shelfId?: string; upload?: CoverUpload } = {},
   ) {}
 
   get ontoShelf(): boolean {
@@ -85,11 +92,43 @@ export class ScanSession {
     await this.resolve(isbn, this.status)
   }
 
+  /**
+   * A book from a photo of its front cover, with the title and author the reader checked: added without an ISBN and
+   * with the photo as its cover (onto a shelf: at its end). One with the same title and first author already in the
+   * library isn't added again. Resolves to the scan list's key for it.
+   */
+  async addFromCover(title: string, authors: string, photo: Blob): Promise<string> {
+    const key = `cover-${++this.covers}`
+    this.push(key)
+    const shelf = this.opts.shelfId
+    const status = shelf === undefined ? this.status : 'TO_READ'
+    const add = async () => {
+      const found = { isbn: null, title: title.trim(), authors: authors.split(',').map((a) => a.trim()).filter(Boolean), publisher: null, year: null, pages: null, coverUrl: null, description: null }
+      const r = addBook(this.store, found, Date.now(), status)
+      const book = this.store.book(r.id)
+      if (!r.added) {
+        this.set(key, shelf === undefined || !book ? { result: 'have', bookId: r.id } : this.moveOnto(book, shelf))
+        return
+      }
+      if (shelf !== undefined) placeAtEnd(this.store, r.id, shelf)
+      // The book is in either way; a photo that didn't upload can be added on its page.
+      await this.opts.upload?.(r.id, photo).catch(() => {})
+      this.set(key, { result: 'coverAdded', bookId: r.id })
+    }
+    if (shelf === undefined) await add()
+    else {
+      const next = this.chain.then(add)
+      this.chain = next.catch(() => {})
+      await next
+    }
+    return key
+  }
+
   /** Takes an added book back out, or puts a moved one back where it was (place and status). */
   undo(isbn: string): void {
     const item = this.item(isbn)
     if (!item?.bookId) return
-    if (item.result === 'added') {
+    if (item.result === 'added' || item.result === 'coverAdded') {
       this.store.remove('books', item.bookId)
     } else if (item.result === 'placed' && item.before) {
       const book = this.store.book(item.bookId)

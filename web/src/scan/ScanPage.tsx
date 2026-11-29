@@ -26,6 +26,7 @@ function says(item: ScanItem, status: Status | undefined): string {
     case 'placed': return 'On this shelf'
     case 'onShelf': return 'Already on this shelf'
     case 'printed': return 'Read from the printed ISBN'
+    case 'coverAdded': return `Added to ${status ? STATUS_LABELS[status] : 'your library'}, with the cover photo`
   }
 }
 
@@ -169,11 +170,11 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
           return (
             <li key={item.isbn}>
               <button type="button" className="quiet scan-list__book" disabled={!book} onClick={() => book && onOpenBook(book.id)}>
-                <strong>{book?.title ?? `ISBN ${item.isbn}`}</strong>
+                <strong>{book?.title ?? (item.isbn.startsWith('cover-') ? 'From the cover' : `ISBN ${item.isbn}`)}</strong>
                 {book && <span className="hint">{book.authors}</span>}
                 <span className={item.result === 'notFound' || item.result === 'failed' ? 'error' : 'hint'}>{says(item, book?.status)}</span>
               </button>
-              {(item.result === 'added' || item.result === 'placed') && (
+              {(item.result === 'added' || item.result === 'coverAdded' || item.result === 'placed') && (
                 <button type="button" className="quiet" onClick={() => session.undo(item.isbn)}>Undo</button>
               )}
               {item.result === 'printed' && <button type="button" onClick={() => void session.confirm(item.isbn)}>Add</button>}

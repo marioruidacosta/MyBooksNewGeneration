@@ -220,6 +220,7 @@ private fun ScanRow(
     val result = item.result
     val book = when (result) {
         is ScanResult.Added -> result.book
+        is ScanResult.CoverAdded -> result.book
         is ScanResult.AlreadyHave -> result.book
         is ScanResult.Undone -> result.book
         is ScanResult.Placed -> result.book
@@ -228,14 +229,14 @@ private fun ScanRow(
     }
     Row(
         Modifier.fillMaxWidth()
-            .clickable(enabled = result is ScanResult.Added || result is ScanResult.AlreadyHave || result is ScanResult.Placed || result is ScanResult.AlreadyOnShelf) { book?.let { onOpenBook(it.id) } }
+            .clickable(enabled = result is ScanResult.Added || result is ScanResult.CoverAdded || result is ScanResult.AlreadyHave || result is ScanResult.Placed || result is ScanResult.AlreadyOnShelf) { book?.let { onOpenBook(it.id) } }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BookCover(book?.coverUrl, Modifier.width(40.dp).height(60.dp), title = book?.title ?: item.isbn, authors = book?.authors.orEmpty())
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(book?.title ?: "ISBN ${item.isbn}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(book?.title ?: if (item.isbn.startsWith("cover-")) "From the cover" else "ISBN ${item.isbn}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!book?.authors.isNullOrBlank()) {
                 Text(book!!.authors, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -243,6 +244,7 @@ private fun ScanRow(
                 when (result) {
                     ScanResult.Looking -> "Looking it up…"
                     is ScanResult.Added -> "Added to ${result.book.status.label()}"
+                    is ScanResult.CoverAdded -> "Added to ${result.book.status.label()}, with the cover photo"
                     is ScanResult.AlreadyHave -> "Already in ${result.book.status.label()}"
                     ScanResult.NotFound -> "Not found in the book databases"
                     is ScanResult.Failed -> "Couldn't look it up (${result.reason})"
@@ -253,7 +255,7 @@ private fun ScanRow(
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = when (result) {
-                    is ScanResult.Added, is ScanResult.Placed -> MaterialTheme.colorScheme.primary
+                    is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> MaterialTheme.colorScheme.primary
                     ScanResult.NotFound, is ScanResult.Failed -> MaterialTheme.colorScheme.error
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
@@ -261,7 +263,7 @@ private fun ScanRow(
         }
         when (result) {
             ScanResult.Looking -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            is ScanResult.Added, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
+            is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
             ScanResult.NotFound -> TextButton(onClick = onAddManually) { Text("Add by hand") }
             is ScanResult.Failed -> TextButton(onClick = onRetry) { Text("Retry") }
             ScanResult.Printed -> TextButton(onClick = onConfirm) { Text("Add") }
