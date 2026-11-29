@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.AutoStories
@@ -99,13 +98,12 @@ fun HomeScreen(
     onNotInterested: (String) -> Unit = {},
     onSeeAllSuggestions: () -> Unit = {},
     onAddManually: () -> Unit,
+    /** Scan books, one or several in a row. */
     onScan: () -> Unit,
     /** A pinned tag's books. */
     onOpenTag: (String) -> Unit = {},
     /** The books lent out. */
     onOpenLent: () -> Unit = {},
-    /** Scan several books in a row. */
-    onScanSeveral: () -> Unit = {},
     /** Add the books on a shelf from a photo of their spines; null where spines can't be read. */
     onPhotographShelf: (() -> Unit)? = null,
     /** Pick an EPUB or PDF from the phone, and Free classics; null where there is no reader. */
@@ -139,14 +137,9 @@ fun HomeScreen(
                 FloatingActionButton(onClick = { addMenuOpen = true }) { Icon(Icons.Filled.Add, "Add book") }
                 DropdownMenu(expanded = addMenuOpen, onDismissRequest = { addMenuOpen = false }) {
                     DropdownMenuItem(
-                        text = { Text("Scan barcode") },
+                        text = { Text("Scan books") },
                         leadingIcon = { Icon(Icons.Filled.QrCodeScanner, null) },
                         onClick = { addMenuOpen = false; onScan() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text("Scan several") },
-                        leadingIcon = { Icon(Icons.Filled.DocumentScanner, null) },
-                        onClick = { addMenuOpen = false; onScanSeveral() },
                     )
                     onPhotographShelf?.let { photograph ->
                         DropdownMenuItem(

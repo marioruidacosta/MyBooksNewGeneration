@@ -29,7 +29,6 @@ import androidx.navigation.navArgument
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.mcosta.mybooks.AppContainer
-import com.mcosta.mybooks.platform.ScanOutcome
 import com.mcosta.mybooks.share.SharingState
 import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.data.releases.NOT_STATED
@@ -362,7 +361,6 @@ fun MyBooksNavHost(
                     onSeeAllSuggestions = { nav.navigate(Routes.SUGGESTIONS) },
                     onOpenTag = { nav.navigate(Routes.tag(it)) },
                     onOpenLent = { nav.navigate(Routes.LENT) },
-                    onScanSeveral = { nav.navigate(Routes.SCAN_SEVERAL) },
                     onPhotographShelf = services.spineReader?.let { { nav.navigate(Routes.SHELF_PHOTO) } },
                     onAddEbook = pickEbook?.let { pick -> { pick(null) } },
                     onClassics = ebookPlatform?.let { { nav.navigate(Routes.CLASSICS) } },
@@ -370,19 +368,8 @@ fun MyBooksNavHost(
                     openFailure = openFailed?.let { OPEN_FAILED },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                     onAddManually = { nav.navigate(Routes.add()) },
-                    onScan = {
-                        if (services.liveScanner != null) nav.navigate(Routes.SCAN_SEVERAL) else scope.launch {
-                            when (val outcome = services.scanner.scan()) {
-                                is ScanOutcome.Isbn -> {
-                                    val existing = container.repository.findByIsbn(outcome.isbn)
-                                    nav.navigate(if (existing != null) Routes.book(existing.id) else Routes.add(outcome.isbn))
-                                }
-                                ScanOutcome.NotAnIsbn -> snackbar.showSnackbar("That barcode isn't a book ISBN")
-                                is ScanOutcome.Failed -> snackbar.showSnackbar(outcome.message)
-                                ScanOutcome.Cancelled -> Unit
-                            }
-                        }
-                    },
+                    // One scan screen: the live camera, or Google's scanner opened again after each book.
+                    onScan = { nav.navigate(Routes.SCAN_SEVERAL) },
                 )
             }
             screen(
