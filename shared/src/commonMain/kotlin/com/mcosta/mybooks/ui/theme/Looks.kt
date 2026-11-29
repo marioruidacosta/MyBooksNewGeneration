@@ -84,3 +84,7 @@ private fun Palette.toColorScheme(dark: Boolean): ColorScheme = (if (dark) darkC
  */
 fun lookColors(look: Look, systemDark: Boolean): ColorScheme =
     PALETTES[look]?.toColorScheme(look.isDark(systemDark)) ?: if (systemDark) BookDark else BookLight
+
+/** The colours shown for [look]: the [platform]'s (the wallpaper's) for the wallpaper look when there are some, else [lookColors]. */
+fun themeColors(look: Look, systemDark: Boolean, platform: ColorScheme?): ColorScheme =
+    (if (look == Look.WALLPAPER) platform else null) ?: lookColors(look, systemDark)

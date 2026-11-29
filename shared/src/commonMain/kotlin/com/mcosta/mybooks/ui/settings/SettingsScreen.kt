@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mcosta.mybooks.ui.theme.Look
 import com.mcosta.mybooks.ui.theme.supportsWallpaperColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -49,7 +50,7 @@ fun SettingsScreen(
 ) {
     val message by viewModel.message.collectAsStateWithLifecycle()
     val coverProgress by viewModel.coverProgress.collectAsStateWithLifecycle()
-    val followWallpaper by viewModel.followWallpaper.collectAsStateWithLifecycle()
+    val look by viewModel.look.collectAsStateWithLifecycle()
     val alertsOn by viewModel.alertsOn.collectAsStateWithLifecycle()
     val suggestionAlertsOn by viewModel.suggestionAlertsOn.collectAsStateWithLifecycle()
 
@@ -86,7 +87,7 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Switch(checked = followWallpaper, onCheckedChange = viewModel::setFollowWallpaper)
+                    Switch(checked = look == Look.WALLPAPER, onCheckedChange = { viewModel.setLook(if (it) Look.WALLPAPER else Look.PAPER) })
                 }
                 HorizontalDivider()
             }

@@ -59,10 +59,18 @@ expect fun platformColorScheme(dark: Boolean): ColorScheme?
 /** Whether this phone can take the app's colours from the wallpaper (Android 12 and later). */
 expect val supportsWallpaperColors: Boolean
 
-/** Material 3 theme: the book colours, or the wallpaper's when [followWallpaper] and the phone supports it. */
+/** Sets the status and navigation bars' icons for a [dark] or light look (light icons on a dark look). */
 @Composable
-fun MyBooksTheme(followWallpaper: Boolean = false, content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val colors = (if (followWallpaper) platformColorScheme(dark) else null) ?: if (dark) BookDark else BookLight
+expect fun SystemBarIcons(dark: Boolean)
+
+/**
+ * Material 3 theme in [look]'s colours; the wallpaper's look takes the platform's colours, or Paper's where there are
+ * none. The status bar's icons follow the look, not the phone's own mode.
+ */
+@Composable
+fun MyBooksTheme(look: Look = Look.PAPER, content: @Composable () -> Unit) {
+    val systemDark = isSystemInDarkTheme()
+    val colors = themeColors(look, systemDark, if (look == Look.WALLPAPER) platformColorScheme(systemDark) else null)
+    SystemBarIcons(look.isDark(systemDark))
     MaterialTheme(colorScheme = colors, typography = BookTypography, content = content)
 }

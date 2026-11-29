@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.settings
 
+import com.mcosta.mybooks.ui.theme.Look
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.Appearance
@@ -72,11 +73,11 @@ class SettingsViewModel(
         }
     }
 
-    /** Whether the app takes its colours from the wallpaper. */
-    val followWallpaper: StateFlow<Boolean> = appearance?.followWallpaper ?: MutableStateFlow(false)
+    /** The app's look, kept on this device. */
+    val look: StateFlow<Look> = appearance?.look ?: MutableStateFlow(Look.PAPER)
 
-    fun setFollowWallpaper(follow: Boolean) {
-        appearance?.setFollowWallpaper(follow)
+    fun setLook(look: Look) {
+        appearance?.setLook(look)
     }
     /** The current or last cover search. */
     val coverProgress: StateFlow<CoverFinder.Progress?> = covers?.progress ?: MutableStateFlow(null)

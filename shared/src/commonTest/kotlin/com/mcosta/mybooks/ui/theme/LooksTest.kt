@@ -58,4 +58,13 @@ class LooksTest {
             Look.entries.map { it.label },
         )
     }
+
+    @Test
+    fun wallpaperLookWithoutWallpaperColoursIsPaper() {
+        assertEquals(Color(0xFFFBF7F0), themeColors(Look.WALLPAPER, systemDark = false, platform = null).background)
+        val wallpaper = lookColors(Look.NIGHT, systemDark = true)
+        assertEquals(wallpaper, themeColors(Look.WALLPAPER, systemDark = true, platform = wallpaper))
+        // Only the wallpaper's look takes the platform's colours.
+        assertEquals(Color(0xFFF3E9D2), themeColors(Look.SEPIA, systemDark = false, platform = wallpaper).background)
+    }
 }
