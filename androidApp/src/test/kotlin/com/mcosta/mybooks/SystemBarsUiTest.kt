@@ -25,8 +25,8 @@ class SystemBarsUiTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun lightIcons(view: View): Boolean =
-        WindowCompat.getInsetsController((view.context as Activity).window, view).isAppearanceLightStatusBars
+    private fun lightIcons(view: View): Pair<Boolean, Boolean> =
+        WindowCompat.getInsetsController((view.context as Activity).window, view).let { it.isAppearanceLightStatusBars to it.isAppearanceLightNavigationBars }
 
     @Test
     fun systemBarIconsFollowTheLookNotThePhone() {
@@ -37,9 +37,9 @@ class SystemBarsUiTest {
             MyBooksTheme(look) { Text("x") }
         }
         compose.waitForIdle()
-        assertEquals(false, lightIcons(view))
+        assertEquals(false to false, lightIcons(view))
         look = Look.SEPIA
         compose.waitForIdle()
-        assertEquals(true, lightIcons(view))
+        assertEquals(true to true, lightIcons(view))
     }
 }

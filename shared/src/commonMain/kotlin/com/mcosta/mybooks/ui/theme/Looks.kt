@@ -72,7 +72,8 @@ private val PALETTES = mapOf(
 private fun Palette.toColorScheme(dark: Boolean): ColorScheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
     primary = Color(accent), onPrimary = Color(onAccent), primaryContainer = Color(accentSoft), onPrimaryContainer = Color(onAccentSoft),
     secondary = Color(accent), onSecondary = Color(onAccent), secondaryContainer = Color(accentSoft), onSecondaryContainer = Color(onAccentSoft),
-    tertiary = Color(gold), tertiaryContainer = Color(accentSoft), onTertiaryContainer = Color(onAccentSoft), error = Color(error),
+    // Gold reads on the dark looks; on the light ones it is too pale for text, so the accent takes its place.
+    tertiary = Color(if (dark) gold else accent), onTertiary = Color(onAccent), tertiaryContainer = Color(accentSoft), onTertiaryContainer = Color(onAccentSoft), error = Color(error),
     background = Color(paper), onBackground = Color(ink), surface = Color(paper), onSurface = Color(ink),
     surfaceVariant = Color(paperDeep), onSurfaceVariant = Color(inkSoft), outline = Color(ruleStrong), outlineVariant = Color(rule),
     surfaceContainerLowest = Color(field), surfaceContainerLow = Color(paperLow), surfaceContainer = Color(paperDeep),

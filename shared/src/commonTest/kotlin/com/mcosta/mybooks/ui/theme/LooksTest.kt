@@ -85,4 +85,19 @@ class LooksTest {
             assertEquals(s.primaryContainer, s.tertiaryContainer, "$look tertiaryContainer")
         }
     }
+
+    @Test
+    fun accentTextIsReadableOnEveryLook() {
+        // Accent colours are used as text too ("Lent to …" is tertiary, text buttons are primary).
+        fun contrast(a: Color, b: Color): Double {
+            val (l1, l2) = listOf(a.luminance(), b.luminance()).sortedDescending()
+            return (l1 + 0.05) / (l2 + 0.05)
+        }
+        for (look in Look.entries) for (systemDark in listOf(false, true)) {
+            val s = lookColors(look, systemDark)
+            assertTrue(contrast(s.primary, s.background) >= 4.5, "$look primary text")
+            assertTrue(contrast(s.tertiary, s.background) >= 4.5, "$look tertiary text")
+            assertTrue(contrast(s.onTertiary, s.tertiary) >= 4.5, "$look on tertiary")
+        }
+    }
 }
