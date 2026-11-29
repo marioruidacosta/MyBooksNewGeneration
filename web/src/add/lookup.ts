@@ -224,7 +224,8 @@ export function createLookup(api: LookupApi, fetchIt: Fetch = (u) => fetch(u), t
       const sources: (() => Promise<Found | null>)[] = [
         () => api.bnp(isbn),
         () => openLibraryIsbn(fetchIt, isbn, timeoutMs),
-        async () => (await api.google(`isbn:${isbn}`))[0] ?? null,
+        // A search, not a lookup: its results can be other editions or other books, so only one with this ISBN counts.
+        async () => (await api.google(`isbn:${isbn}`)).find((b) => b.isbn === isbn) ?? null,
       ]
       let failed = 0
       let missed = 0

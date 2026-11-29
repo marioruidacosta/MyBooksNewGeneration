@@ -28,10 +28,10 @@ function fakes(opts: { timeoutMs?: number; bnp?: () => Promise<Found | null>; go
 
 describe('lookup', () => {
   it('isbnTriesSourcesInOrder', async () => {
-    // BNP is down (an error), Open Library has no edition, Google has it, without an ISBN of its own.
+    // BNP is down (an error), Open Library has no edition, Google has it.
     const a = fakes({
       bnp: () => Promise.reject(new Error('502')),
-      google: () => Promise.resolve([found({ title: 'Blindness', isbn: null })]),
+      google: () => Promise.resolve([found({ title: 'Blindness', isbn: '9789722015981' })]),
     })
     const got = await a.lookup.lookupIsbn('9789722015981')
     expect(a.calls).toEqual(['bnp', 'ol', 'google'])
@@ -147,5 +147,27 @@ describe('lookup minors batch B', () => {
     expect(settled).toBe(false)
     await vi.advanceTimersByTimeAsync(1_500)
     expect(await result).toBe('Timed out')
+  })
+})
+
+describe('Google answers only with the ISBN', () => {
+  it('aResultWithoutTheIsbnIsNotTheBook', async () => {
+    const a = fakes({ google: () => Promise.resolve([found({ title: 'El capote', isbn: '9788420000000' }), found({ title: 'No ISBN' })]) })
+    expect(await a.lookup.lookupIsbn('9789723706505')).toBeNull()
+  })
+
+  it('theResultWithTheIsbnIsKeptWhenNotFirst', async () => {
+    const a = fakes({
+      google: () => Promise.resolve([found({ title: 'Memória de elefante', isbn: '9789722000000' }), found({ title: 'A morte de Carlos Gardel', isbn: '9789722011624' })]),
+    })
+    expect(await a.lookup.lookupIsbn('9789722011624')).toMatchObject({ title: 'A morte de Carlos Gardel' })
+  })
+
+  it('anIsbn10IdentifierCounts', async () => {
+    // The function sends Google's ISBN-10 when there is no ISBN-13; it arrives as 13 digits.
+    const api = createLookupApi(() => Promise.resolve({ data: { results: [{ isbn: '9722011626', title: 'A Sibila', authors: [] }] }, error: null }))
+    const lookup = createLookup(api, () => Promise.resolve(json({}, 404)))
+    vi.spyOn(api, 'bnp').mockResolvedValue(null)
+    expect(await lookup.lookupIsbn('9789722011624')).toMatchObject({ title: 'A Sibila' })
   })
 })
