@@ -35,11 +35,50 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     private fun result(vm: BatchScanViewModel, isbn: String) = vm.state.value.items.first { it.isbn == isbn }.result
 
     @Test
+    fun aFoundBookWaitsForAddAndIsNeverAddedByItself() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.scanned(dune)
+        assertEquals("Dune", assertIs<ScanResult.Found>(result(vm, dune)).book.title)
+        assertNull(repo.findByIsbn(dune))
+        assertEquals(0, vm.state.value.added)
+        vm.confirm(dune)
+        assertIs<ScanResult.Added>(result(vm, dune))
+        assertEquals("Dune", repo.findByIsbn(dune)!!.title)
+    }
+
+    @Test
+    fun confirmPutsTheBookOnTheShelfChosenForIt() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.scanned(dune)
+        vm.confirm(dune, ReadingStatus.WISHLIST)
+        assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(dune)!!.status)
+        vm.printed(emma)
+        vm.confirm(emma, ReadingStatus.WISHLIST)
+        assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(emma)!!.status)
+    }
+
+    @Test
+    fun skipLeavesTheBookOut() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.scanned(dune)
+        vm.skip(dune)
+        assertEquals(ScanResult.Skipped, result(vm, dune))
+        vm.confirm(dune)
+        assertNull(repo.findByIsbn(dune))
+        vm.printed(emma)
+        vm.skip(emma)
+        assertEquals(ScanResult.Skipped, result(vm, emma))
+        assertNull(repo.findByIsbn(emma))
+    }
+
+    @Test
     fun eachScanIsAddedToTheChosenShelfNewestFirst() = runTest {
         val vm = BatchScanViewModel(repo)
         vm.scanned(dune)
+        vm.confirm(dune)
         vm.setStatus(ReadingStatus.WISHLIST)
         vm.scanned(emma)
+        vm.confirm(emma)
         assertEquals(listOf(emma, dune), vm.state.value.items.map { it.isbn })
         assertEquals(ReadingStatus.TO_READ, repo.findByIsbn(dune)!!.status)
         assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(emma)!!.status)
@@ -69,6 +108,7 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     fun undoTakesTheBookBackOut() = runTest {
         val vm = BatchScanViewModel(repo)
         vm.scanned(dune)
+        vm.confirm(dune)
         vm.undo(dune)
         assertIs<ScanResult.Undone>(result(vm, dune))
         assertNull(repo.findByIsbn(dune))
@@ -85,7 +125,7 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         assertNull(repo.findByIsbn(offline))
         online = true
         vm.retry(offline)
-        assertEquals("Solaris", assertIs<ScanResult.Added>(result(vm, offline)).book.title)
+        assertEquals("Solaris", assertIs<ScanResult.Found>(result(vm, offline)).book.title)
     }
 
     @Test
@@ -129,6 +169,13 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         vm.undo(key)
         assertIs<ScanResult.Undone>(result(vm, key))
         assertNull(repo.getBook(book.id))
+    }
+
+    @Test
+    fun aBookFromItsCoverGoesToTheShelfChosenForIt() = runTest {
+        val vm = withPhotos()
+        val key = vm.addFromCover("O Primo Basílio", "Eça de Queirós", photo, ReadingStatus.WISHLIST)
+        assertEquals(ReadingStatus.WISHLIST, assertIs<ScanResult.CoverAdded>(result(vm, key)).book.status)
     }
 
     @Test
@@ -176,6 +223,7 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     fun addFromCoverOntoAShelfPlacesItAtTheEnd() = runTest {
         val vm = withPhotos("s1")
         vm.scanned(dune)
+        vm.confirm(dune)
         val key = vm.addFromCover("O Primo Basílio", "Eça de Queirós", photo)
         val book = assertIs<ScanResult.CoverAdded>(result(vm, key)).book
         assertEquals("s1", book.shelfId)

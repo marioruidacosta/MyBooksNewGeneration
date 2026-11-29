@@ -29,6 +29,10 @@ sealed interface ScanResult {
      * title and first author, offered with "Use details" (publisher, year, ISBN).
      */
     data class CoverAdded(val book: Book, val match: AuthorBook? = null) : ScanResult
+    /** Found in a book database and not in the library: waits for Add or Skip (a scan never adds a book by itself). */
+    data class Found(val book: Book) : ScanResult
+    /** Left out with Skip. */
+    data object Skipped : ScanResult
     /** Already in the library: nothing was added. */
     data class AlreadyHave(val book: Book) : ScanResult
     /** No book database knows it: it can be added by hand. */
@@ -62,7 +66,10 @@ data class BatchScanState(
     val placed: Int get() = items.count { it.result is ScanResult.Added || it.result is ScanResult.CoverAdded || it.result is ScanResult.Placed }
 }
 
-/** Scanning several books in a row: each barcode is looked up and added straight away, with Undo per book. */
+/**
+ * Scanning several books in a row: each barcode is looked up, and a book not in the library waits for Add or Skip (the
+ * reader chooses; nothing is added by itself), with Undo per book added. One already in the library is handled at once.
+ */
 class BatchScanViewModel(
     private val repo: BookRepository,
     /** The physical shelf the books go on, left to right in the order scanned; null to just add them. */
@@ -127,19 +134,40 @@ class BatchScanViewModel(
         return true
     }
 
-    /** Add for a printed ISBN: looked up and added (or placed) as a scanned one. */
-    fun confirm(isbn: String) {
+    /**
+     * Add, to [status] (the reader's choice on the book's row; onto a shelf, To read): the book shown (looked up
+     * already), or a printed ISBN (looked up now, then added), onto a shelf at its end.
+     */
+    fun confirm(isbn: String, status: ReadingStatus = _state.value.status) {
         val item = _state.value.items.firstOrNull { it.isbn == isbn } ?: return
-        if (item.result != ScanResult.Printed) return
-        val status = _state.value.status
-        set(isbn, ScanResult.Looking)
-        viewModelScope.launch { resolve(isbn, status) }
+        when (val result = item.result) {
+            is ScanResult.Found -> {
+                set(isbn, ScanResult.Looking)
+                viewModelScope.launch {
+                    val shelf = shelfId
+                    if (shelf == null) set(isbn, save(isbn, result.book.copy(status = status)))
+                    else inOrder.withLock { set(isbn, onShelf(save(isbn, result.book.copy(status = ReadingStatus.TO_READ)), shelf)) }
+                }
+            }
+            ScanResult.Printed -> {
+                set(isbn, ScanResult.Looking)
+                viewModelScope.launch { resolve(isbn, status, ask = false) }
+            }
+            else -> Unit
+        }
     }
 
-    private suspend fun resolve(isbn: String, status: ReadingStatus) {
+    /** Skip: the book shown, or a printed ISBN, is left out. */
+    fun skip(isbn: String) {
+        val result = _state.value.items.firstOrNull { it.isbn == isbn }?.result
+        if (result is ScanResult.Found || result == ScanResult.Printed) set(isbn, ScanResult.Skipped)
+    }
+
+    /** [ask]: a book not in the library waits for Add; false when the reader already chose Add (a printed ISBN). */
+    private suspend fun resolve(isbn: String, status: ReadingStatus, ask: Boolean = true) {
         val shelf = shelfId
-        if (shelf == null) set(isbn, add(isbn, status))
-        else inOrder.withLock { set(isbn, onShelf(add(isbn, ReadingStatus.TO_READ), shelf)) }
+        if (shelf == null) set(isbn, add(isbn, status, ask))
+        else inOrder.withLock { set(isbn, onShelf(add(isbn, ReadingStatus.TO_READ, ask), shelf)) }
     }
 
     /** What was found, put at the end of [shelf]. A To buy book in your hands is now yours: it becomes To read. */
@@ -165,17 +193,19 @@ class BatchScanViewModel(
         else -> found
     }
 
-    private suspend fun add(isbn: String, status: ReadingStatus): ScanResult {
+    private suspend fun add(isbn: String, status: ReadingStatus, ask: Boolean): ScanResult {
         repo.findByIsbn(isbn)?.let { return ScanResult.AlreadyHave(it) }
         return when (val found = repo.lookup(isbn)) {
-            is LookupResult.Found -> when (val saved = repo.save(found.book.copy(id = 0, isbn = isbn, status = status))) {
-                is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.Added(it) } ?: ScanResult.NotFound
-                SaveResult.DuplicateIsbn -> repo.findByIsbn(isbn)?.let { ScanResult.AlreadyHave(it) } ?: ScanResult.NotFound
-                else -> ScanResult.NotFound
-            }
+            is LookupResult.Found -> found.book.copy(id = 0, isbn = isbn, status = status).let { if (ask) ScanResult.Found(it) else save(isbn, it) }
             LookupResult.NotFound, is LookupResult.NotFoundWithErrors -> ScanResult.NotFound
             is LookupResult.Error -> ScanResult.Failed(failureReason(found.cause))
         }
+    }
+
+    private suspend fun save(isbn: String, book: Book): ScanResult = when (val saved = repo.save(book)) {
+        is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.Added(it) } ?: ScanResult.NotFound
+        SaveResult.DuplicateIsbn -> repo.findByIsbn(isbn)?.let { ScanResult.AlreadyHave(it) } ?: ScanResult.NotFound
+        else -> ScanResult.NotFound
     }
 
     private var covers = 0
@@ -185,9 +215,8 @@ class BatchScanViewModel(
      * with the photo as its cover (onto a shelf: at its end). One with the same title and first author already in the
      * library isn't added again. Returns the scan list's key for it.
      */
-    fun addFromCover(title: String, authors: String, photo: ByteArray): String {
+    fun addFromCover(title: String, authors: String, photo: ByteArray, status: ReadingStatus = _state.value.status): String {
         val key = "cover-${++covers}"
-        val status = _state.value.status
         _state.update { it.copy(items = listOf(ScanItem(key, ScanResult.Looking)) + it.items) }
         viewModelScope.launch {
             val shelf = shelfId

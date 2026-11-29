@@ -5,6 +5,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -72,6 +73,27 @@ class HomeAndMoreUiTest {
         val activity = compose.onNodeWithText("Your reading activity").getUnclippedBoundsInRoot().top
         val reading = compose.onNodeWithText("Reading · 1").getUnclippedBoundsInRoot().top
         assertTrue("activity at $activity, Reading at $reading", activity < reading)
+    }
+
+    @Test
+    fun theAddMenuHasOneScanEntry() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        var scans = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = { scans++ })
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("Add book").performClick()
+        compose.onNodeWithText("Scan several").assertDoesNotExist()
+        compose.onNodeWithText("Scan barcode").assertDoesNotExist()
+        compose.onNodeWithText("Scan books").performClick()
+        assertEquals(1, scans)
     }
 
     @Test

@@ -2,6 +2,8 @@ package com.mcosta.mybooks.ui.scan
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import com.mcosta.mybooks.domain.isBookBarcode
 import com.mcosta.mybooks.domain.findIsbn
 import com.mcosta.mybooks.domain.Isbn
@@ -67,8 +69,8 @@ import com.mcosta.mybooks.ui.library.label
 import kotlinx.coroutines.launch
 
 /**
- * Scan books in a row with the live camera and its wide frame: a book's barcode is added at once, a printed ISBN waits
- * for Add. Where the camera isn't available (none, or not allowed), Google's scanner opens again after each book until
+ * Scan books in a row with the live camera and its wide frame: a book read (barcode or printed ISBN) that isn't in the
+ * library waits on its row for To read, To buy or Skip (onto a shelf: Add or Skip). Where the camera isn't available (none, or not allowed), Google's scanner opens again after each book until
  * it is closed (Back). The list shows what happened to each book, with Undo.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -194,9 +196,10 @@ fun BatchScanScreen(
         review?.let { r ->
             CoverReviewCard(
                 r,
+                onShelf = viewModel.scanningOntoShelf,
                 onChange = { review = it },
-                onAdd = {
-                    viewModel.addFromCover(r.title, r.author, r.jpeg)
+                onAdd = { status ->
+                    viewModel.addFromCover(r.title, r.author, r.jpeg, status)
                     review = null
                 },
                 onRetake = { review = null },
@@ -207,19 +210,6 @@ fun BatchScanScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     if (viewModel.scanningOntoShelf) {
                         Text("Scan the books from left to right.", style = MaterialTheme.typography.bodyLarge)
-                    } else {
-                        Text("Add the books to", style = MaterialTheme.typography.labelLarge)
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            val shelves = listOf(ReadingStatus.TO_READ, ReadingStatus.WISHLIST)
-                            for ((i, shelf) in shelves.withIndex()) {
-                                SegmentedButton(
-                                    selected = state.status == shelf,
-                                    onClick = { viewModel.setStatus(shelf) },
-                                    shape = SegmentedButtonDefaults.itemShape(i, shelves.size),
-                                    label = { Text(shelf.label()) },
-                                )
-                            }
-                        }
                     }
                     if (!live) {
                         Button(onClick = { scanning = true }, enabled = !scanning, modifier = Modifier.fillMaxWidth()) {
@@ -232,7 +222,7 @@ fun BatchScanScreen(
                     }
                     Text(
                         when {
-                            state.items.isEmpty() && live -> "Books are added as they're read. A printed ISBN waits for Add."
+                            state.items.isEmpty() && live -> if (viewModel.scanningOntoShelf) "Each book read waits for Add or Skip." else "Choose To read, To buy or Skip for each book."
                             state.items.isEmpty() -> "The scanner opens again after each book. Press Back in the scanner to stop."
                             viewModel.scanningOntoShelf && state.placed == 1 -> "1 book placed"
                             viewModel.scanningOntoShelf -> "${state.placed} books placed"
@@ -249,7 +239,9 @@ fun BatchScanScreen(
                     item,
                     onUndo = { viewModel.undo(item.isbn) },
                     onRetry = { viewModel.retry(item.isbn) },
-                    onConfirm = { viewModel.confirm(item.isbn) },
+                    onShelf = viewModel.scanningOntoShelf,
+                    onConfirm = { viewModel.confirm(item.isbn, it) },
+                    onSkip = { viewModel.skip(item.isbn) },
                     onAddManually = { onAddManually(item.isbn) },
                     onOpenBook = onOpenBook,
                     onUseDetails = { viewModel.useDetails(item.isbn) },
@@ -266,21 +258,41 @@ private class CoverReview(val jpeg: ByteArray, val title: String, val author: St
     fun with(title: String = this.title, author: String = this.author) = CoverReview(jpeg, title, author)
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun CoverReviewCard(review: CoverReview, onChange: (CoverReview) -> Unit, onAdd: () -> Unit, onRetake: () -> Unit) {
+private fun CoverReviewCard(
+    review: CoverReview,
+    onShelf: Boolean,
+    onChange: (CoverReview) -> Unit,
+    onAdd: (ReadingStatus) -> Unit,
+    onRetake: () -> Unit,
+) {
     Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         AsyncImage(review.jpeg, contentDescription = "The cover photo", contentScale = ContentScale.Crop, modifier = Modifier.width(96.dp).height(144.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(review.title, { onChange(review.with(title = it)) }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(review.author, { onChange(review.with(author = it)) }, label = { Text("Author") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onAdd, enabled = review.title.isNotBlank()) { Text("Add") }
-                OutlinedButton(onClick = onRetake) { Text("Retake") }
+            // Beside the photo the three buttons may not fit on one line: they wrap.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AddChoices(onShelf, enabled = review.title.isNotBlank(), onAdd = onAdd)
+                TextButton(onClick = onRetake) { Text("Retake") }
             }
         }
     }
 }
 
+/** Add to To read or To buy (onto a shelf, its books are To read: just Add). */
+@Composable
+private fun AddChoices(onShelf: Boolean, enabled: Boolean = true, onAdd: (ReadingStatus) -> Unit) {
+    if (onShelf) {
+        Button(onClick = { onAdd(ReadingStatus.TO_READ) }, enabled = enabled) { Text("Add") }
+    } else {
+        Button(onClick = { onAdd(ReadingStatus.TO_READ) }, enabled = enabled) { Text(ReadingStatus.TO_READ.label()) }
+        OutlinedButton(onClick = { onAdd(ReadingStatus.WISHLIST) }, enabled = enabled) { Text(ReadingStatus.WISHLIST.label()) }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ScanRow(
     item: ScanItem,
@@ -288,7 +300,9 @@ private fun ScanRow(
     onRetry: () -> Unit,
     onAddManually: () -> Unit,
     onOpenBook: (Long) -> Unit,
-    onConfirm: () -> Unit = {},
+    onShelf: Boolean = false,
+    onConfirm: (ReadingStatus) -> Unit = {},
+    onSkip: () -> Unit = {},
     onUseDetails: () -> Unit = {},
 ) {
     val result = item.result
@@ -299,6 +313,7 @@ private fun ScanRow(
         is ScanResult.Undone -> result.book
         is ScanResult.Placed -> result.book
         is ScanResult.AlreadyOnShelf -> result.book
+        is ScanResult.Found -> result.book
         else -> null
     }
     Row(
@@ -326,6 +341,8 @@ private fun ScanRow(
                     is ScanResult.Placed -> "On this shelf"
                     is ScanResult.AlreadyOnShelf -> "Already on this shelf"
                     ScanResult.Printed -> "Read from the printed ISBN"
+                    is ScanResult.Found -> "Not in your library"
+                    ScanResult.Skipped -> "Not added"
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = when (result) {
@@ -345,13 +362,19 @@ private fun ScanRow(
                     TextButton(onClick = onUseDetails) { Text("Use details") }
                 }
             }
+            // A book waiting for the reader: its choices on a line of their own, under the book.
+            if (result is ScanResult.Found || result == ScanResult.Printed) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AddChoices(onShelf, onAdd = onConfirm)
+                    TextButton(onClick = onSkip) { Text("Skip") }
+                }
+            }
         }
         when (result) {
             ScanResult.Looking -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
             ScanResult.NotFound -> TextButton(onClick = onAddManually) { Text("Add by hand") }
             is ScanResult.Failed -> TextButton(onClick = onRetry) { Text("Retry") }
-            ScanResult.Printed -> TextButton(onClick = onConfirm) { Text("Add") }
             else -> Unit
         }
     }
