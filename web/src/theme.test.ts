@@ -243,4 +243,9 @@ describe('the bookcase drawing', () => {
     // A tap marks at once: no fade from the generic button transition.
     expect(css).toMatch(/\.photo-word\s*\{[^}]*transition:\s*none/)
   })
+
+  it('theFromAPhotoRowSpansTheQuoteForm', () => {
+    // On a computer the New quote form is a grid of three columns; the photo row takes the whole width under it.
+    expect(css).toMatch(/\.quote__photo\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/)
+  })
 })

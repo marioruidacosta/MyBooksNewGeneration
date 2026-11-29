@@ -77,6 +77,10 @@ describe('a quote from a photo', () => {
     await user.upload(screen.getByLabelText('From a photo'), photo)
     expect(await screen.findByText('No text found in the photo')).toBeInTheDocument()
     expect(newQuote()).toHaveValue('draft')
+    // The button and its message share a row of their own under the form.
+    const row = screen.getByText('No text found in the photo').closest('.quote__photo')
+    expect(row).not.toBeNull()
+    expect(row).toContainElement(screen.getByRole('button', { name: 'From a photo' }))
   })
 
   it('aFailingReaderSaysWhy', async () => {
@@ -86,16 +90,17 @@ describe('a quote from a photo', () => {
     expect(await screen.findByText("Couldn't read the page (offline)")).toBeInTheDocument()
   })
 
-  it('retakeOpensTheCameraAgainAndKeepsTheForm', async () => {
+  it('retakeOpensTheCameraAgainAndKeepsThePhotoUntilANewOne', async () => {
     const user = userEvent.setup()
     render(<QuoteList store={store} bookId="b1" pageReader={readerOf(async () => ({ words: page, size }))} />)
     await user.type(newQuote(), 'draft')
     await user.upload(screen.getByLabelText('From a photo'), photo)
     const click = vi.spyOn(HTMLInputElement.prototype, 'click')
     await user.click(await screen.findByRole('button', { name: 'Retake' }))
-    expect(screen.queryByRole('button', { name: 'Use this' })).not.toBeInTheDocument()
-    expect(newQuote()).toHaveValue('draft')
     expect(click).toHaveBeenCalled()
+    // Cancelling the camera keeps the photo there was; the form is untouched.
+    expect(screen.getByRole('button', { name: 'Use this' })).toBeInTheDocument()
+    expect(newQuote()).toHaveValue('draft')
   })
 
   it('aFailedReadKeepsTheReader', async () => {

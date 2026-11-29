@@ -133,25 +133,27 @@ export function QuoteList({ store, bookId, currentPage = null, pageReader = brow
         <button type="button" className="primary" onClick={add}>
           Add quote
         </button>
-        <button type="button" disabled={reading} onClick={() => camera.current?.click()}>
-          {reading ? 'Reading the page…' : 'From a photo'}
-        </button>
-        <input
-          ref={camera}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          aria-label="From a photo"
-          onChange={(e) => {
-            const photo = e.target.files?.[0]
-            // Cleared, so the same photo can be picked again.
-            e.target.value = ''
-            if (photo) void readPhoto(photo)
-          }}
-        />
+        <div className="quote__photo">
+          <button type="button" disabled={reading} onClick={() => camera.current?.click()}>
+            {reading ? 'Reading the page…' : 'From a photo'}
+          </button>
+          <input
+            ref={camera}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            aria-label="From a photo"
+            onChange={(e) => {
+              const photo = e.target.files?.[0]
+              // Cleared, so the same photo can be picked again.
+              e.target.value = ''
+              if (photo) void readPhoto(photo)
+            }}
+          />
+          {photoProblem && <small role="alert">{photoProblem}</small>}
+        </div>
         {problem && <small role="alert">{problem}</small>}
-        {photoProblem && <small role="alert">{photoProblem}</small>}
       </div>
       {shot && (
         <PhotoQuote
@@ -159,10 +161,8 @@ export function QuoteList({ store, bookId, currentPage = null, pageReader = brow
           words={shot.words}
           size={shot.size}
           onUse={useText}
-          onRetake={() => {
-            setShot(null)
-            camera.current?.click()
-          }}
+          // The photo stays until another one comes: cancelling the camera keeps it.
+          onRetake={() => camera.current?.click()}
         />
       )}
     </section>

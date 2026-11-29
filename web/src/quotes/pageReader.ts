@@ -9,7 +9,11 @@ export type PageReader = {
 type Box = { x0: number; y0: number; x1: number; y1: number }
 /** The part of a tesseract.js worker the page reader uses. */
 type Worker = {
-  recognize(image: HTMLCanvasElement): Promise<{
+  recognize(
+    image: HTMLCanvasElement,
+    options: object,
+    output: { blocks: boolean; text: boolean; hocr: boolean; tsv: boolean },
+  ): Promise<{
     data: { paragraphs?: { lines: { words: { text: string; bbox: Box }[] }[] }[] | null }
   }>
   terminate(): Promise<unknown>
@@ -58,25 +62,37 @@ function startWorker(createWorker: CreateWorker, timeoutMs: number): Promise<Wor
   })
 }
 
-/** The page reader over [createWorker]; rejects when the reader can't start. */
-export async function pageReaderWith(createWorker: CreateWorker, timeoutMs = START_TIMEOUT_MS): Promise<PageReader> {
+/** The page reader over [createWorker] (drawing photos with [draw]); rejects when the reader can't start. */
+export async function pageReaderWith(
+  createWorker: CreateWorker,
+  timeoutMs = START_TIMEOUT_MS,
+  draw: (image: Blob) => Promise<HTMLCanvasElement> = canvasOf,
+): Promise<PageReader> {
   const worker = await startWorker(createWorker, timeoutMs)
   return {
     read: async (image) => {
-      const canvas = await canvasOf(image)
-      const { data } = await worker.recognize(canvas)
-      const words: PageWord[] = []
-      let line = 0
-      ;(data.paragraphs ?? []).forEach((p, paragraph) => {
-        for (const l of p.lines) {
-          for (const w of l.words) {
-            const text = w.text.trim()
-            if (text !== '') words.push({ text, box: w.bbox, line, paragraph })
+      const canvas = await draw(image)
+      const size = { width: canvas.width, height: canvas.height }
+      try {
+        // Only the words with their boxes: no text, hOCR or TSV pages to build.
+        const { data } = await worker.recognize(canvas, {}, { blocks: true, text: false, hocr: false, tsv: false })
+        const words: PageWord[] = []
+        let line = 0
+        ;(data.paragraphs ?? []).forEach((p, paragraph) => {
+          for (const l of p.lines) {
+            for (const w of l.words) {
+              const text = w.text.trim()
+              if (text !== '') words.push({ text, box: w.bbox, line, paragraph })
+            }
+            line++
           }
-          line++
-        }
-      })
-      return { words, size: { width: canvas.width, height: canvas.height } }
+        })
+        return { words, size }
+      } finally {
+        // iOS counts a canvas's memory until it is collected: let it go now.
+        canvas.width = 0
+        canvas.height = 0
+      }
     },
     close: async () => {
       await worker.terminate()
