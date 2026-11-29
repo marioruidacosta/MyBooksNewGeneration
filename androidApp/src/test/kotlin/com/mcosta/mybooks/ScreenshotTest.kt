@@ -85,6 +85,7 @@ import com.mcosta.mybooks.ui.home.HomeScreen
 import com.mcosta.mybooks.ui.home.HomeViewModel
 import com.mcosta.mybooks.ui.library.LibraryScreen
 import com.mcosta.mybooks.ui.library.LibraryViewModel
+import com.mcosta.mybooks.ui.theme.Look
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import com.mcosta.mybooks.ui.social.AddPhoneBooksCard
 import com.mcosta.mybooks.ui.social.MovingBooksCard
@@ -181,14 +182,14 @@ class ScreenshotTest {
         context.deleteDatabase(dbName)
     }
 
-    private fun shoot(name: String, dark: Boolean, ready: () -> Boolean, act: () -> Unit = {}, content: @Composable () -> Unit) {
+    private fun shoot(name: String, dark: Boolean, ready: () -> Boolean, act: () -> Unit = {}, look: Look = Look.PAPER, content: @Composable () -> Unit) {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         compose.setContent {
             CompositionLocalProvider(
                 LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers"),
                 LocalPlatformServices provides services,
             ) {
-                MyBooksTheme { content() }
+                MyBooksTheme(look) { content() }
             }
         }
         act()
@@ -199,11 +200,13 @@ class ScreenshotTest {
         File(out, "$name-${if (dark) "dark" else "light"}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    private fun home(dark: Boolean) {
+    /** Home; in another [look] than Paper, named after it (home-look-night-light.png). */
+    private fun home(dark: Boolean, look: Look = Look.PAPER) {
         sampleLibrary()
         val pinned = PinnedTags(null).apply { setPinned("favourites", true) }
         val vm = HomeViewModel(repo, challenges, pinnedTags = pinned, today = { today })
-        shoot("home", dark, ready = { vm.state.value.loaded }) {
+        val name = if (look == Look.PAPER) "home" else "home-look-" + look.name.lowercase()
+        shoot(name, dark, ready = { vm.state.value.loaded }, look = look) {
             HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
         }
     }
@@ -680,6 +683,12 @@ class ScreenshotTest {
 
     @Config(qualifiers = TALL) @Test fun homeLight() = home(dark = false)
     @Config(qualifiers = TALL) @Test fun homeDark() = home(dark = true)
+    @Config(qualifiers = TALL) @Test fun homeNight() = home(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun homeMidnight() = home(dark = false, look = Look.MIDNIGHT)
+    @Config(qualifiers = TALL) @Test fun homeBordeaux() = home(dark = false, look = Look.BORDEAUX)
+    @Config(qualifiers = TALL) @Test fun homeSepia() = home(dark = true, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun homeSage() = home(dark = true, look = Look.SAGE)
+    @Config(qualifiers = TALL) @Test fun homePopArt() = home(dark = false, look = Look.POP_ART)
     @Test fun shelfLight() = shelf(dark = false)
     @Test fun shelfDark() = shelf(dark = true)
     @Config(qualifiers = TALL) @Test fun bookPageLight() = bookPage(dark = false)

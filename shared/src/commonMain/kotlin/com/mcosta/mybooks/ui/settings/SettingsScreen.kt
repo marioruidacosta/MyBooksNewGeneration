@@ -33,7 +33,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.ui.theme.Look
+import com.mcosta.mybooks.ui.theme.lookColors
+import com.mcosta.mybooks.ui.theme.offeredLooks
 import com.mcosta.mybooks.ui.theme.supportsWallpaperColors
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.RadioButton
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,21 +88,24 @@ fun SettingsScreen(
                 }
                 HorizontalDivider()
             }
-            if (supportsWallpaperColors) {
-                Text("Appearance", style = MaterialTheme.typography.titleMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Follow my wallpaper's colours", style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            "Off: the book colours (cream paper, dark ink, teal).",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+            Text("Appearance", style = MaterialTheme.typography.titleMedium)
+            Text("Theme", style = MaterialTheme.typography.labelLarge)
+            val systemDark = isSystemInDarkTheme()
+            for (option in offeredLooks(supportsWallpaperColors)) {
+                Row(
+                    Modifier.fillMaxWidth().selectable(look == option, role = Role.RadioButton) { viewModel.setLook(option) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = look == option, onClick = null)
+                    Text(option.label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
+                    if (option != Look.WALLPAPER) {
+                        // The look's paper, ringed in its accent.
+                        val colors = lookColors(option, systemDark)
+                        Box(Modifier.size(24.dp).clip(CircleShape).background(colors.background).border(4.dp, colors.primary, CircleShape))
                     }
-                    Switch(checked = look == Look.WALLPAPER, onCheckedChange = { viewModel.setLook(if (it) Look.WALLPAPER else Look.PAPER) })
                 }
-                HorizontalDivider()
             }
+            HorizontalDivider()
             if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable) {
                 Text("Notifications", style = MaterialTheme.typography.titleMedium)
                 if (viewModel.alertsAvailable) Row(verticalAlignment = Alignment.CenterVertically) {

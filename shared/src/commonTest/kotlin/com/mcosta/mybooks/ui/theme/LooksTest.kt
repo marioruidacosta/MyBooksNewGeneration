@@ -67,4 +67,22 @@ class LooksTest {
         // Only the wallpaper's look takes the platform's colours.
         assertEquals(Color(0xFFF3E9D2), themeColors(Look.SEPIA, systemDark = false, platform = wallpaper).background)
     }
+
+    @Test
+    fun theWallpaperLookIsOfferedOnlyWithWallpaperColours() {
+        assertEquals(Look.entries.toList(), offeredLooks(supportsWallpaper = true))
+        assertEquals(Look.entries - Look.WALLPAPER, offeredLooks(supportsWallpaper = false))
+    }
+
+    @Test
+    fun noMaterialPurpleShowsThroughALook() {
+        // The website has one accent: Material's secondary and tertiary containers take it, not its default purple.
+        for (look in Look.entries - Look.PAPER - Look.WALLPAPER) for (systemDark in listOf(false, true)) {
+            val s = lookColors(look, systemDark)
+            assertEquals(s.primary, s.secondary, "$look secondary")
+            assertEquals(s.primaryContainer, s.secondaryContainer, "$look secondaryContainer")
+            assertEquals(s.onPrimaryContainer, s.onSecondaryContainer, "$look onSecondaryContainer")
+            assertEquals(s.primaryContainer, s.tertiaryContainer, "$look tertiaryContainer")
+        }
+    }
 }

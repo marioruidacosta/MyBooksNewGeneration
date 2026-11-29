@@ -71,7 +71,8 @@ private val PALETTES = mapOf(
 /** Material's dark or light defaults with the website's colours in the roles they play. */
 private fun Palette.toColorScheme(dark: Boolean): ColorScheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
     primary = Color(accent), onPrimary = Color(onAccent), primaryContainer = Color(accentSoft), onPrimaryContainer = Color(onAccentSoft),
-    tertiary = Color(gold), error = Color(error),
+    secondary = Color(accent), onSecondary = Color(onAccent), secondaryContainer = Color(accentSoft), onSecondaryContainer = Color(onAccentSoft),
+    tertiary = Color(gold), tertiaryContainer = Color(accentSoft), onTertiaryContainer = Color(onAccentSoft), error = Color(error),
     background = Color(paper), onBackground = Color(ink), surface = Color(paper), onSurface = Color(ink),
     surfaceVariant = Color(paperDeep), onSurfaceVariant = Color(inkSoft), outline = Color(ruleStrong), outlineVariant = Color(rule),
     surfaceContainerLowest = Color(field), surfaceContainerLow = Color(paperLow), surfaceContainer = Color(paperDeep),
@@ -88,3 +89,6 @@ fun lookColors(look: Look, systemDark: Boolean): ColorScheme =
 /** The colours shown for [look]: the [platform]'s (the wallpaper's) for the wallpaper look when there are some, else [lookColors]. */
 fun themeColors(look: Look, systemDark: Boolean, platform: ColorScheme?): ColorScheme =
     (if (look == Look.WALLPAPER) platform else null) ?: lookColors(look, systemDark)
+
+/** The looks Settings offers: all of them, without the wallpaper's where the phone has no wallpaper colours. */
+fun offeredLooks(supportsWallpaper: Boolean): List<Look> = if (supportsWallpaper) Look.entries.toList() else Look.entries - Look.WALLPAPER
