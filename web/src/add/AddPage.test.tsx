@@ -324,6 +324,23 @@ describe('AddPage', () => {
     expect(lookupIsbn).toHaveBeenCalledTimes(1)
   })
 
+  it('theThreeWaysToAddAreSeparateAndInOrder', async () => {
+    const store = await open()
+    render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} onScan={vi.fn()} />)
+    const ways = screen.getAllByRole('region').filter((r) => r.classList.contains('add-way'))
+    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Enter ISBN manually', 'Search'])
+    expect(within(ways[0]).getByRole('button', { name: 'Scan with the camera' })).toBeInTheDocument()
+    expect(within(ways[1]).getByRole('button', { name: 'Enter ISBN manually' })).toBeInTheDocument()
+    expect(within(ways[2]).getByLabelText('ISBN or title')).toBeInTheDocument()
+    expect(within(ways[2]).getByRole('button', { name: 'Search' })).toBeInTheDocument()
+  })
+
+  it('withoutACameraThereIsNoScanOption', async () => {
+    const store = await open()
+    render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} />)
+    expect(screen.queryByRole('region', { name: 'Scan with the camera' })).not.toBeInTheDocument()
+  })
+
   it('typingAnIsbnOnTheKeypadLooksItUp', async () => {
     const store = await open()
     const lookupIsbn = vi.fn(() => Promise.resolve(found({ isbn: '9789720047144', title: 'O Primo Basílio' })))

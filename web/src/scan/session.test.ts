@@ -185,7 +185,23 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     stop()
   })
 
+  it('confirmPutsTheBookOnTheShelfChosenForIt', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned(DUNE)
+    await s.confirm(DUNE, 'WISHLIST')
+    expect(byIsbn(DUNE)?.status).toBe('WISHLIST')
+    await s.printed(EMMA)
+    await s.confirm(EMMA, 'WISHLIST')
+    expect(byIsbn(EMMA)?.status).toBe('WISHLIST')
+  })
+
   const photo = new Blob(['jpeg'], { type: 'image/jpeg' })
+
+  it('aBookFromItsCoverGoesToTheShelfChosenForIt', async () => {
+    const s = new ScanSession(store, lookup, { upload: async () => {} })
+    await s.addFromCover('O Primo Basílio', 'Eça de Queirós', photo, 'WISHLIST')
+    expect(store.books().find((b) => b.title === 'O Primo Basílio')?.status).toBe('WISHLIST')
+  })
 
   it('addFromCoverSavesWithThePhotoAsCover', async () => {
     const upload = vi.fn(async (id: string) => store.edit('books', id, { cover_url: 'photo' }))

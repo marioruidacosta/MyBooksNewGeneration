@@ -38,7 +38,7 @@ type Props = {
   onScan?: () => void
 }
 
-/** Add books: a search box (an ISBN or a title) and a list of pasted ISBNs. */
+/** Add books, three ways, each on its own: scan with the camera, the ISBN keypad, a search (an ISBN or a title); then a list of pasted ISBNs. */
 export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, onScan }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const [query, setQuery] = useState(initialIsbn ?? '')
@@ -95,28 +95,39 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, on
   return (
     <main className="add-page">
       <h1>Add a book</h1>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          void search()
-        }}
-      >
-        <label>
-          ISBN or title
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-        </label>
-        <button type="submit" disabled={busy}>
-          Search
-        </button>
-        <button type="button" onClick={() => setKeypad(true)}>
-          Enter ISBN manually
-        </button>
+      <div className="add-ways">
         {onScan && (
-          <button type="button" onClick={onScan}>
-            Scan with the camera
-          </button>
+          <section className="add-way" aria-label="Scan with the camera">
+            <button type="button" className="primary" onClick={onScan}>
+              Scan with the camera
+            </button>
+            <p className="hint">One book or a whole pile: barcodes, printed ISBNs or covers.</p>
+          </section>
         )}
-      </form>
+        <section className="add-way" aria-label="Enter ISBN manually">
+          <button type="button" onClick={() => setKeypad(true)}>
+            Enter ISBN manually
+          </button>
+          <p className="hint">Type the ISBN on a keypad.</p>
+        </section>
+        <section className="add-way" aria-label="Search">
+          <form
+            className="add-way__search"
+            onSubmit={(e) => {
+              e.preventDefault()
+              void search()
+            }}
+          >
+            <label>
+              ISBN or title
+              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
+            </label>
+            <button type="submit" disabled={busy}>
+              Search
+            </button>
+          </form>
+        </section>
+      </div>
       {keypad && (
         <IsbnKeypad
           onLookUp={(isbn) => {
