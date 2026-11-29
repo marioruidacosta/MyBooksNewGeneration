@@ -68,12 +68,31 @@ async function addFromTheCover(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('the scan page', () => {
-  it('aBarcodeAddsTheBook', async () => {
+  it('aBarcodeShowsTheBookAndAddWaitsForTheReader', async () => {
+    const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }))
     const list = await screen.findByRole('list', { name: 'Scanned books' })
-    expect(await within(list).findByText('Dune')).toBeInTheDocument()
-    expect(within(list).getByText('Added to To read')).toBeInTheDocument()
+    const row = (await within(list).findByText('Dune')).closest('li') as HTMLElement
+    expect(within(row).getByText('Not in your library')).toBeInTheDocument()
+    expect(store.books()).toHaveLength(0)
+    await user.click(within(row).getByRole('button', { name: 'Add' }))
+    expect(await within(list).findByText('Added to To read')).toBeInTheDocument()
     expect(store.books().find((b) => b.isbn === DUNE)?.title).toBe('Dune')
+  })
+
+  it('skipLeavesAScannedBookOut', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ codes: [DUNE] }))
+    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    await user.click(within(row).getByRole('button', { name: 'Skip' }))
+    expect(await within(row).findByText('Not added')).toBeInTheDocument()
+    expect(store.books()).toHaveLength(0)
+  })
+
+  it('aReadFlashesTheFrame', async () => {
+    const { container } = show(fakeDevices({ codes: [DUNE] }))
+    await screen.findByText('Dune')
+    expect(container.querySelector('.scan-frame--read')).not.toBeNull()
   })
 
   it('aPriceCodeIsIgnoredQuietly', async () => {
@@ -191,9 +210,11 @@ describe('the scan page', () => {
   })
 
   it('onAShelfTheTitleNamesTheShelfAndBooksGoOnIt', async () => {
+    const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }), { shelfId: 's1', title: 'Shelf A1' })
     expect(screen.getByRole('heading', { name: 'Scan onto Shelf A1' })).toBeInTheDocument()
-    expect(await screen.findByText('Dune')).toBeInTheDocument()
+    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    await user.click(within(row).getByRole('button', { name: 'Add' }))
     await waitFor(() => expect(store.books().find((b) => b.isbn === DUNE)?.shelfId).toBe('s1'))
   })
 })

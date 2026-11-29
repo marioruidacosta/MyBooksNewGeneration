@@ -29,6 +29,8 @@ function says(item: ScanItem, status: Status | undefined): string {
     case 'placed': return 'On this shelf'
     case 'onShelf': return 'Already on this shelf'
     case 'printed': return 'Read from the printed ISBN'
+    case 'found': return 'Not in your library'
+    case 'skipped': return 'Not added'
     case 'coverAdded': return `Added to ${status ? STATUS_LABELS[status] : 'your library'}, with the cover photo`
   }
 }
@@ -51,7 +53,7 @@ type Props = {
 }
 
 /**
- * Scan books with the camera (as the app's Scan books): a wide frame; a book's barcode is added at once, a printed ISBN
+ * Scan books with the camera (as the app's Scan books): a wide frame; a book read (barcode or printed ISBN) waits for Add or Skip, a printed ISBN
  * waits for Add; or Enter ISBN manually. The camera stays on while the page is open and visible.
  */
 /** What the readers see, for a phone where nothing is read (shown under "Scanner details"). */
@@ -95,6 +97,8 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
   const [review, setReview] = useState<{ photo: Blob; title: string; authors: string } | null>(null)
   // The camera is on but its picture didn't start playing by itself (Safari, without a tap).
   const [needsTap, setNeedsTap] = useState(false)
+  // Each read flashes the frame green (a new key replays the flash), so a read is seen even with the list out of view.
+  const [reads, setReads] = useState(0)
   const diag = useRef<Diag>(newDiag())
   const [showDiag, setShowDiag] = useState(false)
   const [, setDiagTick] = useState(0)
@@ -159,7 +163,10 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
         const code = canvas ? reader.read(canvas) : null
         if (code) d.lastCode = code
         // Price codes and other barcodes are ignored without a word.
-        if (code && isBookBarcode(code) && fresh(code)) void session.scanned(code)
+        if (code && isBookBarcode(code) && fresh(code)) {
+          setReads((n) => n + 1)
+          void session.scanned(code)
+        }
         timer = setTimeout(tick, BARCODE_EVERY_MS)
       }
       tick()
@@ -178,7 +185,10 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
         if (canvas) d.textReads++
         if (raw.trim() !== '') d.lastText = raw.trim().replace(/\s+/g, ' ').slice(0, 60)
         const isbn13 = canvas ? normalizeIsbn(findIsbn(raw) ?? '') : null
-        if (isbn13 && agreed(isbn13) && fresh(isbn13)) void session.printed(isbn13)
+        if (isbn13 && agreed(isbn13) && fresh(isbn13)) {
+          setReads((n) => n + 1)
+          void session.printed(isbn13)
+        }
         // A short pause between readings keeps the page responsive (a reading itself takes about 0.15 s on an iPhone).
         await new Promise((r) => setTimeout(r, canvas ? 50 : BARCODE_EVERY_MS))
       }
@@ -268,7 +278,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       </div>
       <div className={coverMode ? 'scan-stage scan-stage--cover' : 'scan-stage'} hidden={review !== null}>
         <video ref={video} playsInline muted autoPlay />
-        <div className={coverMode ? 'scan-frame scan-frame--cover' : 'scan-frame'} aria-hidden="true" />
+        <div key={reads} className={coverMode ? 'scan-frame scan-frame--cover' : reads > 0 ? 'scan-frame scan-frame--read' : 'scan-frame'} aria-hidden="true" />
         {needsTap && (
           <button type="button" className="primary scan-start" onClick={startPicture}>Start the camera</button>
         )}
@@ -280,21 +290,6 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
           <p className="scan-hint">Point at the barcode or the printed ISBN</p>
         )}
       </div>
-      <button type="button" className="quiet scan-details-toggle" aria-expanded={showDiag} onClick={() => setShowDiag((s) => !s)}>
-        Scanner details
-      </button>
-      {showDiag && (
-        <div role="status" aria-label="Scanner details" className="hint scan-details">
-          <p>Camera: {diag.current.camera}</p>
-          <p>Picture: {diag.current.picture}</p>
-          <p>Frames checked: {diag.current.frames} of {diag.current.ticks} (frame {diag.current.frame})</p>
-          <p>Barcode reader: {diag.current.barcode}</p>
-          <p>Last barcode: {diag.current.lastCode}</p>
-          <p>Text reader: {diag.current.text}</p>
-          <p>Text readings: {diag.current.textReads}</p>
-          <p>Last text: {diag.current.lastText}</p>
-        </div>
-      )}
       {review && (
         <form
           className="scan-review"
@@ -330,8 +325,8 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
           return (
             <li key={item.isbn}>
               <button type="button" className="quiet scan-list__book" disabled={!book} onClick={() => book && onOpenBook(book.id)}>
-                <strong>{book?.title ?? (item.isbn.startsWith('cover-') ? 'From the cover' : `ISBN ${item.isbn}`)}</strong>
-                {book && <span className="hint">{book.authors}</span>}
+                <strong>{book?.title ?? item.found?.title ?? (item.isbn.startsWith('cover-') ? 'From the cover' : `ISBN ${item.isbn}`)}</strong>
+                {(book || item.found) && <span className="hint">{book?.authors ?? item.found?.authors.join(', ')}</span>}
                 <span className={item.result === 'notFound' || item.result === 'failed' ? 'error' : 'hint'}>{says(item, book?.status)}</span>
               </button>
               {item.match && (
@@ -343,13 +338,33 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
               {(item.result === 'added' || item.result === 'coverAdded' || item.result === 'placed') && (
                 <button type="button" className="quiet" onClick={() => session.undo(item.isbn)}>Undo</button>
               )}
-              {item.result === 'printed' && <button type="button" onClick={() => void session.confirm(item.isbn)}>Add</button>}
+              {(item.result === 'printed' || item.result === 'found') && (
+                <span className="scan-choice">
+                  <button type="button" className="primary" onClick={() => void session.confirm(item.isbn)}>Add</button>
+                  <button type="button" className="quiet" onClick={() => session.skip(item.isbn)}>Skip</button>
+                </span>
+              )}
               {item.result === 'failed' && <button type="button" onClick={() => void session.retry(item.isbn)}>Retry</button>}
               {item.result === 'notFound' && <button type="button" onClick={() => onAddByHand(item.isbn)}>Add by hand</button>}
             </li>
           )
         })}
       </ul>
+      <button type="button" className="quiet scan-details-toggle" aria-expanded={showDiag} onClick={() => setShowDiag((v) => !v)}>
+        Scanner details
+      </button>
+      {showDiag && (
+        <div role="status" aria-label="Scanner details" className="hint scan-details">
+          <p>Camera: {diag.current.camera}</p>
+          <p>Picture: {diag.current.picture}</p>
+          <p>Frames checked: {diag.current.frames} of {diag.current.ticks} (frame {diag.current.frame})</p>
+          <p>Barcode reader: {diag.current.barcode}</p>
+          <p>Last barcode: {diag.current.lastCode}</p>
+          <p>Text reader: {diag.current.text}</p>
+          <p>Text readings: {diag.current.textReads}</p>
+          <p>Last text: {diag.current.lastText}</p>
+        </div>
+      )}
     </main>
   )
 }

@@ -61,11 +61,36 @@ const result = (s: ScanSession, isbn: string) => s.items().find((i) => i.isbn ==
 const byIsbn = (isbn: string) => store.books().find((b) => b.isbn === isbn)
 
 describe('a scan session (the app’s batch scan, one for one)', () => {
+  it('aFoundBookWaitsForAddAndIsNeverAddedByItself', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned(DUNE)
+    expect(result(s, DUNE)).toBe('found')
+    expect(s.items()[0].found?.title).toBe('Dune')
+    expect(byIsbn(DUNE)).toBeUndefined()
+    await s.confirm(DUNE)
+    expect(result(s, DUNE)).toBe('added')
+    expect(byIsbn(DUNE)?.title).toBe('Dune')
+  })
+
+  it('skipLeavesTheBookOut', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned(DUNE)
+    s.skip(DUNE)
+    expect(result(s, DUNE)).toBe('skipped')
+    await s.confirm(DUNE)
+    expect(byIsbn(DUNE)).toBeUndefined()
+    await s.printed(EMMA)
+    s.skip(EMMA)
+    expect(result(s, EMMA)).toBe('skipped')
+  })
+
   it('aFoundBookIsAddedToTheChosenShelfNewestFirst', async () => {
     const s = new ScanSession(store, lookup)
     await s.scanned(DUNE)
+    await s.confirm(DUNE)
     s.setStatus('WISHLIST')
     await s.scanned(EMMA)
+    await s.confirm(EMMA)
     expect(s.items().map((i) => i.isbn)).toEqual([EMMA, DUNE])
     expect(byIsbn(DUNE)?.status).toBe('TO_READ')
     expect(byIsbn(EMMA)?.status).toBe('WISHLIST')
@@ -102,6 +127,8 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     store.create(book('x', { shelfId: 's1', shelfPosition: 1 }))
     const s = new ScanSession(store, lookup, { shelfId: 's1' })
     await Promise.all([s.scanned(DUNE), s.scanned(EMMA)])
+    await s.confirm(DUNE)
+    await s.confirm(EMMA)
     const shelf = store.books().filter((b) => b.shelfId === 's1').sort((a, b) => (a.shelfPosition ?? 0) - (b.shelfPosition ?? 0))
     expect(shelf.map((b) => b.title)).toEqual(['Book x', 'Dune', 'Emma'])
     expect(byIsbn(DUNE)?.status).toBe('TO_READ')
@@ -130,6 +157,7 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
   it('undoRemovesAnAddedBook', async () => {
     const s = new ScanSession(store, lookup)
     await s.scanned(DUNE)
+    await s.confirm(DUNE)
     s.undo(DUNE)
     expect(result(s, DUNE)).toBe('undone')
     expect(byIsbn(DUNE)).toBeUndefined()
@@ -145,7 +173,7 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     expect(result(s, OFFLINE)).toBe('failed')
     online = true
     await s.retry(OFFLINE)
-    expect(result(s, OFFLINE)).toBe('added')
+    expect(result(s, OFFLINE)).toBe('found')
   })
 
   it('tellsWhoListensWhenItChanges', async () => {
@@ -186,6 +214,7 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
   it('addFromCoverOntoAShelfPlacesItAtTheEnd', async () => {
     const s = new ScanSession(store, lookup, { shelfId: 's1', upload: async () => {} })
     await s.scanned(DUNE)
+    await s.confirm(DUNE)
     const key = await s.addFromCover('O Primo Basílio', 'Eça de Queirós', photo)
     expect(result(s, key)).toBe('coverAdded')
     const added = store.books().find((b) => b.title === 'O Primo Basílio')
