@@ -74,6 +74,8 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
   const coverReader = useRef<Promise<CoverReader> | null>(null)
   const [shooting, setShooting] = useState(false)
   const [review, setReview] = useState<{ photo: Blob; title: string; authors: string } | null>(null)
+  // The camera is on but its picture didn't start playing by itself (Safari, without a tap).
+  const [needsTap, setNeedsTap] = useState(false)
 
   useEffect(() => {
     const seen = new Map<string, number>()
@@ -83,11 +85,21 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       seen.set(isbn, now)
       return last === undefined || now - last >= SEEN_FOR_MS
     }
+    // A printed ISBN counts when two readings in a row agree: one misread of the digits must not list a book.
+    let lastText: { isbn: string; at: number } | null = null
+    const agreed = (isbn: string) => {
+      const now = Date.now()
+      const same = lastText !== null && lastText.isbn === isbn && now - lastText.at <= 3_000
+      lastText = { isbn, at: now }
+      return same
+    }
     let live = true
     let stream: MediaStream | null = null
     let starting = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let textReader: TextReader | null = null
+    // Each start of the camera has its own loops; those of a camera stopped meanwhile end.
+    let run = 0
 
     const barcodes = devices.barcode()
     const stop = () => {
@@ -96,24 +108,24 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       if (stream) devices.stop(stream)
       stream = null
     }
-    const barcodeLoop = async () => {
+    const barcodeLoop = async (mine: number) => {
       const reader = await barcodes
       const tick = () => {
-        if (!live || !stream || !video.current) return
-        const canvas = devices.grab(video.current, ISBN_FRAME, 1, false)
-        const code = canvas && reading.current ? reader.read(canvas) : null
+        if (!live || !stream || !video.current || mine !== run) return
+        const canvas = reading.current ? devices.grab(video.current, ISBN_FRAME, 1, false) : null
+        const code = canvas ? reader.read(canvas) : null
         // Price codes and other barcodes are ignored without a word.
         if (code && isBookBarcode(code) && fresh(code)) void session.scanned(code)
         timer = setTimeout(tick, BARCODE_EVERY_MS)
       }
       tick()
     }
-    const textLoop = async () => {
+    const textLoop = async (mine: number) => {
       textReader ??= await devices.text()
-      while (live && stream && video.current) {
+      while (live && stream && video.current && mine === run) {
         const canvas = reading.current ? devices.grab(video.current, ISBN_FRAME, 2, true) : null
         const isbn13 = canvas ? normalizeIsbn(findIsbn(await textReader.read(canvas)) ?? '') : null
-        if (isbn13 && fresh(isbn13)) void session.printed(isbn13)
+        if (isbn13 && agreed(isbn13) && fresh(isbn13)) void session.printed(isbn13)
         // A short pause between readings keeps the page responsive (a reading itself takes about 0.15 s on an iPhone).
         await new Promise((r) => setTimeout(r, canvas ? 50 : BARCODE_EVERY_MS))
       }
@@ -134,8 +146,10 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
         return
       }
       setCameraError(null)
-      void barcodeLoop()
-      void textLoop().catch(() => {})
+      setNeedsTap(video.current?.paused ?? false)
+      run++
+      void barcodeLoop(run)
+      void textLoop(run).catch(() => {})
     }
     const onVisibility = () => {
       if (document.hidden) stop()
@@ -152,6 +166,10 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       coverReader.current = null
     }
   }, [devices, session])
+
+  const startPicture = () => {
+    void video.current?.play().then(() => setNeedsTap(false), () => {})
+  }
 
   const takePhoto = async () => {
     const canvas = video.current ? devices.grab(video.current, COVER_FRAME, 1, false) : null
@@ -194,6 +212,9 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       <div className={coverMode ? 'scan-stage scan-stage--cover' : 'scan-stage'} hidden={review !== null}>
         <video ref={video} playsInline muted autoPlay />
         <div className={coverMode ? 'scan-frame scan-frame--cover' : 'scan-frame'} aria-hidden="true" />
+        {needsTap && (
+          <button type="button" className="primary scan-start" onClick={startPicture}>Start the camera</button>
+        )}
         {coverMode ? (
           <button type="button" className="primary scan-shutter" disabled={shooting} onClick={() => void takePhoto()}>
             {shooting ? 'Reading the cover…' : 'Take photo'}

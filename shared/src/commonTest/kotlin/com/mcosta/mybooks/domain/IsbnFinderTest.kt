@@ -24,6 +24,22 @@ class IsbnFinderTest {
     }
 
     @Test
+    fun aPartlyReadBarcodeNumberIsNoIsbn() {
+        // 978-972-564494-2 with its first or last digit missed: no ISBN-10 is made out of what is left.
+        assertNull(findIsbn("789725644942"))
+        assertNull(findIsbn("978972564494"))
+        assertNull(findIsbn("9 789896 66356"))
+        assertNull(findIsbn("ISBN 789725644942"))
+    }
+
+    @Test
+    fun anIsbn10NeedsItsLabel() {
+        assertNull(findIsbn("972-0-04714-3"))
+        assertEquals("9720047143", findIsbn("ISBN: 972-0-04714-3"))
+        assertEquals("9720047143", findIsbn("1SBN 972-0-04714-3"))
+    }
+
+    @Test
     fun aWrongCheckDigitOrOtherNumbersAreNoIsbn() {
         assertNull(findIsbn("ISBN 978-972-0-04714-5"))
         assertNull(findIsbn("Preço € 12,90 · Tel. 21 123 4567"))

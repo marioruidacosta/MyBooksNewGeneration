@@ -15,6 +15,20 @@ describe('finding an ISBN in read text', () => {
     expect(findIsbn('ISBN 972-O-04714-3')).toBe('9720047143')
   })
 
+  it('aPartlyReadBarcodeNumberIsNoIsbn', () => {
+    // 978-972-564494-2 with its first or last digit missed: no ISBN-10 is made out of what is left.
+    expect(findIsbn('789725644942')).toBeNull()
+    expect(findIsbn('978972564494')).toBeNull()
+    expect(findIsbn('9 789896 66356')).toBeNull()
+    expect(findIsbn('ISBN 789725644942')).toBeNull()
+  })
+
+  it('anIsbn10NeedsItsLabel', () => {
+    expect(findIsbn('972-0-04714-3')).toBeNull()
+    expect(findIsbn('ISBN: 972-0-04714-3')).toBe('9720047143')
+    expect(findIsbn('1SBN 972-0-04714-3')).toBe('9720047143')
+  })
+
   it('aWrongCheckDigitOrOtherNumbersAreNoIsbn', () => {
     expect(findIsbn('ISBN 978-972-0-04714-5')).toBeNull()
     expect(findIsbn('Preço € 12,90 · Tel. 21 123 4567')).toBeNull()

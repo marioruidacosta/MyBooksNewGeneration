@@ -88,6 +88,7 @@ fun BatchScanScreen(
     var live by rememberSaveable { mutableStateOf(services.liveScanner != null) }
     var scanning by rememberSaveable { mutableStateOf(services.liveScanner == null) }
     val recent = remember { RecentReads() }
+    val readings = remember { TwoReadings() }
     var typing by rememberSaveable { mutableStateOf(false) }
     // Cover mode: one photo of the front cover, for books with no barcode and no printed ISBN.
     var coverMode by rememberSaveable { mutableStateOf(false) }
@@ -156,7 +157,7 @@ fun BatchScanScreen(
                         if (!coverMode) when (read) {
                             // Price codes and other barcodes are ignored without a word; a book in view is read once.
                             is CameraRead.Barcode -> if (isBookBarcode(read.raw) && recent.fresh(read.raw)) viewModel.scanned(read.raw)
-                            is CameraRead.Text -> findIsbn(read.text)?.let(Isbn::normalize)?.let { if (recent.fresh(it)) viewModel.printed(it) }
+                            is CameraRead.Text -> findIsbn(read.text)?.let(Isbn::normalize)?.let { if (readings.agreed(it) && recent.fresh(it)) viewModel.printed(it) }
                         }
                     },
                     onUnavailable = { why ->

@@ -85,11 +85,18 @@ describe('the scan page', () => {
 
   it('aPrintedIsbnShowsAddFirst', async () => {
     const user = userEvent.setup()
-    show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3'] }))
+    show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3', 'ISBN 978-0-441-01359-3'] }))
     const row = await screen.findByText('Read from the printed ISBN')
     expect(store.books()).toHaveLength(0)
     await user.click(within(row.closest('li') as HTMLElement).getByRole('button', { name: 'Add' }))
     expect(await screen.findByText('Added to To read')).toBeInTheDocument()
+  })
+
+  it('aPrintedIsbnReadOnceIsNotListed', async () => {
+    // One misread of the printed digits, then a different reading: neither is listed.
+    show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3', 'ISBN 978-0-14-143958-7'] }))
+    await act(() => new Promise((r) => setTimeout(r, 600)))
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
 
   it('theSameBookInViewIsListedOnce', async () => {
@@ -109,6 +116,17 @@ describe('the scan page', () => {
     for (const d of '0441013593') await user.click(within(pad).getByRole('button', { name: d }))
     await user.click(within(pad).getByRole('button', { name: 'Look up' }))
     expect(await screen.findByText('Dune')).toBeInTheDocument()
+  })
+
+  it('aCameraThatWontPlayByItselfOffersAStartButton', async () => {
+    // Safari can refuse to play the camera picture without a tap: the picture stays black until the reader taps.
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const user = userEvent.setup()
+    show(fakeDevices())
+    await user.click(await screen.findByRole('button', { name: 'Start the camera' }))
+    expect(play).toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Start the camera' })).not.toBeInTheDocument())
+    play.mockRestore()
   })
 
   it('leavingThePageStopsTheCamera', async () => {

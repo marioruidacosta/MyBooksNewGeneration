@@ -33,10 +33,17 @@ async function startCamera(video: HTMLVideoElement): Promise<MediaStream> {
     video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } },
     audio: false,
   })
+  // Safari plays a camera picture on its own only in a muted, inline video; set as attributes, not only properties.
+  video.muted = true
+  video.setAttribute('muted', '')
+  video.setAttribute('playsinline', '')
   video.srcObject = stream
+  // Refused without a tap on some phones: the page then offers "Start the camera" (video.paused stays true).
   await video.play().catch(() => {})
   return stream
 }
+
+const canvases = new Map<string, HTMLCanvasElement>()
 
 function stopCamera(stream: MediaStream): void {
   stream.getTracks().forEach((t) => t.stop())
@@ -51,7 +58,8 @@ function grabFrame(video: HTMLVideoElement, frame: FrameShape, scale: number, gr
   const vh = video.videoHeight
   const bw = video.clientWidth
   const bh = video.clientHeight
-  if (!vw || !vh || !bw || !bh) return null
+  // A paused video (not started yet, or refused) has nothing new to read.
+  if (!vw || !vh || !bw || !bh || video.paused) return null
   const boxRatio = bw / bh
   let sx = 0
   let sy = 0
@@ -71,9 +79,18 @@ function grabFrame(video: HTMLVideoElement, frame: FrameShape, scale: number, gr
     ch = sh * 0.9
     cw = ch * frame.aspect
   }
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(cw * scale)
-  canvas.height = Math.round(ch * scale)
+  // One canvas per kind of grab, used again each time: a new one several times a second runs the iPhone out of canvas
+  // memory, and then nothing is read.
+  const kind = `${frame.widthFraction}:${frame.aspect}:${scale}:${gray}`
+  let canvas = canvases.get(kind)
+  if (!canvas) {
+    canvas = document.createElement('canvas')
+    canvases.set(kind, canvas)
+  }
+  const width = Math.round(cw * scale)
+  const height = Math.round(ch * scale)
+  if (canvas.width !== width) canvas.width = width
+  if (canvas.height !== height) canvas.height = height
   const g = canvas.getContext('2d', { willReadFrequently: true })
   if (!g) return null
   g.filter = gray ? 'grayscale(1) contrast(1.6)' : 'none'
