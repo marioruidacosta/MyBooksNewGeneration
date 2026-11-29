@@ -45,14 +45,14 @@ fun App(
     /** The animated wordmark over the app when it starts fresh (not when it comes back from the background). */
     showIntro: Boolean = false,
 ) {
-    val followWallpaper by container.appearance.followWallpaper.collectAsState()
+    val look by container.appearance.look.collectAsState()
     val space by container.libraries.active.collectAsState()
     val lastRoute = remember { LastRoute() }
     // Back in the foreground: changes made on other devices meanwhile come in (and this phone's go out).
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (container.sync != null) container.applicationScope.launch { container.syncNow() }
     }
-    MyBooksTheme(followWallpaper) {
+    MyBooksTheme(look) {
         // A switch rebuilds every screen and view model against the new library; nothing of the old one stays.
         key(space) {
             val shown = remember(space) { ShownLibrary(container.libraries, space) }

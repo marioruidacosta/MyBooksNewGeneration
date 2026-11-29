@@ -11,21 +11,41 @@ class AppearanceTest {
     }
 
     @Test
-    fun bookColoursByDefaultAndTheChoiceIsRemembered() {
+    fun paperByDefaultAndTheChoiceIsRemembered() {
         val prefs = MemoryPreferences()
-        val appearance = Appearance(prefs)
-        assertEquals(false, appearance.followWallpaper.value)
-        appearance.setFollowWallpaper(true)
-        assertEquals(true, appearance.followWallpaper.value)
-        assertEquals(true, Appearance(prefs).followWallpaper.value)
-        Appearance(prefs).setFollowWallpaper(false)
-        assertEquals(false, Appearance(prefs).followWallpaper.value)
+        assertEquals(Look.PAPER, Appearance(prefs).look.value)
+        Appearance(prefs).setLook(Look.SEPIA)
+        assertEquals(Look.SEPIA, Appearance(prefs).look.value)
+        assertEquals("SEPIA", prefs.values["appearance.look"])
+    }
+
+    @Test
+    fun wallpaperSwitchOnBecomesTheWallpaperLook() {
+        val prefs = MemoryPreferences().apply { values["appearance.followWallpaper"] = "true" }
+        assertEquals(Look.WALLPAPER, Appearance(prefs).look.value)
+        val off = MemoryPreferences().apply { values["appearance.followWallpaper"] = "false" }
+        assertEquals(Look.PAPER, Appearance(off).look.value)
+    }
+
+    @Test
+    fun aChosenLookWinsOverTheOldSwitch() {
+        val prefs = MemoryPreferences().apply {
+            values["appearance.followWallpaper"] = "true"
+            values["appearance.look"] = "NIGHT"
+        }
+        assertEquals(Look.NIGHT, Appearance(prefs).look.value)
+    }
+
+    @Test
+    fun anUnknownStoredLookIsPaper() {
+        val prefs = MemoryPreferences().apply { values["appearance.look"] = "CHARTREUSE" }
+        assertEquals(Look.PAPER, Appearance(prefs).look.value)
     }
 
     @Test
     fun withoutStorageItStillWorksForTheSession() {
         val appearance = Appearance(null)
-        appearance.setFollowWallpaper(true)
-        assertEquals(true, appearance.followWallpaper.value)
+        appearance.setLook(Look.NIGHT)
+        assertEquals(Look.NIGHT, appearance.look.value)
     }
 }

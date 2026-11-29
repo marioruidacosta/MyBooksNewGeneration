@@ -145,7 +145,7 @@ class AppContainer(
     val suggestionAlerts: com.mcosta.mybooks.social.SuggestionAlerts? =
         social?.let { com.mcosta.mybooks.social.SuggestionAlerts(it, preferences) }
 
-    /** Book colours or the wallpaper's, remembered. */
+    /** The chosen look (one of the website's, or the wallpaper's colours), kept on this device. */
     val appearance = Appearance(preferences)
 
     /** Turns today's single library into its account's, once ([start]); null without a database path or settings. */

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.theme
 
+import com.mcosta.mybooks.data.Look
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -7,12 +8,14 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 
 /** "Book" colours: cream paper and dark ink, with a deep teal accent and leather brown. */
-private val BookLight = lightColorScheme(
+internal val BookLight = lightColorScheme(
     primary = Color(0xFF1F5F5B), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFBFE5DF), onPrimaryContainer = Color(0xFF00201D),
     secondary = Color(0xFF8A5A44), onSecondary = Color(0xFFFFFFFF),
@@ -25,9 +28,10 @@ private val BookLight = lightColorScheme(
     outline = Color(0xFF80776B), outlineVariant = Color(0xFFD2C8B9),
     surfaceContainerLowest = Color(0xFFFFFFFF), surfaceContainerLow = Color(0xFFF6F1E8),
     surfaceContainer = Color(0xFFF1EBE1), surfaceContainerHigh = Color(0xFFEBE5DA), surfaceContainerHighest = Color(0xFFE5DFD4),
+    inverseSurface = Color(0xFF1E1B16), inverseOnSurface = Color(0xFFFBF7F0), inversePrimary = Color(0xFF8FD3CB), surfaceTint = Color(0xFF1F5F5B),
 )
 
-private val BookDark = darkColorScheme(
+internal val BookDark = darkColorScheme(
     primary = Color(0xFF8FD3CB), onPrimary = Color(0xFF003733),
     primaryContainer = Color(0xFF00504B), onPrimaryContainer = Color(0xFFAFF0E7),
     secondary = Color(0xFFE7BEA9), onSecondary = Color(0xFF4C2A19),
@@ -40,6 +44,7 @@ private val BookDark = darkColorScheme(
     outline = Color(0xFF9B9184), outlineVariant = Color(0xFF4E473D),
     surfaceContainerLowest = Color(0xFF110E0A), surfaceContainerLow = Color(0xFF1E1B16),
     surfaceContainer = Color(0xFF221F1A), surfaceContainerHigh = Color(0xFF2D2924), surfaceContainerHighest = Color(0xFF38342E),
+    inverseSurface = Color(0xFFEAE1D6), inverseOnSurface = Color(0xFF16130F), inversePrimary = Color(0xFF1F5F5B), surfaceTint = Color(0xFF8FD3CB),
 )
 
 /** Headings and titles in the phone's serif typeface (no font to download); body text stays sans-serif. */
@@ -59,10 +64,29 @@ expect fun platformColorScheme(dark: Boolean): ColorScheme?
 /** Whether this phone can take the app's colours from the wallpaper (Android 12 and later). */
 expect val supportsWallpaperColors: Boolean
 
-/** Material 3 theme: the book colours, or the wallpaper's when [followWallpaper] and the phone supports it. */
+/** Sets the status and navigation bars' icons for a [dark] or light look (light icons on a dark look). */
 @Composable
-fun MyBooksTheme(followWallpaper: Boolean = false, content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
-    val colors = (if (followWallpaper) platformColorScheme(dark) else null) ?: if (dark) BookDark else BookLight
-    MaterialTheme(colorScheme = colors, typography = BookTypography, content = content)
+expect fun SystemBarIcons(dark: Boolean)
+
+/**
+ * Material 3 theme in [look]'s colours; the wallpaper's look takes the platform's colours, or Paper's where there are
+ * none. The status bar's icons follow the look, not the phone's own mode.
+ */
+@Composable
+fun MyBooksTheme(look: Look = Look.PAPER, content: @Composable () -> Unit) {
+    val systemDark = isSystemInDarkTheme()
+    val colors = themeColors(look, systemDark, if (look == Look.WALLPAPER) platformColorScheme(systemDark) else null)
+    val dark = look.isDark(systemDark)
+    SystemBarIcons(dark)
+    CompositionLocalProvider(LocalLook provides look, LocalLookIsDark provides dark) {
+        MaterialTheme(colorScheme = colors, typography = BookTypography, content = content)
+    }
 }
+
+/** The look on screen, and whether it is dark: for colours the colour scheme doesn't hold (data bars). */
+val LocalLook = staticCompositionLocalOf { Look.PAPER }
+val LocalLookIsDark = staticCompositionLocalOf { false }
+
+/** [dataBarColor] for the look on screen. */
+@Composable
+fun dataBarColor(): Color = dataBarColor(LocalLook.current, LocalLookIsDark.current, MaterialTheme.colorScheme)
