@@ -20,7 +20,7 @@ class SyncCodecTest {
         publishedYear = 1862, pageCount = 1200, coverUrl = cover, description = "Long", status = ReadingStatus.READ,
         rating = 5, notes = "n", dateAdded = 1000, dateRead = 2000, searchText = searchKey("Les Misérables\nVictor Hugo"),
         dateStarted = 1500, currentPage = 7, progressPercent = 50, review = "great", tags = "a\nb", series = "S",
-        seriesNumber = "2", lentTo = "Ann", lentOn = 3000, uuid = "book-uuid", fieldTimes = """{"deleted":10,"title":10}""",
+        seriesNumber = "2", lentTo = "Ann", lentOn = 3000, edition = "2ª ed", translator = "Ana Lopes", uuid = "book-uuid", fieldTimes = """{"deleted":10,"title":10}""",
         deleted = false,
     )
 
@@ -80,5 +80,21 @@ class SyncCodecTest {
         assertEquals("dark", p.prefValue())
         assertEquals(mapOf("value" to 77L, "deleted" to 77L), p.times)
         assertNull(prefRow("theme", null, 78).prefValue())
+    }
+
+    @Test
+    fun editionAndTranslatorTravel() {
+        val row = book().toRow(null)
+        assertEquals(JsonPrimitive("2ª ed"), row.fields["edition"])
+        assertEquals(JsonPrimitive("Ana Lopes"), row.fields["translator"])
+    }
+
+    @Test
+    fun aRowFromAnOlderAppHasNoEditionOrTranslator() {
+        val row = book().toRow(null)
+        val older = row.copy(fields = row.fields - "edition" - "translator")
+        val local = older.toBookEntity(null, null)
+        assertNull(local.edition)
+        assertNull(local.translator)
     }
 }

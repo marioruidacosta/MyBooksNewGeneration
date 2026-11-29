@@ -8,6 +8,8 @@ import com.mcosta.mybooks.ui.formatDate
 /** The details behind the cover on the book page, label to value, leaving out what isn't known. */
 fun bookDetails(book: Book, date: (Long) -> String = ::formatDate): List<Pair<String, String>> = listOfNotNull(
     book.publisher?.takeIf { it.isNotBlank() }?.let { "Publisher" to it },
+    book.edition?.takeIf { it.isNotBlank() }?.let { "Edition" to it },
+    book.translator?.takeIf { it.isNotBlank() }?.let { "Translated by" to it },
     book.publishedYear?.let { "Published" to it.toString() },
     book.pageCount?.let { "Pages" to it.toString() },
     book.isbn?.let { "ISBN" to it },

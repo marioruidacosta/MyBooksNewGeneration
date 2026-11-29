@@ -69,6 +69,10 @@ data class TagCount(val name: String, val count: Int)
 /** The longest series or borrower name kept. */
 const val MAX_NAME_LENGTH = 100
 
+/** The longest edition and translator texts kept (the server's limits). */
+const val MAX_EDITION_LENGTH = 100
+const val MAX_TRANSLATOR_LENGTH = 200
+
 /** Single entry point for the UI to read and change the library. */
 class BookRepository(
     private val dao: BookDao,
@@ -607,6 +611,8 @@ class BookRepository(
             seriesNumber = pick { it.seriesNumber },
             lentTo = pick { it.lentTo },
             lentOn = pick { it.lentOn },
+            edition = pick { it.edition },
+            translator = pick { it.translator },
         )
     }
 
@@ -643,6 +649,8 @@ class BookRepository(
                 seriesNumber = book.seriesNumber?.trim()?.removePrefix("#")?.trim()?.take(10)?.takeIf { series != null && it.isNotEmpty() },
                 lentTo = lentTo,
                 lentOn = book.lentOn.takeIf { lentTo != null },
+                edition = book.edition?.trim()?.take(MAX_EDITION_LENGTH)?.trim()?.takeIf { it.isNotEmpty() },
+                translator = book.translator?.trim()?.take(MAX_TRANSLATOR_LENGTH)?.trim()?.takeIf { it.isNotEmpty() },
             )
         )
     }
