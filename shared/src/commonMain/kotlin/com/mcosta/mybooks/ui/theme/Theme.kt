@@ -12,7 +12,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 
 /** "Book" colours: cream paper and dark ink, with a deep teal accent and leather brown. */
-private val BookLight = lightColorScheme(
+internal val BookLight = lightColorScheme(
     primary = Color(0xFF1F5F5B), onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFBFE5DF), onPrimaryContainer = Color(0xFF00201D),
     secondary = Color(0xFF8A5A44), onSecondary = Color(0xFFFFFFFF),
@@ -27,7 +27,7 @@ private val BookLight = lightColorScheme(
     surfaceContainer = Color(0xFFF1EBE1), surfaceContainerHigh = Color(0xFFEBE5DA), surfaceContainerHighest = Color(0xFFE5DFD4),
 )
 
-private val BookDark = darkColorScheme(
+internal val BookDark = darkColorScheme(
     primary = Color(0xFF8FD3CB), onPrimary = Color(0xFF003733),
     primaryContainer = Color(0xFF00504B), onPrimaryContainer = Color(0xFFAFF0E7),
     secondary = Color(0xFFE7BEA9), onSecondary = Color(0xFF4C2A19),
