@@ -1236,7 +1236,7 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .field-with-button > button { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.25rem; }
 /* The scanner: the camera in a 3:4 box with the wide frame over it, the list of what was read below. */
 .scan-page { max-width: 40rem; }
-.scan-stage { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 60vh; overflow: hidden; border-radius: var(--radius); background: #000; }
+.scan-stage { position: relative; width: 100%; aspect-ratio: 3 / 4; max-height: 42vh; overflow: hidden; border-radius: var(--radius); background: #000; }
 .scan-stage video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .scan-frame {
   position: absolute; left: 7%; right: 7%; top: 50%; aspect-ratio: 3.9; transform: translateY(-50%);
@@ -1248,6 +1248,8 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .scan-list { list-style: none; margin: 0; padding: 0; }
 .scan-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
 .scan-list__book { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; text-align: left; }
+/* A book not in the library yet has no page to open, but its row reads normally. */
+.scan-list__book:disabled { opacity: 1; }
 .physical-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .scan-mode { display: inline-flex; margin: 0.5rem 0; }
 .scan-mode button[aria-pressed='true'] { background: var(--teal-soft); color: var(--on-teal-soft); border-color: var(--teal); }
@@ -1255,6 +1257,10 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .scan-frame--cover { left: 19%; right: 19%; aspect-ratio: 2 / 3; max-height: 90%; }
 .scan-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; }
 .scan-details-toggle { margin-top: 0.5rem; }
+/* A read: the frame flashes green, then back to yellow. */
+.scan-frame--read { animation: scan-read 0.9s ease-out; }
+@keyframes scan-read { from { border-color: #3ddc84; border-width: 5px; } to { border-color: #ffd34d; border-width: 3px; } }
+.scan-choice { display: inline-flex; gap: 0.5rem; }
 .scan-details p { margin: 0.1rem 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .scan-shutter { position: absolute; left: 50%; bottom: 4%; transform: translateX(-50%); }
 .scan-review { display: grid; gap: 0.5rem; margin: 0.75rem 0; }
