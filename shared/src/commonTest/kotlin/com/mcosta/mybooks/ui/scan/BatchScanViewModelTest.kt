@@ -3,6 +3,7 @@ package com.mcosta.mybooks.ui.scan
 import com.mcosta.mybooks.MainDispatcherTest
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.FakeBookDao
+import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
@@ -106,5 +107,78 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         val vm = BatchScanViewModel(repo)
         vm.printed(dune)
         assertIs<ScanResult.AlreadyHave>(result(vm, dune))
+    }
+
+    private val photo = byteArrayOf(1, 2, 3)
+    private val savedPhotos = mutableListOf<ByteArray>()
+    private fun withPhotos(shelf: String? = null) =
+        BatchScanViewModel(repo, shelf, savePhoto = { savedPhotos += it; "cover:p${savedPhotos.size}.jpg" })
+
+    @Test
+    fun addFromCoverSavesWithThePhotoAsCover() = runTest {
+        val vm = withPhotos()
+        val key = vm.addFromCover("O Primo Basílio", "Eça de Queirós", photo)
+        val book = assertIs<ScanResult.CoverAdded>(result(vm, key)).book
+        assertEquals("O Primo Basílio", book.title)
+        assertEquals("Eça de Queirós", book.authors)
+        assertNull(book.isbn)
+        assertEquals("cover:p1.jpg", book.coverUrl)
+        assertEquals(ReadingStatus.TO_READ, book.status)
+        assertTrue(savedPhotos.single().contentEquals(photo))
+        // Undo takes it back out, as for a scanned book.
+        vm.undo(key)
+        assertIs<ScanResult.Undone>(result(vm, key))
+        assertNull(repo.getBook(book.id))
+    }
+
+    @Test
+    fun addFromCoverOfABookYouOwnSaysSo() = runTest {
+        repo.save(Book(title = "O primo Basílio: episódio doméstico", authors = "Eça de Queirós, Outro", status = ReadingStatus.READ))
+        val vm = withPhotos()
+        val key = vm.addFromCover("O Primo Basilio", "Eça de Queirós", photo)
+        assertEquals(ReadingStatus.READ, assertIs<ScanResult.AlreadyHave>(result(vm, key)).book.status)
+        assertEquals(1, repo.observeBooks(null, "").first().size)
+        assertTrue(savedPhotos.isEmpty())
+    }
+
+    private fun catalogue(vararg books: AuthorBook) = BatchScanViewModel(
+        repo, savePhoto = { savedPhotos += it; "cover:p${savedPhotos.size}.jpg" }, search = { books.toList() },
+    )
+
+    private fun edition(title: String, authors: String) =
+        AuthorBook(title, authors, year = 1878, publisher = "Livros do Brasil", isbn = "9780141439587", coverUrl = "https://c/x.jpg", description = null, pageCount = 400)
+
+    @Test
+    fun useDetailsFillsPublisherYearAndIsbnKeepingThePhoto() = runTest {
+        val vm = catalogue(edition("O Primo Basílio: episódio doméstico", "Eça de Queirós"))
+        val key = vm.addFromCover("O Primo Basílio", "Eça de Queirós", photo)
+        val offered = assertIs<ScanResult.CoverAdded>(result(vm, key))
+        assertEquals("Livros do Brasil", offered.match?.publisher)
+        // Ignoring it changes nothing.
+        assertNull(repo.getBook(offered.book.id)!!.publisher)
+        vm.useDetails(key)
+        val book = repo.getBook(offered.book.id)!!
+        assertEquals("Livros do Brasil", book.publisher)
+        assertEquals(1878, book.publishedYear)
+        assertEquals("9780141439587", book.isbn)
+        assertEquals("cover:p1.jpg", book.coverUrl)
+        assertNull(assertIs<ScanResult.CoverAdded>(result(vm, key)).match)
+    }
+
+    @Test
+    fun aCatalogueBookByAnotherAuthorIsNotOffered() = runTest {
+        val vm = catalogue(edition("O Primo Basílio", "Outra Pessoa"))
+        val key = vm.addFromCover("O Primo Basílio", "Eça de Queirós", photo)
+        assertNull(assertIs<ScanResult.CoverAdded>(result(vm, key)).match)
+    }
+
+    @Test
+    fun addFromCoverOntoAShelfPlacesItAtTheEnd() = runTest {
+        val vm = withPhotos("s1")
+        vm.scanned(dune)
+        val key = vm.addFromCover("O Primo Basílio", "Eça de Queirós", photo)
+        val book = assertIs<ScanResult.CoverAdded>(result(vm, key)).book
+        assertEquals("s1", book.shelfId)
+        assertTrue(book.shelfPosition!! > repo.findByIsbn(dune)!!.shelfPosition!!)
     }
 }

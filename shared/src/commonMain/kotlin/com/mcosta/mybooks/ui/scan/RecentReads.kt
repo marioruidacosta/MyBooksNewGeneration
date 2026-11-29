@@ -20,3 +20,24 @@ class RecentReads(
         return last == null || now - last >= windowMs
     }
 }
+
+/**
+ * A printed ISBN counts only when two readings in a row, at most [windowMs] apart, give the same one: a single misread
+ * of the printed digits must not list a book.
+ */
+class TwoReadings(
+    private val windowMs: Long = 3_000,
+    private val clock: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+) {
+    private var last: String? = null
+    private var at = 0L
+
+    /** Whether the reading before this one gave [isbn] too; either way [isbn] is now the last reading. */
+    fun agreed(isbn: String): Boolean {
+        val now = clock()
+        val same = last == isbn && now - at <= windowMs
+        last = isbn
+        at = now
+        return same
+    }
+}

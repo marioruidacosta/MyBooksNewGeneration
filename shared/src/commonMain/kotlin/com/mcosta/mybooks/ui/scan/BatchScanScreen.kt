@@ -7,6 +7,11 @@ import com.mcosta.mybooks.domain.findIsbn
 import com.mcosta.mybooks.domain.Isbn
 import com.mcosta.mybooks.platform.ScanFrame
 import com.mcosta.mybooks.platform.CameraRead
+import com.mcosta.mybooks.platform.CameraHandle
+import com.mcosta.mybooks.data.covers.guessTitleAuthor
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,7 +88,13 @@ fun BatchScanScreen(
     var live by rememberSaveable { mutableStateOf(services.liveScanner != null) }
     var scanning by rememberSaveable { mutableStateOf(services.liveScanner == null) }
     val recent = remember { RecentReads() }
+    val readings = remember { TwoReadings() }
     var typing by rememberSaveable { mutableStateOf(false) }
+    // Cover mode: one photo of the front cover, for books with no barcode and no printed ISBN.
+    var coverMode by rememberSaveable { mutableStateOf(false) }
+    var handle by remember { mutableStateOf<CameraHandle?>(null) }
+    var shooting by remember { mutableStateOf(false) }
+    var review by remember { mutableStateOf<CoverReview?>(null) }
     val tell = { text: String ->
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -125,15 +136,28 @@ fun BatchScanScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
         val camera = services.liveScanner
         if (live && camera != null) {
-            Box(Modifier.fillMaxWidth().height(260.dp)) {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                listOf(false to "ISBN", true to "Cover").forEachIndexed { i, (cover, label) ->
+                    SegmentedButton(
+                        selected = coverMode == cover,
+                        onClick = { coverMode = cover; review = null },
+                        shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        label = { Text(label) },
+                    )
+                }
+            }
+        }
+        if (live && camera != null && review == null) {
+            Box(Modifier.fillMaxWidth().height(if (coverMode) 440.dp else 260.dp)) {
                 camera.Camera(
                     Modifier.fillMaxSize(),
-                    ScanFrame.Isbn,
+                    if (coverMode) ScanFrame.Cover else ScanFrame.Isbn,
+                    onReady = { handle = it },
                     onRead = { read ->
-                        when (read) {
+                        if (!coverMode) when (read) {
                             // Price codes and other barcodes are ignored without a word; a book in view is read once.
                             is CameraRead.Barcode -> if (isBookBarcode(read.raw) && recent.fresh(read.raw)) viewModel.scanned(read.raw)
-                            is CameraRead.Text -> findIsbn(read.text)?.let(Isbn::normalize)?.let { if (recent.fresh(it)) viewModel.printed(it) }
+                            is CameraRead.Text -> findIsbn(read.text)?.let(Isbn::normalize)?.let { if (readings.agreed(it) && recent.fresh(it)) viewModel.printed(it) }
                         }
                     },
                     onUnavailable = { why ->
@@ -142,13 +166,41 @@ fun BatchScanScreen(
                         scanning = true
                     },
                 )
-                Text(
-                    "Point at the barcode or the printed ISBN",
-                    color = Color.White,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
-                )
+                if (coverMode) {
+                    Button(
+                        onClick = {
+                            val h = handle ?: return@Button
+                            shooting = true
+                            scope.launch {
+                                val shot = h.capture()
+                                shooting = false
+                                if (shot == null) tell("Couldn't take the photo")
+                                else guessTitleAuthor(shot.lines).let { (title, author) -> review = CoverReview(shot.jpeg, title, author) }
+                            }
+                        },
+                        enabled = handle != null && !shooting,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                    ) { Text(if (shooting) "Reading the cover…" else "Take photo") }
+                } else {
+                    Text(
+                        "Point at the barcode or the printed ISBN",
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp),
+                    )
+                }
             }
+        }
+        review?.let { r ->
+            CoverReviewCard(
+                r,
+                onChange = { review = it },
+                onAdd = {
+                    viewModel.addFromCover(r.title, r.author, r.jpeg)
+                    review = null
+                },
+                onRetake = { review = null },
+            )
         }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
@@ -200,10 +252,31 @@ fun BatchScanScreen(
                     onConfirm = { viewModel.confirm(item.isbn) },
                     onAddManually = { onAddManually(item.isbn) },
                     onOpenBook = onOpenBook,
+                    onUseDetails = { viewModel.useDetails(item.isbn) },
                 )
                 HorizontalDivider()
             }
         }
+        }
+    }
+}
+
+/** A cover photo just taken, with the title and author read off it for the reader to correct. */
+private class CoverReview(val jpeg: ByteArray, val title: String, val author: String) {
+    fun with(title: String = this.title, author: String = this.author) = CoverReview(jpeg, title, author)
+}
+
+@Composable
+private fun CoverReviewCard(review: CoverReview, onChange: (CoverReview) -> Unit, onAdd: () -> Unit, onRetake: () -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        AsyncImage(review.jpeg, contentDescription = "The cover photo", contentScale = ContentScale.Crop, modifier = Modifier.width(96.dp).height(144.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(review.title, { onChange(review.with(title = it)) }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(review.author, { onChange(review.with(author = it)) }, label = { Text("Author") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onAdd, enabled = review.title.isNotBlank()) { Text("Add") }
+                OutlinedButton(onClick = onRetake) { Text("Retake") }
+            }
         }
     }
 }
@@ -216,10 +289,12 @@ private fun ScanRow(
     onAddManually: () -> Unit,
     onOpenBook: (Long) -> Unit,
     onConfirm: () -> Unit = {},
+    onUseDetails: () -> Unit = {},
 ) {
     val result = item.result
     val book = when (result) {
         is ScanResult.Added -> result.book
+        is ScanResult.CoverAdded -> result.book
         is ScanResult.AlreadyHave -> result.book
         is ScanResult.Undone -> result.book
         is ScanResult.Placed -> result.book
@@ -228,14 +303,14 @@ private fun ScanRow(
     }
     Row(
         Modifier.fillMaxWidth()
-            .clickable(enabled = result is ScanResult.Added || result is ScanResult.AlreadyHave || result is ScanResult.Placed || result is ScanResult.AlreadyOnShelf) { book?.let { onOpenBook(it.id) } }
+            .clickable(enabled = result is ScanResult.Added || result is ScanResult.CoverAdded || result is ScanResult.AlreadyHave || result is ScanResult.Placed || result is ScanResult.AlreadyOnShelf) { book?.let { onOpenBook(it.id) } }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BookCover(book?.coverUrl, Modifier.width(40.dp).height(60.dp), title = book?.title ?: item.isbn, authors = book?.authors.orEmpty())
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(book?.title ?: "ISBN ${item.isbn}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(book?.title ?: if (item.isbn.startsWith("cover-")) "From the cover" else "ISBN ${item.isbn}", style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!book?.authors.isNullOrBlank()) {
                 Text(book!!.authors, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
@@ -243,6 +318,7 @@ private fun ScanRow(
                 when (result) {
                     ScanResult.Looking -> "Looking it up…"
                     is ScanResult.Added -> "Added to ${result.book.status.label()}"
+                    is ScanResult.CoverAdded -> "Added to ${result.book.status.label()}, with the cover photo"
                     is ScanResult.AlreadyHave -> "Already in ${result.book.status.label()}"
                     ScanResult.NotFound -> "Not found in the book databases"
                     is ScanResult.Failed -> "Couldn't look it up (${result.reason})"
@@ -253,15 +329,26 @@ private fun ScanRow(
                 },
                 style = MaterialTheme.typography.labelMedium,
                 color = when (result) {
-                    is ScanResult.Added, is ScanResult.Placed -> MaterialTheme.colorScheme.primary
+                    is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> MaterialTheme.colorScheme.primary
                     ScanResult.NotFound, is ScanResult.Failed -> MaterialTheme.colorScheme.error
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
+            val match = (result as? ScanResult.CoverAdded)?.match
+            if (match != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Found: " + listOfNotNull(match.publisher, match.year?.toString()).ifEmpty { listOf("ISBN ${match.isbn}") }.joinToString(", "),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    TextButton(onClick = onUseDetails) { Text("Use details") }
+                }
+            }
         }
         when (result) {
             ScanResult.Looking -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            is ScanResult.Added, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
+            is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
             ScanResult.NotFound -> TextButton(onClick = onAddManually) { Text("Add by hand") }
             is ScanResult.Failed -> TextButton(onClick = onRetry) { Text("Retry") }
             ScanResult.Printed -> TextButton(onClick = onConfirm) { Text("Add") }

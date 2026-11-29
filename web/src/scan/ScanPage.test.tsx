@@ -16,13 +16,21 @@ const api: SyncApi = {
 }
 const DUNE = '9780441013593'
 const dune: Found = { isbn: DUNE, title: 'Dune', authors: ['Frank Herbert'], publisher: null, year: null, pages: null, coverUrl: null, description: null }
-const lookup: Lookup = { lookupIsbn: vi.fn(async (isbn: string) => (isbn === DUNE ? dune : null)), searchTitle: async () => [] }
+const catalogue: Found[] = []
+const lookup: Lookup = { lookupIsbn: vi.fn(async (isbn: string) => (isbn === DUNE ? dune : null)), searchTitle: async () => catalogue }
+const PRIMO_LINES = [
+  { text: 'O PRIMO', height: 90 },
+  { text: 'BASÍLIO', height: 88 },
+  { text: 'Eça de Queirós', height: 30 },
+]
 
 /** A camera and readers that answer from lists: each barcode try takes the next code, each text reading the next text. */
 function fakeDevices(opts: { codes?: (string | null)[]; texts?: string[]; refuse?: boolean } = {}) {
   const codes = [...(opts.codes ?? [])]
   const texts = [...(opts.texts ?? [])]
   const devices: ScanDevices & { stop: ReturnType<typeof vi.fn> } = {
+    coverText: async () => ({ read: async () => PRIMO_LINES, close: async () => {} }),
+    photo: async () => new Blob(['jpeg'], { type: 'image/jpeg' }),
     start: vi.fn(async () => {
       if (opts.refuse) throw new DOMException('Permission denied', 'NotAllowedError')
       return {} as MediaStream
@@ -38,6 +46,7 @@ function fakeDevices(opts: { codes?: (string | null)[]; texts?: string[]; refuse
 let store: LibraryStore
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory()
+  catalogue.length = 0
   store = new LibraryStore({ api, owner: 'u1', pollMs: 0, retryDelays: [60_000] })
   await store.load()
 })
@@ -45,8 +54,18 @@ afterEach(async () => {
   await store.close()
 })
 
+const upload = vi.fn(async (id: string) => store.edit('books', id, { cover_url: 'photo' }))
 const show = (devices: ScanDevices, extra: { shelfId?: string; title?: string } = {}) =>
-  render(<ScanPage store={store} lookup={lookup} devices={devices} onOpenBook={vi.fn()} onAddByHand={vi.fn()} onDone={vi.fn()} {...extra} />)
+  render(<ScanPage store={store} lookup={lookup} devices={devices} upload={upload} onOpenBook={vi.fn()} onAddByHand={vi.fn()} onDone={vi.fn()} {...extra} />)
+
+async function addFromTheCover(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Cover' }))
+  await user.click(await screen.findByRole('button', { name: 'Take photo' }))
+  expect(await screen.findByRole('textbox', { name: 'Title' })).toHaveValue('O Primo Basílio')
+  expect(screen.getByRole('textbox', { name: 'Author' })).toHaveValue('Eça de Queirós')
+  await user.click(screen.getByRole('button', { name: 'Add' }))
+  expect(await screen.findByText('Added to To read, with the cover photo')).toBeInTheDocument()
+}
 
 describe('the scan page', () => {
   it('aBarcodeAddsTheBook', async () => {
@@ -66,11 +85,18 @@ describe('the scan page', () => {
 
   it('aPrintedIsbnShowsAddFirst', async () => {
     const user = userEvent.setup()
-    show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3'] }))
+    show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3', 'ISBN 978-0-441-01359-3'] }))
     const row = await screen.findByText('Read from the printed ISBN')
     expect(store.books()).toHaveLength(0)
     await user.click(within(row.closest('li') as HTMLElement).getByRole('button', { name: 'Add' }))
     expect(await screen.findByText('Added to To read')).toBeInTheDocument()
+  })
+
+  it('aPrintedIsbnReadOnceIsNotListed', async () => {
+    // One misread of the printed digits, then a different reading: neither is listed.
+    show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3', 'ISBN 978-0-14-143958-7'] }))
+    await act(() => new Promise((r) => setTimeout(r, 600)))
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
 
   it('theSameBookInViewIsListedOnce', async () => {
@@ -92,6 +118,17 @@ describe('the scan page', () => {
     expect(await screen.findByText('Dune')).toBeInTheDocument()
   })
 
+  it('aCameraThatWontPlayByItselfOffersAStartButton', async () => {
+    // Safari can refuse to play the camera picture without a tap: the picture stays black until the reader taps.
+    const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue()
+    const user = userEvent.setup()
+    show(fakeDevices())
+    await user.click(await screen.findByRole('button', { name: 'Start the camera' }))
+    expect(play).toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Start the camera' })).not.toBeInTheDocument())
+    play.mockRestore()
+  })
+
   it('leavingThePageStopsTheCamera', async () => {
     const devices = fakeDevices()
     const page = show(devices)
@@ -105,6 +142,30 @@ describe('the scan page', () => {
     await waitFor(() => expect(devices.start).toHaveBeenCalledTimes(2))
     page.unmount()
     expect(devices.stop).toHaveBeenCalledTimes(2)
+  })
+
+  it('coverModeProposesTitleAndAuthorAndAdds', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices())
+    await addFromTheCover(user)
+    const book = store.books().find((b) => b.title === 'O Primo Basílio')
+    expect(book).toMatchObject({ authors: 'Eça de Queirós', isbn: null, coverUrl: 'photo' })
+    expect(upload).toHaveBeenCalledWith(book?.id, expect.anything())
+  })
+
+  it('aCatalogueMatchOffersUseDetails', async () => {
+    const user = userEvent.setup()
+    catalogue.push(
+      { ...dune, isbn: '9780141439587', title: 'O Primo Basílio', authors: ['Outra Pessoa'], publisher: 'Outra', year: 1990 },
+      { ...dune, isbn: '9780141439587', title: 'O primo Basílio: episódio doméstico', authors: ['Eça de Queirós'], publisher: 'Livros do Brasil', year: 1878, coverUrl: 'https://c/x.jpg' },
+    )
+    show(fakeDevices())
+    await addFromTheCover(user)
+    expect(await screen.findByText('Found: Livros do Brasil, 1878')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Use details' }))
+    const book = store.books().find((b) => b.title === 'O Primo Basílio')
+    expect(book).toMatchObject({ publisher: 'Livros do Brasil', publishedYear: 1878, isbn: '9780141439587', coverUrl: 'photo' })
+    expect(screen.queryByRole('button', { name: 'Use details' })).not.toBeInTheDocument()
   })
 
   it('onAShelfTheTitleNamesTheShelfAndBooksGoOnIt', async () => {

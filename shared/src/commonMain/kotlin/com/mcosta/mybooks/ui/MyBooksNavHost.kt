@@ -242,6 +242,10 @@ fun MyBooksNavHost(
     val scope = rememberCoroutineScope()
     val services = LocalPlatformServices.current
     val ebookPlatform = services.ebooks
+    // A cover photo from the scanner, shrunk and stored as the book's photo cover.
+    val coverPhotos: suspend (ByteArray) -> String = { photo ->
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { container.coverStore.save(services.shrinker.shrink(photo)) }
+    }
     /** Picks an EPUB, PDF or .acsm file and opens "Add an ebook" (for [forBook] when from its page); null without a reader. */
     val pickEbook: ((forBook: Long?) -> Unit)? = ebookPlatform?.let { platform ->
         { forBook ->
@@ -448,7 +452,7 @@ fun MyBooksNavHost(
             }
             screen(Routes.SCAN_SEVERAL) {
                 BatchScanScreen(
-                    viewModel = viewModel { BatchScanViewModel(container.repository) },
+                    viewModel = viewModel { BatchScanViewModel(container.repository, savePhoto = coverPhotos, search = container.publicSearch::search) },
                     onBack = { nav.popBackStack() },
                     onAddManually = { nav.navigate(Routes.add(it)) },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
@@ -699,7 +703,7 @@ fun MyBooksNavHost(
             screen(Routes.SHELF_SCAN, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->
                 val shelfId = entry.savedStateHandle.get<String>("id").orEmpty()
                 BatchScanScreen(
-                    viewModel = viewModel { BatchScanViewModel(container.repository, shelfId) },
+                    viewModel = viewModel { BatchScanViewModel(container.repository, shelfId, coverPhotos, container.publicSearch::search) },
                     onBack = { nav.popBackStack() },
                     onAddManually = { nav.navigate(Routes.add(it, shelfId)) },
                     onOpenBook = { nav.navigate(Routes.book(it)) },

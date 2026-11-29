@@ -156,4 +156,40 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     expect(heard).toHaveBeenCalled()
     stop()
   })
+
+  const photo = new Blob(['jpeg'], { type: 'image/jpeg' })
+
+  it('addFromCoverSavesWithThePhotoAsCover', async () => {
+    const upload = vi.fn(async (id: string) => store.edit('books', id, { cover_url: 'photo' }))
+    const s = new ScanSession(store, lookup, { upload })
+    const key = await s.addFromCover('O Primo Basílio', 'Eça de Queirós', photo)
+    expect(result(s, key)).toBe('coverAdded')
+    const added = store.books().find((b) => b.title === 'O Primo Basílio')
+    expect(added).toMatchObject({ authors: 'Eça de Queirós', isbn: null, status: 'TO_READ', coverUrl: 'photo' })
+    expect(upload).toHaveBeenCalledWith(added?.id, photo)
+    // Undo takes it back out, as for a scanned book.
+    s.undo(key)
+    expect(result(s, key)).toBe('undone')
+    expect(store.books()).toHaveLength(0)
+  })
+
+  it('addFromCoverOfABookYouOwnSaysSo', async () => {
+    store.create(book('p', { title: 'O primo Basílio: episódio doméstico', authors: 'Eça de Queirós, Outro', status: 'READ' }))
+    const upload = vi.fn(async () => {})
+    const s = new ScanSession(store, lookup, { upload })
+    const key = await s.addFromCover('O Primo Basilio', 'Eça de Queirós', photo)
+    expect(result(s, key)).toBe('have')
+    expect(store.books()).toHaveLength(1)
+    expect(upload).not.toHaveBeenCalled()
+  })
+
+  it('addFromCoverOntoAShelfPlacesItAtTheEnd', async () => {
+    const s = new ScanSession(store, lookup, { shelfId: 's1', upload: async () => {} })
+    await s.scanned(DUNE)
+    const key = await s.addFromCover('O Primo Basílio', 'Eça de Queirós', photo)
+    expect(result(s, key)).toBe('coverAdded')
+    const added = store.books().find((b) => b.title === 'O Primo Basílio')
+    expect(added?.shelfId).toBe('s1')
+    expect(added?.shelfPosition ?? 0).toBeGreaterThan(byIsbn(DUNE)?.shelfPosition ?? Infinity)
+  })
 })
