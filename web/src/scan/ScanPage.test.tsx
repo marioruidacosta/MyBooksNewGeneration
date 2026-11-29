@@ -129,6 +129,28 @@ describe('the scan page', () => {
     play.mockRestore()
   })
 
+  it('scannerDetailsSayWhatTheReadersSee', async () => {
+    // For a phone where nothing is read: how far the scanner gets, shown on the page.
+    const user = userEvent.setup()
+    const devices = { ...fakeDevices({ texts: ['ISBN 12'] }), barcode: async () => Promise.reject(new Error('chunk failed')) }
+    show(devices)
+    await user.click(await screen.findByRole('button', { name: 'Scanner details' }))
+    const details = await screen.findByRole('status', { name: 'Scanner details' })
+    await waitFor(() => expect(details).toHaveTextContent('Barcode reader: failed (chunk failed)'))
+    await waitFor(() => expect(details).toHaveTextContent('Last text: ISBN 12'))
+    expect(details).toHaveTextContent(/Text readings: [1-9]/)
+  })
+
+  it('scannerDetailsCountFramesAndCodes', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ codes: [null, '5601234567890'] }))
+    await user.click(await screen.findByRole('button', { name: 'Scanner details' }))
+    const details = await screen.findByRole('status', { name: 'Scanner details' })
+    await waitFor(() => expect(details).toHaveTextContent('Last barcode: 5601234567890'))
+    expect(details).toHaveTextContent('Barcode reader: ready')
+    expect(details).toHaveTextContent(/Frames checked: [1-9]/)
+  })
+
   it('leavingThePageStopsTheCamera', async () => {
     const devices = fakeDevices()
     const page = show(devices)
