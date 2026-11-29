@@ -1,0 +1,159 @@
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { NotFoundWithErrors, type Found, type Lookup } from '../add/lookup'
+import { rowKey, type SyncApi } from '../sync/api'
+import type { Book } from '../sync/model'
+import { LibraryStore } from '../sync/store'
+import { ScanSession } from './session'
+
+const api: SyncApi = {
+  pull: async () => ({ rows: [], last: 0 }),
+  push: async (changes) => ({ applied: changes.map((c) => rowKey(c.table, c.id)), rejected: [] }),
+  onPing: () => () => {},
+}
+
+const DUNE = '9780441013593'
+const EMMA = '9780141439587'
+const UNKNOWN = '9789720000000'
+const OFFLINE = '9789720046857'
+
+const found = (isbn: string, title: string, authors: string): Found => ({
+  isbn, title, authors: [authors], publisher: null, year: null, pages: null, coverUrl: null, description: null,
+})
+
+function book(id: string, over: Partial<Book> = {}): Book {
+  return {
+    id, isbn: null, title: `Book ${id}`, authors: 'Someone', publisher: null, publishedYear: null, pageCount: null,
+    coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 1, dateRead: null,
+    dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null,
+    lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, deleted: false, ...over,
+  }
+}
+
+let online = false
+const lookup: Lookup = {
+  lookupIsbn: vi.fn(async (isbn: string) => {
+    if (isbn === DUNE) return found(DUNE, 'Dune', 'Frank Herbert')
+    if (isbn === EMMA) return found(EMMA, 'Emma', 'Jane Austen')
+    if (isbn === OFFLINE) {
+      if (online) return found(OFFLINE, 'Solaris', 'Stanisław Lem')
+      throw new Error('offline')
+    }
+    if (isbn === UNKNOWN) throw new NotFoundWithErrors()
+    return null
+  }),
+  searchTitle: async () => [],
+}
+
+let store: LibraryStore
+beforeEach(async () => {
+  globalThis.indexedDB = new IDBFactory()
+  online = false
+  store = new LibraryStore({ api, owner: 'u1', pollMs: 0, retryDelays: [60_000] })
+  await store.load()
+})
+afterEach(async () => {
+  await store.close()
+})
+
+const result = (s: ScanSession, isbn: string) => s.items().find((i) => i.isbn === isbn)?.result
+const byIsbn = (isbn: string) => store.books().find((b) => b.isbn === isbn)
+
+describe('a scan session (the app’s batch scan, one for one)', () => {
+  it('aFoundBookIsAddedToTheChosenShelfNewestFirst', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned(DUNE)
+    s.setStatus('WISHLIST')
+    await s.scanned(EMMA)
+    expect(s.items().map((i) => i.isbn)).toEqual([EMMA, DUNE])
+    expect(byIsbn(DUNE)?.status).toBe('TO_READ')
+    expect(byIsbn(EMMA)?.status).toBe('WISHLIST')
+    expect(result(s, DUNE)).toBe('added')
+  })
+
+  it('anOwnedBookIsNotAddedAgainAndTheSameIsbnIsListedOnce', async () => {
+    store.create(book('d', { isbn: DUNE, title: 'Dune', status: 'READ' }))
+    const s = new ScanSession(store, lookup)
+    expect(await s.scanned(DUNE)).toBe(true)
+    expect(result(s, DUNE)).toBe('have')
+    expect(await s.scanned(DUNE)).toBe(false)
+    expect(store.books()).toHaveLength(1)
+  })
+
+  it('aPrintedIsbnWaitsForConfirm', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.printed(DUNE)
+    expect(result(s, DUNE)).toBe('printed')
+    expect(byIsbn(DUNE)).toBeUndefined()
+    await s.confirm(DUNE)
+    expect(result(s, DUNE)).toBe('added')
+    expect(byIsbn(DUNE)?.title).toBe('Dune')
+  })
+
+  it('aPrintedIsbnOfABookYouOwnSaysSoAtOnce', async () => {
+    store.create(book('d', { isbn: DUNE, title: 'Dune' }))
+    const s = new ScanSession(store, lookup)
+    await s.printed(DUNE)
+    expect(result(s, DUNE)).toBe('have')
+  })
+
+  it('ontoAShelfNewBooksGoAtItsEndInScanOrder', async () => {
+    store.create(book('x', { shelfId: 's1', shelfPosition: 1 }))
+    const s = new ScanSession(store, lookup, { shelfId: 's1' })
+    await Promise.all([s.scanned(DUNE), s.scanned(EMMA)])
+    const shelf = store.books().filter((b) => b.shelfId === 's1').sort((a, b) => (a.shelfPosition ?? 0) - (b.shelfPosition ?? 0))
+    expect(shelf.map((b) => b.title)).toEqual(['Book x', 'Dune', 'Emma'])
+    expect(byIsbn(DUNE)?.status).toBe('TO_READ')
+  })
+
+  it('ontoAShelfAnOwnedBookMovesAndUndoPutsItBack', async () => {
+    store.create(book('d', { isbn: DUNE, title: 'Dune', status: 'WISHLIST', shelfId: 'other', shelfPosition: 3 }))
+    const s = new ScanSession(store, lookup, { shelfId: 's1' })
+    await s.scanned(DUNE)
+    expect(result(s, DUNE)).toBe('placed')
+    // A To buy book in your hands is now yours: it becomes To read.
+    expect(store.book('d')).toMatchObject({ shelfId: 's1', status: 'TO_READ' })
+    s.undo(DUNE)
+    expect(result(s, DUNE)).toBe('undone')
+    expect(store.book('d')).toMatchObject({ shelfId: 'other', shelfPosition: 3, status: 'WISHLIST' })
+  })
+
+  it('aBookAlreadyOnThisShelfStays', async () => {
+    store.create(book('d', { isbn: DUNE, title: 'Dune', shelfId: 's1', shelfPosition: 2 }))
+    const s = new ScanSession(store, lookup, { shelfId: 's1' })
+    await s.scanned(DUNE)
+    expect(result(s, DUNE)).toBe('onShelf')
+    expect(store.book('d')?.shelfPosition).toBe(2)
+  })
+
+  it('undoRemovesAnAddedBook', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned(DUNE)
+    s.undo(DUNE)
+    expect(result(s, DUNE)).toBe('undone')
+    expect(byIsbn(DUNE)).toBeUndefined()
+  })
+
+  it('notFoundAndALookupFailureThatCanBeRetried', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned('9789720047144')
+    expect(result(s, '9789720047144')).toBe('notFound')
+    await s.scanned(UNKNOWN)
+    expect(result(s, UNKNOWN)).toBe('notFound')
+    await s.scanned(OFFLINE)
+    expect(result(s, OFFLINE)).toBe('failed')
+    online = true
+    await s.retry(OFFLINE)
+    expect(result(s, OFFLINE)).toBe('added')
+  })
+
+  it('tellsWhoListensWhenItChanges', async () => {
+    const s = new ScanSession(store, lookup)
+    const heard = vi.fn()
+    const stop = s.subscribe(heard)
+    await s.scanned(DUNE)
+    expect(heard).toHaveBeenCalled()
+    stop()
+  })
+})
