@@ -13,6 +13,8 @@ const PANELS = ['Cover', 'Details', 'Author'] as const
 function bookDetails(b: Book): [string, string][] {
   const rows: [string, string | null][] = [
     ['Publisher', b.publisher?.trim() ? b.publisher : null],
+    ['Edition', b.edition?.trim() ? b.edition : null],
+    ['Translated by', b.translator?.trim() ? b.translator : null],
     ['Published', b.publishedYear !== null ? String(b.publishedYear) : null],
     ['Pages', b.pageCount !== null ? String(b.pageCount) : null],
     ['ISBN', b.isbn],

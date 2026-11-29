@@ -30,7 +30,7 @@ function book(over: Partial<Book> = {}): Book {
     id: '1', isbn: null, title: 'Blindness', authors: 'José Saramago', publisher: null, publishedYear: null,
     pageCount: null, coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 7,
     dateRead: null, dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null,
-    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, deleted: false, ...over,
+    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
   }
 }
 
@@ -131,6 +131,8 @@ describe('BookPage', () => {
       ['Publisher', 'Caminho', 'publisher', 'Caminho'],
       ['Year', '1995', 'published_year', 1995],
       ['Pages', '310', 'page_count', 310],
+      ['Edition', '2ª ed', 'edition', '2ª ed'],
+      ['Translator', 'Ana Lopes', 'translator', 'Ana Lopes'],
       ['Series', 'Saga', 'series', 'Saga'],
       ['Series number', '2', 'series_number', '2'],
       ['Description', 'A plague of white', 'description', 'A plague of white'],

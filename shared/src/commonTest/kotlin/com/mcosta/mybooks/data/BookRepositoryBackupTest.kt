@@ -165,4 +165,20 @@ class BookRepositoryBackupTest {
         assertTrue(after.pending)
         assertTrue(after.excluded)
     }
+
+    @Test
+    fun editionAndTranslatorAreKeptInBackups() = runTest {
+        repo.save(Book(title = "O olhar mais azul", edition = "1ª ed", translator = "Tânia Ganho"))
+        val back = BackupSerializer.decode(repo.exportJson()).single()
+        assertEquals("1ª ed", back.edition)
+        assertEquals("Tânia Ganho", back.translator)
+    }
+
+    @Test
+    fun anOlderBackupHasNoEditionOrTranslator() = runTest {
+        val old = backup(Book(title = "Dune")).replace(Regex(""","?"(edition|translator)":(null|"[^"]*")"""), "")
+        val back = BackupSerializer.decode(old).single()
+        assertEquals(null, back.edition)
+        assertEquals(null, back.translator)
+    }
 }

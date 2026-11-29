@@ -213,4 +213,19 @@ class EditBookViewModelTest : MainDispatcherTest() {
         vm.isbnChanged("9780441013593")
         assertEquals(1, asked)
     }
+
+    @Test
+    fun aLookupFillsEditionAndTranslatorOnlyWhenEmpty() = runTest {
+        lookupResult = LookupResult.Found(Book(isbn = "9789722370769", title = "O olhar mais azul", edition = "1ª ed", translator = "Tânia Ganho"))
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        vm.update { it.copy(translator = "Mine") }
+        vm.isbnChanged("9789722370769")
+        assertEquals("1ª ed", vm.state.value.form.edition)
+        assertEquals("Mine", vm.state.value.form.translator)
+        vm.update { it.copy(title = "O olhar mais azul") }
+        vm.save()
+        val saved = repo.getBook(vm.state.value.savedId!!)!!
+        assertEquals("1ª ed", saved.edition)
+        assertEquals("Mine", saved.translator)
+    }
 }

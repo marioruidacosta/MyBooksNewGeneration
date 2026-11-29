@@ -149,6 +149,8 @@ object BackupSerializer {
         val lentOn: Long? = null,
         val shelfId: String? = null,
         val shelfPosition: Double? = null,
+        val edition: String? = null,
+        val translator: String? = null,
         val quotes: List<BackupQuote> = emptyList(),
         val ebook: BackupEbook? = null,
         val bookmarks: List<BackupBookmark> = emptyList(),
@@ -159,7 +161,7 @@ object BackupSerializer {
             rating = rating, notes = notes, dateAdded = dateAdded, dateRead = dateRead,
             dateStarted = dateStarted, currentPage = currentPage, progressPercent = progressPercent, review = review,
             tags = tags, series = series, seriesNumber = seriesNumber, lentTo = lentTo, lentOn = lentOn,
-            shelfId = shelfId, shelfPosition = shelfPosition,
+            shelfId = shelfId, shelfPosition = shelfPosition, edition = edition, translator = translator,
         )
     }
 
@@ -173,6 +175,6 @@ object BackupSerializer {
         ebook = ebook?.let { BackupEbook(it.format, it.fileName, it.size, it.dateAdded, it.position, it.lastOpened) },
         bookmarks = bookmarks.map { BackupBookmark(it.position, it.label, it.dateAdded) },
         tags = tags, series = series, seriesNumber = seriesNumber, lentTo = lentTo, lentOn = lentOn,
-        shelfId = shelfId, shelfPosition = shelfPosition,
+        shelfId = shelfId, shelfPosition = shelfPosition, edition = edition, translator = translator,
     )
 }

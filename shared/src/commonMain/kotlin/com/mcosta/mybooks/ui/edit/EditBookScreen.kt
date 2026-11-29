@@ -135,6 +135,8 @@ fun EditBookScreen(
             }
             if (typingIsbn) IsbnKeypadSheet(onLookUp = viewModel::useIsbn, onDismiss = { typingIsbn = false })
             Field("Publisher", f.publisher) { v -> viewModel.update { it.copy(publisher = v) } }
+            Field("Edition", f.edition) { v -> viewModel.update { it.copy(edition = v) } }
+            Field("Translator", f.translator) { v -> viewModel.update { it.copy(translator = v) } }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Field("Series", f.series, modifier = Modifier.weight(1f)) { v -> viewModel.update { it.copy(series = v) } }
                 Field("#", f.seriesNumber, modifier = Modifier.width(88.dp)) { v -> viewModel.update { it.copy(seriesNumber = v) } }

@@ -46,6 +46,9 @@ export type Book = {
   /** The physical shelf it sits on, and its order there; null when it has no place. Private: never shared. */
   shelfId: string | null
   shelfPosition: number | null
+  /** The edition as printed ("1ª ed"), and who translated it (names, comma-separated). */
+  edition: string | null
+  translator: string | null
   deleted: boolean
 }
 

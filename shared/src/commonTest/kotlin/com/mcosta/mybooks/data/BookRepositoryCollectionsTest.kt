@@ -98,4 +98,14 @@ class BookRepositoryCollectionsTest {
         assertEquals(listOf("sci-fi"), repo.getBook(id)!!.tags)
         assertEquals("Ana", repo.getBook(id)!!.lentTo)
     }
+
+    @Test
+    fun editionAndTranslatorAreTrimmedAndLimited() = runTest {
+        val id = saved(Book(title = "Dune", edition = "  ", translator = " " + "a".repeat(250) + " "))
+        assertNull(repo.getBook(id)!!.edition)
+        assertEquals(200, repo.getBook(id)!!.translator!!.length)
+        val other = saved(Book(title = "Emma", edition = " 3.ª edição ".padEnd(130, 'x')))
+        assertEquals(100, repo.getBook(other)!!.edition!!.length)
+        assertEquals("3.ª edição", repo.getBook(other)!!.edition!!.take(10))
+    }
 }

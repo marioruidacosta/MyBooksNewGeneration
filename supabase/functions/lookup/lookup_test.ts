@@ -1,7 +1,7 @@
 // Run: deno test --allow-read supabase/functions/lookup
 // The fixtures are recorded responses (BNP: the "Tinta e sangue" record); nothing here touches the network.
 import { assertEquals } from "jsr:@std/assert@1";
-import { bnpPersonName, bnpTitle, parseBnp } from "./bnp.ts";
+import { bnpPersonName, bnpTitle, parseBnp, parseUnimarc } from "./bnp.ts";
 import { mapGoogle } from "./google.ts";
 import { type Deps, handle } from "./handler.ts";
 
@@ -96,7 +96,10 @@ Deno.test("bnpMalformedXmlThrows", () => {
 Deno.test("bnpHandlerAsksPorbaseForTheIsbn", async () => {
   const { d, calls } = deps(fixture("bnp_tinta_e_sangue.xml"), { status: 200 });
   const res = await handle(request("source=bnp&isbn=9789722089876"), d);
-  assertEquals(calls, ["https://urn.porbase.org/isbn/dc/xml?id=9789722089876"]);
+  assertEquals(calls, [
+    "https://urn.porbase.org/isbn/dc/xml?id=9789722089876",
+    "https://urn.porbase.org/isbn/unimarc/xml?id=9789722089876",
+  ]);
   const body = await res.json();
   assertEquals(body.found, true);
   assertEquals(body.book.title, "Tinta e sangue");
@@ -225,6 +228,42 @@ Deno.test("isbnTenWithLowerXIsNormalised", async () => {
   const xml = fixture("bnp_tinta_e_sangue.xml");
   const { d, calls } = deps(xml, { status: 200 });
   const res = await handle(request("source=bnp&isbn=0-306-40615-x"), d);
-  assertEquals(calls, ["https://urn.porbase.org/isbn/dc/xml?id=030640615X"]);
+  assertEquals(calls[0], "https://urn.porbase.org/isbn/dc/xml?id=030640615X");
   assertEquals((await res.json()).book.isbn, "030640615X");
+});
+
+Deno.test("unimarcGivesEditionAndTranslators", () => {
+  assertEquals(parseUnimarc(fixture("bnp_unimarc.xml")), { edition: "1ª ed", translator: "Tânia Ganho" });
+  const second = `<datafield ind1=" " ind2="1" tag="701"><subfield code="a">Lopes</subfield><subfield code="b">Ana</subfield><subfield code="4">730</subfield></datafield>`;
+  const illustrator = `<datafield ind1=" " ind2="1" tag="702"><subfield code="a">Silva</subfield><subfield code="b">Rui</subfield><subfield code="4">440</subfield></datafield>`;
+  const more = fixture("bnp_unimarc.xml").replace("</record>", second + illustrator + "</record>");
+  assertEquals(parseUnimarc(more)?.translator?.split(", ").sort(), ["Ana Lopes", "Tânia Ganho"]);
+  assertEquals(parseUnimarc(fixture("bnp_not_found.xml")), null);
+});
+
+Deno.test("bnpAnswerCarriesEditionAndTranslator", async () => {
+  const urls: string[] = [];
+  const d: Deps = {
+    fetch: (input) => {
+      urls.push(String(input));
+      const body = String(input).includes("/unimarc/") ? fixture("bnp_unimarc.xml") : fixture("bnp_found.xml");
+      return Promise.resolve(new Response(body, { status: 200 }));
+    },
+    env: () => undefined,
+    verifyJwt: () => Promise.resolve(true),
+  };
+  const body = await (await handle(request("source=bnp&isbn=9789722370769"), d)).json();
+  assertEquals([body.book.edition, body.book.translator], ["1ª ed", "Tânia Ganho"]);
+  assertEquals(urls[1], "https://urn.porbase.org/isbn/unimarc/xml?id=9789722370769");
+});
+
+Deno.test("aFailedUnimarcRequestStillFindsTheBook", async () => {
+  const d: Deps = {
+    fetch: (input) =>
+      Promise.resolve(String(input).includes("/unimarc/") ? new Response("down", { status: 503 }) : new Response(fixture("bnp_found.xml"), { status: 200 })),
+    env: () => undefined,
+    verifyJwt: () => Promise.resolve(true),
+  };
+  const body = await (await handle(request("source=bnp&isbn=9789726084884"), d)).json();
+  assertEquals([body.found, body.book.title, body.book.edition, body.book.translator], [true, "A violência e o escárnio", null, null]);
 });

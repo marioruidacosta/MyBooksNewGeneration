@@ -33,6 +33,9 @@ data class BookForm(
     val series: String = "",
     /** The place in the series, as written ("1", "2.5"). */
     val seriesNumber: String = "",
+    /** The edition as printed, and who translated it. */
+    val edition: String = "",
+    val translator: String = "",
 )
 
 data class EditState(
@@ -143,6 +146,8 @@ class EditBookViewModel(
             review = f.review,
             series = f.series.trim().ifEmpty { null },
             seriesNumber = f.seriesNumber.trim().ifEmpty { null },
+            edition = f.edition.trim().ifEmpty { null },
+            translator = f.translator.trim().ifEmpty { null },
         )
         viewModelScope.launch {
             // Only what the form changed is saved: a change synced in while it was open stays.
@@ -174,6 +179,8 @@ private fun BookForm.fillBlanks(found: BookForm) = copy(
     description = description.ifBlank { found.description },
     series = series.ifBlank { found.series },
     seriesNumber = seriesNumber.ifBlank { found.seriesNumber },
+    edition = edition.ifBlank { found.edition },
+    translator = translator.ifBlank { found.translator },
 )
 
 private fun Book.toForm() = BookForm(
@@ -191,4 +198,6 @@ private fun Book.toForm() = BookForm(
     review = review,
     series = series.orEmpty(),
     seriesNumber = seriesNumber.orEmpty(),
+    edition = edition.orEmpty(),
+    translator = translator.orEmpty(),
 )

@@ -5,7 +5,8 @@
     {
       "volumeInfo": {
         "title": "Anonymous Pamphlet",
-        "publishedDate": "2005-03-01"
+        "publishedDate": "2005-03-01",
+        "industryIdentifiers": [{ "type": "ISBN_10", "identifier": "0306406152" }]
       }
     }
   ]

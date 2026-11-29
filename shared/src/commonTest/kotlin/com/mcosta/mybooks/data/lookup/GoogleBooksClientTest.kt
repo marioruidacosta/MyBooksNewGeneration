@@ -64,10 +64,10 @@ class GoogleBooksClientTest {
     fun controlCharactersStripped() = runTest {
         server.enqueue(
             FakeResponse().setBody(
-                """{"items":[{"volumeInfo":{"title":"\u0098O \u009cMemorial","authors":["José\u0009 Saramago"],"publisher":"Caminho\u0000"}}]}"""
+                """{"items":[{"volumeInfo":{"industryIdentifiers":[{"type":"ISBN_13","identifier":"9789722100007"}],"title":"\u0098O \u009cMemorial","authors":["José\u0009 Saramago"],"publisher":"Caminho\u0000"}}]}"""
             )
         )
-        val book = (client.lookup("9789722100000") as LookupResult.Found).book
+        val book = (client.lookup("9789722100007") as LookupResult.Found).book
         assertEquals("O Memorial", book.title)
         assertEquals("José Saramago", book.authors)
         assertEquals("Caminho", book.publisher)
@@ -89,5 +89,29 @@ class GoogleBooksClientTest {
     fun malformedJsonIsError() = runTest {
         server.enqueue(FakeResponse().setBody("<html>oops</html>"))
         assertTrue(client.lookup("9780306406157") is LookupResult.Error)
+    }
+    private fun volumes(vararg items: Pair<String, List<Pair<String, String>>>) = FakeResponse().setBody(
+        items.joinToString(",", "{\"items\":[", "]}") { (title, ids) ->
+            val list = ids.joinToString(",") { (type, id) -> """{"type":"$type","identifier":"$id"}""" }
+            """{"volumeInfo":{"title":"$title","industryIdentifiers":[$list]}}"""
+        }
+    )
+
+    @Test
+    fun aResultWithoutTheIsbnIsNotTheBook() = runTest {
+        server.enqueue(volumes("El capote" to listOf("ISBN_13" to "9788420000000")))
+        assertEquals(LookupResult.NotFound, client.lookup("9789723706505"))
+    }
+
+    @Test
+    fun theResultWithTheIsbnIsKeptWhenNotFirst() = runTest {
+        server.enqueue(volumes("Memória de elefante" to listOf("ISBN_13" to "9789722000000"), "A morte de Carlos Gardel" to listOf("ISBN_13" to "9789722011624")))
+        assertEquals("A morte de Carlos Gardel", (client.lookup("9789722011624") as LookupResult.Found).book.title)
+    }
+
+    @Test
+    fun anIsbn10IdentifierCounts() = runTest {
+        server.enqueue(volumes("A Sibila" to listOf("ISBN_10" to "9722011626")))
+        assertEquals("A Sibila", (client.lookup("9789722011624") as LookupResult.Found).book.title)
     }
 }

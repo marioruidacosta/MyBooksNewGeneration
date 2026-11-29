@@ -9,6 +9,9 @@ export interface BnpBook {
   year: number | null;
   pages: number | null;
   coverUrl: string | null;
+  /** The edition as printed and the translators (comma-separated), from the UNIMARC record; null when unknown. */
+  edition?: string | null;
+  translator?: string | null;
 }
 
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
@@ -86,5 +89,34 @@ export function parseBnp(xml: string, isbn: string): BnpBook | null {
     year: yearFrom(values("date")[0]),
     pages: values("format").map(pagesFrom).find((p) => p !== null) ?? null,
     coverUrl: httpsUrl(values("identifier").find((i) => i.includes("/ImagesBN/"))),
+  };
+}
+
+/**
+ * The edition (UNIMARC 205 $a) and the translators (each 7xx with role $4 730, as "first last"), or null when PORBASE
+ * has no record. Throws when the response isn't UNIMARC XML. Dublin Core names people without their role.
+ */
+export function parseUnimarc(xml: string): { edition: string | null; translator: string | null } | null {
+  const body = xml.replace(/^\uFEFF/, "").replace(/<\?xml[^>]*\?>/, "").trim();
+  const root = /^<([A-Za-z][\w:.-]*)/.exec(body)?.[1];
+  if (root === "urn-response") return null;
+  if (root !== "collection" && root !== "record") throw new Error("Not a UNIMARC record");
+  const fields = [...body.matchAll(/<datafield\b[^>]*\btag="(\d{3})"[^>]*>([\s\S]*?)<\/datafield>/g)].map((m) => ({
+    tag: m[1],
+    sub: [...m[2].matchAll(/<subfield\b[^>]*\bcode="([^"]*)"[^>]*>([\s\S]*?)<\/subfield>/g)].map((x) => ({
+      code: x[1],
+      text: cleanText(decodeEntities(x[2])),
+    })),
+  }));
+  const first = (sub: { code: string; text: string }[], code: string) =>
+    sub.find((s) => s.code === code && s.text !== "")?.text ?? null;
+  const editionField = fields.find((f) => f.tag === "205");
+  const translators = fields
+    .filter((f) => f.tag.startsWith("7") && f.sub.some((s) => s.code === "4" && s.text === "730"))
+    .map((f) => [first(f.sub, "b"), first(f.sub, "a")].filter((p) => p !== null).join(" "))
+    .filter((n, i, all) => n !== "" && all.indexOf(n) === i);
+  return {
+    edition: editionField ? first(editionField.sub, "a") : null,
+    translator: translators.length > 0 ? translators.join(", ") : null,
   };
 }

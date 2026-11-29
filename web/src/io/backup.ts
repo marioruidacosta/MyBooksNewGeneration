@@ -226,6 +226,8 @@ export function parseBackup(fileBytes: Uint8Array, limits: BackupLimits = {}): B
       lentOn: int(o, 'lentOn'),
       shelfId: text(o, 'shelfId'),
       shelfPosition: float(o, 'shelfPosition'),
+      edition: text(o, 'edition'),
+      translator: text(o, 'translator'),
       deleted: false,
     })
     for (const rawQuote of list(o, 'quotes')) {
@@ -295,6 +297,8 @@ export function writeBackup(data: BackupData, exportedAt: number): Blob {
         lentOn: b.lentOn,
         shelfId: b.shelfId,
         shelfPosition: b.shelfPosition,
+        edition: b.edition,
+        translator: b.translator,
         quotes: data.quotes
           .filter((q) => !q.deleted && q.bookId === b.id)
           .map((q) => ({ text: q.text, page: q.page, dateAdded: q.dateAdded, position: q.position })),

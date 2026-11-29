@@ -11,6 +11,9 @@ export type Found = {
   coverUrl: string | null
   /** Untrusted text from the source: show it as text only. */
   description: string | null
+  /** The edition as printed and the translators (comma-separated); only the National Library knows them. */
+  edition?: string | null
+  translator?: string | null
 }
 
 /** The two sources reached through the `lookup` function. */
@@ -105,6 +108,8 @@ function fromFunction(o: Record<string, unknown>): Found | null {
     pages: whole(o.pages),
     coverUrl: cover(o.coverUrl),
     description: text(o.description),
+    edition: text(o.edition),
+    translator: text(o.translator),
   }
 }
 
@@ -224,7 +229,8 @@ export function createLookup(api: LookupApi, fetchIt: Fetch = (u) => fetch(u), t
       const sources: (() => Promise<Found | null>)[] = [
         () => api.bnp(isbn),
         () => openLibraryIsbn(fetchIt, isbn, timeoutMs),
-        async () => (await api.google(`isbn:${isbn}`))[0] ?? null,
+        // A search, not a lookup: its results can be other editions or other books, so only one with this ISBN counts.
+        async () => (await api.google(`isbn:${isbn}`)).find((b) => b.isbn === isbn) ?? null,
       ]
       let failed = 0
       let missed = 0

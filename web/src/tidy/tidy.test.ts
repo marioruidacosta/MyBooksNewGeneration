@@ -14,7 +14,7 @@ function book(over: Partial<Book> = {}): Book {
     id: '1', isbn: null, title: 'Blindness', authors: 'José Saramago', publisher: null, publishedYear: null,
     pageCount: null, coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 7,
     dateRead: null, dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null,
-    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, deleted: false, ...over,
+    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
   }
 }
 
@@ -114,6 +114,14 @@ describe('fillEmpty', () => {
     expect(fillEmpty(b, found)).toEqual({
       isbn: '9780156007757', published_year: 1995, page_count: 300, cover_url: 'https://c.example/x.jpg',
     })
+  })
+})
+
+describe('fillEmpty edition and translator', () => {
+  it('fillsThemOnlyWhenEmpty', () => {
+    const found = { isbn: null, title: 'T', authors: [], publisher: null, year: null, pages: null, coverUrl: null, description: null, edition: '1ª ed', translator: 'Tânia Ganho' }
+    expect(fillEmpty(book({}), found)).toEqual({ edition: '1ª ed', translator: 'Tânia Ganho' })
+    expect(fillEmpty(book({ edition: '2ª ed', translator: 'Mine' }), found)).toEqual({})
   })
 })
 

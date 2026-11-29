@@ -366,6 +366,8 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                 </div>
                 {typingIsbn && <IsbnKeypad onLookUp={(isbn13) => isbn(isbn13)} onClose={() => setTypingIsbn(false)} />}
                 <Field label="Publisher" shown={book.publisher ?? ''} onCommit={nullableText('publisher', book.publisher)} />
+                <Field label="Edition" limit={BOOK_LIMITS.edition} shown={book.edition ?? ''} onCommit={nullableText('edition', book.edition)} />
+                <Field label="Translator" limit={BOOK_LIMITS.translator} shown={book.translator ?? ''} onCommit={nullableText('translator', book.translator)} />
                 <Field kind="number" label="Year" shown={show(book.publishedYear)} onCommit={whole('published_year', book.publishedYear)} />
                 <Field kind="number" label="Pages" shown={show(book.pageCount)} onCommit={whole('page_count', book.pageCount)} />
                 <Field label="Series" limit={BOOK_LIMITS.series} shown={book.series ?? ''} onCommit={nullableText('series', book.series)} />

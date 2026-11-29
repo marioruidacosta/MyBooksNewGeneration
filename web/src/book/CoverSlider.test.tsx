@@ -10,7 +10,7 @@ function book(over: Partial<Book> = {}): Book {
     id: '1', isbn: '9780156007757', title: 'Blindness', authors: 'José Saramago', publisher: 'Caminho', publishedYear: 1995,
     pageCount: 310, coverUrl: null, description: null, status: 'READING', rating: null, notes: '', dateAdded: new Date(2026, 9, 27).getTime(),
     dateRead: null, dateStarted: new Date(2026, 10, 1).getTime(), currentPage: null, progressPercent: null, review: '', tags: [],
-    series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, deleted: false, ...over,
+    series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
   }
 }
 
@@ -103,5 +103,12 @@ describe('CoverSlider', () => {
     await user.click(screen.getByRole('tab', { name: 'Author' }))
     expect(await screen.findByText('No other books by them in your library')).toBeInTheDocument()
     expect(screen.queryByText(/Looking up/)).not.toBeInTheDocument()
+  })
+
+  it('showsTheEditionAndTranslator', () => {
+    render(<CoverSlider book={book({ edition: '1ª ed', translator: 'Tânia Ganho' })} books={[book()]} fetchAuthor={vi.fn()} />)
+    const details = screen.getByRole('tabpanel', { name: 'Details' })
+    expect(within(details).getByText('Edition').nextElementSibling).toHaveTextContent('1ª ed')
+    expect(within(details).getByText('Translated by').nextElementSibling).toHaveTextContent('Tânia Ganho')
   })
 })

@@ -23,6 +23,15 @@ describe('codec', () => {
     })
   })
 
+  it('editionAndTranslatorTravel', () => {
+    expect(rowToBook(rows[0])).toMatchObject({ edition: '2ª ed', translator: 'Ana Lopes' })
+    // A row from an older app has neither.
+    const older = { ...rows[0], fields: { ...rows[0].fields } }
+    delete older.fields.edition
+    delete older.fields.translator
+    expect(rowToBook(older)).toMatchObject({ edition: null, translator: null })
+  })
+
   it('tagsJoinWithNewline', () => {
     const b = rowToBook(rows[0])
     expect(b.tags).toEqual(['a', 'b'])

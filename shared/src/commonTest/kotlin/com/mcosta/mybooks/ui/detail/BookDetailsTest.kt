@@ -34,4 +34,13 @@ class BookDetailsTest {
         val book = Book(title = "Now", status = ReadingStatus.READING, dateAdded = 1, dateStarted = 4)
         assertEquals(listOf("Added" to "day1", "Started" to "day4"), bookDetails(book, day))
     }
+
+    @Test
+    fun editionAndTranslatorFollowThePublisher() {
+        val book = Book(title = "O olhar mais azul", publisher = "Presença", edition = "1ª ed", translator = "Tânia Ganho")
+        assertEquals(
+            listOf("Publisher" to "Presença", "Edition" to "1ª ed", "Translated by" to "Tânia Ganho"),
+            bookDetails(book, day),
+        )
+    }
 }
