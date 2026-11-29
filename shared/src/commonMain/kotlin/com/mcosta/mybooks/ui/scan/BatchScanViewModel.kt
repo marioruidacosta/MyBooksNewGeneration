@@ -26,6 +26,8 @@ sealed interface ScanResult {
     data object NotFound : ScanResult
     /** The book databases couldn't be reached. */
     data class Failed(val reason: String) : ScanResult
+    /** Read from a printed ISBN and not in the library: waits for Add, so a misread never adds a book. */
+    data object Printed : ScanResult
     /** Added, then taken back out with Undo. */
     data class Undone(val book: Book) : ScanResult
     /** Already in the library, now on the shelf being scanned; Undo puts it back as it was. */
@@ -96,6 +98,29 @@ class BatchScanViewModel(
         _state.update { it.copy(items = listOf(ScanItem(isbn, ScanResult.Looking)) + it.items) }
         viewModelScope.launch { resolve(isbn, status) }
         return true
+    }
+
+    /**
+     * An ISBN read from printed text. A book already in the library is handled as scanned; any other waits for Add
+     * ([confirm]): a misread must never add a book. One already listed this time returns false.
+     */
+    fun printed(isbn: String): Boolean {
+        if (_state.value.items.any { it.isbn == isbn }) return false
+        val status = _state.value.status
+        _state.update { it.copy(items = listOf(ScanItem(isbn, ScanResult.Looking)) + it.items) }
+        viewModelScope.launch {
+            if (repo.findByIsbn(isbn) != null) resolve(isbn, status) else set(isbn, ScanResult.Printed)
+        }
+        return true
+    }
+
+    /** Add for a printed ISBN: looked up and added (or placed) as a scanned one. */
+    fun confirm(isbn: String) {
+        val item = _state.value.items.firstOrNull { it.isbn == isbn } ?: return
+        if (item.result != ScanResult.Printed) return
+        val status = _state.value.status
+        set(isbn, ScanResult.Looking)
+        viewModelScope.launch { resolve(isbn, status) }
     }
 
     private suspend fun resolve(isbn: String, status: ReadingStatus) {

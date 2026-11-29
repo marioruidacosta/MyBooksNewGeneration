@@ -80,6 +80,8 @@ class PlatformServices(
     val documents: DocumentPicker,
     /** Null where reading text from photos isn't available (quotes are then typed). */
     val pageReader: PageReader? = null,
+    /** The scanner's live camera with the wide frame; null uses [scanner] (Google's barcode screen) alone. */
+    val liveScanner: LiveScanner? = null,
     /** Null where reading book spines from a photo isn't available ("Photograph a shelf" is then hidden). */
     val spineReader: SpineReader? = null,
     /** Null where sharing pictures isn't available (the Share button is then hidden). */

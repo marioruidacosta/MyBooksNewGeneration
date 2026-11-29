@@ -103,6 +103,10 @@ kotlin {
             implementation(libs.ktor.client.okhttp)
             implementation(libs.play.services.code.scanner)
             implementation(libs.play.services.text.recognition)
+            implementation(libs.play.services.barcode.scanning)
+            implementation(libs.androidx.camera.camera2)
+            implementation(libs.androidx.camera.lifecycle)
+            implementation(libs.androidx.camera.view)
             implementation(libs.androidx.exifinterface)
         }
         getByName("androidHostTest").dependencies {

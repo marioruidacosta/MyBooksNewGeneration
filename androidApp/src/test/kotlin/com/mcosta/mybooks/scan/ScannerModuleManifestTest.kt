@@ -17,6 +17,6 @@ class ScannerModuleManifestTest {
     fun scannerUiModuleIsRequestedAtInstallTime() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val info = context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-        assertEquals("barcode_ui,ocr", info.metaData?.getString("com.google.mlkit.vision.DEPENDENCIES"))
+        assertEquals("barcode_ui,barcode,ocr", info.metaData?.getString("com.google.mlkit.vision.DEPENDENCIES"))
     }
 }

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import type { Lookup } from '../add/lookup'
 import type { CoverSources } from '../covers/coverSuggestion'
 import { IDBFactory } from 'fake-indexeddb'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -57,10 +58,10 @@ const jpeg = () => new Blob(['jpeg'], { type: 'image/jpeg' })
 
 const noCovers: CoverSources = { readerCover: async () => null, catalogueCover: async () => null }
 
-function show(store: LibraryStore, extra: { shrink?: (f: Blob) => Promise<Blob>; coverSources?: CoverSources } = {}) {
+function show(store: LibraryStore, extra: { shrink?: (f: Blob) => Promise<Blob>; coverSources?: CoverSources; lookup?: Lookup } = {}) {
   const fake = fakeStorage()
   const shrink = extra.shrink ?? vi.fn(async () => jpeg())
-  render(<BookPage store={store} owner="u1" id="1" storage={fake.storage} shrink={shrink} onBack={() => {}} coverSources={extra.coverSources ?? noCovers} />)
+  render(<BookPage store={store} owner="u1" id="1" storage={fake.storage} shrink={shrink} onBack={() => {}} coverSources={extra.coverSources ?? noCovers} lookup={extra.lookup} />)
   return { ...fake, shrink }
 }
 
@@ -832,5 +833,38 @@ describe('BookPage', () => {
     show(store, { coverSources: { readerCover, catalogueCover: async () => null } })
     await Promise.resolve()
     expect(readerCover).not.toHaveBeenCalled()
+  }, T)
+
+  it('theKeypadSetsTheIsbnAndFillsOnlyEmptyFields', async () => {
+    const store = await open(book({ isbn: null, publisher: null }))
+    const lookupIsbn = vi.fn(async () => ({
+      isbn: '9789720047144', title: 'Another title', authors: ['Someone else'], publisher: 'Caminho', year: 1995, pages: 300,
+      coverUrl: null, description: null,
+    }))
+    const user = userEvent.setup({ delay: null })
+    show(store, { lookup: { lookupIsbn, searchTitle: vi.fn(async () => []) } })
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN with the keypad' }))
+    const pad = screen.getByRole('dialog', { name: 'Enter ISBN' })
+    await user.click(within(pad).getByRole('button', { name: '978-' }))
+    for (const d of '9720047144') await user.click(within(pad).getByRole('button', { name: d }))
+    await user.click(within(pad).getByRole('button', { name: 'Look up' }))
+    await waitFor(() => expect(store.book('1')?.publisher).toBe('Caminho'))
+    // What the book had stays; only the empty fields are filled in.
+    expect(store.book('1')).toMatchObject({ isbn: '9789720047144', title: 'Blindness', authors: 'José Saramago', publishedYear: 1995, pageCount: 300 })
+  }, T)
+
+  it('typingACompleteIsbnAlsoFillsTheEmptyFields', async () => {
+    const store = await open(book({ isbn: null, publisher: null }))
+    const lookupIsbn = vi.fn(async () => ({
+      isbn: '9789720047144', title: 'Another title', authors: ['Someone else'], publisher: 'Caminho', year: 1995, pages: 300,
+      coverUrl: null, description: null,
+    }))
+    const user = userEvent.setup({ delay: null })
+    show(store, { lookup: { lookupIsbn, searchTitle: vi.fn(async () => []) } })
+    await user.type(screen.getByLabelText('ISBN'), '978-972-0-04714-4')
+    await user.tab()
+    await waitFor(() => expect(store.book('1')?.publisher).toBe('Caminho'))
+    expect(lookupIsbn).toHaveBeenCalledWith('9789720047144')
+    expect(store.book('1')).toMatchObject({ title: 'Blindness', authors: 'José Saramago' })
   }, T)
 })

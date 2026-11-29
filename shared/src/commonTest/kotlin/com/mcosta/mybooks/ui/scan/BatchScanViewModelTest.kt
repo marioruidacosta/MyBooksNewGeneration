@@ -86,4 +86,25 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         vm.retry(offline)
         assertEquals("Solaris", assertIs<ScanResult.Added>(result(vm, offline)).book.title)
     }
+
+    @Test
+    fun aPrintedIsbnWaitsForAddThenResolves() = runTest {
+        val vm = BatchScanViewModel(repo)
+        assertEquals(true, vm.printed(dune))
+        assertEquals(ScanResult.Printed, result(vm, dune))
+        assertNull(repo.findByIsbn(dune))
+        vm.confirm(dune)
+        assertIs<ScanResult.Added>(result(vm, dune))
+        assertEquals("Dune", repo.findByIsbn(dune)!!.title)
+        // The same ISBN read again isn't listed twice.
+        assertEquals(false, vm.printed(dune))
+    }
+
+    @Test
+    fun aPrintedIsbnOfABookYouOwnSaysSo() = runTest {
+        repo.save(Book(title = "Dune", isbn = dune, status = ReadingStatus.READ))
+        val vm = BatchScanViewModel(repo)
+        vm.printed(dune)
+        assertIs<ScanResult.AlreadyHave>(result(vm, dune))
+    }
 }
