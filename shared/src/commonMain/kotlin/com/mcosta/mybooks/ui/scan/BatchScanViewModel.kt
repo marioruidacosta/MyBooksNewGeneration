@@ -134,10 +134,12 @@ class BatchScanViewModel(
         return true
     }
 
-    /** Add: the book shown (looked up already), or a printed ISBN (looked up now, then added), onto a shelf at its end. */
-    fun confirm(isbn: String) {
+    /**
+     * Add, to [status] (the reader's choice on the book's row; onto a shelf, To read): the book shown (looked up
+     * already), or a printed ISBN (looked up now, then added), onto a shelf at its end.
+     */
+    fun confirm(isbn: String, status: ReadingStatus = _state.value.status) {
         val item = _state.value.items.firstOrNull { it.isbn == isbn } ?: return
-        val status = _state.value.status
         when (val result = item.result) {
             is ScanResult.Found -> {
                 set(isbn, ScanResult.Looking)
@@ -213,9 +215,8 @@ class BatchScanViewModel(
      * with the photo as its cover (onto a shelf: at its end). One with the same title and first author already in the
      * library isn't added again. Returns the scan list's key for it.
      */
-    fun addFromCover(title: String, authors: String, photo: ByteArray): String {
+    fun addFromCover(title: String, authors: String, photo: ByteArray, status: ReadingStatus = _state.value.status): String {
         val key = "cover-${++covers}"
-        val status = _state.value.status
         _state.update { it.copy(items = listOf(ScanItem(key, ScanResult.Looking)) + it.items) }
         viewModelScope.launch {
             val shelf = shelfId

@@ -47,6 +47,17 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun confirmPutsTheBookOnTheShelfChosenForIt() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.scanned(dune)
+        vm.confirm(dune, ReadingStatus.WISHLIST)
+        assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(dune)!!.status)
+        vm.printed(emma)
+        vm.confirm(emma, ReadingStatus.WISHLIST)
+        assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(emma)!!.status)
+    }
+
+    @Test
     fun skipLeavesTheBookOut() = runTest {
         val vm = BatchScanViewModel(repo)
         vm.scanned(dune)
@@ -158,6 +169,13 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         vm.undo(key)
         assertIs<ScanResult.Undone>(result(vm, key))
         assertNull(repo.getBook(book.id))
+    }
+
+    @Test
+    fun aBookFromItsCoverGoesToTheShelfChosenForIt() = runTest {
+        val vm = withPhotos()
+        val key = vm.addFromCover("O Primo Basílio", "Eça de Queirós", photo, ReadingStatus.WISHLIST)
+        assertEquals(ReadingStatus.WISHLIST, assertIs<ScanResult.CoverAdded>(result(vm, key)).book.status)
     }
 
     @Test
