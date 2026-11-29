@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.theme
 
+import com.mcosta.mybooks.data.Look
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import kotlin.test.Test
@@ -99,5 +100,42 @@ class LooksTest {
             assertTrue(contrast(s.tertiary, s.background) >= 4.5, "$look tertiary text")
             assertTrue(contrast(s.onTertiary, s.tertiary) >= 4.5, "$look on tertiary")
         }
+    }
+
+    private fun contrast(a: Color, b: Color): Double {
+        val (l1, l2) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (l1 + 0.05) / (l2 + 0.05)
+    }
+
+    @Test
+    fun dataBarsFollowTheLook() {
+        // Paper keeps the chart teal validated for it; the other looks draw their bars in their accent.
+        assertEquals(Color(0xFF0A8F84), dataBarColor(Look.PAPER, dark = false, lookColors(Look.PAPER, false)))
+        assertEquals(Color(0xFF2BA89C), dataBarColor(Look.PAPER, dark = true, lookColors(Look.PAPER, true)))
+        val sepia = lookColors(Look.SEPIA, systemDark = true)
+        assertEquals(sepia.primary, dataBarColor(Look.SEPIA, dark = false, sepia))
+        for (look in Look.entries) for (systemDark in listOf(false, true)) {
+            val s = lookColors(look, systemDark)
+            assertTrue(contrast(dataBarColor(look, look.isDark(systemDark), s), s.background) >= 3.0, "$look bars")
+        }
+    }
+
+    @Test
+    fun popUpsAreInTheLooksColours() {
+        // Snackbars ("Undo") use the inverse colours; no Material purple there either.
+        for (look in Look.entries) for (systemDark in listOf(false, true)) {
+            val s = lookColors(look, systemDark)
+            assertEquals(s.primary, s.surfaceTint, "$look surfaceTint")
+            assertTrue(contrast(s.inverseOnSurface, s.inverseSurface) >= 4.5, "$look pop-up text")
+            assertTrue(contrast(s.inversePrimary, s.inverseSurface) >= 4.5, "$look pop-up action")
+            assertEquals(s.onSurface, s.inverseSurface, "$look pop-up is the look's ink")
+        }
+    }
+
+    @Test
+    fun aWallpaperLookNotOfferedShowsAsPaper() {
+        assertEquals(Look.PAPER, shownLook(Look.WALLPAPER, supportsWallpaper = false))
+        assertEquals(Look.WALLPAPER, shownLook(Look.WALLPAPER, supportsWallpaper = true))
+        assertEquals(Look.NIGHT, shownLook(Look.NIGHT, supportsWallpaper = false))
     }
 }

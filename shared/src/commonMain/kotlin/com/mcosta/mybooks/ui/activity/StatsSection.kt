@@ -2,7 +2,6 @@ package com.mcosta.mybooks.ui.activity
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,12 +40,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.domain.YearStats
+import com.mcosta.mybooks.ui.theme.dataBarColor
 import kotlinx.datetime.Month
 import kotlin.math.roundToInt
 
-/** Bar colours for charts: the book teal, stepped to read as data on each surface (validated, light and dark). */
-@Composable
-private fun chartBarColor(): Color = if (isSystemInDarkTheme()) Color(0xFF2BA89C) else Color(0xFF0A8F84)
 
 private fun monthName(index: Int) = Month.entries[index].name.lowercase().replaceFirstChar { it.uppercase() }
 
@@ -129,7 +126,7 @@ private fun StatTile(label: String, value: String, note: String, modifier: Modif
 @Composable
 private fun MonthlyBars(stats: YearStats, modifier: Modifier = Modifier) {
     var selected by remember(stats.year) { mutableStateOf<Int?>(null) }
-    val bar = chartBarColor()
+    val bar = dataBarColor()
     val baseline = MaterialTheme.colorScheme.outlineVariant
     val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = labelColor)

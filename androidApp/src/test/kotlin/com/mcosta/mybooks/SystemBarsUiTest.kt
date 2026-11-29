@@ -9,7 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.view.WindowCompat
-import com.mcosta.mybooks.ui.theme.Look
+import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule

@@ -32,9 +32,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mcosta.mybooks.ui.theme.Look
+import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.lookColors
 import com.mcosta.mybooks.ui.theme.offeredLooks
+import com.mcosta.mybooks.ui.theme.shownLook
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectableGroup
 import com.mcosta.mybooks.ui.theme.supportsWallpaperColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -91,12 +94,13 @@ fun SettingsScreen(
             Text("Appearance", style = MaterialTheme.typography.titleMedium)
             Text("Theme", style = MaterialTheme.typography.labelLarge)
             val systemDark = isSystemInDarkTheme()
-            for (option in offeredLooks(supportsWallpaperColors)) {
+            val shown = shownLook(look, supportsWallpaperColors)
+            Column(Modifier.selectableGroup()) { for (option in offeredLooks(supportsWallpaperColors)) {
                 Row(
-                    Modifier.fillMaxWidth().selectable(look == option, role = Role.RadioButton) { viewModel.setLook(option) },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(shown == option, role = Role.RadioButton) { viewModel.setLook(option) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = look == option, onClick = null)
+                    RadioButton(selected = shown == option, onClick = null)
                     Text(option.label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
                     if (option != Look.WALLPAPER) {
                         // The look's paper, ringed in its accent.
@@ -104,7 +108,7 @@ fun SettingsScreen(
                         Box(Modifier.size(24.dp).clip(CircleShape).background(colors.background).border(4.dp, colors.primary, CircleShape))
                     }
                 }
-            }
+            } }
             HorizontalDivider()
             if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable) {
                 Text("Notifications", style = MaterialTheme.typography.titleMedium)

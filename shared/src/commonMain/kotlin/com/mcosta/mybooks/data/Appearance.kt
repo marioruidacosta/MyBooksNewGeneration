@@ -1,6 +1,5 @@
 package com.mcosta.mybooks.data
 
-import com.mcosta.mybooks.ui.theme.Look
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

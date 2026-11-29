@@ -85,7 +85,7 @@ import com.mcosta.mybooks.ui.home.HomeScreen
 import com.mcosta.mybooks.ui.home.HomeViewModel
 import com.mcosta.mybooks.ui.library.LibraryScreen
 import com.mcosta.mybooks.ui.library.LibraryViewModel
-import com.mcosta.mybooks.ui.theme.Look
+import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import com.mcosta.mybooks.ui.social.AddPhoneBooksCard
 import com.mcosta.mybooks.ui.social.MovingBooksCard

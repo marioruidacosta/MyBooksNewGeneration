@@ -2,7 +2,6 @@ package com.mcosta.mybooks.ui.detail
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -59,11 +58,9 @@ import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.social.PersonAvatar
 import com.mcosta.mybooks.ui.releases.tryOpen
+import com.mcosta.mybooks.ui.theme.dataBarColor
 import kotlin.math.roundToInt
 
-/** The score bars' colour: the chart teal, validated for each surface (as the statistics chart). */
-@Composable
-private fun scoreBarColor(): Color = if (isSystemInDarkTheme()) Color(0xFF2BA89C) else Color(0xFF0A8F84)
 
 private fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
 
@@ -137,7 +134,7 @@ private fun ScoreSummary(score: BookScore) {
         }
     }
     if (score.ratings == 0) return
-    val bar = scoreBarColor()
+    val bar = dataBarColor()
     val track = MaterialTheme.colorScheme.surfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         score.perScore.forEachIndexed { i, n ->

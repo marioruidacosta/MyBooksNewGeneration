@@ -5,7 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -87,5 +91,8 @@ class SettingsThemeUiTest {
         assertEquals("NIGHT", prefs.values["appearance.look"])
         assertEquals(Color(0xFF0F1C18), background)
         compose.onNodeWithText("Night").assertIsSelected()
+        // Each row is a full-size touch target, and the list is one group for TalkBack.
+        compose.onNodeWithText("Sage").assertHeightIsAtLeast(48.dp)
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).assertExists()
     }
 }

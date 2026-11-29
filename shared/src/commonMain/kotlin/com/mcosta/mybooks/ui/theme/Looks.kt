@@ -4,22 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
-
-/**
- * The app's looks, as the website's (web/src/appearance.ts), in its order: Paper (the book colours, light or dark as
- * the phone is set), Night and its two other colourings (always dark), Sepia, Sage and Pop Art (always light), and the
- * wallpaper's colours (Android 12+).
- */
-enum class Look(val label: String) {
-    PAPER("Paper"),
-    NIGHT("Night"),
-    MIDNIGHT("Midnight"),
-    BORDEAUX("Bordeaux"),
-    SEPIA("Sepia"),
-    SAGE("Sage"),
-    POP_ART("Pop Art"),
-    WALLPAPER("My wallpaper's colours"),
-}
+import com.mcosta.mybooks.data.Look
 
 /** Whether [this] look is dark: some always are, some never; Paper and the wallpaper's follow the phone. */
 fun Look.isDark(systemDark: Boolean): Boolean = when (this) {
@@ -78,6 +63,8 @@ private fun Palette.toColorScheme(dark: Boolean): ColorScheme = (if (dark) darkC
     surfaceVariant = Color(paperDeep), onSurfaceVariant = Color(inkSoft), outline = Color(ruleStrong), outlineVariant = Color(rule),
     surfaceContainerLowest = Color(field), surfaceContainerLow = Color(paperLow), surfaceContainer = Color(paperDeep),
     surfaceContainerHigh = Color(paperDeeper), surfaceContainerHighest = Color(paperDeeper),
+    // Pop-ups (snackbars) are the look's ink with its paper as text, and its soft accent for the action.
+    inverseSurface = Color(ink), inverseOnSurface = Color(paper), inversePrimary = Color(accentSoft), surfaceTint = Color(accent),
 )
 
 /**
@@ -93,3 +80,15 @@ fun themeColors(look: Look, systemDark: Boolean, platform: ColorScheme?): ColorS
 
 /** The looks Settings offers: all of them, without the wallpaper's where the phone has no wallpaper colours. */
 fun offeredLooks(supportsWallpaper: Boolean): List<Look> = if (supportsWallpaper) Look.entries.toList() else Look.entries - Look.WALLPAPER
+
+/** The look Settings shows as chosen: the wallpaper's, where it isn't offered, shows as Paper (what the app shows). */
+fun shownLook(look: Look, supportsWallpaper: Boolean): Look = if (look == Look.WALLPAPER && !supportsWallpaper) Look.PAPER else look
+
+/**
+ * The colour of bars that show data (the statistics chart, a book's score bars): on Paper the chart teal validated for
+ * its light and [dark] surfaces; on any other look its accent.
+ */
+fun dataBarColor(look: Look, dark: Boolean, colors: ColorScheme): Color = when (look) {
+    Look.PAPER -> if (dark) Color(0xFF2BA89C) else Color(0xFF0A8F84)
+    else -> colors.primary
+}

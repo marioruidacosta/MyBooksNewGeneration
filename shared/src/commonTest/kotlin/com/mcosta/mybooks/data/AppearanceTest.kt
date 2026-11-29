@@ -1,6 +1,5 @@
 package com.mcosta.mybooks.data
 
-import com.mcosta.mybooks.ui.theme.Look
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

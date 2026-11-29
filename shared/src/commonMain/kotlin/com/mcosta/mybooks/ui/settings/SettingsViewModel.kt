@@ -1,6 +1,6 @@
 package com.mcosta.mybooks.ui.settings
 
-import com.mcosta.mybooks.ui.theme.Look
+import com.mcosta.mybooks.data.Look
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.Appearance
