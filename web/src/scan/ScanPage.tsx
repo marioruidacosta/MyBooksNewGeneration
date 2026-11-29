@@ -1,12 +1,15 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { defaultLookup, normalizeIsbn, type Lookup } from '../add/lookup'
+import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
+import { CoverContext } from '../covers/storage'
 import { STATUS_LABELS } from '../library/filters'
 import type { Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
-import { browserDevices, ISBN_FRAME, type ScanDevices, type TextReader } from './camera'
+import { browserDevices, COVER_FRAME, ISBN_FRAME, type CoverReader, type ScanDevices, type TextReader } from './camera'
+import { guessTitleAuthor } from './coverGuess'
 import { findIsbn, isBookBarcode } from './isbnFinder'
 import { IsbnKeypad } from './IsbnKeypad'
-import { ScanSession, type ScanItem } from './session'
+import { ScanSession, type CoverUpload, type ScanItem } from './session'
 
 /** How often the frame is tried for a barcode. */
 const BARCODE_EVERY_MS = 160
@@ -39,6 +42,8 @@ type Props = {
   title?: string
   /** The camera and readers; a test brings its own. */
   devices?: ScanDevices
+  /** Puts a cover photo on a book; left out, the signed-in account's cover photos are used. */
+  upload?: CoverUpload
   onOpenBook: (id: string) => void
   /** A book no catalogue knows, to type it in. */
   onAddByHand: (isbn: string) => void
@@ -49,14 +54,26 @@ type Props = {
  * Scan books with the camera (as the app's Scan books): a wide frame; a book's barcode is added at once, a printed ISBN
  * waits for Add; or Enter ISBN manually. The camera stays on while the page is open and visible.
  */
-export function ScanPage({ store, lookup = defaultLookup, shelfId, title, devices = browserDevices, onOpenBook, onAddByHand, onDone }: Props) {
-  const session = useMemo(() => new ScanSession(store, lookup, { shelfId }), [store, lookup, shelfId])
+export function ScanPage({ store, lookup = defaultLookup, shelfId, title, devices = browserDevices, upload, onOpenBook, onAddByHand, onDone }: Props) {
+  const covers = useContext(CoverContext)
+  const send = useMemo<CoverUpload | undefined>(
+    () => upload ?? (covers ? async (id, photo) => uploadCover(covers.owner, id, await shrinkToJpeg(photo), store, covers.storage) : undefined),
+    [upload, covers, store],
+  )
+  const session = useMemo(() => new ScanSession(store, lookup, { shelfId, upload: send }), [store, lookup, shelfId, send])
   const items = useSyncExternalStore((fn) => session.subscribe(fn), () => session.items())
   useSyncExternalStore(store.subscribe, () => store.books())
   const [status, setStatus] = useState<Status>('TO_READ')
   const [cameraError, setCameraError] = useState<string | null>(null)
   const [keypad, setKeypad] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
+  // Cover mode: one photo of the front cover, for books with no barcode and no printed ISBN.
+  const [coverMode, setCoverMode] = useState(false)
+  const reading = useRef(true)
+  reading.current = !coverMode
+  const coverReader = useRef<Promise<CoverReader> | null>(null)
+  const [shooting, setShooting] = useState(false)
+  const [review, setReview] = useState<{ photo: Blob; title: string; authors: string } | null>(null)
 
   useEffect(() => {
     const seen = new Map<string, number>()
@@ -84,7 +101,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       const tick = () => {
         if (!live || !stream || !video.current) return
         const canvas = devices.grab(video.current, ISBN_FRAME, 1, false)
-        const code = canvas ? reader.read(canvas) : null
+        const code = canvas && reading.current ? reader.read(canvas) : null
         // Price codes and other barcodes are ignored without a word.
         if (code && isBookBarcode(code) && fresh(code)) void session.scanned(code)
         timer = setTimeout(tick, BARCODE_EVERY_MS)
@@ -94,7 +111,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
     const textLoop = async () => {
       textReader ??= await devices.text()
       while (live && stream && video.current) {
-        const canvas = devices.grab(video.current, ISBN_FRAME, 2, true)
+        const canvas = reading.current ? devices.grab(video.current, ISBN_FRAME, 2, true) : null
         const isbn13 = canvas ? normalizeIsbn(findIsbn(await textReader.read(canvas)) ?? '') : null
         if (isbn13 && fresh(isbn13)) void session.printed(isbn13)
         // A short pause between readings keeps the page responsive (a reading itself takes about 0.15 s on an iPhone).
@@ -131,8 +148,25 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       document.removeEventListener('visibilitychange', onVisibility)
       stop()
       void textReader?.close()
+      void coverReader.current?.then((r) => r.close()).catch(() => {})
+      coverReader.current = null
     }
   }, [devices, session])
+
+  const takePhoto = async () => {
+    const canvas = video.current ? devices.grab(video.current, COVER_FRAME, 1, false) : null
+    if (!canvas) return
+    setShooting(true)
+    try {
+      coverReader.current ??= devices.coverText()
+      const [lines, photo] = await Promise.all([(await coverReader.current).read(canvas), devices.photo(canvas)])
+      setReview({ photo, ...guessTitleAuthor(lines) })
+    } catch (e) {
+      setCameraError(`Couldn't read the cover (${e instanceof Error ? e.message : String(e)}).`)
+    } finally {
+      setShooting(false)
+    }
+  }
 
   const choose = (s: Status) => {
     setStatus(s)
@@ -153,11 +187,44 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
         </fieldset>
       )}
       {shelfId && <p className="hint">Scan the books from left to right.</p>}
-      <div className="scan-stage">
-        <video ref={video} playsInline muted autoPlay />
-        <div className="scan-frame" aria-hidden="true" />
-        <p className="scan-hint">Point at the barcode or the printed ISBN</p>
+      <div className="scan-mode" role="group" aria-label="What to read">
+        <button type="button" aria-pressed={!coverMode} onClick={() => { setCoverMode(false); setReview(null) }}>ISBN</button>
+        <button type="button" aria-pressed={coverMode} onClick={() => setCoverMode(true)}>Cover</button>
       </div>
+      <div className={coverMode ? 'scan-stage scan-stage--cover' : 'scan-stage'} hidden={review !== null}>
+        <video ref={video} playsInline muted autoPlay />
+        <div className={coverMode ? 'scan-frame scan-frame--cover' : 'scan-frame'} aria-hidden="true" />
+        {coverMode ? (
+          <button type="button" className="primary scan-shutter" disabled={shooting} onClick={() => void takePhoto()}>
+            {shooting ? 'Reading the cover…' : 'Take photo'}
+          </button>
+        ) : (
+          <p className="scan-hint">Point at the barcode or the printed ISBN</p>
+        )}
+      </div>
+      {review && (
+        <form
+          className="scan-review"
+          onSubmit={(e) => {
+            e.preventDefault()
+            void session.addFromCover(review.title, review.authors, review.photo)
+            setReview(null)
+          }}
+        >
+          <label>
+            Title
+            <input value={review.title} onChange={(e) => setReview({ ...review, title: e.target.value })} required />
+          </label>
+          <label>
+            Author
+            <input value={review.authors} onChange={(e) => setReview({ ...review, authors: e.target.value })} />
+          </label>
+          <div className="scan-actions">
+            <button type="submit" className="primary" disabled={review.title.trim() === ''}>Add</button>
+            <button type="button" onClick={() => setReview(null)}>Retake</button>
+          </div>
+        </form>
+      )}
       {cameraError && <p className="error" role="alert">{cameraError}</p>}
       <div className="scan-actions">
         <button type="button" onClick={() => setKeypad(true)}>Enter ISBN manually</button>
@@ -174,6 +241,12 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
                 {book && <span className="hint">{book.authors}</span>}
                 <span className={item.result === 'notFound' || item.result === 'failed' ? 'error' : 'hint'}>{says(item, book?.status)}</span>
               </button>
+              {item.match && (
+                <span className="scan-match">
+                  <span className="hint">Found: {[item.match.publisher, item.match.year].filter((v) => v !== null).join(', ') || `ISBN ${item.match.isbn}`}</span>
+                  <button type="button" className="quiet" onClick={() => session.useDetails(item.isbn)}>Use details</button>
+                </span>
+              )}
               {(item.result === 'added' || item.result === 'coverAdded' || item.result === 'placed') && (
                 <button type="button" className="quiet" onClick={() => session.undo(item.isbn)}>Undo</button>
               )}

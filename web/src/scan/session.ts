@@ -1,4 +1,5 @@
-import { normalizeIsbn, NotFoundWithErrors, type Lookup } from '../add/lookup'
+import { normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from '../add/lookup'
+import { catalogTitleKey, firstAuthorKey } from '../text/keys'
 import { addBook } from '../add/addBook'
 import { statusChange } from '../book/status'
 import { placeAtEnd, setPlace } from '../physical/places'
@@ -18,6 +19,8 @@ export type ScanItem = {
   isbn: string
   result: ScanResultKind
   bookId?: string
+  /** For a book from its cover: a catalogue book with the same title and first author, offered with "Use details". */
+  match?: Found
   /** Where a book moved onto this shelf was, for Undo. */
   before?: { shelfId: string | null; position: number | null; status: Status }
 }
@@ -114,6 +117,8 @@ export class ScanSession {
       // The book is in either way; a photo that didn't upload can be added on its page.
       await this.opts.upload?.(r.id, photo).catch(() => {})
       this.set(key, { result: 'coverAdded', bookId: r.id })
+      const match = await this.catalogueMatch(found.title, found.authors.join(', '))
+      if (match && this.item(key)?.result === 'coverAdded') this.set(key, { match })
     }
     if (shelf === undefined) await add()
     else {
@@ -122,6 +127,39 @@ export class ScanSession {
       await next
     }
     return key
+  }
+
+  /** A catalogue book with the same title and first author that knows more (publisher, year or ISBN); a quiet check. */
+  private async catalogueMatch(title: string, authors: string): Promise<Found | undefined> {
+    const titleKey = catalogTitleKey(title)
+    const author = firstAuthorKey(authors)
+    const i = authors.indexOf(',')
+    let found: Found[]
+    try {
+      found = await this.lookup.searchTitle(`${title} ${(i < 0 ? authors : authors.slice(0, i)).trim()}`)
+    } catch {
+      return undefined
+    }
+    return found.find(
+      (f) => catalogTitleKey(f.title) === titleKey && firstAuthorKey(f.authors.join(', ')) === author &&
+        (f.publisher !== null || f.year !== null || f.isbn !== null),
+    )
+  }
+
+  /** "Use details": the catalogue book's publisher, year and ISBN on the book from the cover; its photo stays. */
+  useDetails(key: string): void {
+    const item = this.item(key)
+    const book = item?.bookId ? this.store.book(item.bookId) : undefined
+    if (!item?.match || !book) return
+    const { publisher, year, isbn } = item.match
+    // An ISBN another book of the library has stays off this one.
+    const isbnFree = isbn !== null && !this.store.books().some((b) => b.id !== book.id && b.isbn === isbn)
+    this.store.edit('books', book.id, {
+      publisher: publisher ?? book.publisher,
+      published_year: year ?? book.publishedYear,
+      isbn: isbnFree ? isbn : book.isbn,
+    })
+    this.set(key, { match: undefined })
   }
 
   /** Takes an added book back out, or puts a moved one back where it was (place and status). */

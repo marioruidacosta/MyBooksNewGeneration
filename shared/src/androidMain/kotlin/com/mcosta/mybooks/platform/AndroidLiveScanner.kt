@@ -8,6 +8,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.resolutionselector.ResolutionSelector
@@ -48,7 +50,13 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.mcosta.mybooks.data.covers.CoverLine
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
+import kotlin.coroutines.resume
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 
 /** How often, at most, the frame's text is read when it shows no barcode. */
 private const val TEXT_EVERY_MS = 300L
@@ -60,7 +68,13 @@ private const val TEXT_EVERY_MS = 300L
  */
 class AndroidLiveScanner : LiveScanner {
     @Composable
-    override fun Camera(modifier: Modifier, frame: ScanFrame, onRead: (CameraRead) -> Unit, onUnavailable: (String) -> Unit) {
+    override fun Camera(
+        modifier: Modifier,
+        frame: ScanFrame,
+        onRead: (CameraRead) -> Unit,
+        onUnavailable: (String) -> Unit,
+        onReady: (CameraHandle?) -> Unit,
+    ) {
         val context = LocalContext.current
         var granted by remember {
             mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
@@ -77,6 +91,7 @@ class AndroidLiveScanner : LiveScanner {
         }
         val owner = LocalLifecycleOwner.current
         val read by rememberUpdatedState(onRead)
+        val ready by rememberUpdatedState(onReady)
         val preview = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
         Box(modifier) {
             AndroidView(factory = { preview }, modifier = Modifier.fillMaxSize())
@@ -115,17 +130,25 @@ class AndroidLiveScanner : LiveScanner {
                 }
             }
             val camera = Preview.Builder().build().also { it.setSurfaceProvider(preview.surfaceProvider) }
+            // A cover is one photo at a time; barcodes and printed ISBNs are read from every picture.
+            val still = if (frame == ScanFrame.Cover) ImageCapture.Builder().setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY).build() else null
             val future = ProcessCameraProvider.getInstance(context)
             future.addListener({
                 try {
                     val provider = future.get()
                     provider.unbindAll()
-                    provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, camera, analysis)
+                    if (still != null) {
+                        provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, camera, still)
+                        ready(CameraHandle { shoot(still, work, frame, preview.width, preview.height, texts) })
+                    } else {
+                        provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, camera, analysis)
+                    }
                 } catch (e: Exception) {
                     unavailable(e.message ?: "The camera couldn't be opened")
                 }
             }, main)
             onDispose {
+                ready(null)
                 runCatching { future.get().unbindAll() }
                 work.shutdown()
                 barcodes.close()
@@ -133,6 +156,42 @@ class AndroidLiveScanner : LiveScanner {
             }
         }
     }
+}
+
+/** One photo from [still], cropped to [frame] as the preview shows it, as a JPEG, with its lines and their heights. */
+private suspend fun shoot(
+    still: ImageCapture,
+    work: java.util.concurrent.Executor,
+    frame: ScanFrame,
+    viewWidth: Int,
+    viewHeight: Int,
+    texts: com.google.mlkit.vision.text.TextRecognizer,
+): FrameShot? {
+    val crop = suspendCancellableCoroutine<Bitmap?> { done ->
+        still.takePicture(work, object : ImageCapture.OnImageCapturedCallback() {
+            override fun onCaptureSuccess(image: ImageProxy) {
+                val bitmap = try { frameCrop(image, frame, viewWidth, viewHeight) } catch (_: Exception) { null } finally { image.close() }
+                done.resume(bitmap)
+            }
+
+            override fun onError(exception: ImageCaptureException) = done.resume(null)
+        })
+    } ?: return null
+    // ML Kit's Tasks.await must not run on the main thread.
+    return withContext(Dispatchers.Default) { readShot(crop, texts) }
+}
+
+private fun readShot(crop: Bitmap, texts: com.google.mlkit.vision.text.TextRecognizer): FrameShot {
+    val lines = try {
+        Tasks.await(texts.process(InputImage.fromBitmap(crop, 0))).textBlocks
+            .flatMap { it.lines }
+            .sortedBy { it.boundingBox?.top ?: 0 }
+            .map { CoverLine(it.text, it.boundingBox?.height() ?: 0) }
+    } catch (_: Exception) {
+        emptyList()
+    }
+    val jpeg = ByteArrayOutputStream().also { crop.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
+    return FrameShot(jpeg, lines)
 }
 
 /**
@@ -151,8 +210,10 @@ private fun frameCrop(image: ImageProxy, frame: ScanFrame, viewWidth: Int, viewH
     var sw = upright.width.toFloat()
     var sh = upright.height.toFloat()
     if (picAspect > viewAspect) { sw = sh * viewAspect; sx = (upright.width - sw) / 2 } else { sh = sw / viewAspect; sy = (upright.height - sh) / 2 }
-    val cw = sw * frame.widthFraction
-    val ch = (cw / frame.aspect).coerceAtMost(sh)
+    // As the overlay draws it: at most 90% of the height, keeping its shape.
+    var cw = sw * frame.widthFraction
+    var ch = cw / frame.aspect
+    if (ch > sh * 0.9f) { ch = sh * 0.9f; cw = ch * frame.aspect }
     val cx = sx + (sw - cw) / 2
     val cy = sy + (sh - ch) / 2
     return Bitmap.createBitmap(upright, cx.toInt(), cy.toInt(), cw.toInt().coerceAtLeast(1), ch.toInt().coerceAtLeast(1))
@@ -162,8 +223,9 @@ private fun frameCrop(image: ImageProxy, frame: ScanFrame, viewWidth: Int, viewH
 @Composable
 private fun FrameOverlay(frame: ScanFrame, modifier: Modifier) {
     Canvas(modifier) {
-        val w = size.width * frame.widthFraction
-        val h = (w / frame.aspect).coerceAtMost(size.height * 0.9f)
+        var w = size.width * frame.widthFraction
+        var h = w / frame.aspect
+        if (h > size.height * 0.9f) { h = size.height * 0.9f; w = h * frame.aspect }
         val topLeft = Offset((size.width - w) / 2, (size.height - h) / 2)
         val corner = CornerRadius(8.dp.toPx())
         val hole = Path().apply { addRoundRect(RoundRect(topLeft.x, topLeft.y, topLeft.x + w, topLeft.y + h, corner)) }

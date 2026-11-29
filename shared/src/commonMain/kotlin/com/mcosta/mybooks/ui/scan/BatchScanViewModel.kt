@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.SaveResult
+import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.data.authors.catalogTitleKey
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.lookup.failureReason
@@ -23,8 +24,11 @@ import kotlinx.coroutines.sync.withLock
 sealed interface ScanResult {
     data object Looking : ScanResult
     data class Added(val book: Book) : ScanResult
-    /** Added from a photo of its front cover (no ISBN), the photo as its cover. */
-    data class CoverAdded(val book: Book) : ScanResult
+    /**
+     * Added from a photo of its front cover (no ISBN), the photo as its cover. [match] is a catalogue book with the same
+     * title and first author, offered with "Use details" (publisher, year, ISBN).
+     */
+    data class CoverAdded(val book: Book, val match: AuthorBook? = null) : ScanResult
     /** Already in the library: nothing was added. */
     data class AlreadyHave(val book: Book) : ScanResult
     /** No book database knows it: it can be added by hand. */
@@ -65,6 +69,8 @@ class BatchScanViewModel(
     private val shelfId: String? = null,
     /** Stores a cover photo and gives its `cover:` reference (shrinking it first); null where covers can't be taken. */
     private val savePhoto: (suspend (ByteArray) -> String)? = null,
+    /** The catalogue search (as the Add screen's), for a book added from its cover; null: none. */
+    private val search: (suspend (String) -> List<AuthorBook>)? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(BatchScanState())
     val state: StateFlow<BatchScanState> = _state.asStateFlow()
@@ -185,10 +191,46 @@ class BatchScanViewModel(
         _state.update { it.copy(items = listOf(ScanItem(key, ScanResult.Looking)) + it.items) }
         viewModelScope.launch {
             val shelf = shelfId
-            if (shelf == null) set(key, fromCover(title.trim(), authors.trim(), photo, status))
-            else inOrder.withLock { set(key, onShelf(fromCover(title.trim(), authors.trim(), photo, ReadingStatus.TO_READ), shelf)) }
+            val added = if (shelf == null) fromCover(title.trim(), authors.trim(), photo, status)
+            else inOrder.withLock { onShelf(fromCover(title.trim(), authors.trim(), photo, ReadingStatus.TO_READ), shelf) }
+            set(key, added)
+            if (added is ScanResult.CoverAdded) {
+                val match = catalogueMatch(added.book) ?: return@launch
+                _state.update { s ->
+                    s.copy(items = s.items.map { if (it.isbn == key && it.result == added) it.copy(result = added.copy(match = match)) else it })
+                }
+            }
         }
         return key
+    }
+
+    /** A catalogue book with the same title and first author that knows more (publisher, year or ISBN); a quiet check. */
+    private suspend fun catalogueMatch(book: Book): AuthorBook? {
+        val find = search ?: return null
+        val title = catalogTitleKey(book.title)
+        val author = authorKey(book.authors.substringBefore(',').trim())
+        val found = runCatching { find("${book.title} ${book.authors.substringBefore(',').trim()}") }.getOrNull() ?: return null
+        return found.firstOrNull {
+            catalogTitleKey(it.title) == title && authorKey(it.authors.substringBefore(',').trim()) == author &&
+                (it.publisher != null || it.year != null || it.isbn != null)
+        }
+    }
+
+    /** "Use details": the catalogue book's publisher, year and ISBN on the book from the cover; its photo stays. */
+    fun useDetails(key: String) {
+        val result = _state.value.items.firstOrNull { it.isbn == key }?.result as? ScanResult.CoverAdded ?: return
+        val match = result.match ?: return
+        viewModelScope.launch {
+            val book = repo.getBook(result.book.id) ?: return@launch
+            val filled = book.copy(
+                publisher = match.publisher ?: book.publisher,
+                publishedYear = match.year ?: book.publishedYear,
+                isbn = match.isbn ?: book.isbn,
+            )
+            // An ISBN the book can't take (another book of the library has it, or it doesn't check out) stays off it.
+            if (repo.save(filled, base = book) !is SaveResult.Saved) repo.save(filled.copy(isbn = book.isbn), base = book)
+            set(key, ScanResult.CoverAdded(repo.getBook(book.id) ?: filled))
+        }
     }
 
     private suspend fun fromCover(title: String, authors: String, photo: ByteArray, status: ReadingStatus): ScanResult {
