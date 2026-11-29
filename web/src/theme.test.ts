@@ -231,4 +231,16 @@ describe('the bookcase drawing', () => {
     expect(rule('.spine')).not.toMatch(/box-shadow/)
     expect(rule('.spine__title')).toMatch(/400 6px/)
   })
+
+  it('aPhotoWordStaysClearWhenHoveredAndItsMarkShowsOnAnyTheme', () => {
+    // The generic button hover would paint an opaque box over the word.
+    expect(css).toMatch(/\.photo-word:hover:not\(:disabled\)\s*\{[^}]*background:\s*transparent/)
+    // The photo is always a light page: the mark is the same yellow in every theme, not the theme's accent.
+    const marked = css.slice(css.indexOf(".photo-word[aria-pressed='true']"))
+    const rule = marked.slice(0, marked.indexOf('}'))
+    expect(rule).toContain('rgb(255 200 0')
+    expect(rule).not.toContain('var(--teal')
+    // A tap marks at once: no fade from the generic button transition.
+    expect(css).toMatch(/\.photo-word\s*\{[^}]*transition:\s*none/)
+  })
 })

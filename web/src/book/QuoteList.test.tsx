@@ -98,6 +98,23 @@ describe('a quote from a photo', () => {
     expect(click).toHaveBeenCalled()
   })
 
+  it('aFailedReadKeepsTheReader', async () => {
+    const user = userEvent.setup()
+    let tries = 0
+    const read: PageReader['read'] = async () => {
+      if (tries++ === 0) throw new Error('not a picture')
+      return { words: page, size }
+    }
+    const pageReader = vi.fn(readerOf(read))
+    render(<QuoteList store={store} bookId="b1" pageReader={pageReader} />)
+    await user.upload(screen.getByLabelText('From a photo'), photo)
+    expect(await screen.findByText("Couldn't read the page (not a picture)")).toBeInTheDocument()
+    await user.upload(screen.getByLabelText('From a photo'), photo)
+    expect(await screen.findByRole('button', { name: 'Use this' })).toBeInTheDocument()
+    // One reader (and its memory) for both photos: a failed read doesn't start another.
+    expect(pageReader).toHaveBeenCalledTimes(1)
+  })
+
   it('theInputAsksForTheCamera', () => {
     render(<QuoteList store={store} bookId="b1" />)
     const input = screen.getByLabelText('From a photo')

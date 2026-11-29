@@ -6,8 +6,21 @@ export type PageReader = {
   close(): Promise<void>
 }
 
+type Box = { x0: number; y0: number; x1: number; y1: number }
+/** The part of a tesseract.js worker the page reader uses. */
+type Worker = {
+  recognize(image: HTMLCanvasElement): Promise<{
+    data: { paragraphs?: { lines: { words: { text: string; bbox: Box }[] }[] }[] | null }
+  }>
+  terminate(): Promise<unknown>
+}
+/** tesseract.js's createWorker, as the page reader calls it. */
+export type CreateWorker = (langs: string[], oem: number, options: { errorHandler: (error: unknown) => void }) => Promise<Worker>
+
 /** A phone photo is large and slow to read; text of a page reads well at this size (the longer side, in pixels). */
 const MAX_SIDE = 2000
+/** How long the reader may take to start (it downloads its language data the first time). */
+const START_TIMEOUT_MS = 60_000
 
 /** The photo drawn on a canvas, no larger than [MAX_SIDE]; the browser turns it the way the camera held it. */
 async function canvasOf(image: Blob): Promise<HTMLCanvasElement> {
@@ -27,10 +40,27 @@ async function canvasOf(image: Blob): Promise<HTMLCanvasElement> {
   }
 }
 
-/** The page reader of the browser: tesseract.js in Portuguese and English (as the cover reader), loaded when first used. */
-export async function browserPageReader(): Promise<PageReader> {
-  const { createWorker } = await import('tesseract.js')
-  const worker = await createWorker(['por', 'eng'], 1)
+/**
+ * Starts a worker in Portuguese and English. tesseract.js 5 never settles createWorker when a language can't be
+ * fetched (it reports the error to errorHandler instead), so that error, or a start that takes too long, fails it.
+ */
+function startWorker(createWorker: CreateWorker, timeoutMs: number): Promise<Worker> {
+  return new Promise((resolve, reject) => {
+    const fail = (e: unknown) => {
+      clearTimeout(timer)
+      reject(e instanceof Error ? e : new Error(String(e)))
+    }
+    const timer = setTimeout(() => fail(new Error('the reader took too long to start')), timeoutMs)
+    createWorker(['por', 'eng'], 1, { errorHandler: fail }).then((worker) => {
+      clearTimeout(timer)
+      resolve(worker)
+    }, fail)
+  })
+}
+
+/** The page reader over [createWorker]; rejects when the reader can't start. */
+export async function pageReaderWith(createWorker: CreateWorker, timeoutMs = START_TIMEOUT_MS): Promise<PageReader> {
+  const worker = await startWorker(createWorker, timeoutMs)
   return {
     read: async (image) => {
       const canvas = await canvasOf(image)
@@ -52,4 +82,10 @@ export async function browserPageReader(): Promise<PageReader> {
       await worker.terminate()
     },
   }
+}
+
+/** The page reader of the browser: tesseract.js (as the cover reader), loaded when first used. */
+export async function browserPageReader(): Promise<PageReader> {
+  const { createWorker } = await import('tesseract.js')
+  return pageReaderWith(createWorker as unknown as CreateWorker)
 }

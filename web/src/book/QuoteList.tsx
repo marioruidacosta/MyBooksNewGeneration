@@ -47,11 +47,18 @@ export function QuoteList({ store, bookId, currentPage = null, pageReader = brow
     setReading(true)
     try {
       reader.current ??= pageReader()
-      const read = await (await reader.current).read(photo)
+      let r: PageReader
+      try {
+        r = await reader.current
+      } catch (e) {
+        // It never started: the next photo tries again. A reader that started is kept, even when a read fails.
+        reader.current = null
+        throw e
+      }
+      const read = await r.read(photo)
       if (read.words.length === 0) setPhotoProblem('No text found in the photo')
       else setShot({ photo, ...read })
     } catch (e) {
-      reader.current = null
       setPhotoProblem(`Couldn't read the page (${e instanceof Error ? e.message : String(e)})`)
     } finally {
       setReading(false)

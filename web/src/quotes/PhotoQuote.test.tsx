@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PageWord } from './pageText'
@@ -74,6 +74,22 @@ describe('marking a quote on the photo', () => {
   it('useThisWaitsForAWord', () => {
     render(<PhotoQuote photo={photo} words={page} size={size} onUse={vi.fn()} onRetake={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Use this' })).toBeDisabled()
+  })
+
+  it('aTapBetweenWordsMarksTheNearest', () => {
+    const { container } = render(<PhotoQuote photo={photo} words={page} size={size} onUse={vi.fn()} onRetake={vi.fn()} />)
+    const shown = container.querySelector('.photo-quote__page') as HTMLElement
+    // The photo (200 x 100 pixels) shown at 400 x 200: a tap at (120, 90) is the photo's (60, 45), just right of 'tion'.
+    vi.spyOn(shown, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 400, height: 200, right: 400, bottom: 200, x: 0, y: 0, toJSON: () => ({}) })
+    fireEvent.click(shown, { clientX: 120, clientY: 90 })
+    expect(pressed()).toEqual(['tion'])
+  })
+
+  it('thePageKeepsThePhotosShape', () => {
+    const { container } = render(<PhotoQuote photo={photo} words={page} size={size} onUse={vi.fn()} onRetake={vi.fn()} />)
+    const shown = container.querySelector('.photo-quote__page') as HTMLElement
+    // The CSS sizes the page from its width-to-height ratio, so a capped height narrows it instead of squashing it.
+    expect(shown.style.getPropertyValue('--photo-ratio')).toBe('2')
   })
 
   it('retakeAsksForAnotherPhoto', async () => {

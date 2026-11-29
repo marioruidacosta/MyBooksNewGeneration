@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { passage, type PageWord } from './pageText'
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
+import { nearestWord, passage, type PageWord } from './pageText'
 
 type Props = {
   photo: Blob
@@ -37,11 +37,18 @@ export function PhotoQuote({ photo, words, size, onUse, onRetake }: Props) {
   const from = first === null ? -1 : Math.min(first, last ?? first)
   const to = first === null ? -1 : Math.max(first, last ?? first)
   const pct = (v: number, of: number) => `${(v / of) * 100}%`
+  // A tap between words (on a phone the words are small) marks the nearest one.
+  const tapPage = (e: MouseEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    if (r.width === 0 || r.height === 0) return
+    const i = nearestWord(words, ((e.clientX - r.left) / r.width) * size.width, ((e.clientY - r.top) / r.height) * size.height)
+    if (i >= 0) tap(i)
+  }
 
   return (
     <div className="photo-quote">
       <p className="hint">Tap the first and last words of the quote.</p>
-      <div className="photo-quote__page" style={{ aspectRatio: `${size.width} / ${size.height}` }}>
+      <div className="photo-quote__page" style={{ '--photo-ratio': String(size.width / size.height) } as CSSProperties} onClick={tapPage}>
         {url && <img src={url} alt="The photo of the page" />}
         {words.map((w, i) => (
           <button
@@ -56,7 +63,10 @@ export function PhotoQuote({ photo, words, size, onUse, onRetake }: Props) {
               width: pct(w.box.x1 - w.box.x0, size.width),
               height: pct(w.box.y1 - w.box.y0, size.height),
             }}
-            onClick={() => tap(i)}
+            onClick={(e) => {
+              e.stopPropagation()
+              tap(i)
+            }}
           />
         ))}
       </div>
