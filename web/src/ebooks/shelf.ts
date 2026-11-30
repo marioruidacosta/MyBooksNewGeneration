@@ -40,7 +40,8 @@ export class EbookShelf {
       size: bytes.byteLength,
       addedAt: Date.now(),
       type: file.type || 'application/epub+zip',
-      bytes: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer,
+      // blobBytes's view covers its whole buffer: kept as it is, not copied (an ebook can be large).
+      bytes: bytes.buffer as ArrayBuffer,
     }
     await this.db.put(FILES, row)
   }

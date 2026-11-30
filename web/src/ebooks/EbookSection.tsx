@@ -90,9 +90,19 @@ export function EbookSection({ store, bookId, installed, shelf, onRead }: Props)
     }
   }
 
+  /** Asks first: the place, bookmarks and highlights kept here go with the file (the quotes stay). */
   const remove = async () => {
-    await (await shelf)?.remove(bookId)
-    setHere(null)
+    if (!window.confirm('Remove this ebook from this device? Your place, bookmarks and highlights here go with it.')) return
+    setProblem('')
+    setBusy(true)
+    try {
+      await (await shelf)?.remove(bookId)
+      setHere(null)
+    } catch (e) {
+      setProblem(`Couldn't remove the ebook (${e instanceof Error ? e.message : String(e)}).`)
+    } finally {
+      setBusy(false)
+    }
   }
 
   if (!installed && !phoneLine) return null

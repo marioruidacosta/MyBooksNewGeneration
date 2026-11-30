@@ -260,4 +260,8 @@ describe('the bookcase drawing', () => {
     // The bars are solid, so the text never shows through them.
     expect(css).toMatch(/\.reader__bar\s*\{[^}]*background:\s*inherit/)
   })
+
+  it('theFromAPhotoCommentSitsOnItsRule', () => {
+    expect(css).toMatch(/\/\* From a photo and its message[^*]*\*\/\s*\.quote__photo\s*\{/)
+  })
 })

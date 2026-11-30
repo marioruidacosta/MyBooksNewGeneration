@@ -77,11 +77,36 @@ describe('the Ebook section of a book', () => {
   it('removeTakesTheEbookOffThisDevice', async () => {
     store = await open()
     await shelf.put('b1', epub())
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = userEvent.setup()
     render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    expect(confirm).toHaveBeenCalledTimes(1)
     expect(await screen.findByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
     expect(await shelf.info('b1')).toBeNull()
+  })
+
+  it('removeAsksFirst', async () => {
+    store = await open()
+    await shelf.put('b1', epub())
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
+    expect(await shelf.info('b1')).not.toBeNull()
+  })
+
+  it('aFailedRemoveSaysSo', async () => {
+    store = await open()
+    await shelf.put('b1', epub())
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.spyOn(shelf, 'remove').mockRejectedValue(new Error('no room'))
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't remove the ebook (no room).")
+    expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
   })
 
   it('aBrokenFileIsRefusedAndNothingIsKept', async () => {
@@ -137,6 +162,35 @@ describe('the Ebook section of a book', () => {
     render(<Harness />)
     act(() => store.remove('books', 'b1'))
     await waitFor(async () => expect(await shelf.info('b1')).toBeNull())
+  })
+
+  it('aChangeThatLeavesTheBooksAloneDoesNotListThemAgain', async () => {
+    // Sync status and other changes come often; only a new list of books is worth reading through.
+    store = await open()
+    let reads = 0
+    const listed = book('b1')
+    Object.defineProperty(listed, 'id', {
+      get: () => {
+        reads++
+        return 'b1'
+      },
+    })
+    vi.spyOn(store, 'books').mockReturnValue([listed])
+    let changed = () => {}
+    vi.spyOn(store, 'subscribe').mockImplementation((fn: () => void) => {
+      changed = fn
+      return () => {}
+    })
+    function Harness() {
+      useEbookPruning(store, Promise.resolve(shelf))
+      return null
+    }
+    render(<Harness />)
+    expect(reads).toBeGreaterThan(0)
+    const first = reads
+    act(() => changed())
+    act(() => changed())
+    expect(reads).toBe(first)
   })
 
   it('nothingIsPrunedBeforeTheLibraryHasLoaded', async () => {

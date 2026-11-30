@@ -22,6 +22,17 @@ describe('the ebooks kept on this device', () => {
     expect(new TextDecoder().decode(await blobBytes(file!))).toBe('PK epub bytes')
   })
 
+  it('keepingAFileDoesNotCopyItsBytesAgain', async () => {
+    // A large ebook is read into memory once; storing it must not make a second copy of the bytes.
+    const slice = vi.spyOn(ArrayBuffer.prototype, 'slice')
+    await blobBytes(epub('Ensaio.epub'))
+    const reading = slice.mock.calls.length
+    slice.mockClear()
+    await shelf.put('b1', epub('Ensaio.epub'))
+    expect(slice.mock.calls.length).toBe(reading)
+    expect(await shelf.info('b1')).toMatchObject({ size: 13 })
+  })
+
   it('replacingKeepsOneFile', async () => {
     await shelf.put('b1', epub('Old.epub'))
     await shelf.put('b1', epub('New.epub'))

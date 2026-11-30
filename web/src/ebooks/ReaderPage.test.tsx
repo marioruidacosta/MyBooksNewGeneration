@@ -273,6 +273,36 @@ describe('reading an ebook', () => {
     expect(store.quotes('b1')[0].text).toHaveLength(5000)
   })
 
+  it('onlySpacesCannotBeHighlighted', async () => {
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.select({ text: '  \n\t ', cfi: 'h1' })
+    expect(screen.queryByRole('button', { name: 'Highlight' })).not.toBeInTheDocument()
+  })
+
+  it('theCutNeverSplitsACharacter', async () => {
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    // The emoji is two UTF-16 units across the limit: it goes whole, never half.
+    f.select({ text: `${'a'.repeat(4999)}😀b`, cfi: 'h1' })
+    await user.click(screen.getByRole('button', { name: 'Highlight' }))
+    expect(store.quotes('b1')[0].text).toBe('a'.repeat(4999))
+  })
+
+  it('aContentsListWithTheSameLinkTwiceShowsBoth', async () => {
+    const error = vi.spyOn(console, 'error')
+    const f = fakeView({ toc: () => [{ label: 'Parte I', href: 'c1.xhtml' }, { label: 'Capítulo 1', href: 'c1.xhtml' }] })
+    const user = userEvent.setup()
+    show(f)
+    await user.click(await screen.findByRole('button', { name: 'Contents' }))
+    expect(screen.getByRole('button', { name: 'Parte I' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Capítulo 1' })).toBeInTheDocument()
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/)
+  })
+
   it('aHighlightWhoseQuoteIsGoneIsNotShown', async () => {
     await shelf.addHighlight('b1', 'gone', 'h9')
     const f = fakeView()

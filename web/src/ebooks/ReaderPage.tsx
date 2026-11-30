@@ -29,6 +29,13 @@ function loadLook(): ReaderLook {
   return DEFAULT_LOOK
 }
 
+/** [text] cut to the quote limit, never through a character (an emoji is two UTF-16 units). */
+function cutQuote(text: string): string {
+  const cut = text.slice(0, MAX_QUOTE_TEXT)
+  const last = cut.charCodeAt(cut.length - 1)
+  return cut.length < text.length && last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut
+}
+
 function saveLook(look: ReaderLook): void {
   try {
     localStorage.setItem(LOOK_KEY, JSON.stringify(look))
@@ -81,7 +88,8 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
       opened = v
       view.current = v
       kept.current = s
-      v.onSelect(setSelection)
+      // Only spaces selected: nothing to highlight.
+      v.onSelect((s) => setSelection(s && s.text.trim() ? s : null))
       v.onTapMark(setTapped)
       // A tap on the left of the page goes back, on the right forward; in the middle it shows or hides the controls.
       v.onTap((x) => {
@@ -163,7 +171,7 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
     setSelection(null)
     const quoteId = crypto.randomUUID()
     store.createQuote({
-      id: quoteId, bookId, text: text.trim().slice(0, MAX_QUOTE_TEXT), page: null, dateAdded: Date.now(), position: null, deleted: false,
+      id: quoteId, bookId, text: cutQuote(text.trim()), page: null, dateAdded: Date.now(), position: null, deleted: false,
     })
     await kept.current?.addHighlight(bookId, quoteId, cfi)
     setHighlights((h) => [...h, { quoteId, cfi }])
@@ -254,8 +262,9 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
           )}
           {contents && (
             <ul className="reader__contents" aria-label="Contents">
-              {contents.map((c) => (
-                <li key={c.href}>
+              {/* By place in the list: a book's contents can link the same place twice. */}
+              {contents.map((c, i) => (
+                <li key={i}>
                   <button
                     type="button"
                     onClick={() => {

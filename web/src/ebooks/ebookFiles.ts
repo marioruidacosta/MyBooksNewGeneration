@@ -12,10 +12,15 @@ export function useEbookPruning(store: LibraryStore | null, shelf: Promise<Ebook
   useEffect(() => {
     if (!store || !shelf) return
     let last: string | null = null
+    let listed: unknown = null
     const prune = () => {
       // Only a library the cloud has answered for: an empty or partial one may just not be here yet.
       if (!store.hasPulled || store.localCopyFailed) return
-      const ids = store.books().map((b) => b.id)
+      // The same list (the store keeps it until its data changes): sync status and the like, nothing to read through.
+      const books = store.books()
+      if (books === listed) return
+      listed = books
+      const ids = books.map((b) => b.id)
       const key = ids.join('\n')
       if (key === last) return
       last = key
