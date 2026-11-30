@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rowKey, type SyncApi } from '../sync/api'
@@ -178,5 +178,76 @@ describe('reading an ebook', () => {
     await waitFor(() => expect(f.view.open).toHaveBeenCalled())
     unmount()
     expect(f.view.close).toHaveBeenCalled()
+  })
+
+  it('aBookmarkIsAddedListedAndGoneTo', async () => {
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'c1', fraction: 0.5, chapter: 'II' })
+    await user.click(screen.getByRole('button', { name: 'Add bookmark' }))
+    await user.click(screen.getByRole('button', { name: 'Bookmarks' }))
+    const list = await screen.findByRole('list', { name: 'Bookmarks' })
+    await user.click(within(list).getByRole('button', { name: 'II · 50%' }))
+    expect(f.view.goTo).toHaveBeenCalledWith('c1')
+    await user.click(screen.getByRole('button', { name: 'Bookmarks' }))
+    await user.click(screen.getByRole('button', { name: 'Delete bookmark II · 50%' }))
+    await waitFor(async () => expect(await shelf.bookmarks('b1')).toEqual([]))
+    expect(screen.queryByRole('button', { name: 'II · 50%' })).not.toBeInTheDocument()
+  })
+
+  it('aHighlightBecomesAQuote', async () => {
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.select({ text: '  a memória é um espelho  ', cfi: 'h1' })
+    await user.click(screen.getByRole('button', { name: 'Highlight' }))
+    expect(store.quotes('b1')).toMatchObject([{ text: 'a memória é um espelho', page: null, position: null }])
+    await waitFor(async () => expect(await shelf.highlights('b1')).toEqual([{ quoteId: store.quotes('b1')[0].id, cfi: 'h1' }]))
+    expect(f.view.mark).toHaveBeenCalledWith('h1')
+    expect(screen.queryByRole('button', { name: 'Highlight' })).not.toBeInTheDocument()
+  })
+
+  it('highlightsAreShownWhenTheBookIsReopened', async () => {
+    store.createQuote({ id: 'q1', bookId: 'b1', text: 'x', page: null, dateAdded: 1, position: null, deleted: false })
+    await shelf.addHighlight('b1', 'q1', 'h1')
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.mark).toHaveBeenCalledWith('h1'))
+  })
+
+  it('aLongSelectionIsCutToTheQuoteLimit', async () => {
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.select({ text: 'a'.repeat(6000), cfi: 'h1' })
+    await user.click(screen.getByRole('button', { name: 'Highlight' }))
+    expect(store.quotes('b1')[0].text).toHaveLength(5000)
+  })
+
+  it('aHighlightWhoseQuoteIsGoneIsNotShown', async () => {
+    await shelf.addHighlight('b1', 'gone', 'h9')
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    await waitFor(async () => expect(await shelf.highlights('b1')).toEqual([]))
+    expect(f.view.mark).not.toHaveBeenCalledWith('h9')
+  })
+
+  it('removingAHighlightKeepsTheQuote', async () => {
+    store.createQuote({ id: 'q1', bookId: 'b1', text: 'x', page: null, dateAdded: 1, position: null, deleted: false })
+    await shelf.addHighlight('b1', 'q1', 'h1')
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await waitFor(() => expect(f.view.mark).toHaveBeenCalledWith('h1'))
+    f.tapMark('h1')
+    await user.click(screen.getByRole('button', { name: 'Remove highlight' }))
+    expect(f.view.unmark).toHaveBeenCalledWith('h1')
+    await waitFor(async () => expect(await shelf.highlights('b1')).toEqual([]))
+    expect(store.quotes('b1')).toHaveLength(1)
   })
 })
