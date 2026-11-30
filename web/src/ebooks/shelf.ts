@@ -100,7 +100,8 @@ export class EbookShelf {
 
   /** Lets go of the ebooks of every book not in [live] (deleted here or on another device). */
   async prune(live: Set<string>): Promise<void> {
-    for (const { bookId } of await this.all()) if (!live.has(bookId)) await this.remove(bookId)
+    // Keys only: the files themselves stay on disk.
+    for (const bookId of (await this.db.getAllKeys(FILES)) as string[]) if (!live.has(bookId)) await this.remove(bookId)
   }
 }
 
@@ -121,14 +122,22 @@ export async function openShelf(owner: string): Promise<EbookShelf | null> {
   }
 }
 
-let asked = false
-/** Asks the browser to keep this site's storage (so iOS doesn't clear the ebooks); once a session, a refusal is fine. */
+/** Asks the browser to keep this site's storage (so iOS doesn't clear the ebooks), when the first ebook comes; a refusal is fine. */
 export async function keepStorage(): Promise<void> {
-  if (asked) return
-  asked = true
   try {
     await navigator.storage?.persist?.()
   } catch {
     // Kept or not, reading works the same.
   }
+}
+
+const shelves = new Map<string, Promise<EbookShelf | null>>()
+/** [owner]'s shelf, opened once per session. */
+export function shelfFor(owner: string): Promise<EbookShelf | null> {
+  let shelf = shelves.get(owner)
+  if (!shelf) {
+    shelf = openShelf(owner)
+    shelves.set(owner, shelf)
+  }
+  return shelf
 }

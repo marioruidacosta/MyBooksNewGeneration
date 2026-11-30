@@ -1,3 +1,6 @@
+import { useEbookPruning } from './ebooks/EbookSection'
+import { shelfFor } from './ebooks/shelf'
+import { isInstalled } from './pwa/installed'
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { findShelf } from './physical/model'
 import { photoCopies } from './share/photoCopies'
@@ -102,6 +105,8 @@ function Shell() {
   const store = useOptionalStore()
   const phone = usePhone()
   useCommitOnHide()
+  // In the installed app, the ebooks of books gone (here or on another device) go too.
+  useEbookPruning(store, store && isInstalled() ? shelfFor(store.owner) : null)
   const publisher = useContext(SharingContext)
   return (
     <WithCommunity>

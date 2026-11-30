@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { isInstalled } from './installed'
 
 /** Where this browser remembers that the hint was dismissed. */
 export const HINT_KEY = 'mybooks.installHint.dismissed'
@@ -8,10 +9,7 @@ function inIosSafariNotInstalled(): boolean {
   const agent = navigator.userAgent
   const ios = /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)
   if (!ios || /CriOS|FxiOS|EdgiOS|OPiOS/.test(agent)) return false
-  const installed =
-    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
-    (typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches)
-  return !installed
+  return !isInstalled()
 }
 
 function dismissedBefore(): boolean {

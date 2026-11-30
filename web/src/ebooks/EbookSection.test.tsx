@@ -1,0 +1,135 @@
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { rowKey, type SyncApi } from '../sync/api'
+import type { Book, SyncRow } from '../sync/model'
+import { LibraryStore } from '../sync/store'
+import { EbookSection, useEbookPruning } from './EbookSection'
+import { openShelf, type EbookShelf } from './shelf'
+
+function book(id: string): Book {
+  return {
+    id, isbn: null, title: `Book ${id}`, authors: 'Someone', publisher: null, publishedYear: null, pageCount: null,
+    coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 1, dateRead: null,
+    dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null,
+    lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false,
+  }
+}
+
+const phoneEbook: SyncRow = {
+  table: 'ebooks', id: 'b1', seq: 1, times: { format: 5 },
+  fields: { format: 'EPUB', file_name: 'blindness.epub', size: 1234, deleted: false },
+}
+
+async function open(rows: SyncRow[] = []) {
+  const api: SyncApi = {
+    pull: async (after) => (after === 0 ? { rows, last: rows.length } : { rows: [], last: after }),
+    push: async (changes) => ({ applied: changes.map((c) => rowKey(c.table, c.id)), rejected: [] }),
+    onPing: () => () => {},
+  }
+  const store = new LibraryStore({ api, owner: 'u1', pollMs: 0, retryDelays: [60_000] })
+  await store.load()
+  store.create(book('b1'))
+  return store
+}
+
+const epub = (name = 'Ensaio.epub', text = 'PK epub bytes') => new File([text], name, { type: 'application/epub+zip' })
+
+let store: LibraryStore
+let shelf: EbookShelf
+beforeEach(async () => {
+  globalThis.indexedDB = new IDBFactory()
+  shelf = (await openShelf('u1'))!
+})
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await store?.close()
+})
+
+describe('the Ebook section of a book', () => {
+  it('inTheAppAnEbookIsAddedAndShown', async () => {
+    store = await open()
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    await user.upload(await screen.findByLabelText('Add ebook'), epub())
+    expect(await screen.findByText('Ensaio.epub · 1 KB')).toBeInTheDocument()
+    for (const name of ['Read', 'Replace', 'Remove']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    expect(await shelf.info('b1')).toMatchObject({ name: 'Ensaio.epub' })
+  })
+
+  it('readOpensTheReader', async () => {
+    store = await open()
+    await shelf.put('b1', epub())
+    const onRead = vi.fn()
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={onRead} />)
+    await user.click(await screen.findByRole('button', { name: 'Read' }))
+    expect(onRead).toHaveBeenCalledTimes(1)
+  })
+
+  it('removeTakesTheEbookOffThisDevice', async () => {
+    store = await open()
+    await shelf.put('b1', epub())
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    expect(await screen.findByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
+    expect(await shelf.info('b1')).toBeNull()
+  })
+
+  it('aBrokenFileIsRefusedAndNothingIsKept', async () => {
+    store = await open()
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    await user.upload(await screen.findByLabelText('Add ebook'), epub('fake.epub', '%PDF-1.7 not a zip'))
+    expect(await screen.findByRole('alert')).toHaveTextContent("That file isn't an EPUB.")
+    expect(await shelf.all()).toEqual([])
+  })
+
+  it('inTheAppThePhonesEbookIsAHint', async () => {
+    store = await open([phoneEbook])
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    expect(await screen.findByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
+  })
+
+  it('inABrowserReadIsDisabledWithAHint', async () => {
+    store = await open([phoneEbook])
+    render(<EbookSection store={store} bookId="b1" installed={false} shelf={Promise.resolve(null)} onRead={vi.fn()} />)
+    expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
+    expect(screen.getByText('Read it in the MyBooks app on your phone')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Add ebook' })).not.toBeInTheDocument()
+  })
+
+  it('inABrowserWithoutAPhoneEbookThereIsNoSection', async () => {
+    store = await open()
+    render(<EbookSection store={store} bookId="b1" installed={false} shelf={Promise.resolve(null)} onRead={vi.fn()} />)
+    expect(screen.queryByRole('region', { name: 'Ebook' })).not.toBeInTheDocument()
+  })
+
+  it('aDeletedBookLosesItsEbook', async () => {
+    store = await open()
+    await shelf.put('b1', epub())
+    function Harness() {
+      useEbookPruning(store, Promise.resolve(shelf))
+      return null
+    }
+    render(<Harness />)
+    act(() => store.remove('books', 'b1'))
+    await waitFor(async () => expect(await shelf.info('b1')).toBeNull())
+  })
+
+  it('theFirstEbookAsksToKeepTheStorage', async () => {
+    store = await open()
+    const persist = vi.fn(async () => true)
+    Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    await user.upload(await screen.findByLabelText('Add ebook'), epub())
+    await screen.findByText('Ensaio.epub · 1 KB')
+    expect(persist).toHaveBeenCalledTimes(1)
+  })
+})
