@@ -538,19 +538,29 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .reader { position: fixed; inset: 0; z-index: 50; background: #fbf7f0; color: #1e1b16; }
 .reader--sepia { background: #f3e9d2; color: #3a2a1c; }
 .reader--dark { background: #16130f; color: #eae1d6; }
-.reader__page { position: absolute; inset: 3rem 0 2rem; }
-.reader__edge, .reader__middle { position: absolute; top: 3rem; bottom: 2rem; z-index: 1; min-height: 0; padding: 0; border: 0; background: transparent; }
-.reader__edge:hover:not(:disabled), .reader__middle:hover:not(:disabled) { background: transparent; }
-.reader__edge--prev { left: 0; width: 22%; }
-.reader__edge--next { right: 0; width: 22%; }
-.reader__middle { left: 22%; right: 22%; pointer-events: none; }
-.reader__bar { position: absolute; left: 0; right: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0; padding: max(0.375rem, env(safe-area-inset-top)) 0.5rem 0.375rem; }
-.reader__bar--top { top: 0; }
-.reader__bar--bottom { bottom: 0; justify-content: center; padding-bottom: max(0.375rem, env(safe-area-inset-bottom)); font-size: 0.8125rem; opacity: 0.75; }
+/* The page sits below the status bar (the installed app draws under it) and the top bar, and above the home bar. */
+.reader__page {
+  position: absolute; left: 0; right: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 3rem); bottom: calc(env(safe-area-inset-bottom, 0px) + 2.75rem);
+}
+.reader__bar { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 0.375rem; margin: 0; background: inherit; }
+.reader__bar--top { top: 0; padding: calc(env(safe-area-inset-top, 0px) + 0.375rem) 0.5rem 0.375rem; }
+.reader__bar--bottom {
+  bottom: 0; justify-content: space-between; padding: 0.25rem 0.5rem calc(env(safe-area-inset-bottom, 0px) + 0.25rem);
+  font-size: 0.8125rem;
+}
+.reader__bar--bottom span { opacity: 0.75; }
+.reader__look {
+  position: absolute; right: 0.5rem; top: calc(env(safe-area-inset-top, 0px) + 3rem); z-index: 3; display: flex; flex-wrap: wrap;
+  gap: 0.375rem; max-width: calc(100% - 1rem); padding: 0.5rem; background: inherit; border: 1px solid currentColor; border-radius: var(--radius);
+}
+.reader__look button { padding: 0.25rem 0.625rem; color: inherit; border-color: currentColor; background: transparent; }
+.reader__look button:hover:not(:disabled) { background: transparent; }
+.reader__look button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
 .reader__bar button { padding: 0.25rem 0.625rem; color: inherit; border-color: currentColor; background: transparent; }
 .reader__bar button:hover:not(:disabled), .reader__contents button:hover:not(:disabled) { background: transparent; }
 .reader__bar button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
-.reader__contents { position: absolute; top: 3rem; left: 0.5rem; right: 0.5rem; z-index: 3; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.5rem; list-style: none; background: inherit; border: 1px solid currentColor; border-radius: var(--radius); }
+.reader__contents { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 3rem); left: 0.5rem; right: 0.5rem; z-index: 3; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.5rem; list-style: none; background: inherit; border: 1px solid currentColor; border-radius: var(--radius); }
 .reader__contents button { width: 100%; text-align: left; color: inherit; border: 0; background: transparent; }
 .reader__action { position: absolute; left: 50%; bottom: 2.5rem; z-index: 3; transform: translateX(-50%); }
 .reader__bookmark { display: flex; align-items: center; gap: 0.25rem; }

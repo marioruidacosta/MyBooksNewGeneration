@@ -11,8 +11,10 @@ export function fileSize(bytes: number): string {
 export function useEbookPruning(store: LibraryStore | null, shelf: Promise<EbookShelf | null> | null): void {
   useEffect(() => {
     if (!store || !shelf) return
-    let last = ''
+    let last: string | null = null
     const prune = () => {
+      // Only a library the cloud has answered for: an empty or partial one may just not be here yet.
+      if (!store.hasPulled || store.localCopyFailed) return
       const ids = store.books().map((b) => b.id)
       const key = ids.join('\n')
       if (key === last) return

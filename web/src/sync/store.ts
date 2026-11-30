@@ -303,6 +303,11 @@ export class LibraryStore {
     return this._status
   }
 
+  /** The cloud answered a pull this session: the books listed are all there are (not "not here yet"). */
+  get hasPulled(): boolean {
+    return this.pulled
+  }
+
   /** The browser's copy of the library wouldn't open (twice): nothing is kept here, so changes can't be saved here. */
   get localCopyFailed(): boolean {
     return this._localCopyFailed

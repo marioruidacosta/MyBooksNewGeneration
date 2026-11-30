@@ -4,6 +4,8 @@ export type TocItem = { label: string; href: string; subitems?: TocItem[] | null
 
 export type FoliateBook = {
   toc?: TocItem[] | null
+  /** The book's pages, in order; `id` is the page's href (the name `transformTarget` gives its resource). */
+  sections?: ({ id: string } | null)[]
   /** Fires `data` (detail: { data, type, name }) for each resource before it becomes a blob URL; `data` may be replaced. */
   transformTarget?: EventTarget
 }

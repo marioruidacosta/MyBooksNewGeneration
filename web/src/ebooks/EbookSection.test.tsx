@@ -9,6 +9,7 @@ import { LibraryStore } from '../sync/store'
 import { EbookSection } from './EbookSection'
 import { useEbookPruning } from './ebookFiles'
 import { openShelf, type EbookShelf } from './shelf'
+import { minimalEpub, testZip } from './testZip'
 
 function book(id: string): Book {
   return {
@@ -24,9 +25,12 @@ const phoneEbook: SyncRow = {
   fields: { format: 'EPUB', file_name: 'blindness.epub', size: 1234, deleted: false },
 }
 
-async function open(rows: SyncRow[] = []) {
+async function open(rows: SyncRow[] = [], pullFails = false) {
   const api: SyncApi = {
-    pull: async (after) => (after === 0 ? { rows, last: rows.length } : { rows: [], last: after }),
+    pull: async (after) => {
+      if (pullFails) throw new Error('offline')
+      return after === 0 ? { rows, last: rows.length } : { rows: [], last: after }
+    },
     push: async (changes) => ({ applied: changes.map((c) => rowKey(c.table, c.id)), rejected: [] }),
     onPing: () => () => {},
   }
@@ -36,7 +40,7 @@ async function open(rows: SyncRow[] = []) {
   return store
 }
 
-const epub = (name = 'Ensaio.epub', text = 'PK epub bytes') => new File([text], name, { type: 'application/epub+zip' })
+const epub = (name = 'Ensaio.epub', bytes: Uint8Array | string = minimalEpub()) => new File([bytes], name, { type: 'application/epub+zip' })
 
 let store: LibraryStore
 let shelf: EbookShelf
@@ -89,6 +93,18 @@ describe('the Ebook section of a book', () => {
     expect(await shelf.all()).toEqual([])
   })
 
+  it('aZipThatIsNotAnEpubIsRefused', async () => {
+    store = await open()
+    const user = userEvent.setup()
+    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    // A .docx, a comic or a truncated download: a zip, but no EPUB inside.
+    await user.upload(await screen.findByLabelText('Add ebook'), epub('fake.epub', testZip([['word/document.xml', '<w/>']])))
+    expect(await screen.findByRole('alert')).toHaveTextContent("That file isn't an EPUB.")
+    await user.upload(screen.getByLabelText('Add ebook'), epub('cut.epub', minimalEpub().slice(0, 40)))
+    expect(await screen.findByRole('alert')).toHaveTextContent("That file isn't an EPUB.")
+    expect(await shelf.all()).toEqual([])
+  })
+
   it('inTheAppThePhonesEbookIsAHint', async () => {
     store = await open([phoneEbook])
     render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
@@ -121,6 +137,21 @@ describe('the Ebook section of a book', () => {
     render(<Harness />)
     act(() => store.remove('books', 'b1'))
     await waitFor(async () => expect(await shelf.info('b1')).toBeNull())
+  })
+
+  it('nothingIsPrunedBeforeTheLibraryHasLoaded', async () => {
+    // No books because the library couldn't be fetched, not because they were deleted.
+    store = await open([], true)
+    store.remove('books', 'b1')
+    store.create({ ...book('b1'), id: 'b2' })
+    await shelf.put('b1', epub())
+    function Harness() {
+      useEbookPruning(store, Promise.resolve(shelf))
+      return null
+    }
+    render(<Harness />)
+    await new Promise((r) => setTimeout(r, 50))
+    expect(await shelf.info('b1')).not.toBeNull()
   })
 
   it('theFirstEbookAsksToKeepTheStorage', async () => {

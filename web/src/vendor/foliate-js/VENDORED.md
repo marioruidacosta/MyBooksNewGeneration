@@ -21,9 +21,16 @@ Not kept: the PDF (with `vendor/pdfjs`, 13 MB), MOBI, FB2 and comic-book loaders
 
 ## Security
 
-foliate-js does not run an EPUB's scripts safely on its own (WebKit needs `allow-scripts` on the iframe). The app
-cleans every page before it is shown (`src/ebooks/sanitize.ts`, attached to `book.transformTarget`'s `data` event in
-`src/ebooks/view.ts`): scripts, `on*` handlers and `javascript:` links are removed, and each page carries a
-Content-Security-Policy with no scripts and no network.
+foliate-js does not run an EPUB's scripts safely on its own (WebKit needs `allow-scripts` on the iframe, and the
+book's blob: pages share the app's origin). The app cleans every resource before it is shown (`src/ebooks/view.ts`
+`cleanResource`, attached to `book.transformTarget`'s `data` event before the view opens the book):
+
+- pages, SVG and CSS go through `src/ebooks/sanitize.ts`: elements that run, embed or navigate are removed in any
+  namespace, with `on*` handlers and `srcdoc`; addresses keep only safe kinds (remote ones only on links); every page
+  starts with a `<head>` whose first child is a Content-Security-Policy with no script and no network; an SVG page is
+  put inside such a page;
+- anything else foliate hands over as a Blob is kept only if it is a picture, a font or sound: a page of an odd type is
+  blanked;
+- links out of the book open with `noopener,noreferrer` (foliate's own `external-link` opening is stopped).
 
 `view.d.ts` declares the part of `view.js` the app uses (it is ours, not upstream's).

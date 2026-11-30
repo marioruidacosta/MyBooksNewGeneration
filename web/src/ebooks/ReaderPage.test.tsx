@@ -30,6 +30,7 @@ function fakeView(over: Partial<EbookView> = {}) {
   let relocate: (r: Relocation) => void = () => {}
   let select: (s: { text: string; cfi: string } | null) => void = () => {}
   let tapMark: (cfi: string) => void = () => {}
+  let tap: (x: number) => void = () => {}
   const view = {
     open: vi.fn(async () => {}),
     next: vi.fn(async () => {}),
@@ -43,6 +44,7 @@ function fakeView(over: Partial<EbookView> = {}) {
     onRelocate: (fn: (r: Relocation) => void) => void (relocate = fn),
     onSelect: (fn: (s: { text: string; cfi: string } | null) => void) => void (select = fn),
     onTapMark: (fn: (cfi: string) => void) => void (tapMark = fn),
+    onTap: (fn: (x: number) => void) => void (tap = fn),
     mark: vi.fn(async () => {}),
     unmark: vi.fn(async () => {}),
     close: vi.fn(),
@@ -53,6 +55,7 @@ function fakeView(over: Partial<EbookView> = {}) {
     relocate: (r: Relocation) => act(() => relocate(r)),
     select: (s: { text: string; cfi: string } | null) => act(() => select(s)),
     tapMark: (cfi: string) => act(() => tapMark(cfi)),
+    tap: (x: number) => act(() => tap(x)),
   }
 }
 
@@ -116,11 +119,50 @@ describe('reading an ebook', () => {
     const edit = vi.spyOn(store, 'edit')
     show(f)
     await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'start', fraction: 0.4, chapter: null })
     f.relocate({ cfi: 'a', fraction: 0.421, chapter: null })
     f.relocate({ cfi: 'b', fraction: 0.424, chapter: null })
     f.relocate({ cfi: 'c', fraction: 0.43, chapter: null })
     const progress = edit.mock.calls.filter(([table]) => table === 'books').map(([, , fields]) => fields)
     expect(progress).toEqual([{ progress_percent: 42 }, { progress_percent: 43 }])
+  })
+
+  it('openingTheReaderDoesNotChangeTheProgress', async () => {
+    // The Samsung has it at 60%: opening here (at the start) must not set it to 1% before a page is turned.
+    store.edit('books', 'b1', { progress_percent: 60 })
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'start', fraction: 0.01, chapter: null })
+    expect(store.book('b1')?.progressPercent).toBe(60)
+    f.relocate({ cfi: 'next', fraction: 0.02, chapter: null })
+    expect(store.book('b1')?.progressPercent).toBe(2)
+  })
+
+  it('tapsTurnPagesAndShowOrHideTheControls', async () => {
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.tap(0.1)
+    f.tap(0.9)
+    expect(f.view.prev).toHaveBeenCalledTimes(1)
+    expect(f.view.next).toHaveBeenCalledTimes(1)
+    f.tap(0.5)
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    f.tap(0.5)
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+  })
+
+  it('aPlaceWithoutAPositionWritesNothing', async () => {
+    // A blank page (one the cleaner emptied) has no position: foliate reports NaN.
+    const f = fakeView()
+    const edit = vi.spyOn(store, 'edit')
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'start', fraction: 0.1, chapter: 'I' })
+    f.relocate({ cfi: 'blank', fraction: Number.NaN, chapter: null })
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument()
+    expect(edit.mock.calls.filter(([table]) => table === 'books')).toEqual([])
   })
 
   it('openingDoesNotChangeTheStatus', async () => {
@@ -146,6 +188,9 @@ describe('reading an ebook', () => {
     const user = userEvent.setup()
     show(f)
     await waitFor(() => expect(f.view.setLook).toHaveBeenCalledWith({ size: 100, colors: 'light' }))
+    // Size and colours are behind one short button, so the bar fits a phone.
+    expect(screen.queryByRole('button', { name: 'A+' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Text and page' }))
     await user.click(screen.getByRole('button', { name: 'A+' }))
     expect(f.view.setLook).toHaveBeenLastCalledWith({ size: 110, colors: 'light' })
     await user.click(screen.getByRole('button', { name: 'Sepia' }))
@@ -186,8 +231,8 @@ describe('reading an ebook', () => {
     show(f)
     await waitFor(() => expect(f.view.open).toHaveBeenCalled())
     f.relocate({ cfi: 'c1', fraction: 0.5, chapter: 'II' })
-    await user.click(screen.getByRole('button', { name: 'Add bookmark' }))
     await user.click(screen.getByRole('button', { name: 'Bookmarks' }))
+    await user.click(screen.getByRole('button', { name: 'Add bookmark here' }))
     const list = await screen.findByRole('list', { name: 'Bookmarks' })
     await user.click(within(list).getByRole('button', { name: 'II · 50%' }))
     expect(f.view.goTo).toHaveBeenCalledWith('c1')

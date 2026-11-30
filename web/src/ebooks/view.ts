@@ -22,6 +22,8 @@ export type EbookView = {
   unmark(cfi: string): Promise<void>
   /** A tap on a highlight. */
   onTapMark(fn: (cfi: string) => void): void
+  /** A tap on the page (not a link, not while text is selected), at [x]: 0 the left edge, 1 the right. */
+  onTap(fn: (x: number) => void): void
   close(): void
 }
 
@@ -35,6 +37,46 @@ export const PAGE_COLORS: Record<ReaderLook['colors'], { paper: string; ink: str
 /** A book's contents as one list, in order; foliate-js gives null where there is no list. */
 export const flattenToc = (items: TocItem[] | null | undefined): { label: string; href: string }[] =>
   (items ?? []).flatMap((i) => [{ label: (i.label ?? '').trim(), href: i.href }, ...flattenToc(i.subitems)])
+
+/** Types a book may bring as they are (pictures, fonts, sound): nothing in them runs. */
+const PASSIVE = /^(image\/(?!svg)[a-z0-9.+-]+|font\/[a-z0-9.+-]+|audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+|application\/(font-[a-z0-9.+-]+|x-font-[a-z0-9.+-]+|vnd\.ms-opentype))$/
+
+/**
+ * A resource of the book as it may be shown. Text foliate parsed (pages, CSS, SVG) is cleaned ([sanitizeSection]); an
+ * SVG that is a [page] becomes a locked XHTML page. Anything else comes as a Blob and is kept only if it is a picture, a
+ * font or sound: a page of an odd type (`application/xml`, `text/html;charset=…`) is blanked, not served raw.
+ */
+export async function cleanResource(data: unknown, rawType: string, page: boolean): Promise<{ data: unknown; type: string }> {
+  const type = (rawType ?? '').toLowerCase().split(';')[0].trim()
+  const d = await data
+  if (typeof d === 'string') {
+    const svgPage = page && type === 'image/svg+xml'
+    return { data: sanitizeSection(d, type, { page }), type: svgPage ? 'application/xhtml+xml' : type }
+  }
+  return PASSIVE.test(type) ? { data: d, type } : { data: '', type: 'text/plain' }
+}
+
+/** What foliate's loader hands over for each resource, before it becomes a blob: URL (it awaits `data` and `type`). */
+export type ResourceDetail = { data: unknown; type: unknown; readonly name: string }
+
+/** Replaces [detail]'s data and type with the cleaned ones ([cleanResource]); [pages] are the book's pages. */
+export function cleanOnLoad(detail: ResourceDetail, pages: Set<string>): void {
+  // Read before they are replaced: the cleaned data must not wait on itself.
+  const { data, type } = detail
+  const cleaned = Promise.resolve(type).then((t) => cleanResource(data, String(t), pages.has(detail.name)))
+  detail.data = cleaned.then((c) => c.data)
+  detail.type = cleaned.then((c) => c.type)
+}
+
+/**
+ * A link out of the book: opened in a new window that can't reach back into the app, and only to http(s) or mailto;
+ * foliate's own opening (with a way back) is stopped.
+ */
+export function openExternal(e: Event): void {
+  e.preventDefault()
+  const href = (e as CustomEvent<{ href: string }>).detail.href
+  if (/^(https?:|mailto:)/i.test(href.trim())) window.open(href, '_blank', 'noopener,noreferrer')
+}
 
 /**
  * foliate-js in [host]. Every page of the book is cleaned before it is shown ([sanitizeSection]): the cleaner is
@@ -50,6 +92,7 @@ export async function foliateView(host: HTMLElement): Promise<EbookView> {
   view.style.width = '100%'
   view.style.height = '100%'
   host.append(view)
+  view.addEventListener('external-link', openExternal)
   // Highlights drawn as a translucent yellow marker.
   view.addEventListener('draw-annotation', (e) => {
     const { draw } = (e as CustomEvent<{ draw: (f: unknown, o: object) => void }>).detail
@@ -58,10 +101,9 @@ export async function foliateView(host: HTMLElement): Promise<EbookView> {
   return {
     async open(file, at) {
       const book = await makeBook(file)
-      book.transformTarget?.addEventListener('data', (e) => {
-        const detail = (e as CustomEvent<{ data: unknown; type: string }>).detail
-        detail.data = Promise.resolve(detail.data).then((d) => (typeof d === 'string' ? sanitizeSection(d, detail.type) : d))
-      })
+      // The book's pages (an SVG among them is a page, not a picture).
+      const pages = new Set((book.sections ?? []).flatMap((section) => (section ? [section.id] : [])))
+      book.transformTarget?.addEventListener('data', (e) => cleanOnLoad((e as CustomEvent<ResourceDetail>).detail, pages))
       await view.open(book)
       await view.init({ lastLocation: at, showTextStart: true })
     },
@@ -101,6 +143,21 @@ export async function foliateView(host: HTMLElement): Promise<EbookView> {
     },
     unmark: async (cfi) => {
       await view.deleteAnnotation({ value: cfi })
+    },
+    onTap(fn) {
+      view.addEventListener('load', (e) => {
+        const { doc } = (e as CustomEvent<{ doc: Document }>).detail
+        doc.addEventListener('click', (click) => {
+          const selection = doc.getSelection()
+          if (selection && !selection.isCollapsed) return
+          if ((click.target as Element | null)?.closest?.('a, area')) return
+          // Where the tap was on the reader (the page's frame may be wider than the screen, scrolled into columns).
+          const frame = doc.defaultView?.frameElement?.getBoundingClientRect()
+          const box = host.getBoundingClientRect()
+          if (!frame || box.width === 0) return
+          fn((frame.left + click.clientX - box.left) / box.width)
+        })
+      })
     },
     onTapMark(fn) {
       view.addEventListener('show-annotation', (e) => fn((e as CustomEvent<{ value: string }>).detail.value))

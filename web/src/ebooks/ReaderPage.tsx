@@ -57,6 +57,7 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
   const [look, setLook] = useState<ReaderLook>(loadLook)
   const [contents, setContents] = useState<{ label: string; href: string }[] | null>(null)
   const [controls, setControls] = useState(true)
+  const [showLook, setShowLook] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -82,10 +83,25 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
       kept.current = s
       v.onSelect(setSelection)
       v.onTapMark(setTapped)
+      // A tap on the left of the page goes back, on the right forward; in the middle it shows or hides the controls.
+      v.onTap((x) => {
+        if (x < 0.3) void v.prev()
+        else if (x > 0.7) void v.next()
+        else setControls((c) => !c)
+      })
+      // The first place is where the book opened, not reading: the progress kept for the book (maybe from another
+      // device) stays until the reader moves.
+      let opening = true
       v.onRelocate((r) => {
         setWhere(r)
         void s.setPlace(bookId, { cfi: r.cfi, fraction: r.fraction })
-        // Only a change of whole percent is written: turning pages must not fill the sync queue.
+        if (opening) {
+          opening = false
+          return
+        }
+        // Only a change of whole percent is written: turning pages must not fill the sync queue. A page with no
+        // position (a blank one) writes nothing.
+        if (!Number.isFinite(r.fraction)) return
         const percent = Math.round(r.fraction * 100)
         if (percent !== lastPercent) {
           lastPercent = percent
@@ -126,7 +142,7 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
     view.current?.setLook(next)
   }
 
-  const percent = where ? `${String(Math.round(where.fraction * 100))}%` : ''
+  const percent = where && Number.isFinite(where.fraction) ? `${String(Math.round(where.fraction * 100))}%` : ''
   const label = where ? [where.chapter, percent].filter(Boolean).join(' · ') : ''
 
   const addBookmark = async () => {
@@ -172,9 +188,6 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
         </div>
       ) : (
         <>
-          <button type="button" className="reader__edge reader__edge--prev" aria-label="Previous page" onClick={() => void view.current?.prev()} />
-          <button type="button" className="reader__middle" aria-label={controls ? 'Hide the controls' : 'Show the controls'} onClick={() => setControls((c) => !c)} />
-          <button type="button" className="reader__edge reader__edge--next" aria-label="Next page" onClick={() => void view.current?.next()} />
           {controls && (
             <>
               <div className="reader__bar reader__bar--top">
@@ -185,16 +198,26 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
                 <button type="button" aria-expanded={showBookmarks} onClick={() => setShowBookmarks((b) => !b)}>
                   Bookmarks
                 </button>
-                <button type="button" disabled={!where} onClick={() => void addBookmark()}>Add bookmark</button>
-                <button type="button" disabled={look.size <= MIN_SIZE} onClick={() => changeLook({ ...look, size: look.size - 10 })}>A−</button>
-                <button type="button" disabled={look.size >= MAX_SIZE} onClick={() => changeLook({ ...look, size: look.size + 10 })}>A+</button>
-                {(['light', 'sepia', 'dark'] as const).map((c) => (
-                  <button key={c} type="button" aria-pressed={look.colors === c} onClick={() => changeLook({ ...look, colors: c })}>
-                    {c === 'light' ? 'Light' : c === 'sepia' ? 'Sepia' : 'Dark'}
-                  </button>
-                ))}
+                <button type="button" aria-label="Text and page" aria-expanded={showLook} onClick={() => setShowLook((l) => !l)}>
+                  Aa
+                </button>
               </div>
-              <p className="reader__bar reader__bar--bottom">{label}</p>
+              {showLook && (
+                <div className="reader__look" role="group" aria-label="Text and page">
+                  <button type="button" disabled={look.size <= MIN_SIZE} onClick={() => changeLook({ ...look, size: look.size - 10 })}>A−</button>
+                  <button type="button" disabled={look.size >= MAX_SIZE} onClick={() => changeLook({ ...look, size: look.size + 10 })}>A+</button>
+                  {(['light', 'sepia', 'dark'] as const).map((c) => (
+                    <button key={c} type="button" aria-pressed={look.colors === c} onClick={() => changeLook({ ...look, colors: c })}>
+                      {c === 'light' ? 'Light' : c === 'sepia' ? 'Sepia' : 'Dark'}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="reader__bar reader__bar--bottom">
+                <button type="button" aria-label="Previous page" onClick={() => void view.current?.prev()}>‹</button>
+                <span>{label}</span>
+                <button type="button" aria-label="Next page" onClick={() => void view.current?.next()}>›</button>
+              </div>
             </>
           )}
           {(selection || tapped) && (
@@ -207,6 +230,9 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
           )}
           {showBookmarks && (
             <ul className="reader__contents" aria-label="Bookmarks">
+              <li>
+                <button type="button" disabled={!where} onClick={() => void addBookmark()}>Add bookmark here</button>
+              </li>
               {bookmarks.length === 0 && <li className="hint">No bookmarks yet.</li>}
               {bookmarks.map((b) => (
                 <li key={b.id} className="reader__bookmark">
