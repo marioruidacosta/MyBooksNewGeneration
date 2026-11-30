@@ -94,7 +94,8 @@ function changes(field: string, table: SyncTable, current: unknown, next: unknow
  */
 export class LibraryStore {
   private readonly api: SyncApi
-  private readonly owner: string
+  /** The account whose library this is (also names the account's databases on this device). */
+  readonly owner: string
   private readonly now: () => number
   private readonly retryDelays: number[]
   private readonly pollMs: number
