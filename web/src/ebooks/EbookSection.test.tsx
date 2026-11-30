@@ -40,7 +40,7 @@ async function open(rows: SyncRow[] = [], pullFails = false) {
   return store
 }
 
-const epub = (name = 'Ensaio.epub', bytes: Uint8Array | string = minimalEpub()) => new File([bytes], name, { type: 'application/epub+zip' })
+const epub = (name = 'Ensaio.epub', bytes: Uint8Array<ArrayBuffer> | string = minimalEpub()) => new File([bytes], name, { type: 'application/epub+zip' })
 
 let store: LibraryStore
 let shelf: EbookShelf

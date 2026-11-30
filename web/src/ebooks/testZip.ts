@@ -1,5 +1,5 @@
 /** Tests only: a small zip (stored, no compression) of [files], for EPUB checks. */
-export function testZip(files: [string, string][]): Uint8Array {
+export function testZip(files: [string, string][]): Uint8Array<ArrayBuffer> {
   const enc = new TextEncoder()
   const crc32 = (data: Uint8Array) => {
     let crc = 0xffffffff
