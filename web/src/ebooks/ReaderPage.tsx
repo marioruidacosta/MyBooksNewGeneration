@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState } from 'react'
+import type { LibraryStore } from '../sync/store'
+import type { EbookShelf } from './shelf'
+import { foliateView, type EbookView, type ReaderLook, type Relocation } from './view'
+
+type Props = {
+  store: LibraryStore
+  bookId: string
+  shelf: Promise<EbookShelf | null>
+  /** Makes the view the book is shown in; a test brings a fake. */
+  makeView?: (host: HTMLElement) => Promise<EbookView>
+  onClose: () => void
+}
+
+/** The reader's text size and page colours, kept on this device for every book. */
+const LOOK_KEY = 'mybooks.reader.look'
+const DEFAULT_LOOK: ReaderLook = { size: 100, colors: 'light' }
+const MIN_SIZE = 70
+const MAX_SIZE = 200
+
+function loadLook(): ReaderLook {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOOK_KEY) ?? 'null') as ReaderLook | null
+    if (saved && typeof saved.size === 'number' && ['light', 'sepia', 'dark'].includes(saved.colors)) return saved
+  } catch {
+    // Unreadable: the default look.
+  }
+  return DEFAULT_LOOK
+}
+
+function saveLook(look: ReaderLook): void {
+  try {
+    localStorage.setItem(LOOK_KEY, JSON.stringify(look))
+  } catch {
+    // Not kept: the default next time.
+  }
+}
+
+/**
+ * An ebook kept on this device, full screen: pages turned at the edges, the contents, text size and page colours; it
+ * reopens where it was closed. The book's progress follows (in whole percent); its status doesn't change.
+ */
+export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClose }: Props) {
+  const host = useRef<HTMLDivElement>(null)
+  const view = useRef<EbookView | null>(null)
+  const [problem, setProblem] = useState('')
+  const [where, setWhere] = useState<Relocation | null>(null)
+  const [look, setLook] = useState<ReaderLook>(loadLook)
+  const [contents, setContents] = useState<{ label: string; href: string }[] | null>(null)
+  const [controls, setControls] = useState(true)
+
+  useEffect(() => {
+    let live = true
+    let opened: EbookView | null = null
+    let lastPercent = store.book(bookId)?.progressPercent ?? null
+    void (async () => {
+      const s = await shelf
+      const file = await s?.file(bookId)
+      if (!live) return
+      if (!s || !file) {
+        setProblem("This ebook isn't on this device any more")
+        return
+      }
+      const place = await s.place(bookId)
+      if (!live || !host.current) return
+      const v = await makeView(host.current)
+      if (!live) {
+        v.close()
+        return
+      }
+      opened = v
+      view.current = v
+      v.onRelocate((r) => {
+        setWhere(r)
+        void s.setPlace(bookId, { cfi: r.cfi, fraction: r.fraction })
+        // Only a change of whole percent is written: turning pages must not fill the sync queue.
+        const percent = Math.round(r.fraction * 100)
+        if (percent !== lastPercent) {
+          lastPercent = percent
+          store.edit('books', bookId, { progress_percent: percent })
+        }
+      })
+      try {
+        await v.open(file, place?.cfi ?? null)
+        v.setLook(loadLook())
+      } catch {
+        if (live) setProblem("This ebook can't be opened")
+      }
+    })()
+    return () => {
+      live = false
+      opened?.close()
+      view.current = null
+    }
+  }, [store, bookId, shelf, makeView])
+
+  const changeLook = (next: ReaderLook) => {
+    setLook(next)
+    saveLook(next)
+    view.current?.setLook(next)
+  }
+
+  const percent = where ? `${String(Math.round(where.fraction * 100))}%` : ''
+  return (
+    <div className={`reader reader--${look.colors}`} role="main" aria-label="Reader">
+      <div ref={host} className="reader__page" />
+      {problem ? (
+        <div className="reader__problem">
+          <p role="alert">{problem}</p>
+          <button type="button" onClick={onClose}>Close</button>
+        </div>
+      ) : (
+        <>
+          <button type="button" className="reader__edge reader__edge--prev" aria-label="Previous page" onClick={() => void view.current?.prev()} />
+          <button type="button" className="reader__middle" aria-label={controls ? 'Hide the controls' : 'Show the controls'} onClick={() => setControls((c) => !c)} />
+          <button type="button" className="reader__edge reader__edge--next" aria-label="Next page" onClick={() => void view.current?.next()} />
+          {controls && (
+            <>
+              <div className="reader__bar reader__bar--top">
+                <button type="button" onClick={onClose}>Close</button>
+                <button type="button" aria-expanded={contents !== null} onClick={() => setContents((c) => (c ? null : view.current?.toc() ?? []))}>
+                  Contents
+                </button>
+                <button type="button" disabled={look.size <= MIN_SIZE} onClick={() => changeLook({ ...look, size: look.size - 10 })}>A−</button>
+                <button type="button" disabled={look.size >= MAX_SIZE} onClick={() => changeLook({ ...look, size: look.size + 10 })}>A+</button>
+                {(['light', 'sepia', 'dark'] as const).map((c) => (
+                  <button key={c} type="button" aria-pressed={look.colors === c} onClick={() => changeLook({ ...look, colors: c })}>
+                    {c === 'light' ? 'Light' : c === 'sepia' ? 'Sepia' : 'Dark'}
+                  </button>
+                ))}
+              </div>
+              <p className="reader__bar reader__bar--bottom">{where ? [where.chapter, percent].filter(Boolean).join(' · ') : ''}</p>
+            </>
+          )}
+          {contents && (
+            <ul className="reader__contents" aria-label="Contents">
+              {contents.map((c) => (
+                <li key={c.href}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setContents(null)
+                      void view.current?.goTo(c.href)
+                    }}
+                  >
+                    {c.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

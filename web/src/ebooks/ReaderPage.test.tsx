@@ -1,0 +1,182 @@
+import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
+import { act, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { rowKey, type SyncApi } from '../sync/api'
+import type { Book } from '../sync/model'
+import { LibraryStore } from '../sync/store'
+import { ReaderPage } from './ReaderPage'
+import { openShelf, type EbookShelf } from './shelf'
+import type { EbookView, Relocation } from './view'
+
+const api: SyncApi = {
+  pull: async () => ({ rows: [], last: 0 }),
+  push: async (changes) => ({ applied: changes.map((c) => rowKey(c.table, c.id)), rejected: [] }),
+  onPing: () => () => {},
+}
+
+function book(over: Partial<Book> = {}): Book {
+  return {
+    id: 'b1', isbn: null, title: 'Ensaio', authors: 'Saramago', publisher: null, publishedYear: null, pageCount: null,
+    coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 1, dateRead: null,
+    dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null,
+    lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+  }
+}
+
+/** A view that records what the reader asks of it, and lets a test move it. */
+function fakeView(over: Partial<EbookView> = {}) {
+  let relocate: (r: Relocation) => void = () => {}
+  let select: (s: { text: string; cfi: string } | null) => void = () => {}
+  let tapMark: (cfi: string) => void = () => {}
+  const view = {
+    open: vi.fn(async () => {}),
+    next: vi.fn(async () => {}),
+    prev: vi.fn(async () => {}),
+    goTo: vi.fn(async () => {}),
+    toc: () => [
+      { label: 'Capítulo I', href: 'c1.xhtml' },
+      { label: 'Capítulo II', href: 'c2.xhtml' },
+    ],
+    setLook: vi.fn(),
+    onRelocate: (fn: (r: Relocation) => void) => void (relocate = fn),
+    onSelect: (fn: (s: { text: string; cfi: string } | null) => void) => void (select = fn),
+    onTapMark: (fn: (cfi: string) => void) => void (tapMark = fn),
+    mark: vi.fn(async () => {}),
+    unmark: vi.fn(async () => {}),
+    close: vi.fn(),
+    ...over,
+  } satisfies EbookView
+  return {
+    view,
+    relocate: (r: Relocation) => act(() => relocate(r)),
+    select: (s: { text: string; cfi: string } | null) => act(() => select(s)),
+    tapMark: (cfi: string) => act(() => tapMark(cfi)),
+  }
+}
+
+let store: LibraryStore
+let shelf: EbookShelf
+beforeEach(async () => {
+  globalThis.indexedDB = new IDBFactory()
+  localStorage.clear()
+  shelf = (await openShelf('u1'))!
+  store = new LibraryStore({ api, owner: 'u1', pollMs: 0, retryDelays: [60_000] })
+  await store.load()
+  store.create(book())
+  await shelf.put('b1', new File(['PK epub'], 'Ensaio.epub', { type: 'application/epub+zip' }))
+})
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await store.close()
+})
+
+const show = (f: ReturnType<typeof fakeView>, onClose = vi.fn()) =>
+  render(<ReaderPage store={store} bookId="b1" shelf={Promise.resolve(shelf)} makeView={async () => f.view} onClose={onClose} />)
+
+describe('reading an ebook', () => {
+  it('opensWhereItWasLastClosed', async () => {
+    await shelf.setPlace('b1', { cfi: 'epubcfi(/6/4)', fraction: 0.3 })
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    expect(vi.mocked(f.view.open).mock.calls[0][1]).toBe('epubcfi(/6/4)')
+    expect((vi.mocked(f.view.open).mock.calls[0][0] as File).name).toBe('Ensaio.epub')
+  })
+
+  it('aFirstOpenStartsAtTheBeginning', async () => {
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    expect(vi.mocked(f.view.open).mock.calls[0][1]).toBeNull()
+  })
+
+  it('tappingTheEdgesTurnsPages', async () => {
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await user.click(await screen.findByRole('button', { name: 'Next page' }))
+    await user.click(screen.getByRole('button', { name: 'Previous page' }))
+    expect(f.view.next).toHaveBeenCalledTimes(1)
+    expect(f.view.prev).toHaveBeenCalledTimes(1)
+  })
+
+  it('whereYouAreIsShownAndKept', async () => {
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'c42', fraction: 0.42, chapter: 'II' })
+    expect(await screen.findByText('II · 42%')).toBeInTheDocument()
+    await waitFor(async () => expect(await shelf.place('b1')).toEqual({ cfi: 'c42', fraction: 0.42 }))
+  })
+
+  it('progressIsWrittenOnlyWhenTheWholePercentChanges', async () => {
+    const f = fakeView()
+    const edit = vi.spyOn(store, 'edit')
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'a', fraction: 0.421, chapter: null })
+    f.relocate({ cfi: 'b', fraction: 0.424, chapter: null })
+    f.relocate({ cfi: 'c', fraction: 0.43, chapter: null })
+    const progress = edit.mock.calls.filter(([table]) => table === 'books').map(([, , fields]) => fields)
+    expect(progress).toEqual([{ progress_percent: 42 }, { progress_percent: 43 }])
+  })
+
+  it('openingDoesNotChangeTheStatus', async () => {
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'a', fraction: 0.1, chapter: null })
+    expect(store.book('b1')?.status).toBe('TO_READ')
+  })
+
+  it('contentsGoesToAChapter', async () => {
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await user.click(await screen.findByRole('button', { name: 'Contents' }))
+    await user.click(screen.getByRole('button', { name: 'Capítulo II' }))
+    expect(f.view.goTo).toHaveBeenCalledWith('c2.xhtml')
+    expect(screen.queryByRole('button', { name: 'Capítulo II' })).not.toBeInTheDocument()
+  })
+
+  it('textSizeAndPageColoursApply', async () => {
+    const f = fakeView()
+    const user = userEvent.setup()
+    show(f)
+    await waitFor(() => expect(f.view.setLook).toHaveBeenCalledWith({ size: 100, colors: 'light' }))
+    await user.click(screen.getByRole('button', { name: 'A+' }))
+    expect(f.view.setLook).toHaveBeenLastCalledWith({ size: 110, colors: 'light' })
+    await user.click(screen.getByRole('button', { name: 'Sepia' }))
+    expect(f.view.setLook).toHaveBeenLastCalledWith({ size: 110, colors: 'sepia' })
+    // Kept on this device for the next book.
+    expect(JSON.parse(localStorage.getItem('mybooks.reader.look') ?? '{}')).toEqual({ size: 110, colors: 'sepia' })
+  })
+
+  it('aBookThatWontOpenSaysSo', async () => {
+    const f = fakeView({ open: vi.fn(async () => Promise.reject(new Error('bad zip'))) })
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    show(f, onClose)
+    expect(await screen.findByText("This ebook can't be opened")).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('aMissingFileSaysSo', async () => {
+    await shelf.remove('b1')
+    const f = fakeView()
+    show(f)
+    expect(await screen.findByText("This ebook isn't on this device any more")).toBeInTheDocument()
+    expect(f.view.open).not.toHaveBeenCalled()
+  })
+
+  it('closingLetsTheViewGo', async () => {
+    const f = fakeView()
+    const { unmount } = show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    unmount()
+    expect(f.view.close).toHaveBeenCalled()
+  })
+})
