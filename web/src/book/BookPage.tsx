@@ -29,6 +29,9 @@ import { parseWhole } from './parse'
 import { atTheEnd, progressChange } from './progress'
 import { statusChange } from './status'
 import { QuoteList } from './QuoteList'
+import { EbookSection } from '../ebooks/EbookSection'
+import { shelfFor, type EbookShelf } from '../ebooks/shelf'
+import { isInstalled } from '../pwa/installed'
 import { TagInput } from './TagInput'
 
 type Props = {
@@ -51,6 +54,12 @@ type Props = {
   coverSources?: CoverSources
   /** The book catalogues, for an ISBN entered here; a test brings its own. */
   lookup?: Lookup
+  /** The app installed on the Home Screen (ebooks are added and read there); left out, this browser is asked. */
+  installed?: boolean
+  /** The ebooks kept on this device; left out, the signed-in account's. */
+  shelf?: Promise<EbookShelf | null>
+  /** Opens the book's ebook in the reader. */
+  onRead?: () => void
 }
 
 /** Pasting a picture anywhere but in a text box sets it as the cover. */
@@ -78,8 +87,10 @@ type Ebook = NonNullable<ReturnType<LibraryStore['ebook']>>
 const ebookLine = (e: Ebook) =>
   [e.fileName, e.format, e.size !== null ? `${String(Math.max(1, Math.round(e.size / 1024)))} KB` : null].filter(Boolean).join(', ') || 'Yes'
 
+const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
+
 /** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
-export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup }: Props) {
+export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup, installed = isInstalled(), shelf, onRead = () => {} }: Props) {
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const phone = usePhone()
@@ -430,13 +441,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
             )}
           </section>
 
-          {ebook && (
-            <section className="book-section ebook" aria-labelledby="ebook-title">
-              <h2 id="ebook-title">Ebook on a phone</h2>
-              <p>{ebookLine(ebook)}</p>
-              <p className="hint">The ebook is read on the phone; the site only shows that it is there.</p>
-            </section>
-          )}
+          <EbookSection store={store} bookId={id} installed={installed} shelf={installed ? shelf ?? shelfFor(store.owner) : NO_SHELF} onRead={onRead} />
 
           <p className="hint added">Added {formatDay(book.dateAdded)}</p>
           <BookFriends book={book} />

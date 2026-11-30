@@ -418,15 +418,17 @@ describe('BookPage', () => {
     ]
     const store = await open(book(), rows)
     show(store)
-    const ebook = screen.getByText(/Ebook on a phone/)
-    expect(ebook.parentElement).toHaveTextContent('blindness.epub')
-    expect(ebook.parentElement?.querySelector('input, textarea, button')).toBeNull()
+    // In a browser tab the phone's ebook is shown, with Read disabled (it is read in the app on the phone).
+    expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
+    const section = screen.getByRole('region', { name: 'Ebook' })
+    expect(section.querySelector('input, textarea')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
   }, T)
 
   it('noEbookLineWithoutAnEbookRecord', async () => {
     const store = await open()
     show(store)
-    expect(screen.queryByText(/Ebook on a phone/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Ebook' })).not.toBeInTheDocument()
   }, T)
 
   it('aMissingBookSaysSo', async () => {

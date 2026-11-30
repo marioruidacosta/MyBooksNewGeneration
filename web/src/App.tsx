@@ -1,3 +1,6 @@
+import { useEbookPruning } from './ebooks/ebookFiles'
+import { shelfFor } from './ebooks/shelf'
+import { isInstalled } from './pwa/installed'
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { findShelf } from './physical/model'
 import { photoCopies } from './share/photoCopies'
@@ -49,6 +52,7 @@ const ImportPage = lazy(() => import('./io/ImportPage').then((m) => ({ default: 
 const TidyPage = lazy(() => import('./tidy/TidyPage').then((m) => ({ default: m.TidyPage })))
 // The scanner and its readers load only when it opens.
 const ScanPage = lazy(() => import('./scan/ScanPage').then((m) => ({ default: m.ScanPage })))
+const ReaderPage = lazy(() => import('./ebooks/ReaderPage').then((m) => ({ default: m.ReaderPage })))
 const YearPage = lazy(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })))
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
 const ChallengesPage = lazy(() => import('./year/ChallengesPage').then((m) => ({ default: m.ChallengesPage })))
@@ -102,6 +106,8 @@ function Shell() {
   const store = useOptionalStore()
   const phone = usePhone()
   useCommitOnHide()
+  // In the installed app, the ebooks of books gone (here or on another device) go too.
+  useEbookPruning(store, store && isInstalled() ? shelfFor(store.owner) : null)
   const publisher = useContext(SharingContext)
   return (
     <WithCommunity>
@@ -323,7 +329,22 @@ function BookRoute() {
       onOpenShelf={(shelfId) => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } })}
       onAddBookcase={() => void navigate({ to: '/physical/new' })}
       onOpenBook={(other) => void navigate({ to: '/book/$id', params: { id: other }, search: from ? { from } : {} })}
+      onRead={() => void navigate({ to: '/book/$id/read', params: { id } })}
     />
+  )
+}
+
+/** A book's ebook, read on this device (the installed app). */
+function ReaderRoute() {
+  const store = useStore()
+  const { id } = readerRoute.useParams()
+  const navigate = useNavigate()
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <ReaderPage store={store} bookId={id} shelf={shelfFor(store.owner)} onClose={() => void navigate({ to: '/book/$id', params: { id } })} />
+      </Suspense>
+    </PageBoundary>
   )
 }
 
@@ -562,6 +583,12 @@ const shelfScanRoute = createRoute({
   beforeLoad: requireSession,
   component: ShelfScanRoute,
 })
+const readerRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/book/$id/read',
+  beforeLoad: requireSession,
+  component: ReaderRoute,
+})
 const scanRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/scan',
@@ -586,7 +613,7 @@ const newsRoute = createRoute({
   component: NewsRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

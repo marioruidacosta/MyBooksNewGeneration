@@ -248,4 +248,20 @@ describe('the bookcase drawing', () => {
     // On a computer the New quote form is a grid of three columns; the photo row takes the whole width under it.
     expect(css).toMatch(/\.quote__photo\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/)
   })
+
+  it('theReadersButtonsStayReadableWhenTapped', () => {
+    // On a phone a tapped button keeps its hover: the generic light hover would hide light text on the dark page.
+    expect(css).toMatch(/\.reader__bar button:hover:not\(:disabled\)[^{]*\{[^}]*background:\s*transparent/)
+  })
+
+  it('theReaderKeepsClearOfTheNotchAndTheHomeBar', () => {
+    // The installed app draws under the status bar: the page starts below the safe area and the bar.
+    expect(css).toMatch(/\.reader__page\s*\{[^}]*top:\s*calc\(env\(safe-area-inset-top[^}]*bottom:\s*calc\(env\(safe-area-inset-bottom/)
+    // The bars are solid, so the text never shows through them.
+    expect(css).toMatch(/\.reader__bar\s*\{[^}]*background:\s*inherit/)
+  })
+
+  it('theFromAPhotoCommentSitsOnItsRule', () => {
+    expect(css).toMatch(/\/\* From a photo and its message[^*]*\*\/\s*\.quote__photo\s*\{/)
+  })
 })

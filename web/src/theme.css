@@ -533,6 +533,40 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .quote textarea { border-left: 3px solid var(--cloth, var(--teal)); }
 .quote--new { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--rule); }
 .quotes ul:empty { display: none; }
+/* The ebook reader: full screen over the app; the page in the middle, page turns at the edges, the controls on top. */
+.reader { position: fixed; inset: 0; z-index: 50; background: #fbf7f0; color: #1e1b16; }
+.reader--sepia { background: #f3e9d2; color: #3a2a1c; }
+.reader--dark { background: #16130f; color: #eae1d6; }
+/* The page sits below the status bar (the installed app draws under it) and the top bar, and above the home bar. */
+.reader__page {
+  position: absolute; left: 0; right: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 3rem); bottom: calc(env(safe-area-inset-bottom, 0px) + 2.75rem);
+}
+.reader__bar { position: absolute; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 0.375rem; margin: 0; background: inherit; }
+.reader__bar--top { top: 0; padding: calc(env(safe-area-inset-top, 0px) + 0.375rem) 0.5rem 0.375rem; }
+.reader__bar--bottom {
+  bottom: 0; justify-content: space-between; padding: 0.25rem 0.5rem calc(env(safe-area-inset-bottom, 0px) + 0.25rem);
+  font-size: 0.8125rem;
+}
+.reader__bar--bottom span { opacity: 0.75; }
+.reader__look {
+  position: absolute; right: 0.5rem; top: calc(env(safe-area-inset-top, 0px) + 3rem); z-index: 3; display: flex; flex-wrap: wrap;
+  gap: 0.375rem; max-width: calc(100% - 1rem); padding: 0.5rem; background: inherit; border: 1px solid currentColor; border-radius: var(--radius);
+}
+.reader__look button { padding: 0.25rem 0.625rem; color: inherit; border-color: currentColor; background: transparent; }
+.reader__look button:hover:not(:disabled) { background: transparent; }
+.reader__look button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
+.reader__bar button { padding: 0.25rem 0.625rem; color: inherit; border-color: currentColor; background: transparent; }
+.reader__bar button:hover:not(:disabled), .reader__contents button:hover:not(:disabled) { background: transparent; }
+.reader__bar button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
+.reader__contents { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 3rem); left: 0.5rem; right: 0.5rem; z-index: 3; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.5rem; list-style: none; background: inherit; border: 1px solid currentColor; border-radius: var(--radius); }
+.reader__contents button { width: 100%; text-align: left; color: inherit; border: 0; background: transparent; }
+.reader__action { position: absolute; left: 50%; bottom: 2.5rem; z-index: 3; transform: translateX(-50%); }
+.reader__bookmark { display: flex; align-items: center; gap: 0.25rem; }
+.reader__bookmark > button:first-child { flex: 1; }
+.reader__problem { position: absolute; inset: 0; display: grid; place-content: center; gap: 1rem; text-align: center; }
+/* A book's ebook: its line, then Read / Replace / Remove (or Add ebook). */
+.ebook__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* From a photo and its message: a row of their own under the New quote form. */
 .quote__photo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .quotes ul:empty + .quote--new { margin-top: 0; padding-top: 0; border-top: 0; }

@@ -94,7 +94,8 @@ function changes(field: string, table: SyncTable, current: unknown, next: unknow
  */
 export class LibraryStore {
   private readonly api: SyncApi
-  private readonly owner: string
+  /** The account whose library this is (also names the account's databases on this device). */
+  readonly owner: string
   private readonly now: () => number
   private readonly retryDelays: number[]
   private readonly pollMs: number
@@ -300,6 +301,11 @@ export class LibraryStore {
 
   get status(): SaveStatus {
     return this._status
+  }
+
+  /** The cloud answered a pull this session: the books listed are all there are (not "not here yet"). */
+  get hasPulled(): boolean {
+    return this.pulled
   }
 
   /** The browser's copy of the library wouldn't open (twice): nothing is kept here, so changes can't be saved here. */
