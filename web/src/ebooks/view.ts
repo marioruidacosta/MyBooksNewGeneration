@@ -32,8 +32,9 @@ export const PAGE_COLORS: Record<ReaderLook['colors'], { paper: string; ink: str
   dark: { paper: '#16130f', ink: '#eae1d6' },
 }
 
-const flatten = (items: TocItem[] = []): { label: string; href: string }[] =>
-  items.flatMap((i) => [{ label: i.label.trim(), href: i.href }, ...flatten(i.subitems)])
+/** A book's contents as one list, in order; foliate-js gives null where there is no list. */
+export const flattenToc = (items: TocItem[] | null | undefined): { label: string; href: string }[] =>
+  (items ?? []).flatMap((i) => [{ label: (i.label ?? '').trim(), href: i.href }, ...flattenToc(i.subitems)])
 
 /**
  * foliate-js in [host]. Every page of the book is cleaned before it is shown ([sanitizeSection]): the cleaner is
@@ -69,7 +70,7 @@ export async function foliateView(host: HTMLElement): Promise<EbookView> {
     goTo: async (target) => {
       await view.goTo(target)
     },
-    toc: () => flatten(view.book.toc),
+    toc: () => flattenToc(view.book.toc),
     setLook({ size, colors }) {
       const { paper, ink } = PAGE_COLORS[colors]
       host.style.background = paper

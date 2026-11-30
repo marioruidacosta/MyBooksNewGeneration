@@ -1,9 +1,9 @@
 // The part of foliate-js's view.js the app uses (ours, not upstream's: see VENDORED.md).
 
-export type TocItem = { label: string; href: string; subitems?: TocItem[] }
+export type TocItem = { label: string; href: string; subitems?: TocItem[] | null }
 
 export type FoliateBook = {
-  toc?: TocItem[]
+  toc?: TocItem[] | null
   /** Fires `data` (detail: { data, type, name }) for each resource before it becomes a blob URL; `data` may be replaced. */
   transformTarget?: EventTarget
 }

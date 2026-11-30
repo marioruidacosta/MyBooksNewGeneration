@@ -548,6 +548,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .reader__bar--top { top: 0; }
 .reader__bar--bottom { bottom: 0; justify-content: center; padding-bottom: max(0.375rem, env(safe-area-inset-bottom)); font-size: 0.8125rem; opacity: 0.75; }
 .reader__bar button { padding: 0.25rem 0.625rem; color: inherit; border-color: currentColor; background: transparent; }
+.reader__bar button:hover:not(:disabled), .reader__contents button:hover:not(:disabled) { background: transparent; }
 .reader__bar button[aria-pressed='true'] { font-weight: 700; text-decoration: underline; }
 .reader__contents { position: absolute; top: 3rem; left: 0.5rem; right: 0.5rem; z-index: 3; max-height: 70vh; overflow-y: auto; margin: 0; padding: 0.5rem; list-style: none; background: inherit; border: 1px solid currentColor; border-radius: var(--radius); }
 .reader__contents button { width: 100%; text-align: left; color: inherit; border: 0; background: transparent; }

@@ -248,4 +248,9 @@ describe('the bookcase drawing', () => {
     // On a computer the New quote form is a grid of three columns; the photo row takes the whole width under it.
     expect(css).toMatch(/\.quote__photo\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/)
   })
+
+  it('theReadersButtonsStayReadableWhenTapped', () => {
+    // On a phone a tapped button keeps its hover: the generic light hover would hide light text on the dark page.
+    expect(css).toMatch(/\.reader__bar button:hover:not\(:disabled\)[^{]*\{[^}]*background:\s*transparent/)
+  })
 })
