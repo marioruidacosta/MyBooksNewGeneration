@@ -1,4 +1,4 @@
-import { useEbookPruning } from './ebooks/EbookSection'
+import { useEbookPruning } from './ebooks/ebookFiles'
 import { shelfFor } from './ebooks/shelf'
 import { isInstalled } from './pwa/installed'
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rowKey, type SyncApi } from '../sync/api'
 import type { Book, SyncRow } from '../sync/model'
 import { LibraryStore } from '../sync/store'
-import { EbookSection, useEbookPruning } from './EbookSection'
+import { EbookSection } from './EbookSection'
+import { useEbookPruning } from './ebookFiles'
 import { openShelf, type EbookShelf } from './shelf'
 
 function book(id: string): Book {

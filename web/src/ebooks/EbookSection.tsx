@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { blobBytes } from '../io/blobBytes'
 import type { LibraryStore } from '../sync/store'
+import { fileSize } from './ebookFiles'
 import { keepStorage, type EbookInfo, type EbookShelf } from './shelf'
 
 type Props = {
@@ -10,11 +11,6 @@ type Props = {
   installed: boolean
   shelf: Promise<EbookShelf | null>
   onRead: () => void
-}
-
-/** "1 KB", "1.2 MB". */
-export function fileSize(bytes: number): string {
-  return bytes < 1024 * 1024 ? `${String(Math.max(1, Math.round(bytes / 1024)))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 /** An EPUB is a zip: it starts with "PK". */
@@ -118,21 +114,4 @@ export function EbookSection({ store, bookId, installed, shelf, onRead }: Props)
       )}
     </section>
   )
-}
-
-/** Lets go of the ebooks on this device whose book is gone (deleted here or on another device). */
-export function useEbookPruning(store: LibraryStore | null, shelf: Promise<EbookShelf | null> | null): void {
-  useEffect(() => {
-    if (!store || !shelf) return
-    let last = ''
-    const prune = () => {
-      const ids = store.books().map((b) => b.id)
-      const key = ids.join('\n')
-      if (key === last) return
-      last = key
-      void shelf.then((s) => s?.prune(new Set(ids))).catch(() => {})
-    }
-    prune()
-    return store.subscribe(prune)
-  }, [store, shelf])
 }
