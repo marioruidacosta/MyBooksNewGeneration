@@ -8,6 +8,7 @@ import { testEpub } from '../ebooks/testZip'
 import { rowKey, type SyncApi } from '../sync/api'
 import type { Book } from '../sync/model'
 import { LibraryStore } from '../sync/store'
+import { ToastContext } from '../ui/toastContext'
 import { AddEbook } from './AddEbook'
 
 const api: SyncApi = {
@@ -138,7 +139,7 @@ describe('adding an ebook', () => {
   })
 
   it('whatGoesWrongIsSaidAndCanBeTriedAgain', async () => {
-    vi.spyOn(shelf, 'put').mockRejectedValueOnce(new Error('no room'))
+    vi.spyOn(shelf, 'keep').mockRejectedValueOnce(new Error('no room'))
     show()
     await pick(epub())
     await userEvent.click(await screen.findByRole('button', { name: 'Add to To read' }))
@@ -169,10 +170,10 @@ describe('adding an ebook', () => {
 
   it('aDoublePressKeepsItOnce', async () => {
     let finish = () => {}
-    const real = shelf.put.bind(shelf)
-    vi.spyOn(shelf, 'put').mockImplementation(async (id, file) => {
+    const real = shelf.keep.bind(shelf)
+    vi.spyOn(shelf, 'keep').mockImplementation(async (...args) => {
       await new Promise<void>((r) => (finish = r))
-      await real(id, file)
+      await real(...args)
     })
     show()
     await pick(epub())
@@ -181,13 +182,85 @@ describe('adding an ebook', () => {
       add.click()
       add.click()
     })
-    await waitFor(() => expect(shelf.put).toHaveBeenCalled())
+    await waitFor(() => expect(shelf.keep).toHaveBeenCalled())
     expect(button('Read now')).toBeDisabled()
     expect(button('Add an ebook')).toBeDisabled()
+    // Still what it was when pressed.
+    expect(screen.getByText('New book')).toBeInTheDocument()
+    expect(screen.getByText('Adding the book…')).toBeInTheDocument()
     act(() => finish())
     expect(await screen.findByText(/Added Os Maias\./)).toBeInTheDocument()
     expect(store.books()).toHaveLength(1)
     expect(button('Add an ebook')).toBeEnabled()
+  })
+
+  it('leavingThePageMeanwhileDoesNotOpenTheReader', async () => {
+    const toast = { show: vi.fn() }
+    let finish = () => {}
+    const real = shelf.keep.bind(shelf)
+    vi.spyOn(shelf, 'keep').mockImplementation(async (...args) => {
+      await new Promise<void>((r) => (finish = r))
+      await real(...args)
+    })
+    const page = (
+      <ToastContext.Provider value={toast}>
+        <AddEbook store={store} installed shelf={kept} onOpen={onOpen} onRead={onRead} />
+      </ToastContext.Provider>
+    )
+    const first = render(page)
+    await pick(epub())
+    await userEvent.click(await screen.findByRole('button', { name: 'Read now' }))
+    await waitFor(() => expect(shelf.keep).toHaveBeenCalled())
+    first.unmount()
+    finish()
+    await waitFor(() => expect(toast.show).toHaveBeenCalledWith('Added Os Maias.', expect.objectContaining({ label: 'Open it' })))
+    expect(onRead).not.toHaveBeenCalled()
+    ;(toast.show.mock.calls[0][1] as { run: () => void }).run()
+    expect(onOpen).toHaveBeenCalledWith(store.books()[0].id)
+
+    vi.mocked(shelf.keep).mockImplementation(async () => {
+      await new Promise<void>((r) => (finish = r))
+      throw new Error('no room')
+    })
+    const second = render(page)
+    await pick(epub('Outro'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Add to To read' }))
+    await waitFor(() => expect(shelf.keep).toHaveBeenCalledTimes(2))
+    second.unmount()
+    finish()
+    await waitFor(() => expect(toast.show).toHaveBeenLastCalledWith("Couldn't keep the ebook (no room)."))
+  })
+
+  it('whatHappensIsAnnouncedAndFocusGoesOn', async () => {
+    show()
+    const status = screen.getByRole('status')
+    await pick(epub())
+    await waitFor(() => expect(status).toHaveTextContent('Os Maias'))
+    expect(status).toHaveTextContent('New book')
+    await userEvent.click(button('Add to To read'))
+    await waitFor(() => expect(status).toHaveTextContent('Added Os Maias.'))
+    expect(button('Open it')).toHaveFocus()
+  })
+
+  it('aFileThatCantBeReadSaysSo', async () => {
+    vi.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementation(function (this: FileReader) {
+      setTimeout(() => this.onerror?.(new ProgressEvent('error') as ProgressEvent<FileReader>))
+    })
+    show()
+    await pick(epub())
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't keep the ebook (Could not read the file.).")
+  })
+
+  it('theFileHereIsNotReadToAskAboutIt', async () => {
+    store.create(book({ medium: 'EBOOK' }))
+    await shelf.put('b1', new File(['old'], 'old.epub'))
+    const info = vi.spyOn(shelf, 'info')
+    vi.spyOn(window, 'confirm').mockReturnValue(false)
+    show()
+    await pick(epub())
+    await userEvent.click(await screen.findByRole('button', { name: 'Read now' }))
+    await waitFor(() => expect(window.confirm).toHaveBeenCalledWith(REPLACE))
+    expect(info).not.toHaveBeenCalled()
   })
 
   it('inABrowserTabItIsForThePhone', () => {

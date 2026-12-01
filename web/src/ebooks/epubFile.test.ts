@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { Found } from '../add/lookup'
 import type { Book } from '../sync/model'
 import { inspectEpub, matchEbook, personName, titleFromFileName } from './epubFile'
@@ -76,6 +76,35 @@ describe('what an EPUB says about itself', () => {
     for (const fonts of ['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC']) {
       expect(await kind(with_('META-INF/encryption.xml', encryption(fonts)))).toBe('epub')
     }
+  })
+
+  it('aProtectionThatCantBeReadIsProtection', async () => {
+    // Over what is read, or broken: not taken for an unprotected book.
+    const big = `<encryption>${' '.repeat(2 * 1024 * 1024)}</encryption>`
+    expect(await kind(file(testEpub(MAIAS, [['META-INF/encryption.xml', big]])))).toBe('protected')
+  })
+
+  it('aFileThatCantBeReadIsNotCalledSomethingElse', async () => {
+    // Not downloaded from iCloud yet, or no longer allowed.
+    vi.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementation(function (this: FileReader) {
+      setTimeout(() => this.onerror?.(new ProgressEvent('error') as ProgressEvent<FileReader>))
+    })
+    await expect(inspectEpub(file(testEpub(MAIAS)))).rejects.toThrow('Could not read the file.')
+    vi.restoreAllMocks()
+  })
+
+  it('aHugeDirectoryIsNotRead', async () => {
+    const read = vi.spyOn(FileReader.prototype, 'readAsArrayBuffer')
+    const zip = testEpub(MAIAS)
+    // The same zip after 20 MB, whose end record says all of it is the directory.
+    const bytes = new Uint8Array(20 * 1024 * 1024 + zip.length)
+    bytes.set(zip, 20 * 1024 * 1024)
+    const end = new DataView(bytes.buffer, bytes.length - 22)
+    end.setUint32(12, bytes.length - 100, true)
+    end.setUint32(16, 0, true)
+    expect(await kind(file(bytes))).toBe('notEpub')
+    expect(read.mock.calls.every(([blob]) => blob.size < 1024 * 1024)).toBe(true)
+    read.mockRestore()
   })
 
   it('whatIsNoEpubSaysSo', async () => {

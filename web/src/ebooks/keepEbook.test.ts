@@ -102,7 +102,7 @@ describe('keeping an ebook', () => {
     store.create(book({ id: 'ebook', medium: 'EBOOK' }))
     vi.spyOn(store, 'ebookIds').mockReturnValue(new Set(['recorded']))
     store.create(book({ id: 'recorded', shelfId: 's3', shelfPosition: 1 }))
-    vi.spyOn(shelf, 'put').mockRejectedValue(new Error('no room'))
+    vi.spyOn(shelf, 'keep').mockRejectedValue(new Error('no room'))
     for (const id of ['paper', 'never', 'ebook', 'recorded']) {
       const before = store.book(id)
       await expect(keep(store.book(id), true)).rejects.toThrow('no room')
@@ -110,6 +110,65 @@ describe('keeping an ebook', () => {
     }
     await expect(keep(undefined, true)).rejects.toThrow('no room')
     expect(store.books().map((b) => b.id).sort()).toEqual(['ebook', 'never', 'paper', 'recorded'])
+  })
+
+  it('nothingIsWrittenUntilTheFileIsRead', async () => {
+    // Reading a big file is the slow part: iOS may end the app in it, and no undo would run.
+    store.create(book({ medium: 'PAPER', shelfId: 's1', shelfPosition: 2 }))
+    const edit = vi.spyOn(store, 'edit')
+    const create = vi.spyOn(store, 'create')
+    const unreadable = new File(['x'], 'a.epub')
+    vi.spyOn(FileReader.prototype, 'readAsArrayBuffer').mockImplementation(function (this: FileReader) {
+      setTimeout(() => this.onerror?.(new ProgressEvent('error') as ProgressEvent<FileReader>))
+    })
+    await expect(keepEbook(store, shelf, unreadable, found, store.book('b1'), true)).rejects.toThrow()
+    await expect(keepEbook(store, shelf, unreadable, found, undefined, true)).rejects.toThrow()
+    expect(edit).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('aNewBookIsCreatedOnceItsFileIsKeptAndInOneStep', async () => {
+    // Created sooner, or in steps, a slow keep could post it to the community before it is sure, or twice.
+    const edit = vi.spyOn(store, 'edit')
+    const create = vi.spyOn(store, 'create')
+    const real = shelf.keep.bind(shelf)
+    vi.spyOn(shelf, 'keep').mockImplementation(async (...args) => {
+      expect(store.books()).toEqual([])
+      await real(...args)
+      expect(store.books()).toEqual([])
+    })
+    const id = await keep(undefined, true)
+    expect(create).toHaveBeenCalledTimes(1)
+    expect(edit).not.toHaveBeenCalled()
+    expect(store.book(id)).toMatchObject({ status: 'READING', medium: 'EBOOK' })
+    expect(store.book(id)?.dateStarted).not.toBeNull()
+  })
+
+  it('aBookMadePaperOrDeletedMeanwhileKeepsNoFile', async () => {
+    for (const [id, change] of [
+      ['paper', () => store.edit('books', 'paper', { medium: 'PAPER' })],
+      ['gone', () => store.remove('books', 'gone')],
+    ] as const) {
+      store.create(book({ id, medium: 'EBOOK' }))
+      const real = shelf.keep.bind(shelf)
+      vi.spyOn(shelf, 'keep').mockImplementationOnce(async (...args) => {
+        await real(...args)
+        change()
+      })
+      await expect(keep(store.book(id)), id).rejects.toThrow()
+      expect(await shelf.ids(), id).toEqual([])
+    }
+    expect(store.book('paper')?.medium).toBe('PAPER')
+  })
+
+  it('aPaperChoiceMeanwhileIsNotUndone', async () => {
+    store.create(book({ medium: 'EBOOK' }))
+    vi.spyOn(shelf, 'keep').mockImplementationOnce(async () => {
+      store.edit('books', 'b1', { medium: 'PAPER' })
+      throw new Error('no room')
+    })
+    await expect(keep(store.book('b1'))).rejects.toThrow('no room')
+    expect(store.book('b1')?.medium).toBe('PAPER')
   })
 
   it('theFirstFileAsksToKeepTheStorage', async () => {

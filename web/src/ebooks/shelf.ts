@@ -41,7 +41,11 @@ export class EbookShelf {
    * starts afresh: what a reader left of an earlier one goes.
    */
   async put(bookId: string, file: File): Promise<void> {
-    const bytes = await blobBytes(file)
+    await this.keep(bookId, file, await blobBytes(file))
+  }
+
+  /** As [put], with [file]'s bytes read already. */
+  async keep(bookId: string, file: Pick<File, 'name' | 'type'>, bytes: Uint8Array): Promise<void> {
     const row: FileRow = {
       bookId,
       name: file.name,

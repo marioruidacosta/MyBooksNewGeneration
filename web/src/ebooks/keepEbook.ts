@@ -3,6 +3,7 @@ import type { Found } from '../add/lookup'
 import { chooseEbook } from '../book/chooseMedium'
 import { isEbook } from '../book/medium'
 import { statusChange } from '../book/status'
+import { blobBytes } from '../io/blobBytes'
 import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { keepStorage, type EbookShelf } from './shelf'
@@ -18,34 +19,50 @@ export const isPaperForSure = (book: Book, ebookIds: ReadonlySet<string>): boole
 export async function keepEbook(
   store: LibraryStore, shelf: EbookShelf, file: File, found: Found, existing: Book | undefined, read: boolean,
 ): Promise<string> {
+  // The slow part, and the one iOS may end the app in: before anything changes.
+  const bytes = await blobBytes(file)
   const first = (await shelf.ids()).length === 0
-  let id: string
-  let undo: () => void
+  const id = existing ? await keepFor(store, shelf, file, bytes, existing, read) : await keepNew(store, shelf, file, bytes, found, read)
+  if (first) await keepStorage()
+  return id
+}
+
+/** A new book, created in one step once its file is kept (until then the file is nobody's, and the pruning's to take). */
+async function keepNew(store: LibraryStore, shelf: EbookShelf, file: File, bytes: Uint8Array, found: Found, read: boolean): Promise<string> {
+  const id = crypto.randomUUID()
+  await shelf.keep(id, file, bytes)
+  // At once, with nothing in between: no pruning can see the file without its book.
+  return createBook(store, found, { id, medium: 'EBOOK', ...(read ? { status: 'READING', dateStarted: Date.now() } : {}) })
+}
+
+async function keepFor(store: LibraryStore, shelf: EbookShelf, file: File, bytes: Uint8Array, existing: Book, read: boolean): Promise<string> {
+  const book = store.book(existing.id)
+  if (!book) throw new Error('the book is no longer in your library')
+  const id = book.id
   // An ebook before its file is here: a file of a paper book would be let go.
-  if (existing) {
-    const book = store.book(existing.id)
-    if (!book) throw new Error('the book is no longer in your library')
-    id = book.id
-    undo = isEbook(book, store.ebookIds()) ? chosenAgain(store, book) : chooseEbook(store, book)
-  } else {
-    id = createBook(store, found)
-    store.edit('books', id, { medium: 'EBOOK' })
-    undo = () => store.remove('books', id)
-  }
+  const undo = isEbook(book, store.ebookIds()) ? chosenAgain(store, book) : chooseEbook(store, book)
   try {
-    await shelf.put(id, file)
+    await shelf.keep(id, file, bytes)
   } catch (e) {
     undo()
     throw e
   }
-  if (first) await keepStorage()
-  const book = store.book(id)
-  if (read && book && (book.status === 'TO_READ' || book.status === 'WISHLIST')) store.edit('books', id, statusChange(book, 'READING', Date.now()))
+  // Deleted or made a paper book on another device meanwhile: such a book keeps no file.
+  const now = store.book(id)
+  if (!now || now.medium === 'PAPER') {
+    await shelf.remove(id)
+    throw new Error(now ? 'it was made a paper book meanwhile' : 'the book is no longer in your library')
+  }
+  if (read && (now.status === 'TO_READ' || now.status === 'WISHLIST')) store.edit('books', id, statusChange(now, 'READING', Date.now()))
   return id
 }
 
 /** An ebook chosen again, so it counts as newer than another device's Paper; its leftover shelf stays. */
 function chosenAgain(store: LibraryStore, book: Book): () => void {
   store.edit('books', book.id, { medium: 'EBOOK' }, { restamp: ['medium'] })
-  return () => store.edit('books', book.id, { medium: book.medium })
+  const at = store.bookTimes(book.id).medium
+  return () => {
+    // Chosen again since: that stays.
+    if (store.bookTimes(book.id).medium === at) store.edit('books', book.id, { medium: book.medium })
+  }
 }

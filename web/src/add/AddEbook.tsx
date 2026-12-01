@@ -1,9 +1,11 @@
-import { useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { EPUB_PROBLEMS, inspectEpub, matchEbook } from '../ebooks/epubFile'
 import { isPaperForSure, keepEbook } from '../ebooks/keepEbook'
 import type { EbookShelf } from '../ebooks/shelf'
 import { STATUS_LABELS } from '../library/filters'
+import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
+import { useToast } from '../ui/toastContext'
 import type { Found } from './lookup'
 
 type Props = {
@@ -21,33 +23,55 @@ type Props = {
  */
 export function AddEbook({ store, installed, shelf, onOpen, onRead }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const toast = useToast()
   const [picked, setPicked] = useState<{ file: File; found: Found } | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [checking, setChecking] = useState(false)
+  // What is being kept, with the library's book as it was when pressed (a new one is in the library before this ends).
+  const [busy, setBusy] = useState<{ existing: Book | undefined } | null>(null)
   const [problem, setProblem] = useState('')
   const [added, setAdded] = useState<{ id: string; title: string } | null>(null)
   const input = useRef<HTMLInputElement>(null)
+  const openIt = useRef<HTMLButtonElement>(null)
   const picks = useRef(0)
   // Set at once, so a second press before the next render finds the first at work.
   const keeping = useRef(false)
+  const here = useRef(true)
+  useEffect(() => {
+    here.current = true
+    return () => {
+      here.current = false
+    }
+  }, [])
+  // The button pressed is gone: on to what there is to do next.
+  useEffect(() => openIt.current?.focus(), [added])
+
+  const failure = (e: unknown) => `Couldn't keep the ebook (${e instanceof Error ? e.message : String(e)}).`
 
   const pick = async (file: File) => {
     const mine = ++picks.current
     setProblem('')
     setAdded(null)
     setPicked(null)
-    const inspected = await inspectEpub(file)
-    // A later pick is the one shown.
-    if (mine !== picks.current) return
-    if (inspected.kind === 'epub') setPicked({ file, found: inspected.found })
-    else setProblem(EPUB_PROBLEMS[inspected.kind])
+    setChecking(true)
+    try {
+      const inspected = await inspectEpub(file)
+      // A later pick is the one shown.
+      if (mine !== picks.current) return
+      if (inspected.kind === 'epub') setPicked({ file, found: inspected.found })
+      else setProblem(EPUB_PROBLEMS[inspected.kind])
+    } catch (e) {
+      if (mine === picks.current) setProblem(failure(e))
+    } finally {
+      if (mine === picks.current) setChecking(false)
+    }
   }
 
-  const existing = picked ? matchEbook(picked.found, books) : undefined
+  const existing = busy ? busy.existing : picked ? matchEbook(picked.found, books) : undefined
 
   const keep = async (read: boolean) => {
     if (!picked || keeping.current) return
     keeping.current = true
-    setBusy(true)
+    setBusy({ existing })
     setProblem('')
     try {
       const s = await shelf
@@ -55,26 +79,30 @@ export function AddEbook({ store, installed, shelf, onOpen, onRead }: Props) {
       if (existing) {
         const question = isPaperForSure(existing, store.ebookIds())
           ? 'This is a paper book. Adding the file makes it an ebook and takes it off its shelf.'
-          : (await s.info(existing.id))
+          : (await s.ids()).includes(existing.id)
             ? 'This book already has an ebook file here. Replace it?'
             : null
         if (question !== null && !window.confirm(question)) return
       }
       const id = await keepEbook(store, s, picked.file, picked.found, existing, read)
+      const title = existing?.title ?? picked.found.title
       setPicked(null)
-      if (read) onRead(id)
-      else setAdded({ id, title: existing?.title ?? picked.found.title })
+      // Gone to another page meanwhile: it isn't left for the reader.
+      if (!here.current) toast.show(`Added ${title}.`, { label: 'Open it', run: () => onOpen(id) })
+      else if (read) onRead(id)
+      else setAdded({ id, title })
     } catch (e) {
-      setProblem(`Couldn't keep the ebook (${e instanceof Error ? e.message : String(e)}).`)
+      if (here.current) setProblem(failure(e))
+      else toast.show(failure(e))
     } finally {
       keeping.current = false
-      setBusy(false)
+      setBusy(null)
     }
   }
 
   return (
     <section className="add-way" aria-label="Add an ebook">
-      <button type="button" disabled={!installed || busy} onClick={() => input.current?.click()}>
+      <button type="button" disabled={!installed || busy !== null} onClick={() => input.current?.click()}>
         Add an ebook
       </button>
       <p className="hint">{installed ? 'An EPUB file from this phone.' : 'Add ebooks in the MyBooks app on your phone'}</p>
@@ -93,30 +121,35 @@ export function AddEbook({ store, installed, shelf, onOpen, onRead }: Props) {
           }}
         />
       )}
-      {picked && (
-        <div className="add-ebook">
+      {/* Always here, so a screen reader hears each change. */}
+      <div role="status" className="add-ebook">
+        {checking && <p className="hint">Checking the file…</p>}
+        {picked && (
           <p>
             <strong>{existing?.title ?? picked.found.title}</strong>
             <span>{existing?.authors ?? picked.found.authors.join(', ')}</span>
             <span className="hint">{existing ? `Already in ${STATUS_LABELS[existing.status]}` : 'New book'}</span>
           </p>
-          <div className="ebook__actions">
-            <button type="button" className="primary" disabled={busy} onClick={() => void keep(true)}>Read now</button>
-            <button type="button" disabled={busy} onClick={() => void keep(false)}>
-              {existing ? 'Add the file to this book' : 'Add to To read'}
+        )}
+        {busy && <p className="hint">Adding the book…</p>}
+        {added && (
+          <p>
+            <span>Added {added.title}.</span>
+            <button ref={openIt} type="button" onClick={() => onOpen(added.id)}>
+              Open it
             </button>
-          </div>
+          </p>
+        )}
+      </div>
+      {picked && (
+        <div className="ebook__actions">
+          <button type="button" className="primary" disabled={busy !== null} onClick={() => void keep(true)}>Read now</button>
+          <button type="button" disabled={busy !== null} onClick={() => void keep(false)}>
+            {existing ? 'Add the file to this book' : 'Add to To read'}
+          </button>
         </div>
       )}
       {problem && <p className="error" role="alert">{problem}</p>}
-      {added && (
-        <p role="status">
-          Added {added.title}.{' '}
-          <button type="button" onClick={() => onOpen(added.id)}>
-            Open it
-          </button>
-        </p>
-      )}
     </section>
   )
 }

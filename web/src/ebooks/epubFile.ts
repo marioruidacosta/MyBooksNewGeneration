@@ -20,6 +20,9 @@ const PART_MAX = 2 * 1024 * 1024
 /** Scrambled fonts (IDPF's and Adobe's way): a normal part of unprotected EPUBs. */
 const FONT_OBFUSCATION = new Set(['http://www.idpf.org/2008/embedding', 'http://ns.adobe.com/pdf/enc#RC'])
 
+/** A zip's directory is read only up to this: an EPUB's is far smaller. */
+const DIRECTORY_MAX = 8 * 1024 * 1024
+
 type Entry = { method: number; packed: number; unpacked: number; offset: number }
 
 /** The zip's directory, by name; null when it isn't a whole zip (cut short, or no zip at all). */
@@ -32,7 +35,7 @@ async function zipEntries(file: File): Promise<Map<string, Entry> | null> {
   if (end < 0) return null
   const size = view.getUint32(end + 12, true)
   const offset = view.getUint32(end + 16, true)
-  if (offset + size > file.size) return null
+  if (offset + size > file.size || size > DIRECTORY_MAX) return null
   const dir = await blobBytes(file.slice(offset, offset + size))
   const d = new DataView(dir.buffer, dir.byteOffset, dir.byteLength)
   const decoder = new TextDecoder()
@@ -67,16 +70,17 @@ function unpack(packed: Uint8Array): Uint8Array | null {
   return out
 }
 
-/** An entry's text; null when there is none, or it can't or mustn't be read. */
+/** An entry's text; null when there is none, or it can't or mustn't be unpacked. Throws when the file can't be read. */
 async function entryText(file: File, entry: Entry | undefined): Promise<string | null> {
   if (!entry || entry.unpacked > PART_MAX || entry.packed > PART_MAX) return null
+  // The entry's own header says where its data starts.
+  const header = await blobBytes(file.slice(entry.offset, entry.offset + 30))
+  if (header.length < 30) return null
+  const h = new DataView(header.buffer, header.byteOffset, header.byteLength)
+  if (h.getUint32(0, true) !== 0x04034b50) return null
+  const start = entry.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true)
+  const data = await blobBytes(file.slice(start, start + entry.packed))
   try {
-    // The entry's own header says where its data starts.
-    const header = await blobBytes(file.slice(entry.offset, entry.offset + 30))
-    const h = new DataView(header.buffer, header.byteOffset, header.byteLength)
-    if (h.getUint32(0, true) !== 0x04034b50) return null
-    const start = entry.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true)
-    const data = await blobBytes(file.slice(start, start + entry.packed))
     const bytes = entry.method === 0 ? data : entry.method === 8 ? unpack(data) : null
     return bytes && new TextDecoder().decode(bytes)
   } catch {
@@ -122,9 +126,8 @@ function described(doc: Document | null, fileName: string): Found {
   }
 }
 
-/** An EPUB's protection, from its META-INF (the app's `epubProtection`). */
-function protection(hasRights: boolean, encryption: string | null): 'adobe' | 'protected' | null {
-  if (hasRights) return 'adobe'
+/** What an EPUB's encryption.xml protects (the app's `epubProtection`). */
+function protection(encryption: string | null): 'adobe' | 'protected' | null {
   const algorithms = [...(encryption ?? '').matchAll(/Algorithm\s*=\s*["']([^"']+)["']/g)].map((m) => m[1].trim()).filter((a) => !FONT_OBFUSCATION.has(a))
   if (algorithms.length === 0) return null
   return algorithms.some((a) => a.includes('adobe.com')) ? 'adobe' : 'protected'
@@ -132,20 +135,21 @@ function protection(hasRights: boolean, encryption: string | null): 'adobe' | 'p
 
 /**
  * What [file] is. An EPUB is a whole zip that holds META-INF/container.xml (a .docx, a comic or a download cut short is
- * not); only the small parts it describes itself with are read, and nothing is sent anywhere.
+ * not); only the small parts it describes itself with are read, and nothing is sent anywhere. Throws when the file can't
+ * be read (not downloaded from iCloud yet, say).
  */
 export async function inspectEpub(file: File): Promise<Inspected> {
-  try {
-    const entries = await zipEntries(file)
-    if (!entries?.has('META-INF/container.xml')) return { kind: 'notEpub' }
-    const locked = protection(entries.has('META-INF/rights.xml'), await entryText(file, entries.get('META-INF/encryption.xml')))
-    if (locked) return { kind: locked }
-    const container = xml(await entryText(file, entries.get('META-INF/container.xml')))
-    const path = container?.getElementsByTagNameNS('*', 'rootfile')[0]?.getAttribute('full-path') ?? ''
-    return { kind: 'epub', found: described(xml(await entryText(file, entries.get(path) ?? entries.get(decoded(path)))), file.name) }
-  } catch {
-    return { kind: 'notEpub' }
-  }
+  const entries = await zipEntries(file)
+  if (!entries?.has('META-INF/container.xml')) return { kind: 'notEpub' }
+  if (entries.has('META-INF/rights.xml')) return { kind: 'adobe' }
+  const encryption = entries.get('META-INF/encryption.xml')
+  const says = await entryText(file, encryption)
+  // One that can't be read is taken for protection: the book may not open.
+  const locked = encryption && says === null ? 'protected' : protection(says)
+  if (locked) return { kind: locked }
+  const container = xml(await entryText(file, entries.get('META-INF/container.xml')))
+  const path = container?.getElementsByTagNameNS('*', 'rootfile')[0]?.getAttribute('full-path') ?? ''
+  return { kind: 'epub', found: described(xml(await entryText(file, entries.get(path) ?? entries.get(decoded(path)))), file.name) }
 }
 
 function decoded(path: string): string {
