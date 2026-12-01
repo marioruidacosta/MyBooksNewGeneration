@@ -486,7 +486,7 @@ describe('where a book is', () => {
     saved(windowCase)
     store.create(book('Target', { shelfId: 's2', shelfPosition: 1, lentTo: 'Ana' }))
     render(<BookPage store={store} owner="me" id="Target" onBack={() => {}} />)
-    expect(screen.getByText('Lent to Ana')).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'At a glance' })).getByText('Lent to Ana')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: A2 })).toBeInTheDocument()
   })
 

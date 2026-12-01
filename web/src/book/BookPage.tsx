@@ -23,6 +23,7 @@ import { usePhone } from '../ui/usePhone'
 import { AtAGlance } from './AtAGlance'
 import { CoverSlider } from './CoverSlider'
 import { DateField } from './DateField'
+import { LoanSection } from './LoanSection'
 import { FinishDialog } from './FinishDialog'
 import { Field } from './Field'
 import { parseWhole } from './parse'
@@ -319,8 +320,8 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
           <form className="book-form" onSubmit={(e) => e.preventDefault()}>
             <fieldset className="book-section">
               <legend>Reading</legend>
+              <p className="reading-started">{book.dateStarted !== null ? `Started on ${formatDay(book.dateStarted)}` : 'Start date not set'}</p>
               <div className="book-fields">
-                <DateField label="Started" value={book.dateStarted} onCommit={day('date_started')} />
                 <DateField label="Finished" value={book.dateRead} onCommit={day('date_read')} />
                 <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
                 <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
@@ -394,15 +395,9 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                 }} />
               </div>
             </fieldset>
-
-            <fieldset className="book-section">
-              <legend>Lending</legend>
-              <div className="book-fields">
-                <Field label="Lent to" limit={BOOK_LIMITS.lent_to} shown={book.lentTo ?? ''} onCommit={nullableText('lent_to', book.lentTo)} />
-                <DateField label="Lent on" value={book.lentOn} onCommit={day('lent_on')} />
-              </div>
-            </fieldset>
           </form>
+
+          <LoanSection key={id} store={store} book={book} />
 
           <QuoteList store={store} bookId={id} currentPage={book.currentPage} />
           <BookReviews book={book} />

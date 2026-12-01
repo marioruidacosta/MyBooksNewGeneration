@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Book } from '../sync/model'
 import { formatDay } from '../text/dates'
+import { lentText } from './lentText'
 import { progressOf } from './progress'
 
 type Props = {
@@ -60,9 +61,7 @@ export function AtAGlance({ book, suggest, whereItIs }: Props) {
       </dl>
       {suggest}
       {whereItIs}
-      {book.lentTo !== null && (
-        <p>{book.lentOn !== null ? `Lent to ${book.lentTo} on ${formatDay(book.lentOn)}` : `Lent to ${book.lentTo}`}</p>
-      )}
+      {book.lentTo !== null && <p>{lentText(book.lentTo, book.lentOn)}</p>}
     </aside>
   )
 }

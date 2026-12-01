@@ -565,6 +565,10 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .reader__bookmark { display: flex; align-items: center; gap: 0.25rem; }
 .reader__bookmark > button:first-child { flex: 1; }
 .reader__problem { position: absolute; inset: 0; display: grid; place-content: center; gap: 1rem; text-align: center; }
+/* Lending: who has the book and Returned, on one line when it fits. */
+.loan__out { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.loan__out p, .reading-started { margin: 0; }
+.reading-started { margin-bottom: 0.75rem; color: var(--ink-soft); }
 /* A book's ebook, in Where it is: its line, then Read / Replace / Remove (or Add ebook). */
 .ebook { display: grid; gap: 0.375rem; overflow-wrap: anywhere; }
 .ebook__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }

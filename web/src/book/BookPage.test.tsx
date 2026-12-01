@@ -138,9 +138,6 @@ describe('BookPage', () => {
       ['Description', 'A plague of white', 'description', 'A plague of white'],
       ['Notes', 'my note', 'notes', 'my note'],
       ['Review', 'great', 'review', 'great'],
-      ['Lent to', 'Zoe', 'lent_to', 'Zoe'],
-      ['Lent on', '04/03/2026', 'lent_on', new Date(2026, 2, 4).getTime()],
-      ['Started', '02/01/2026', 'date_started', new Date(2026, 0, 2).getTime()],
       ['Finished', '03/02/2026', 'date_read', new Date(2026, 1, 3).getTime()],
       ['Current page', '12', 'current_page', 12],
       ['Progress (%)', '40', 'progress_percent', 40],
@@ -173,17 +170,16 @@ describe('BookPage', () => {
   }, T)
 
   it('retypingTheSameValueEditsNothing', async () => {
-    // 23:30 UTC is another local day east of Greenwich; a local midnight is the day before in UTC west of it.
+    // 23:30 UTC is another local day east of Greenwich.
     const read = Date.UTC(2026, 0, 2, 23, 30)
-    const started = new Date(2026, 2, 5, 0, 0).getTime()
-    const store = await open(book({ dateRead: read, dateStarted: started, pageCount: 310, publishedYear: 1995, tags: ['a', 'b'] }))
+    const store = await open(book({ dateRead: read, pageCount: 310, publishedYear: 1995, tags: ['a', 'b'] }))
     const edit = vi.spyOn(store, 'edit')
     const user = userEvent.setup({ delay: null })
     show(store)
 
     const same: [string, string][] = [
-      // Written out: 23:30 UTC on 2 Jan is 3 Jan in Auckland; the other is local midnight on 5 Mar.
-      ['Finished', '03/01/2026'], ['Started', '05/03/2026'], ['Pages', '310'], ['Year', '1995'],
+      // Written out: 23:30 UTC on 2 Jan is 3 Jan in Auckland.
+      ['Finished', '03/01/2026'], ['Pages', '310'], ['Year', '1995'],
     ]
     for (const [label, text] of same) {
       const box = screen.getByLabelText(label)
@@ -202,11 +198,11 @@ describe('BookPage', () => {
     const user = userEvent.setup({ delay: null })
     show(store)
 
-    await user.type(screen.getByLabelText('Started'), '06/03/2026')
+    await user.type(screen.getByLabelText('Finished'), '06/03/2026')
     await user.tab()
 
     expect(edit).toHaveBeenCalledTimes(1)
-    expect(edit.mock.calls[0][2]).toEqual({ date_started: new Date(2026, 2, 6).getTime() })
+    expect(edit.mock.calls[0][2]).toEqual({ date_read: new Date(2026, 2, 6).getTime() })
   }, T)
 
   it('clearingAFieldSavesNullOrEmptyAsTheRowHasIt', async () => {
@@ -569,6 +565,26 @@ describe('BookPage', () => {
     expect(Array.from(list!.querySelectorAll('option')).map((o) => o.getAttribute('value'))).toEqual(['old', 'sci-fi'])
   }, T)
 
+  it('startedIsShownAndNotTyped', async () => {
+    const store = await open(book({ status: 'TO_READ' }))
+    const user = userEvent.setup({ delay: null })
+    show(store)
+    const reading = screen.getByRole('group', { name: 'Reading' })
+    expect(reading).toHaveTextContent('Start date not set')
+    expect(screen.queryByLabelText('Started')).not.toBeInTheDocument()
+    vi.spyOn(Date, 'now').mockReturnValue(new Date(2026, 10, 3, 12).getTime())
+    await user.selectOptions(screen.getByLabelText('Status'), 'Reading')
+    expect(reading).toHaveTextContent('Started on 3 Nov 2026')
+    expect(within(reading).getByLabelText('Finished')).toBeInTheDocument()
+  }, T)
+
+  it('lendingIsAsInTheApp', async () => {
+    const store = await open()
+    show(store)
+    expect(screen.getByRole('button', { name: 'Lend this book' })).toBeInTheDocument()
+    expect(screen.queryByLabelText('Lent on')).not.toBeInTheDocument()
+  }, T)
+
   it('atAGlanceShowsProgressAndDates', async () => {
     const store = await open(book({
       status: 'READING', pageCount: 248, currentPage: 132, progressPercent: 53,
@@ -580,7 +596,7 @@ describe('BookPage', () => {
     expect(within(glance).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '53')
     expect(glance).toHaveTextContent('Page 132 of 248')
     expect(glance).toHaveTextContent('Started27 Oct 2026')
-    expect(glance).toHaveTextContent('Lent to Carla on 3 Mar 2026')
+    expect(glance).toHaveTextContent('Lent to Carla since 3 Mar 2026')
   }, T)
 
   it('atAGlanceHasNoPageButtonTagsOrMarkAsRead', async () => {
@@ -701,15 +717,15 @@ describe('BookPage', () => {
       expect(screen.queryByText('Saved')).not.toBeInTheDocument()
 
       // A date shows it too; a date retyped as it was does not.
-      const started = screen.getByLabelText('Started')
-      fireEvent.change(started, { target: { value: '02/01/2026' } })
-      fireEvent.blur(started)
+      const finished = screen.getByLabelText('Finished')
+      fireEvent.change(finished, { target: { value: '02/01/2026' } })
+      fireEvent.blur(finished)
       expect(screen.getAllByText('Saved')).toHaveLength(1)
       act(() => {
         vi.advanceTimersByTime(2100)
       })
-      fireEvent.change(started, { target: { value: '2/1/26' } })
-      fireEvent.blur(started)
+      fireEvent.change(finished, { target: { value: '2/1/26' } })
+      fireEvent.blur(finished)
       expect(screen.queryByText('Saved')).not.toBeInTheDocument()
 
       // So does a tag chip.
@@ -759,12 +775,12 @@ describe('BookPage', () => {
   }, T)
 
   it('aDateTypoSaysHowToTypeIt', async () => {
-    const store = await open(book({ dateStarted: new Date(2026, 0, 2).getTime() }))
+    const store = await open(book({ dateRead: new Date(2026, 0, 2).getTime() }))
     const edit = vi.spyOn(store, 'edit')
     const user = userEvent.setup({ delay: null })
     show(store)
 
-    const box = screen.getByLabelText('Started')
+    const box = screen.getByLabelText('Finished')
     await user.clear(box)
     await user.type(box, '10/27/2026')
     await user.tab()
