@@ -6,7 +6,7 @@ A book's ebook lives in its own section, apart from "Where it is", although for 
 
 ## Goals
 
-- Each book is Paper or Ebook, chosen by hand, the same on every device.
+- Each book is Paper or Ebook, never both, chosen by hand and the same on every device. A Paper book has no ebook file; an Ebook has no shelf.
 - "Where it is" holds either the shelf or the ebook's options, in both apps.
 - On the website: Started is shown and not edited; lending works as in the Android app; the library's filters last; Add a book has no search box.
 
@@ -18,7 +18,7 @@ A book's ebook lives in its own section, apart from "Where it is", although for 
 
 ## Anti-goals
 
-- An ebook file on this device that can no longer be reached or removed.
+- An ebook file deleted without the user having been asked.
 - A book losing its shelf or its file without the user being told, or without Undo for the shelf.
 
 ## Constraints
@@ -42,13 +42,12 @@ How the apps know a book is an ebook:
   - Android: a Room column (schema 11), in the domain model, sync codec, backup, and edit/merge code paths that list every book field.
   - Website: model, codec, backup, merge, and import, the same way. The shared sync fixture (`sync-rows.json`) covers it on both sides. An unknown value reads as nothing.
 - **Whether a book is an ebook** (one rule, the same in both apps):
-  1. On a shelf that exists: Paper.
-  2. Otherwise `medium`, when chosen.
-  3. Otherwise Ebook when the book has an ebook record (on the website, also when this device keeps a file for it); else Paper.
+  1. `medium`, when chosen.
+  2. Otherwise Ebook when the book has an ebook record (on the website, also when this device keeps a file for it); else Paper.
 
-  So existing books need no conversion, and a book put on a shelf from anywhere (shelf scan, Put on a shelf, another device) is Paper with no further write.
-- Adding an ebook file to a book that isn't on a shelf sets `EBOOK` when nothing was chosen, so the iPhone's file counts on every device.
-- "Books without a place" leaves out ebooks by this rule, in both apps.
+  So existing books need no conversion. One that has both a shelf and an ebook record shows as Ebook. Nothing of it is deleted until the user chooses: choosing Paper asks about the file and brings the shelf back.
+- **Adding an ebook file** always sets `EBOOK`. On the book's page it is only offered for an Ebook. Android's other ways in (a file opened or shared with MyBooks, Free classics) can meet a Paper book: they say "This is a paper book. Adding the file makes it an ebook and takes it off its shelf." and only go on when confirmed.
+- **Shelves take Paper only.** Ebooks are left out of the lists of books to place and of "Books without a place", and an ebook with a shelf value left over is not drawn on that shelf. A shelf scan that meets an ebook says "This is an ebook. Change it to Paper on its page first." and changes nothing.
 
 ### 2. Where it is (both apps)
 
@@ -58,9 +57,10 @@ How the apps know a book is an ebook:
     Ebook:  Ensaio.epub · 1.2 MB
             [ Read ] [ Replace ] [ Remove ]      or  [ Add ebook ]
 
-- **Choosing Ebook** writes `EBOOK` and takes the book off its shelf, with Undo ("Taken off the shelf") putting back both the shelf and the former choice.
-- **Choosing Paper** writes `PAPER`. A file on this device stays.
-- **Paper with an ebook file on this device:** the ebook's line with Read, Replace and Remove shows under the shelf, so the file is never out of reach.
+- **Choosing Ebook** writes `EBOOK` and takes the book off its shelf, with Undo ("Taken off the shelf") putting back both the shelf and the former choice. Then Add ebook is there.
+- **Choosing Paper** writes `PAPER`. If the book has an ebook (a file here, or a record from another device) it asks first: "Change to Paper? Its ebook file is removed from your devices, with your place and bookmarks. Quotes stay." Cancel leaves it an Ebook. Confirmed, the file, place, bookmarks and highlights' places on this device go, and so does the synced record.
+- **Other devices** do the same when they learn of the choice. Only a book whose merged `medium` is `PAPER` (chosen, never just assumed) after a completed sync loses its file, so a later Add ebook on another device wins over an earlier Paper.
+- **Remove** takes the file away and leaves the book an Ebook, with Add ebook.
 - **To buy:** no section, as today, unless this device has an ebook file for the book. Then only the ebook's options show, without the choice.
 - **Website, browser tab, Ebook:** "On a phone: …" when there is a synced record, Read disabled, and "Read it in the MyBooks app on your phone". No Add, Replace or Remove.
 - **Website, installed app:** Add, Read, Replace, Remove (with its question), and the errors, as in today's Ebook section.
@@ -91,7 +91,7 @@ Names, layout of the choice (a two-part control that a screen reader announces a
 
 ## My calls, for checking
 
-1. The field's three values, and that a shelf always wins over the choice.
+1. Choosing Paper removes the file as part of the change, after asking, on every device.
 2. Choosing Ebook takes the book off the shelf (with Undo).
-3. A Paper book with a file still shows the ebook's options.
+3. An existing book with both a shelf and an ebook record shows as Ebook until chosen; nothing is deleted.
 4. Sort order is kept with the filters; chosen rows are not.
