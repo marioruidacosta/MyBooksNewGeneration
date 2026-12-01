@@ -33,6 +33,12 @@ export function addBook(store: LibraryStore, found: Found, now = Date.now(), sta
   const books = store.books()
   const existing = inLibrary(found, books)
   if (existing) return { id: existing.id, added: false }
+  return { id: createBook(store, found, now, status), added: true }
+}
+
+/** A new book from [found], whatever the library holds; its id. */
+export function createBook(store: LibraryStore, found: Found, now = Date.now(), status: Status = 'TO_READ'): string {
+  const books = store.books()
   const id = crypto.randomUUID()
   store.create({
     id, isbn: found.isbn === null ? null : found.isbn.slice(0, BOOK_LIMITS.isbn), title: found.title.slice(0, BOOK_LIMITS.title),
@@ -46,5 +52,5 @@ export function addBook(store: LibraryStore, found: Found, now = Date.now(), sta
     edition: found.edition?.slice(0, BOOK_LIMITS.edition) ?? null, translator: found.translator?.slice(0, BOOK_LIMITS.translator) ?? null,
     medium: null, deleted: false,
   })
-  return { id, added: true }
+  return id
 }
