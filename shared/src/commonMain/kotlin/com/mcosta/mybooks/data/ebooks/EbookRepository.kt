@@ -7,10 +7,13 @@ import com.mcosta.mybooks.data.db.EbookDao
 import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.db.toBookmark
 import com.mcosta.mybooks.data.db.toEbook
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.Bookmark
 import com.mcosta.mybooks.domain.Ebook
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.physical.isEbook
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
@@ -47,14 +50,18 @@ class EbookRepository(
 
     /**
      * Stores [source] as the book's ebook, replacing any other. Adding the same format again after the file went
-     * missing (a restored backup) keeps the reading position; a different file starts from the beginning.
+     * missing (a restored backup) keeps the reading position; a different file starts from the beginning. The book is
+     * an ebook from then on: a paper one leaves its shelf.
      */
     suspend fun add(bookId: Long, format: EbookFormat, fileName: String, source: Source) {
         val old = ebooks.get(bookId)
         if (old != null && old.format != format) files.delete(bookId, old.format)
         val keepPosition = old != null && old.format == format && !files.exists(bookId, format)
+        val wasEbook = books.getBook(bookId)?.isEbook(if (old == null) emptySet() else setOf(bookId)) == true
         val size = files.store(bookId, format, source)
         try {
+            // Before its record: a paper book with one would be let go of ([PaperSweep]).
+            books.setMedium(bookId, BookMedium.EBOOK)
             ebooks.upsert(
                 EbookEntity(
                     bookId, format, fileName, size, clock(),
@@ -67,6 +74,7 @@ class EbookRepository(
             withContext(NonCancellable) { files.delete(bookId, format) }
             throw e
         }
+        if (!wasEbook) books.setPlace(bookId, null, null)
     }
 
     /** Whether adding a [format] file to the book starts reading from the beginning (a file on the phone is replaced, or the format changes). */
@@ -82,6 +90,43 @@ class EbookRepository(
     suspend fun remove(bookId: Long) {
         val old = ebooks.get(bookId) ?: return
         files.delete(bookId, old.format)
+    }
+
+    /**
+     * Whether a file for [book] needs asking first: it is a paper book by choice, or on a shelf, and adding the file
+     * would change that.
+     */
+    suspend fun isPaperForSure(book: Book): Boolean =
+        !book.isEbook(if (ebooks.get(book.id) == null) emptySet() else setOf(book.id)) &&
+            (book.medium == BookMedium.PAPER || book.shelfId != null)
+
+    /** Lets go of the book's ebook: its file (in any format), record, place and bookmarks. Its quotes stay. */
+    suspend fun forget(bookId: Long) {
+        EbookFormat.entries.forEach { files.delete(bookId, it) }
+        ebooks.delete(bookId)
+        bookmarks.deleteForBook(bookId)
+    }
+
+    /** A paper book from now on: its ebook goes, here and (by the choice, synced) on every device. */
+    suspend fun choosePaper(bookId: Long) {
+        books.setMedium(bookId, BookMedium.PAPER)
+        forget(bookId)
+    }
+
+    /**
+     * An ebook from now on, off its shelf. Returns what puts the place and the former choice back, unless a file was
+     * added since (going back to Paper would remove it).
+     */
+    suspend fun chooseEbook(bookId: Long): suspend () -> Unit {
+        val before = books.getBook(bookId) ?: return {}
+        books.setMedium(bookId, BookMedium.EBOOK)
+        if (before.shelfId != null) books.setPlace(bookId, null, null)
+        return {
+            if (!fileOnPhone(bookId)) {
+                books.setMedium(bookId, before.medium)
+                if (before.shelfId != null) books.setPlace(bookId, before.shelfId, before.shelfPosition)
+            }
+        }
     }
 
     /** The book was opened in the reader: To read and To buy books are now being read. */

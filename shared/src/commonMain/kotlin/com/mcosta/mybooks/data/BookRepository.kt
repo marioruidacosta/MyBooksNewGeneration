@@ -236,8 +236,15 @@ class BookRepository(
     /** The lent book is back home. */
     suspend fun returned(id: Long) = modify(id) { it.copy(lentTo = null, lentOn = null) }
 
-    /** Paper or ebook, as chosen; null: not chosen. Files follow elsewhere ([com.mcosta.mybooks.data.ebooks.EbookRepository]). */
-    suspend fun setMedium(id: Long, medium: BookMedium?) = modify(id) { it.copy(medium = medium) }
+    /**
+     * Paper or ebook, as chosen; null: not chosen. Files follow elsewhere ([com.mcosta.mybooks.data.ebooks.EbookRepository]).
+     * The same choice again counts as a new one, newer than another device's in between: only a changed field is timed,
+     * so it is let go first.
+     */
+    suspend fun setMedium(id: Long, medium: BookMedium?) = transactionRunner {
+        if (medium != null && dao.getById(id)?.medium == medium) modify(id) { it.copy(medium = null) }
+        modify(id) { it.copy(medium = medium) }
+    }
 
     // ---- the physical library ----
 

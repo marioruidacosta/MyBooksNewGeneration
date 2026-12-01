@@ -38,6 +38,8 @@ data class ClassicsScreenState(
     /** Classics downloaded this time: Gutenberg id → library book id. */
     val downloaded: Map<Int, Long> = emptyMap(),
     val message: String? = null,
+    /** A classic that is a paper book here: downloading it waits for [ClassicsViewModel.confirmPaper]. */
+    val confirmPaper: Classic? = null,
 )
 
 /**
@@ -71,13 +73,19 @@ class ClassicsViewModel(
 
     fun retry() = search(_state.value.query)
 
-    fun download(classic: Classic) {
+    fun download(classic: Classic) = download(classic, paperAgreed = false)
+
+    private fun download(classic: Classic, paperAgreed: Boolean) {
         if (classic.id in _state.value.downloading) return
         _state.update { it.copy(downloading = it.downloading + classic.id, message = null) }
         viewModelScope.launch {
             var created: Long? = null
             try {
                 val match = matcher.match(EbookMetadata(classic.title, classic.authors, null, classic.languages.firstOrNull()), "${classic.title}.epub")
+                if (!paperAgreed && match is Match.Existing && ebooks.isPaperForSure(match.book)) {
+                    _state.update { it.copy(confirmPaper = classic) }
+                    return@launch
+                }
                 val id = when (match) {
                     is Match.Existing -> match.book.id
                     is Match.New -> (books.save(match.book) as SaveResult.Saved).id.also { created = it }
@@ -99,6 +107,15 @@ class ClassicsViewModel(
             }
         }
     }
+
+    /** The paper book may become an ebook: its classic is downloaded. */
+    fun confirmPaper() {
+        val classic = _state.value.confirmPaper ?: return
+        dismissPaper()
+        download(classic, paperAgreed = true)
+    }
+
+    fun dismissPaper() = _state.update { it.copy(confirmPaper = null) }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
