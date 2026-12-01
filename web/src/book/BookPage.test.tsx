@@ -420,15 +420,19 @@ describe('BookPage', () => {
     show(store)
     // In a browser tab the phone's ebook is shown, with Read disabled (it is read in the app on the phone).
     expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
-    const section = screen.getByRole('region', { name: 'Ebook' })
-    expect(section.querySelector('input, textarea')).toBeNull()
+    const section = screen.getByRole('region', { name: 'Where it is' })
+    expect(section.querySelector('input:not([type=radio]), textarea')).toBeNull()
+    // No section of its own, and no second line in the summary.
+    expect(screen.queryByRole('heading', { name: 'Ebook' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Ebook:/)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
   }, T)
 
-  it('noEbookLineWithoutAnEbookRecord', async () => {
+  it('aPaperBookHasNoEbookOptions', async () => {
     const store = await open()
     show(store)
-    expect(screen.queryByRole('region', { name: 'Ebook' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/On a phone/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
   }, T)
 
   it('aMissingBookSaysSo', async () => {
@@ -595,7 +599,6 @@ describe('BookPage', () => {
         book={book({ status: 'READING', dateStarted: new Date(2026, 9, 27).getTime() })}
         suggest={<button type="button">Suggest to a friend</button>}
         whereItIs={<button type="button">Where it is</button>}
-        ebook={null}
       />,
     )
     const inOrder = [

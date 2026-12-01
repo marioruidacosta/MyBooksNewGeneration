@@ -1,10 +1,26 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type { LibraryStore } from '../sync/store'
-import type { EbookShelf } from './shelf'
+import type { EbookInfo, EbookShelf } from './shelf'
 
 /** "1 KB", "1.2 MB". */
 export function fileSize(bytes: number): string {
   return bytes < 1024 * 1024 ? `${String(Math.max(1, Math.round(bytes / 1024)))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+/** The ebook of a book kept on this device (null: none, or not known yet), and what tells of a change to it. */
+export function useEbookHere(shelf: Promise<EbookShelf | null>, bookId: string): [EbookInfo | null, (here: EbookInfo | null) => void] {
+  const [here, setHere] = useState<EbookInfo | null>(null)
+  useEffect(() => {
+    let live = true
+    void shelf
+      .then((s) => s?.info(bookId))
+      .then((info) => live && setHere(info ?? null))
+      .catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [shelf, bookId])
+  return [here, setHere]
 }
 
 /**

@@ -29,7 +29,6 @@ import { parseWhole } from './parse'
 import { atTheEnd, progressChange } from './progress'
 import { statusChange } from './status'
 import { QuoteList } from './QuoteList'
-import { EbookSection } from '../ebooks/EbookSection'
 import { shelfFor, type EbookShelf } from '../ebooks/shelf'
 import { isInstalled } from '../pwa/installed'
 import { TagInput } from './TagInput'
@@ -81,12 +80,6 @@ function PasteCover({ onFile }: { onFile: (file: File) => void }) {
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
 
-type Ebook = NonNullable<ReturnType<LibraryStore['ebook']>>
-
-/** What the phone has for the ebook, in a line. */
-const ebookLine = (e: Ebook) =>
-  [e.fileName, e.format, e.size !== null ? `${String(Math.max(1, Math.round(e.size / 1024)))} KB` : null].filter(Boolean).join(', ') || 'Yes'
-
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
 /** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
@@ -116,7 +109,6 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   }
 
   const edit = (fields: Record<string, unknown>) => store.edit('books', id, fields)
-  const ebook = store.ebook(id)
   const suggestions = allTags(store.books())
 
   /** A nullable text: empty means none. */
@@ -299,8 +291,18 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
           <AtAGlance
             book={book}
             suggest={<SuggestToFriend key={id} book={book} />}
-            whereItIs={<WhereItIs key={id} store={store} book={book} onOpenShelf={onOpenShelf} onAddBookcase={onAddBookcase} />}
-            ebook={ebook ? ebookLine(ebook) : null}
+            whereItIs={
+              <WhereItIs
+                key={id}
+                store={store}
+                book={book}
+                onOpenShelf={onOpenShelf}
+                onAddBookcase={onAddBookcase}
+                installed={installed}
+                shelf={installed ? shelf ?? shelfFor(store.owner) : NO_SHELF}
+                onRead={onRead}
+              />
+            }
           />
           <div className="book-main">
           <SuggestedCover
@@ -440,8 +442,6 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               </p>
             )}
           </section>
-
-          <EbookSection store={store} bookId={id} installed={installed} shelf={installed ? shelf ?? shelfFor(store.owner) : NO_SHELF} onRead={onRead} />
 
           <p className="hint added">Added {formatDay(book.dateAdded)}</p>
           <BookFriends book={book} />

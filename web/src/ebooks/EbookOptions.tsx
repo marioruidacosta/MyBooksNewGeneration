@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useRef, useState, useSyncExternalStore } from 'react'
 import { blobBytes } from '../io/blobBytes'
 import type { LibraryStore } from '../sync/store'
 import { fileSize } from './ebookFiles'
@@ -10,6 +10,9 @@ type Props = {
   /** The app installed on the Home Screen: ebooks are added and read here. In a browser tab, Read is shown disabled. */
   installed: boolean
   shelf: Promise<EbookShelf | null>
+  /** The file kept on this device (`useEbookHere`), and what tells of a change to it. */
+  here: EbookInfo | null
+  onHere: (here: EbookInfo | null) => void
   onRead: () => void
 }
 
@@ -46,28 +49,18 @@ async function looksLikeEpub(file: File): Promise<boolean> {
 }
 
 /**
- * A book's ebook. In the installed app: the one kept on this device (Read, Replace, Remove) or Add ebook; nothing of
- * it syncs. In a browser tab: what a phone has, with Read disabled.
+ * An ebook's options, in "Where it is". In the installed app: the file kept on this device (Read, Replace, Remove) or
+ * Add ebook; nothing of it syncs. In a browser tab: what a phone has, with Read disabled.
  */
-export function EbookSection({ store, bookId, installed, shelf, onRead }: Props) {
+export function EbookOptions({ store, bookId, installed, shelf, here, onHere, onRead }: Props) {
   useSyncExternalStore(store.subscribe, () => store.book(bookId))
   const phone = store.ebook(bookId)
   const phoneLine = phone
     ? [phone.fileName, phone.format, phone.size !== null ? fileSize(phone.size) : null].filter(Boolean).join(', ') || 'Yes'
     : null
-  const [here, setHere] = useState<EbookInfo | null>(null)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const input = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (!installed) return
-    let live = true
-    void shelf.then((s) => s?.info(bookId)).then((info) => live && setHere(info ?? null))
-    return () => {
-      live = false
-    }
-  }, [installed, shelf, bookId])
 
   const add = async (file: File) => {
     setProblem('')
@@ -80,9 +73,11 @@ export function EbookSection({ store, bookId, installed, shelf, onRead }: Props)
         return
       }
       const first = (await s.all()).length === 0
+      // Chosen before the file is here: a file of a paper book would be let go.
+      store.edit('books', bookId, { medium: 'EBOOK' }, { restamp: ['medium'] })
       await s.put(bookId, file)
       if (first) await keepStorage()
-      setHere(await s.info(bookId))
+      onHere(await s.info(bookId))
     } catch (e) {
       setProblem(`Couldn't keep the ebook (${e instanceof Error ? e.message : String(e)}).`)
     } finally {
@@ -97,7 +92,7 @@ export function EbookSection({ store, bookId, installed, shelf, onRead }: Props)
     setBusy(true)
     try {
       await (await shelf)?.remove(bookId)
-      setHere(null)
+      onHere(null)
     } catch (e) {
       setProblem(`Couldn't remove the ebook (${e instanceof Error ? e.message : String(e)}).`)
     } finally {
@@ -105,10 +100,8 @@ export function EbookSection({ store, bookId, installed, shelf, onRead }: Props)
     }
   }
 
-  if (!installed && !phoneLine) return null
   return (
-    <section className="book-section ebook" aria-labelledby="ebook-title">
-      <h2 id="ebook-title">Ebook</h2>
+    <div className="ebook">
       {installed ? (
         <>
           {here && <p>{`${here.name} · ${fileSize(here.size)}`}</p>}
@@ -141,13 +134,13 @@ export function EbookSection({ store, bookId, installed, shelf, onRead }: Props)
         </>
       ) : (
         <>
-          <p>{`On a phone: ${phoneLine ?? ''}`}</p>
+          {phoneLine && <p>{`On a phone: ${phoneLine}`}</p>}
           <div className="ebook__actions">
             <button type="button" disabled>Read</button>
           </div>
           <p className="hint">Read it in the MyBooks app on your phone</p>
         </>
       )}
-    </section>
+    </div>
   )
 }

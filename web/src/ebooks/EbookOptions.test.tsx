@@ -6,8 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rowKey, type SyncApi } from '../sync/api'
 import type { Book, SyncRow } from '../sync/model'
 import { LibraryStore } from '../sync/store'
-import { EbookSection } from './EbookSection'
-import { useEbookPruning } from './ebookFiles'
+import { EbookOptions } from './EbookOptions'
+import { useEbookHere, useEbookPruning } from './ebookFiles'
 import { openShelf, type EbookShelf } from './shelf'
 import { minimalEpub, testZip } from './testZip'
 
@@ -42,22 +42,31 @@ async function open(rows: SyncRow[] = [], pullFails = false) {
 
 const epub = (name = 'Ensaio.epub', bytes: Uint8Array<ArrayBuffer> | string = minimalEpub()) => new File([bytes], name, { type: 'application/epub+zip' })
 
+/** As "Where it is" shows them. */
+function Options(props: { store: LibraryStore; bookId: string; installed: boolean; shelf: Promise<EbookShelf | null>; onRead: () => void }) {
+  const [here, setHere] = useEbookHere(props.shelf, props.bookId)
+  return <EbookOptions {...props} here={here} onHere={setHere} />
+}
+
+const NONE = Promise.resolve(null)
 let store: LibraryStore
 let shelf: EbookShelf
+let kept: Promise<EbookShelf>
 beforeEach(async () => {
   globalThis.indexedDB = new IDBFactory()
   shelf = (await openShelf('u1'))!
+  kept = Promise.resolve(shelf)
 })
 afterEach(async () => {
   vi.restoreAllMocks()
   await store?.close()
 })
 
-describe('the Ebook section of a book', () => {
+describe('an ebook’s options', () => {
   it('inTheAppAnEbookIsAddedAndShown', async () => {
     store = await open()
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.upload(await screen.findByLabelText('Add ebook'), epub())
     expect(await screen.findByText('Ensaio.epub · 1 KB')).toBeInTheDocument()
     for (const name of ['Read', 'Replace', 'Remove']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
@@ -69,7 +78,7 @@ describe('the Ebook section of a book', () => {
     await shelf.put('b1', epub())
     const onRead = vi.fn()
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={onRead} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={onRead} />)
     await user.click(await screen.findByRole('button', { name: 'Read' }))
     expect(onRead).toHaveBeenCalledTimes(1)
   })
@@ -79,7 +88,7 @@ describe('the Ebook section of a book', () => {
     await shelf.put('b1', epub())
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true)
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
     expect(confirm).toHaveBeenCalledTimes(1)
     expect(await screen.findByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
@@ -91,7 +100,7 @@ describe('the Ebook section of a book', () => {
     await shelf.put('b1', epub())
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
     expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
     expect(await shelf.info('b1')).not.toBeNull()
@@ -103,7 +112,7 @@ describe('the Ebook section of a book', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.spyOn(shelf, 'remove').mockRejectedValue(new Error('no room'))
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
     expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't remove the ebook (no room).")
     expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
@@ -112,7 +121,7 @@ describe('the Ebook section of a book', () => {
   it('aBrokenFileIsRefusedAndNothingIsKept', async () => {
     store = await open()
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.upload(await screen.findByLabelText('Add ebook'), epub('fake.epub', '%PDF-1.7 not a zip'))
     expect(await screen.findByRole('alert')).toHaveTextContent("That file isn't an EPUB.")
     expect(await shelf.all()).toEqual([])
@@ -121,7 +130,7 @@ describe('the Ebook section of a book', () => {
   it('aZipThatIsNotAnEpubIsRefused', async () => {
     store = await open()
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     // A .docx, a comic or a truncated download: a zip, but no EPUB inside.
     await user.upload(await screen.findByLabelText('Add ebook'), epub('fake.epub', testZip([['word/document.xml', '<w/>']])))
     expect(await screen.findByRole('alert')).toHaveTextContent("That file isn't an EPUB.")
@@ -132,14 +141,14 @@ describe('the Ebook section of a book', () => {
 
   it('inTheAppThePhonesEbookIsAHint', async () => {
     store = await open([phoneEbook])
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     expect(await screen.findByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
   })
 
   it('inABrowserReadIsDisabledWithAHint', async () => {
     store = await open([phoneEbook])
-    render(<EbookSection store={store} bookId="b1" installed={false} shelf={Promise.resolve(null)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed={false} shelf={NONE} onRead={vi.fn()} />)
     expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
     expect(screen.getByText('Read it in the MyBooks app on your phone')).toBeInTheDocument()
@@ -148,7 +157,7 @@ describe('the Ebook section of a book', () => {
 
   it('inABrowserWithoutAPhoneEbookThereIsNoSection', async () => {
     store = await open()
-    render(<EbookSection store={store} bookId="b1" installed={false} shelf={Promise.resolve(null)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed={false} shelf={NONE} onRead={vi.fn()} />)
     expect(screen.queryByRole('region', { name: 'Ebook' })).not.toBeInTheDocument()
   })
 
@@ -267,7 +276,7 @@ describe('the Ebook section of a book', () => {
     const persist = vi.fn(async () => true)
     Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
     const user = userEvent.setup()
-    render(<EbookSection store={store} bookId="b1" installed shelf={Promise.resolve(shelf)} onRead={vi.fn()} />)
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.upload(await screen.findByLabelText('Add ebook'), epub())
     await screen.findByText('Ensaio.epub · 1 KB')
     expect(persist).toHaveBeenCalledTimes(1)

@@ -457,12 +457,12 @@ describe('where a book is', () => {
     expect(screen.queryByText('Where it is')).not.toBeInTheDocument()
   })
 
-  it('anEbookCanStillBePlaced', () => {
+  it('anEbookIsNotPutOnAShelf', () => {
     saved(windowCase)
     store.create(book('Target'))
     vi.spyOn(store, 'ebookIds').mockReturnValue(new Set(['Target']))
     where('Target')
-    expect(screen.getByRole('button', { name: 'Put on a shelf' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Put on a shelf' })).not.toBeInTheDocument()
   })
 
   it('withoutBookcasesItLeadsToCreatingOne', async () => {
