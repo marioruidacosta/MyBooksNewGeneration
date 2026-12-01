@@ -30,7 +30,7 @@ const book = (id: string, over: Partial<Book> = {}): Book => ({
   id, isbn: null, title: id, authors: 'Someone', publisher: null, publishedYear: null, pageCount: null, coverUrl: null,
   description: null, status: 'READ', rating: null, notes: '', dateAdded: 1, dateRead: null, dateStarted: null, currentPage: null,
   progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId: null,
-  shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+  shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
 })
 
 let store: LibraryStore
@@ -99,6 +99,16 @@ describe('a book\'s place', () => {
     expect(order('s1')).toEqual(['a', 'c', 'b'])
     expect(store.book('c')?.shelfPosition).toBe(1.5)
     expect(store.book('b')?.shelfPosition).toBe(2)
+  })
+
+  it('movingCountsPaperBooksOnly', () => {
+    store.create(book('a', { shelfId: 's1', shelfPosition: 1 }))
+    store.create(book('e', { shelfId: 's1', shelfPosition: 2, medium: 'EBOOK' }))
+    store.create(book('b', { shelfId: 's1', shelfPosition: 3 }))
+    store.create(book('c', { shelfId: 's1', shelfPosition: 4 }))
+    moveOnShelf(store, 'c', 's1', 1)
+    // Between a and b, the books shown: past the ebook nobody sees there.
+    expect(store.book('c')?.shelfPosition).toBe(2)
   })
 
   it('movingBesideUnorderedBooksRenumbers', () => {

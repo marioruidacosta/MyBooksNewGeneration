@@ -21,7 +21,7 @@ function book(over: Partial<Book> = {}): Book {
     id: 'b1', isbn: null, title: 'Ensaio', authors: 'Saramago', publisher: null, publishedYear: null, pageCount: null,
     coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 1, dateRead: null,
     dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null,
-    lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+    lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
   }
 }
 
@@ -271,6 +271,24 @@ describe('reading an ebook', () => {
     f.select({ text: 'a'.repeat(6000), cfi: 'h1' })
     await user.click(screen.getByRole('button', { name: 'Highlight' }))
     expect(store.quotes('b1')[0].text).toHaveLength(5000)
+  })
+
+  it('aBookThatBecomesPaperClosesItsReaderAndKeepsNothing', async () => {
+    const f = fakeView()
+    show(f)
+    await waitFor(() => expect(f.view.open).toHaveBeenCalled())
+    f.relocate({ cfi: 'a', fraction: 0.1, chapter: null })
+    await waitFor(async () => expect(await shelf.place('b1')).not.toBeNull())
+    // Chosen on another device, synced here; the pruning lets go of everything.
+    act(() => store.edit('books', 'b1', { medium: 'PAPER' }))
+    await shelf.remove('b1')
+    expect(await screen.findByRole('alert')).toHaveTextContent("This ebook isn't on this device any more")
+    expect(f.view.close).toHaveBeenCalled()
+    f.relocate({ cfi: 'b', fraction: 0.5, chapter: null })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(await shelf.place('b1')).toBeNull()
+    expect(store.book('b1')?.progressPercent).not.toBe(50)
+    expect(screen.queryByRole('button', { name: 'Bookmarks' })).not.toBeInTheDocument()
   })
 
   it('onlySpacesCannotBeHighlighted', async () => {

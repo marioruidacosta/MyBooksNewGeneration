@@ -221,6 +221,8 @@ export function planImport(source: ImportSource, store: Pick<LibraryStore, 'book
         ? twins
         : { ...twins, fields: { ...twins.fields, shelf_id: incoming.shelfId, shelf_position: incoming.shelfPosition } }
       const merged = statusDates(rowToBook(combined), incoming.status, now)
+      // Paper or ebook as chosen here stays, whatever the file says.
+      if (current.medium !== null) merged.medium = current.medium
       const row = rowOf(merged, combined.times)
       const before = bookToFields(original)
       const after = bookToFields(merged)

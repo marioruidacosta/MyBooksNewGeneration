@@ -23,8 +23,11 @@ import okio.use
 /** Where adding an ebook file has got to. */
 sealed interface AddEbookState {
     data object Checking : AddEbookState
-    /** A readable file and the book it goes with; [replaces] when that book already has an ebook file. */
-    data class Ready(val match: Match, val format: EbookFormat, val replaces: Boolean) : AddEbookState
+    /**
+     * A readable file and the book it goes with; [replaces] when that book already has an ebook file, [paper] when it is
+     * a paper book that the file makes an ebook.
+     */
+    data class Ready(val match: Match, val format: EbookFormat, val replaces: Boolean, val paper: Boolean = false) : AddEbookState
     data class AdobeProtected(val match: Match) : AddEbookState
     data class Protected(val match: Match) : AddEbookState
     data object Unreadable : AddEbookState
@@ -56,7 +59,11 @@ class AddEbookViewModel(
                 when (val inspection = inspect(file)) {
                     is Inspection.Readable -> {
                         val match = matchFor(inspection.metadata)
-                        AddEbookState.Ready(match, inspection.format, replaces = match is Match.Existing && ebooks.addingRestarts(match.book.id, inspection.format))
+                        AddEbookState.Ready(
+                            match, inspection.format,
+                            replaces = match is Match.Existing && ebooks.addingRestarts(match.book.id, inspection.format),
+                            paper = match is Match.Existing && ebooks.isPaperForSure(match.book),
+                        )
                     }
                     is Inspection.AdobeProtected -> AddEbookState.AdobeProtected(matchFor(inspection.metadata))
                     Inspection.Protected -> AddEbookState.Protected(matchFor(null))

@@ -74,17 +74,17 @@ export function PhysicalLibraryPage({
   onAdd: () => void
   onOpenUnplaced: () => void
 }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useSyncExternalStore(store.subscribe, () => store.paperBooks())
   const { bookcases, renameRoom } = useBookcases(store)
   const [renaming, setRenaming] = useState<string | null>(null)
-  const waiting = withoutPlace(books, bookcases, store.ebookIds()).length
+  const waiting = withoutPlace(books, bookcases).length
   const [query, setQuery] = useState(() => searchToReturnTo.get(store) ?? '')
   useEffect(() => {
     searchToReturnTo.delete(store)
   }, [store])
   const searchId = useId()
   const searching = query.trim() !== ''
-  const found = findInHome(books, bookcases, store.ebookIds(), query)
+  const found = findInHome(books, bookcases, query)
   return (
     <main className="physical-page">
       <h1>Physical library</h1>

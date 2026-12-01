@@ -31,7 +31,15 @@ export class EbookShelf {
     return ((await this.db.getAll(FILES)) as FileRow[]).map(({ bookId, name, size, addedAt }) => ({ bookId, name, size, addedAt }))
   }
 
-  /** Keeps [file] as [bookId]'s ebook (replacing any); its bytes are read first, so a failure keeps nothing. */
+  /** The books with a file here. Keys only: the files themselves stay on disk. */
+  async ids(): Promise<string[]> {
+    return (await this.db.getAllKeys(FILES)) as string[]
+  }
+
+  /**
+   * Keeps [file] as [bookId]'s ebook (replacing any); its bytes are read first, so a failure keeps nothing. A first file
+   * starts afresh: what a reader left of an earlier one goes.
+   */
   async put(bookId: string, file: File): Promise<void> {
     const bytes = await blobBytes(file)
     const row: FileRow = {
@@ -43,6 +51,7 @@ export class EbookShelf {
       // blobBytes's view covers its whole buffer: kept as it is, not copied (an ebook can be large).
       bytes: bytes.buffer as ArrayBuffer,
     }
+    if ((await this.db.getKey(FILES, bookId)) === undefined) await this.remove(bookId)
     await this.db.put(FILES, row)
   }
 
@@ -99,10 +108,9 @@ export class EbookShelf {
     await this.db.delete(HIGHLIGHTS, quoteId)
   }
 
-  /** Lets go of the ebooks of every book not in [live] (deleted here or on another device). */
-  async prune(live: Set<string>): Promise<void> {
-    // Keys only: the files themselves stay on disk.
-    for (const bookId of (await this.db.getAllKeys(FILES)) as string[]) if (!live.has(bookId)) await this.remove(bookId)
+  /** Lets go of the ebooks of every book that isn't [live], asked just before each goes (deleted, or a paper book). */
+  async prune(live: (bookId: string) => boolean): Promise<void> {
+    for (const bookId of await this.ids()) if (!live(bookId)) await this.remove(bookId)
   }
 }
 

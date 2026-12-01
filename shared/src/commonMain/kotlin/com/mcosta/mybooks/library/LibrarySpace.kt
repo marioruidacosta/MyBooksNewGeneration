@@ -16,6 +16,7 @@ import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.AppDatabase
 import com.mcosta.mybooks.data.ebooks.EbookFiles
 import com.mcosta.mybooks.data.ebooks.EbookRepository
+import com.mcosta.mybooks.data.ebooks.PaperSweep
 import com.mcosta.mybooks.data.lookup.BnpEdition
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.EditionFill
@@ -288,6 +289,7 @@ class LibrarySpace(
         } catch (_: Exception) {
             // Tried again at the next start; the books stay unshared on this device meanwhile.
         }
+        spaceScope.launch { PaperSweep(repository.observeBooks(null, ""), ebookFiles, ebooks::letGoAsPaper).run() }
         editionFill?.let { fill ->
             spaceScope.launch {
                 try {

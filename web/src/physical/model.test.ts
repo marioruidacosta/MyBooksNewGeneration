@@ -22,7 +22,7 @@ const ids = () => {
 const book = (id: string, title: string, shelfId: string | null = null, shelfPosition: number | null = null, status: Status = 'READ'): Book => ({
   id, isbn: null, title, authors: '', publisher: null, publishedYear: null, pageCount: null, coverUrl: null, description: null,
   status, rating: null, notes: '', dateAdded: 0, dateRead: null, dateStarted: null, currentPage: null, progressPercent: null,
-  review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId, shelfPosition, edition: null, translator: null, deleted: false,
+  review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId, shelfPosition, edition: null, translator: null, medium: null, deleted: false,
 })
 
 describe('the stored format', () => {
@@ -113,9 +113,9 @@ describe('books on shelves', () => {
   it('withoutPlaceRules', () => {
     const books = [
       book('1', 'No shelf'), book('2', 'Orphan', 'gone', 1), book('3', 'To buy', null, null, 'WISHLIST'),
-      book('4', 'Ebook'), book('5', 'Placed', 's1', 1),
+      book('5', 'Placed', 's1', 1),
     ]
-    expect(withoutPlace(books, [windowCase], new Set(['4'])).map((b) => b.id)).toEqual(['1', '2'])
+    expect(withoutPlace(books, [windowCase]).map((b) => b.id)).toEqual(['1', '2'])
   })
 
   it('endPosition', () => {
@@ -144,25 +144,25 @@ describe('finding a book at home', () => {
 
   it('findMatchesTitleAndAuthorTogether', () => {
     const books = [by('1', 'Ensaio sobre a Cegueira', 'José Saramago'), by('2', 'Memorial do Convento', 'José Saramago'), by('3', 'A Cegueira', 'Outro')]
-    expect(findInHome(books, [windowCase], new Set(), 'saramago  CEGUEIRA').map((f) => f.book.id)).toEqual(['1'])
-    expect(findInHome(books, [windowCase], new Set(), 'jose').map((f) => f.book.id)).toEqual(['1', '2'])
-    expect(findInHome(books, [windowCase], new Set(), '   ')).toEqual([])
+    expect(findInHome(books, [windowCase], 'saramago  CEGUEIRA').map((f) => f.book.id)).toEqual(['1'])
+    expect(findInHome(books, [windowCase], 'jose').map((f) => f.book.id)).toEqual(['1', '2'])
+    expect(findInHome(books, [windowCase], '   ')).toEqual([])
   })
 
   it('findSaysWhereTheBookIs', () => {
     const books = [by('1', 'Alpha', 'A', 's2', 1), by('2', 'Target', 'B', 's2', 2), by('3', 'No order', 'C', 's2')]
-    const [found] = findInHome(books, [windowCase], new Set(), 'target')
+    const [found] = findInHome(books, [windowCase], 'target')
     expect(found.place?.location).toBe('Living room › By the window › Shelf A2')
     expect(found.fromLeft).toBe(2)
-    expect(findInHome(books, [windowCase], new Set(), 'no order')[0].fromLeft).toBeNull()
+    expect(findInHome(books, [windowCase], 'no order')[0].fromLeft).toBeNull()
   })
 
   it('findLeavesOutWhatHasNoPlaceToBe', () => {
     const books = [
-      by('1', 'Paper', 'Someone'), by('2', 'Ebook', 'Someone'), by('3', 'Placed ebook', 'Someone', 's1', 1),
+      by('1', 'Paper', 'Someone'), by('3', 'Placed', 'Someone', 's1', 1),
       by('4', 'Gone', 'Someone', 'removed', 1), { ...by('5', 'To buy', 'Someone', 's1', 2), status: 'WISHLIST' as const },
     ]
-    const found = findInHome(books, [windowCase], new Set(['2', '3']), 'someone')
+    const found = findInHome(books, [windowCase], 'someone')
     expect(found.map((f) => f.book.id)).toEqual(['4', '1', '3'])
     expect(found.map((f) => f.place?.shelfId ?? null)).toEqual([null, null, 's1'])
   })

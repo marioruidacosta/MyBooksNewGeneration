@@ -10,13 +10,15 @@ type Props = {
   value: number | null
   /** Called with the day typed or picked (null when cleared). Returns true when it saved. */
   onCommit: (day: number | null) => boolean
+  /** What was typed is no day (it went back to what was saved). */
+  onTypo?: () => void
 }
 
 /**
  * A day typed as dd/mm/yyyy (also 27-10-2026, 27.10.2026, 2026-10-27, 27/10/26), with a button that opens the browser's
  * calendar. A typo goes back to what was saved; empty clears the day; the same day again saves nothing.
  */
-export function DateField({ label, value, onCommit }: Props) {
+export function DateField({ label, value, onCommit, onTypo }: Props) {
   const id = useId()
   const [draft, setDraft] = useState<string | null>(null)
   const [saved, flash] = useSaved()
@@ -61,6 +63,7 @@ export function DateField({ label, value, onCommit }: Props) {
             setDraft(null)
             const day = parseDayText(draft)
             setTypo(day === undefined)
+            if (day === undefined) onTypo?.()
             commit(day)
           }}
         />

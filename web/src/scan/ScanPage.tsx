@@ -28,6 +28,7 @@ function says(item: ScanItem, status: Status | undefined): string {
     case 'undone': return 'Undone'
     case 'placed': return 'On this shelf'
     case 'onShelf': return 'Already on this shelf'
+    case 'ebook': return 'This is an ebook. Change it to Paper on its page first.'
     case 'printed': return 'Read from the printed ISBN'
     case 'found': return 'Not in your library'
     case 'skipped': return 'Not added'
@@ -47,8 +48,6 @@ type Props = {
   /** Puts a cover photo on a book; left out, the signed-in account's cover photos are used. */
   upload?: CoverUpload
   onOpenBook: (id: string) => void
-  /** A book no catalogue knows, to type it in. */
-  onAddByHand: (isbn: string) => void
   onDone: () => void
 }
 
@@ -58,7 +57,7 @@ type Props = {
  * camera stays on while the page is open and visible.
  */
 
-export function ScanPage({ store, lookup = defaultLookup, shelfId, title, devices = browserDevices, upload, onOpenBook, onAddByHand, onDone }: Props) {
+export function ScanPage({ store, lookup = defaultLookup, shelfId, title, devices = browserDevices, upload, onOpenBook, onDone }: Props) {
   const covers = useContext(CoverContext)
   const send = useMemo<CoverUpload | undefined>(
     () => upload ?? (covers ? async (id, photo) => uploadCover(covers.owner, id, await shrinkToJpeg(photo), store, covers.storage) : undefined),
@@ -294,7 +293,18 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
                 </span>
               )}
               {item.result === 'failed' && <button type="button" onClick={() => void session.retry(item.isbn)}>Retry</button>}
-              {item.result === 'notFound' && <button type="button" onClick={() => onAddByHand(item.isbn)}>Add by hand</button>}
+              {item.result === 'notFound' && (
+                // No catalogue knows it: it is added from a photo of its cover, taken at the top of the page.
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCoverMode(true)
+                    window.scrollTo?.({ top: 0 })
+                  }}
+                >
+                  Scan its cover
+                </button>
+              )}
             </li>
           )
         })}

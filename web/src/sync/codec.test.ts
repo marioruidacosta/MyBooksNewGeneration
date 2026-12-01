@@ -32,6 +32,15 @@ describe('codec', () => {
     expect(rowToBook(older)).toMatchObject({ edition: null, translator: null })
   })
 
+  it('paperOrEbookTravels', () => {
+    expect(rowToBook(rows[0]).medium).toBe('EBOOK')
+    expect(rowToBook(rows[1]).medium).toBeNull()
+    const other = (medium: unknown) => rowToBook({ ...rows[0], fields: { ...rows[0].fields, medium } }).medium
+    expect(other('PAPER')).toBe('PAPER')
+    // A value this version doesn't know is no choice.
+    expect(other('CD')).toBeNull()
+  })
+
   it('tagsJoinWithNewline', () => {
     const b = rowToBook(rows[0])
     expect(b.tags).toEqual(['a', 'b'])

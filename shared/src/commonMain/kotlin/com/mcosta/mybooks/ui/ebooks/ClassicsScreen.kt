@@ -61,6 +61,8 @@ fun ClassicsScreen(viewModel: ClassicsViewModel, onBack: () -> Unit, onOpenBook:
         state.message?.let { snackbar.showSnackbar(it); viewModel.dismissMessage() }
     }
 
+    if (state.confirmPaper != null) PaperBookDialog(onAdd = viewModel::confirmPaper, onDismiss = viewModel::dismissPaper)
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {

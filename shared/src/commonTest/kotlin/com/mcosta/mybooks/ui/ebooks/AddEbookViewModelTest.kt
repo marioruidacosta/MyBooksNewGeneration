@@ -13,6 +13,7 @@ import com.mcosta.mybooks.data.ebooks.Match
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.EbookMetadata
 import com.mcosta.mybooks.domain.ReadingStatus
@@ -131,5 +132,30 @@ class AddEbookViewModelTest : MainDispatcherTest() {
         vm.addWithoutFile()
         val done = assertIs<AddEbookState.Done>(vm.state.value)
         assertEquals("Untitled", books.getBook(done.bookId)!!.title)
+    }
+
+    private suspend fun readyFor(book: Book): AddEbookState.Ready {
+        books.save(book)
+        return assertIs<AddEbookState.Ready>(vm(Inspection.Readable(EbookFormat.EPUB, maias)).state.value)
+    }
+
+    @Test
+    fun aBookChosenPaperAsksFirst() = runTest {
+        assertTrue(readyFor(Book(title = "Os Maias", authors = "Eça de Queirós", medium = BookMedium.PAPER)).paper)
+    }
+
+    @Test
+    fun aBookOnAShelfAsksFirst() = runTest {
+        assertTrue(readyFor(Book(title = "Os Maias", authors = "Eça de Queirós", shelfId = "s1")).paper)
+    }
+
+    @Test
+    fun aBookNeverChosenAndOnNoShelfDoesNotAsk() = runTest {
+        assertFalse(readyFor(Book(title = "Os Maias", authors = "Eça de Queirós")).paper)
+    }
+
+    @Test
+    fun anEbookDoesNotAsk() = runTest {
+        assertFalse(readyFor(Book(title = "Os Maias", authors = "Eça de Queirós", medium = BookMedium.EBOOK, shelfId = "s1")).paper)
     }
 }

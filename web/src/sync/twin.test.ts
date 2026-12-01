@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { bookToFields } from './codec'
-import { combineBooks, combineRows } from './twin'
+import { combineBooks, combineMedium, combineRows } from './twin'
 import type { Book, SyncRow } from './model'
 
 function book(id: string, over: Partial<Book> = {}): Book {
@@ -8,7 +8,7 @@ function book(id: string, over: Partial<Book> = {}): Book {
     id, isbn: null, title: 'Dune', authors: 'Frank Herbert', publisher: null, publishedYear: null, pageCount: null,
     coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 100, dateRead: null,
     dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null,
-    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
   }
 }
 
@@ -28,6 +28,30 @@ describe('combineRows', () => {
     expect(out.fields.rating).toBe(3) // 50 beats 20
     expect(out.times.publisher).toBe(20)
     expect(out.times.rating).toBe(50)
+  })
+
+  it('anEbookStaysAnEbookWhenTwoCopiesBecomeOne', () => {
+    // Nobody chose Paper for the copy that is an ebook: its file must not go.
+    expect(combineMedium('EBOOK', 'PAPER')).toBe('EBOOK')
+    expect(combineMedium('PAPER', 'EBOOK')).toBe('EBOOK')
+    expect(combineMedium('EBOOK', null)).toBe('EBOOK')
+    expect(combineMedium(undefined, 'EBOOK')).toBe('EBOOK')
+    expect(combineMedium('PAPER', 'PAPER')).toBe('PAPER')
+    expect(combineMedium('PAPER', null)).toBeNull()
+    expect(combineMedium(null, 'PAPER')).toBeNull()
+    expect(combineMedium(null, null)).toBeNull()
+  })
+
+  it('theCombinedMediumWinsWhereverACopyIsStored', () => {
+    const out = combineRows(row(book('a', { medium: 'EBOOK' }), 10), row(book('b', { medium: 'PAPER' }), 99))
+    expect(out.fields.medium).toBe('EBOOK')
+    expect(out.times.medium).toBe(100)
+    const none = combineRows(row(book('a', { medium: 'PAPER' }), 10), row(book('b'), 99))
+    expect(none.fields.medium).toBeNull()
+    expect(none.times.medium).toBe(100)
+    const same = combineRows(row(book('a', { medium: 'PAPER' }), 10), row(book('b', { medium: 'PAPER' }), 99))
+    expect(same.fields.medium).toBe('PAPER')
+    expect(same.times.medium).toBe(99)
   })
 
   it('aTieKeepsTheKeptBook', () => {

@@ -12,6 +12,7 @@ import com.mcosta.mybooks.physical.ShelfPlace
 import com.mcosta.mybooks.physical.byRoom
 import com.mcosta.mybooks.physical.findShelf
 import com.mcosta.mybooks.physical.onShelf
+import com.mcosta.mybooks.physical.paper
 import com.mcosta.mybooks.physical.shelfIds
 import com.mcosta.mybooks.physical.withoutColumn
 import com.mcosta.mybooks.physical.withoutPlace
@@ -28,9 +29,9 @@ import kotlinx.coroutines.launch
 data class PhysicalState(
     val bookcases: List<Bookcase> = emptyList(),
     val rooms: List<Pair<String, List<Bookcase>>> = emptyList(),
+    /** The paper books (shelves hold no ebooks). */
     val books: List<Book> = emptyList(),
     val withoutPlace: List<Book> = emptyList(),
-    val ebookIds: Set<Long> = emptySet(),
     val message: String? = null,
     val undo: (() -> Unit)? = null,
     /** Changes with every new message, even one with the same words. */
@@ -51,13 +52,13 @@ class PhysicalLibraryViewModel(
 
     val state: StateFlow<PhysicalState> = combine(
         repo.observeBooks(null, ""), store.bookcases, repo.observeEbookBookIds(), note,
-    ) { books, bookcases, ebookIds, note ->
+    ) { all, bookcases, ebookIds, note ->
+        val books = all.paper(ebookIds)
         PhysicalState(
             bookcases = bookcases,
             rooms = bookcases.byRoom(),
             books = books,
-            withoutPlace = books.withoutPlace(bookcases, ebookIds),
-            ebookIds = ebookIds,
+            withoutPlace = books.withoutPlace(bookcases),
             message = note.message,
             undo = note.undo,
             noteId = note.id,

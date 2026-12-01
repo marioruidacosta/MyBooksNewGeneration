@@ -23,6 +23,7 @@ const LABELS: Record<string, string> = {
   current_page: 'current page', progress_percent: 'progress', review: 'review', tags: 'tags', series: 'series',
   series_number: 'series number', lent_to: 'lent to', lent_on: 'lent on', shelf_id: 'shelf',
   shelf_position: 'place on the shelf', edition: 'edition', translator: 'translator',
+  medium: 'paper or ebook',
 }
 
 export type MergePlan = {
@@ -153,6 +154,7 @@ export async function mergeBooks(
   for (const q of quotes) store.edit('quotes', q.id, { book_id: keep.id })
   store.remove('books', drop.id)
   const wrote = { ...changes }
+  const mediumAt = store.bookTimes(keep.id).medium
   const undo = () => {
     const now = store.book(keep.id)
     if (now) {
@@ -160,6 +162,8 @@ export async function mergeBooks(
       const was = bookToFields(keepBefore)
       const back: Record<string, unknown> = {}
       for (const [f, v] of Object.entries(wrote)) if (!SHELF_FIELDS.includes(f) && current[f] === v) back[f] = was[f]
+      // Chosen again since (a file added): going back to Paper would remove it.
+      if (store.bookTimes(keep.id).medium !== mediumAt) delete back.medium
       // The place goes back whole, and only if neither of its fields changed since.
       const place = SHELF_FIELDS.every((f) => f in wrote && current[f] === wrote[f]) ? SHELF_FIELDS : []
       for (const f of place) back[f] = was[f]

@@ -5,6 +5,7 @@ import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.FakeBookDao
 import com.mcosta.mybooks.data.FakeBookmarkDao
 import com.mcosta.mybooks.data.FakeEbookDao
+import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.data.ebooks.Classic
 import com.mcosta.mybooks.data.ebooks.ClassicsSource
 import com.mcosta.mybooks.data.ebooks.ClassicsUnavailable
@@ -13,7 +14,10 @@ import com.mcosta.mybooks.data.ebooks.EbookMatcher
 import com.mcosta.mybooks.data.ebooks.EbookRepository
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.ReadingStatus
+import kotlin.test.assertNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
 import androidx.lifecycle.viewModelScope
@@ -121,5 +125,32 @@ class ClassicsViewModelTest : MainDispatcherTest() {
         assertEquals(1, books.observeBooks(null, "").first().size)
         vm.viewModelScope.cancel()
         assertTrue(books.observeBooks(null, "").first().isEmpty())
+    }
+
+    @Test
+    fun aPaperBookAsksBeforeDownloading() = runTest {
+        val id = (books.save(Book(title = "Os Maias", authors = "Eça de Queirós", medium = BookMedium.PAPER, shelfId = "s1")) as SaveResult.Saved).id
+        vm.download(maias)
+        assertEquals(maias, vm.state.value.confirmPaper)
+        assertEquals(0, downloads)
+        vm.dismissPaper()
+        assertNull(vm.state.value.confirmPaper)
+        assertEquals(BookMedium.PAPER to "s1", books.getBook(id)!!.let { it.medium to it.shelfId })
+        assertTrue(vm.state.value.downloading.isEmpty())
+
+        vm.download(maias)
+        vm.confirmPaper()
+        assertNull(vm.state.value.confirmPaper)
+        assertEquals(1, downloads)
+        assertEquals(BookMedium.EBOOK to null, books.getBook(id)!!.let { it.medium to it.shelfId })
+        assertEquals(id, vm.state.value.downloaded[maias.id])
+    }
+
+    @Test
+    fun aBookNeverChosenDownloadsAtOnce() = runTest {
+        books.save(Book(title = "Os Maias", authors = "Eça de Queirós"))
+        vm.download(maias)
+        assertNull(vm.state.value.confirmPaper)
+        assertEquals(1, downloads)
     }
 }

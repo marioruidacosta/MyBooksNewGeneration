@@ -10,6 +10,7 @@ import com.mcosta.mybooks.data.db.toEntity
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.sync.SHELF_FIELDS
 import com.mcosta.mybooks.sync.SyncRecorder
@@ -17,6 +18,7 @@ import com.mcosta.mybooks.sync.SyncRow
 import com.mcosta.mybooks.sync.SyncTable
 import com.mcosta.mybooks.sync.SyncingBookDao
 import com.mcosta.mybooks.sync.mergeFields
+import com.mcosta.mybooks.sync.parseTimes
 import com.mcosta.mybooks.sync.stamp
 import com.mcosta.mybooks.sync.toBookEntity
 import com.mcosta.mybooks.sync.toRow
@@ -192,5 +194,23 @@ class BookPlaceSyncTest {
         assertEquals(JsonPrimitive("New"), merged.fields["title"])
         assertEquals(JsonPrimitive("s1"), merged.fields["shelf_id"])
         assertEquals(JsonPrimitive(2.0), merged.fields["shelf_position"])
+    }
+
+    @Test
+    fun theSameChoiceAgainIsANewerChoice() = runTest {
+        // Paper chosen on another device at 500, an ebook file added here at 1000: the file's choice must win.
+        var now = 100L
+        val syncing = SyncingBookDao(dao, SyncRecorder(FakeSyncQueueDao(), { now }, { true }, { it() }))
+        val synced = BookRepository(syncing, object : BookLookupService {
+            override suspend fun lookup(isbn: String) = LookupResult.NotFound
+        })
+        val id = (synced.save(Book(title = "Stoner", medium = BookMedium.EBOOK)) as SaveResult.Saved).id
+        now = 1000L
+        synced.setMedium(id, BookMedium.EBOOK)
+        val stored = dao.getById(id)!!
+        assertEquals(BookMedium.EBOOK, stored.medium)
+        assertTrue(parseTimes(stored.fieldTimes).getValue("medium") >= 1000L)
+        val elsewhere = stored.toRow(null).let { it.copy(fields = it.fields + ("medium" to JsonPrimitive("PAPER")), times = it.times + ("medium" to 500L)) }
+        assertEquals(JsonPrimitive("EBOOK"), mergeFields(stored.toRow(null), elsewhere).fields["medium"])
     }
 }

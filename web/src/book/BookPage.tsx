@@ -23,13 +23,13 @@ import { usePhone } from '../ui/usePhone'
 import { AtAGlance } from './AtAGlance'
 import { CoverSlider } from './CoverSlider'
 import { DateField } from './DateField'
+import { LoanSection } from './LoanSection'
 import { FinishDialog } from './FinishDialog'
 import { Field } from './Field'
 import { parseWhole } from './parse'
 import { atTheEnd, progressChange } from './progress'
 import { statusChange } from './status'
 import { QuoteList } from './QuoteList'
-import { EbookSection } from '../ebooks/EbookSection'
 import { shelfFor, type EbookShelf } from '../ebooks/shelf'
 import { isInstalled } from '../pwa/installed'
 import { TagInput } from './TagInput'
@@ -81,12 +81,6 @@ function PasteCover({ onFile }: { onFile: (file: File) => void }) {
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
 
-type Ebook = NonNullable<ReturnType<LibraryStore['ebook']>>
-
-/** What the phone has for the ebook, in a line. */
-const ebookLine = (e: Ebook) =>
-  [e.fileName, e.format, e.size !== null ? `${String(Math.max(1, Math.round(e.size / 1024)))} KB` : null].filter(Boolean).join(', ') || 'Yes'
-
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
 /** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
@@ -116,7 +110,6 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   }
 
   const edit = (fields: Record<string, unknown>) => store.edit('books', id, fields)
-  const ebook = store.ebook(id)
   const suggestions = allTags(store.books())
 
   /** A nullable text: empty means none. */
@@ -298,9 +291,19 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
         <div className="book-body">
           <AtAGlance
             book={book}
-            suggest={<SuggestToFriend key={id} book={book} />}
-            whereItIs={<WhereItIs key={id} store={store} book={book} onOpenShelf={onOpenShelf} onAddBookcase={onAddBookcase} />}
-            ebook={ebook ? ebookLine(ebook) : null}
+            suggest={<SuggestToFriend key={`suggest ${id}`} book={book} />}
+            whereItIs={
+              <WhereItIs
+                key={`where ${id}`}
+                store={store}
+                book={book}
+                onOpenShelf={onOpenShelf}
+                onAddBookcase={onAddBookcase}
+                installed={installed}
+                shelf={installed ? shelf ?? shelfFor(store.owner) : NO_SHELF}
+                onRead={onRead}
+              />
+            }
           />
           <div className="book-main">
           <SuggestedCover
@@ -317,8 +320,8 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
           <form className="book-form" onSubmit={(e) => e.preventDefault()}>
             <fieldset className="book-section">
               <legend>Reading</legend>
+              <p className="reading-started">{book.dateStarted !== null ? `Started on ${formatDay(book.dateStarted)}` : 'Start date not set'}</p>
               <div className="book-fields">
-                <DateField label="Started" value={book.dateStarted} onCommit={day('date_started')} />
                 <DateField label="Finished" value={book.dateRead} onCommit={day('date_read')} />
                 <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
                 <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
@@ -392,15 +395,9 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                 }} />
               </div>
             </fieldset>
-
-            <fieldset className="book-section">
-              <legend>Lending</legend>
-              <div className="book-fields">
-                <Field label="Lent to" limit={BOOK_LIMITS.lent_to} shown={book.lentTo ?? ''} onCommit={nullableText('lent_to', book.lentTo)} />
-                <DateField label="Lent on" value={book.lentOn} onCommit={day('lent_on')} />
-              </div>
-            </fieldset>
           </form>
+
+          <LoanSection key={id} store={store} book={book} />
 
           <QuoteList store={store} bookId={id} currentPage={book.currentPage} />
           <BookReviews book={book} />
@@ -440,8 +437,6 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               </p>
             )}
           </section>
-
-          <EbookSection store={store} bookId={id} installed={installed} shelf={installed ? shelf ?? shelfFor(store.owner) : NO_SHELF} onRead={onRead} />
 
           <p className="hint added">Added {formatDay(book.dateAdded)}</p>
           <BookFriends book={book} />

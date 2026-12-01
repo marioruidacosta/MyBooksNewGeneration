@@ -13,8 +13,10 @@ import com.mcosta.mybooks.data.goodreads.GoodreadsFormatException
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.IsbnQuery
 import com.mcosta.mybooks.domain.authorKey
+import com.mcosta.mybooks.domain.combineMedium
 import com.mcosta.mybooks.domain.isbnQuery
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.Isbn
@@ -38,6 +40,7 @@ import com.mcosta.mybooks.physical.onShelf
 import com.mcosta.mybooks.physical.positionBetween
 import com.mcosta.mybooks.physical.renumbered
 import com.mcosta.mybooks.share.ShareTracker
+import com.mcosta.mybooks.sync.parseTimes
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -234,6 +237,24 @@ class BookRepository(
     /** The lent book is back home. */
     suspend fun returned(id: Long) = modify(id) { it.copy(lentTo = null, lentOn = null) }
 
+    /**
+     * Paper or ebook, as chosen; null: not chosen. Files follow elsewhere ([com.mcosta.mybooks.data.ebooks.EbookRepository]).
+     * The same choice again counts as a new one, newer than another device's in between: only a changed field is timed,
+     * so it is let go first.
+     */
+    suspend fun setMedium(id: Long, medium: BookMedium?) = transactionRunner {
+        if (medium != null && dao.getById(id)?.medium == medium) modify(id) { it.copy(medium = null) }
+        modify(id) { it.copy(medium = medium) }
+    }
+
+    /** The book's quotes no longer point into an ebook (it went). */
+    suspend fun clearQuotePlaces(id: Long) {
+        quotes?.forBook(id)?.filter { it.position != null }?.forEach { quotes.update(it.copy(position = null)) }
+    }
+
+    /** When Paper or Ebook was last chosen for the book (ms); null when it wasn't, or where changes aren't timed. */
+    suspend fun mediumChosenAt(id: Long): Long? = dao.getById(id)?.let { parseTimes(it.fieldTimes)["medium"] }
+
     // ---- the physical library ----
 
     /** The book's shelf and order there, written together; no shelf means no order. */
@@ -400,7 +421,9 @@ class BookRepository(
                 if (existing != null) {
                     // A backup that doesn't say where the book is leaves it where it is.
                     val placed = if (book.shelfId != null) book else book.copy(shelfId = existing.shelfId, shelfPosition = existing.shelfPosition)
-                    dao.update(withStatusDates(placed.copy(id = existing.id, dateAdded = existing.dateAdded), book.status).toEntity())
+                    // Paper or ebook as chosen here stays, whatever the backup says; its Paper alone chooses nothing.
+                    val medium = existing.medium ?: combineMedium(null, book.medium)
+                    dao.update(withStatusDates(placed.copy(id = existing.id, medium = medium, dateAdded = existing.dateAdded), book.status).toEntity())
                     if (share != null) shareTracker?.restored(existing.id, share)
                     restoreQuotes(existing.id, bookQuotes.getOrNull(index).orEmpty())
                     restoreEbook(existing.id, bookEbooks.getOrNull(index))
@@ -613,6 +636,7 @@ class BookRepository(
             lentOn = pick { it.lentOn },
             edition = pick { it.edition },
             translator = pick { it.translator },
+            medium = pick { it.medium },
         )
     }
 

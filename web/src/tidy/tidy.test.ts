@@ -14,7 +14,7 @@ function book(over: Partial<Book> = {}): Book {
     id: '1', isbn: null, title: 'Blindness', authors: 'José Saramago', publisher: null, publishedYear: null,
     pageCount: null, coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 7,
     dateRead: null, dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null,
-    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
   }
 }
 
@@ -278,6 +278,48 @@ describe('mergeBooks', () => {
     expect(remove).not.toHaveBeenCalled()
     expect(result.coverKept).toBe(true)
     expect(store.book('drop')).toBeUndefined()
+  })
+
+  it('undoLeavesAnEbookChosenAgainSinceTheMerge', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma', medium: 'PAPER' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    const { undo } = await mergeBooks(store, store.book('keep') as Book, store.book('drop') as Book)
+    clock += 1000
+    // A file was added to the kept book: back to Paper it would go.
+    store.edit('books', 'keep', { medium: 'EBOOK' }, { restamp: ['medium'] })
+    undo()
+    expect(store.book('keep')?.medium).toBe('EBOOK')
+  })
+
+  it('undoPutsTheMediumBack', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma', medium: 'PAPER' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    const { undo } = await mergeBooks(store, store.book('keep') as Book, store.book('drop') as Book)
+    clock += 1000
+    undo()
+    expect(store.book('keep')?.medium).toBe('PAPER')
+    expect(store.book('drop')?.medium).toBe('EBOOK')
+  })
+
+  it('mergingAwayAnEbookSaysItsFileGoes', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    expect(planMerge(store, store.book('keep') as Book, store.book('drop') as Book).phoneData).toBe(true)
+    expect(planMerge(store, store.book('drop') as Book, store.book('keep') as Book).phoneData).toBe(false)
+  })
+
+  it('anEbookMergedIntoAPaperBookMakesAnEbook', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma', medium: 'PAPER' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    const plan = planMerge(store, store.book('keep') as Book, store.book('drop') as Book)
+    expect(plan.merged.medium).toBe('EBOOK')
+    expect(plan.changes).toContain('paper or ebook')
+    await mergeBooks(store, store.book('keep') as Book, store.book('drop') as Book)
+    expect(store.book('keep')?.medium).toBe('EBOOK')
   })
 
   it('planMergeDescribesWithoutChangingAnything', async () => {

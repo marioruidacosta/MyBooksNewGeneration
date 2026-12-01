@@ -26,7 +26,7 @@ const book = (id: string, over: Partial<Book> = {}): Book => ({
   id, isbn: null, title: `Book ${id}`, authors: 'Author', publisher: null, publishedYear: null, pageCount: null,
   coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 7, dateRead: null,
   dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null,
-  lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+  lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
 })
 
 const stores: LibraryStore[] = []
@@ -50,6 +50,27 @@ const NOW = 2_000_000_000_000
 const csv = (rows: string[]) => ['Title,Author,ISBN13,Exclusive Shelf,My Rating,Private Notes,Publisher', ...rows].join('\n')
 
 describe('planImport', () => {
+  it('importingABackupKeepsTheChoiceTheBookHas', async () => {
+    const store = await open([
+      book('a', { title: 'A', isbn: '9780441013593', medium: 'EBOOK' }),
+      book('b', { title: 'B', medium: 'PAPER' }),
+      book('c', { title: 'C' }),
+    ])
+    const backup = parseBackup(strToU8(JSON.stringify({
+      version: 1,
+      books: [
+        { title: 'A', authors: 'Author', isbn: '9780441013593', medium: 'PAPER' },
+        { title: 'B', authors: 'Author', medium: 'EBOOK' },
+        { title: 'C', authors: 'Author', medium: 'PAPER' },
+      ],
+    })))
+    await applyPlan(planImport(backupItems(backup), store, NOW), store, {})
+    expect(store.book('a')?.medium).toBe('EBOOK')
+    expect(store.book('b')?.medium).toBe('PAPER')
+    // Never chosen here: a backup's Paper must not take a file this book may have.
+    expect(store.book('c')?.medium).toBeNull()
+  })
+
   it('importMergesExistingBooks', async () => {
     // 2 of the 5 are already here: one by ISBN, one by title and first author (the ISBNs differ).
     const store = await open([

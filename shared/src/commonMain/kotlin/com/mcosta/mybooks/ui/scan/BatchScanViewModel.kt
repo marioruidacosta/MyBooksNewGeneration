@@ -11,6 +11,7 @@ import com.mcosta.mybooks.data.lookup.failureReason
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.authorKey
+import com.mcosta.mybooks.physical.isEbook
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -52,6 +53,8 @@ sealed interface ScanResult {
     ) : ScanResult
     /** Already on the shelf being scanned: it stays where it is. */
     data class AlreadyOnShelf(val book: Book) : ScanResult
+    /** An ebook of the library, scanned onto a shelf: left as it is (shelves hold paper books). */
+    data class IsEbook(val book: Book) : ScanResult
 }
 
 data class ScanItem(val isbn: String, val result: ScanResult)
@@ -182,7 +185,9 @@ class BatchScanViewModel(
         }
         is ScanResult.AlreadyHave -> {
             val book = found.book
-            if (book.shelfId == shelf && book.status != ReadingStatus.WISHLIST) {
+            if (book.isEbook(repo.observeEbookBookIds().first())) {
+                ScanResult.IsEbook(book)
+            } else if (book.shelfId == shelf && book.status != ReadingStatus.WISHLIST) {
                 ScanResult.AlreadyOnShelf(book)
             } else {
                 if (book.status == ReadingStatus.WISHLIST) repo.setStatus(book.id, ReadingStatus.TO_READ)

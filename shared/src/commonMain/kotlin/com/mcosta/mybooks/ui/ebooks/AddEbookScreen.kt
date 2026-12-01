@@ -43,6 +43,7 @@ import com.mcosta.mybooks.ui.library.label
 
 const val ADOBE_MESSAGE = "This book is protected with Adobe DRM. Read it in Adobe Digital Editions; MyBooks can still track it."
 const val PROTECTED_MESSAGE = "This file is protected and can't be opened"
+const val PAPER_MESSAGE = "This is a paper book. Adding the file makes it an ebook and takes it off its shelf."
 const val UNREADABLE_MESSAGE = "This file can't be opened as a book"
 
 /** Adding an ebook file: the book it goes with, then Read now or Add to To read (or, if protected, why not). */
@@ -69,7 +70,7 @@ fun AddEbookScreen(viewModel: AddEbookViewModel, onBack: () -> Unit, onDone: (bo
                 AddEbookState.Checking, AddEbookState.Working, is AddEbookState.Done -> Busy(if (s == AddEbookState.Checking) "Checking the file…" else "Adding the book…")
                 is AddEbookState.Ready -> {
                     BookLine(s.match, s.format.name)
-                    val ask = { action: () -> Unit -> if (s.replaces) confirm = action else action() }
+                    val ask = { action: () -> Unit -> if (s.replaces || s.paper) confirm = action else action() }
                     Button(onClick = { ask(viewModel::readNow) }, modifier = Modifier.fillMaxWidth()) { Text("Read now") }
                     OutlinedButton(onClick = { ask(viewModel::addToRead) }, modifier = Modifier.fillMaxWidth()) {
                         Text(if (s.match is Match.New) "Add to To read" else "Add the file to this book")
@@ -90,7 +91,9 @@ fun AddEbookScreen(viewModel: AddEbookViewModel, onBack: () -> Unit, onDone: (bo
     }
 
     confirm?.let { action ->
-        AlertDialog(
+        if ((state as? AddEbookState.Ready)?.paper == true) {
+            PaperBookDialog(onAdd = { confirm = null; action() }, onDismiss = { confirm = null })
+        } else AlertDialog(
             onDismissRequest = { confirm = null },
             title = { Text("Replace the ebook file?") },
             text = { Text("This book already has an ebook file. The new one replaces it, and reading starts from the beginning.") },
@@ -99,6 +102,16 @@ fun AddEbookScreen(viewModel: AddEbookViewModel, onBack: () -> Unit, onDone: (bo
         )
     }
 }
+
+/** Asked before a file makes a paper book an ebook. */
+@Composable
+internal fun PaperBookDialog(onAdd: () -> Unit, onDismiss: () -> Unit) = AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("Make it an ebook?") },
+    text = { Text(PAPER_MESSAGE) },
+    confirmButton = { TextButton(onClick = onAdd) { Text("Add") } },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+)
 
 @Composable
 private fun Busy(text: String) {

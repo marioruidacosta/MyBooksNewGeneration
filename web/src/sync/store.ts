@@ -2,6 +2,7 @@ import { PULL_MAX, PUSH_BATCH, rowKey, SyncError, type PushResult, type SyncApi,
 import {
   bookToFields, quoteToFields, rowToBook, rowToChallenge, rowToQuote,
 } from './codec'
+import { isEbook } from '../book/medium'
 import { mergeFields } from './merge'
 import { TAG_SEPARATOR, type Book, type Challenge, type Quote, type SyncRow, type SyncTable } from './model'
 import {
@@ -147,6 +148,7 @@ export class LibraryStore {
   private bookCache = new WeakMap<SyncRow, Book>()
   private quoteCache = new WeakMap<SyncRow, Quote>()
   private booksMemo: Book[] | null = null
+  private paperMemo: Book[] | null = null
   private quotesMemo = new Map<string, Quote[]>()
 
   constructor(options: StoreOptions) {
@@ -303,7 +305,7 @@ export class LibraryStore {
     return this._status
   }
 
-  /** The cloud answered a pull this session: the books listed are all there are (not "not here yet"). */
+  /** The cloud answered a whole pull this session: the books listed are all there are (not "not here yet"). */
   get hasPulled(): boolean {
     return this.pulled
   }
@@ -373,6 +375,15 @@ export class LibraryStore {
     return this.booksMemo
   }
 
+  /** The live books that are paper ones (see [isEbook]): what shelves hold. */
+  paperBooks(): Book[] {
+    if (!this.paperMemo) {
+      const ebooks = this.ebookIds()
+      this.paperMemo = this.books().filter((b) => !isEbook(b, ebooks))
+    }
+    return this.paperMemo
+  }
+
   /** A live book. */
   book(id: string): Book | undefined {
     const row = this.rows.get(rowKey('books', id))
@@ -418,8 +429,12 @@ export class LibraryStore {
     }
   }
 
-  /** Whether a live book has bookmarks or an e-book record from a phone (removing the book removes them). */
+  /**
+   * Whether a live book has bookmarks or an e-book on a phone (removing the book removes them): a record of one, or an
+   * ebook by choice (a file kept on the iPhone has no record).
+   */
   hasPhoneData(bookId: string): boolean {
+    if (this.book(bookId)?.medium === 'EBOOK') return true
     for (const row of this.rows.values()) {
       if (isDeleted(row)) continue
       if ((row.table === 'bookmarks' && row.fields.book_id === bookId) || (row.table === 'ebooks' && row.id === bookId)) return true
@@ -546,6 +561,15 @@ export class LibraryStore {
       }
     }
     this.write(table, id, { deleted: true }, [], false)
+  }
+
+  /** Marks a book's ebook record and bookmarks deleted (which syncs); its quotes stay. */
+  forgetEbook(bookId: string): void {
+    for (const row of [...this.rows.values()]) {
+      if (isDeleted(row)) continue
+      const its = (row.table === 'bookmarks' && row.fields.book_id === bookId) || (row.table === 'ebooks' && row.id === bookId)
+      if (its) this.write(row.table, row.id, { deleted: true }, [], false)
+    }
   }
 
   /**
@@ -817,9 +841,11 @@ export class LibraryStore {
     for (;;) {
       const page = await this.api.pull(after, PULL_MAX)
       if (this.closed) return
-      this.pulled = true
+      const all = page.rows.length < PULL_MAX || page.last <= after
+      // Before the last page is told of, and not sooner: until then books may just not be here yet.
+      if (all) this.pulled = true
       this.apply(page.rows, page.last)
-      if (page.rows.length < PULL_MAX || page.last <= after) return
+      if (all) return
       after = page.last
     }
   }
@@ -889,6 +915,7 @@ export class LibraryStore {
 
   private dataChanged() {
     this.booksMemo = null
+    this.paperMemo = null
     this.quotesMemo.clear()
     this.emit()
   }

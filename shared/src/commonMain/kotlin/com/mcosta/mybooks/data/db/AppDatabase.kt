@@ -10,10 +10,12 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.domain.splitSeries
+import com.mcosta.mybooks.sync.parseTimes
+import com.mcosta.mybooks.sync.timesJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [BookEntity::class, ShareStateEntity::class, ChallengeEntity::class, QuoteEntity::class, EbookEntity::class, BookmarkEntity::class, SyncQueueEntity::class, SyncStateEntity::class], version = 10, exportSchema = true)
+@Database(entities = [BookEntity::class, ShareStateEntity::class, ChallengeEntity::class, QuoteEntity::class, EbookEntity::class, BookmarkEntity::class, SyncQueueEntity::class, SyncStateEntity::class], version = 11, exportSchema = true)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
@@ -35,7 +37,7 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 /** Finishes a platform's database builder: migrations, SQLite driver and IO dispatcher. */
 fun createDatabase(builder: RoomDatabase.Builder<AppDatabase>, driver: SQLiteDriver): AppDatabase =
     builder
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
         .setDriver(driver)
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
@@ -185,5 +187,27 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE books ADD COLUMN edition TEXT")
         connection.execSQL("ALTER TABLE books ADD COLUMN translator TEXT")
+    }
+}
+
+/**
+ * v11: paper or ebook, as chosen for a book. A choice synced while this phone couldn't keep it left only its time, which
+ * would make "not chosen" here look as new as the choice: those times go, and the library is pulled again from the start.
+ * (Its cursor is put back, not removed: a library with one has synced before.)
+ */
+val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("ALTER TABLE books ADD COLUMN medium TEXT")
+        val times = connection.prepare("SELECT id, fieldTimes FROM books WHERE fieldTimes LIKE '%\"medium\"%'").use { rows ->
+            buildList { while (rows.step()) add(rows.getLong(0) to rows.getText(1)) }
+        }
+        for ((id, json) in times) {
+            connection.prepare("UPDATE books SET fieldTimes = ? WHERE id = ?").use { update ->
+                update.bindText(1, timesJson(parseTimes(json) - "medium"))
+                update.bindLong(2, id)
+                update.step()
+            }
+        }
+        connection.execSQL("UPDATE sync_state SET `value` = '0' WHERE `key` = 'seq'")
     }
 }

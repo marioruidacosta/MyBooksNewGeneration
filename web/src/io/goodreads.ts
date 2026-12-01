@@ -205,7 +205,7 @@ export function parseGoodreads(csv: string): Book[] {
       series: series?.series ?? null,
       seriesNumber: series?.number ?? null,
       lentTo: null,
-      lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null,
+      lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null,
       deleted: false,
     }
   })

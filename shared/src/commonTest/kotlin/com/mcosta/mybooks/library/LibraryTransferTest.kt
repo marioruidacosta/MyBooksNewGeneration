@@ -8,6 +8,7 @@ import com.mcosta.mybooks.data.db.ChallengeEntity
 import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.db.QuoteEntity
 import com.mcosta.mybooks.data.ebooks.EbookFiles
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.physical.Bookcase
@@ -311,5 +312,28 @@ class LibraryTransferTest {
         assertEquals(1, phone.store.quotes.rows.value.size)
         assertTrue(phone.store.queue.rows.value.isEmpty())
         assertTrue(account.store.empty())
+    }
+
+    @Test
+    fun anEbookStaysAnEbookWhenItJoinsAPaperCopy() = runTest(timeout = 30.seconds) {
+        for (chosen in listOf(BookMedium.EBOOK, null)) {
+            val account = Lib(LibraryId.Account("ana"), records = true)
+            val from = Lib(LibraryId.Local, records = false)
+            account.store.books.insert(book("Os Maias", "9789720049575", times = mapOf("medium" to 8_000L)).copy(medium = BookMedium.PAPER))
+            val mine = from.store.books.insert(book("Os Maias", "9789720049575", times = mapOf("medium" to 5L)).copy(medium = chosen))
+            from.store.ebooks.upsert(EbookEntity(mine, EbookFormat.EPUB, "maias.epub", 3, 1))
+            transfer.move(from.contents, account.contents)
+            assertEquals(BookMedium.EBOOK, account.store.live().single().medium, "chosen $chosen")
+        }
+    }
+
+    @Test
+    fun aPaperCopyDoesNotMakeAnEbookPaper() = runTest(timeout = 30.seconds) {
+        val account = Lib(LibraryId.Account("ana"), records = true)
+        val held = account.store.books.insert(book("Os Maias", "9789720049575", times = mapOf("medium" to 5L)))
+        account.store.ebooks.upsert(EbookEntity(held, EbookFormat.EPUB, "maias.epub", 3, 1))
+        phone.store.books.insert(book("Os Maias", "9789720049575", times = mapOf("medium" to 8_000L)).copy(medium = BookMedium.PAPER))
+        transfer.move(phone.contents, account.contents)
+        assertEquals(BookMedium.EBOOK, account.store.live().single().medium)
     }
 }

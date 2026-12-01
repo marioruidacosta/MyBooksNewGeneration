@@ -1,6 +1,6 @@
 import { bookToFields, rowToBook } from './codec'
 import { isOverLimit, limitOf } from './limits'
-import { TAG_SEPARATOR, type Book, type SyncRow } from './model'
+import { TAG_SEPARATOR, type Book, type Medium, type SyncRow } from './model'
 
 /** The time (ms) each field of a row last changed, by the server's field name. */
 export type FieldTimes = Record<string, number>
@@ -15,6 +15,7 @@ export type FieldTimes = Record<string, number>
  * - A join that would pass the server's length limit is not made: the newest text stays whole, the older is dropped.
  * - Tags are joined (a tag in both is kept once, ignoring capitals; a tag that would pass the limit is left out), and
  *   the earliest date added stays.
+ * - Paper or ebook: an ebook if either copy is one, whatever the times ([combineMedium]).
  * - The id, the table and `deleted` are [keep]'s.
  */
 export function combineRows(keep: SyncRow, other: SyncRow): SyncRow {
@@ -40,6 +41,11 @@ export function combineRows(keep: SyncRow, other: SyncRow): SyncRow {
       if (inKeep) takeKeep()
     } else if (!inKeep) {
       takeOther()
+    } else if (f === 'medium') {
+      fields[f] = combineMedium(kv, ov)
+      // When it isn't what both copies hold it is timed after both, so it wins wherever either is stored.
+      const same = (kv ?? null) === fields[f] && (ov ?? null) === fields[f]
+      if (!same || kt >= 0 || ot >= 0) times[f] = Math.max(kt, ot) + (same ? 0 : 1)
     } else if (f === 'tags') {
       fields[f] = joinTags(kv, ov)
       times[f] = Math.max(kt, ot)
@@ -122,6 +128,15 @@ export function combineBooks(
     table: 'books', id: b.id, fields: bookToFields(b), times: { ...t },
   })
   return rowToBook(combineRows(row(keep, times.keep), row(other, times.other)))
+}
+
+/**
+ * Paper or ebook for two copies of a book becoming one. Nobody chose Paper for the copy that is an ebook (a Paper book
+ * loses its ebook file), so it is an ebook if either is, Paper only when both were chosen Paper, else not chosen.
+ */
+export function combineMedium(a: unknown, b: unknown): Medium | null {
+  if (a === 'EBOOK' || b === 'EBOOK') return 'EBOOK'
+  return a === 'PAPER' && b === 'PAPER' ? 'PAPER' : null
 }
 
 const isEmpty = (v: unknown): boolean => v === null || v === undefined || v === ''

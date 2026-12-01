@@ -1,9 +1,11 @@
 package com.mcosta.mybooks.physical
 
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.ReadingStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -130,10 +132,9 @@ class PhysicalLibraryTest {
             book(1, "No shelf"),
             book(2, "Orphan", "gone", 1.0),
             book(3, "To buy", null, null, ReadingStatus.WISHLIST),
-            book(4, "Ebook"),
             book(5, "Placed", "s1", 1.0),
         )
-        assertEquals(listOf(1L, 2L), books.withoutPlace(listOf(window), setOf(4L)).map { it.id })
+        assertEquals(listOf(1L, 2L), books.withoutPlace(listOf(window)).map { it.id })
     }
 
     @Test
@@ -168,31 +169,46 @@ class PhysicalLibraryTest {
             by(2, "Memorial do Convento", "José Saramago"),
             by(3, "A Cegueira", "Outro"),
         )
-        assertEquals(listOf(1L), books.findInHome(listOf(window), emptySet(), "saramago  CEGUEIRA").map { it.book.id })
-        assertEquals(listOf(1L, 2L), books.findInHome(listOf(window), emptySet(), "jose").map { it.book.id })
-        assertTrue(books.findInHome(listOf(window), emptySet(), "   ").isEmpty())
+        assertEquals(listOf(1L), books.findInHome(listOf(window), "saramago  CEGUEIRA").map { it.book.id })
+        assertEquals(listOf(1L, 2L), books.findInHome(listOf(window), "jose").map { it.book.id })
+        assertTrue(books.findInHome(listOf(window), "   ").isEmpty())
     }
 
     @Test
     fun findSaysWhereTheBookIs() {
         val books = listOf(by(1, "Alpha", "A", "s2", 1.0), by(2, "Target", "B", "s2", 2.0), by(3, "No order", "C", "s2"))
-        val found = books.findInHome(listOf(window), emptySet(), "target").single()
+        val found = books.findInHome(listOf(window), "target").single()
         assertEquals("Living room › By the window › Shelf A2", found.place?.location)
         assertEquals(2, found.fromLeft)
-        assertNull(books.findInHome(listOf(window), emptySet(), "no order").single().fromLeft)
+        assertNull(books.findInHome(listOf(window), "no order").single().fromLeft)
     }
 
     @Test
     fun findLeavesOutWhatHasNoPlaceToBe() {
         val books = listOf(
             by(1, "Paper", "Someone"),
-            by(2, "Ebook", "Someone"),
-            by(3, "Placed ebook", "Someone", "s1", 1.0),
+            by(3, "Placed", "Someone", "s1", 1.0),
             by(4, "Gone", "Someone", "removed", 1.0),
             by(5, "To buy", "Someone", "s1", 2.0).copy(status = ReadingStatus.WISHLIST),
         )
-        val found = books.findInHome(listOf(window), setOf(2L, 3L), "someone")
+        val found = books.findInHome(listOf(window), "someone")
         assertEquals(listOf(4L, 1L, 3L), found.map { it.book.id })
         assertEquals(listOf(null, null, "s1"), found.map { it.place?.shelfId })
+    }
+
+    @Test
+    fun theChoiceDecidesWhetherABookIsAnEbook() {
+        assertTrue(Book(id = 1, title = "a", medium = BookMedium.EBOOK).isEbook(emptySet()))
+        assertFalse(Book(id = 1, title = "a", medium = BookMedium.PAPER).isEbook(setOf(1L)))
+    }
+
+    @Test
+    fun neverChosenAnEbookRecordMakesItAnEbook() {
+        assertTrue(Book(id = 1, title = "a").isEbook(setOf(1L)))
+        assertFalse(Book(id = 1, title = "a").isEbook(setOf(2L)))
+        // Its shelf has no say: nothing is lost until it is chosen.
+        val shelved = Book(id = 1, title = "a", shelfId = "s1")
+        assertTrue(shelved.isEbook(setOf(1L)))
+        assertEquals(listOf(2L), listOf(shelved, Book(id = 2, title = "b")).paper(setOf(1L)).map { it.id })
     }
 }

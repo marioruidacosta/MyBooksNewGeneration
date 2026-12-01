@@ -2,6 +2,7 @@ package com.mcosta.mybooks.data.db
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.sqlite.execSQL
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
@@ -343,9 +344,47 @@ class MigrationTest {
         }
         val db = createAndroidDatabase(context, name)
         assertEquals(1, db.bookDao().getAll().size)
+        // Paper or ebook (v11): never chosen.
+        assertNull(db.bookDao().getAll().single().medium)
         val orphan = db.ebookDao().getAllAny().single()
         assertEquals("orphan.epub", orphan.fileName)
         assertTrue(Regex("^[0-9a-f-]{36}$").matches(orphan.uuid))
         db.close()
+    }
+
+    /** A phone on v10 that already synced a choice it couldn't keep: it must learn it once it can. */
+    @Test
+    fun migrate10To11LearnsTheChoicesItSyncedBefore() = runTest {
+        context.deleteDatabase(name)
+        val path = context.getDatabasePath(name).apply { parentFile?.mkdirs() }.path
+        val connection = androidx.sqlite.driver.AndroidSQLiteDriver().open(path)
+        connection.execSQL("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, fieldTimes TEXT NOT NULL)")
+        connection.execSQL("CREATE TABLE sync_state (`key` TEXT NOT NULL PRIMARY KEY, `value` TEXT NOT NULL)")
+        connection.execSQL("""INSERT INTO books VALUES (1, 'a', '{"medium":7,"title":5}'), (2, 'b', '{"title":5}'), (3, 'c', '{}')""")
+        connection.execSQL("INSERT INTO sync_state VALUES ('seq', '42'), ('merged/ana', '1')")
+
+        MIGRATION_10_11.migrate(connection)
+
+        fun texts(sql: String) = connection.prepare(sql).use { s -> buildList { while (s.step()) add(if (s.isNull(0)) null else s.getText(0)) } }
+        assertEquals(listOf("""{"title":5}""", """{"title":5}""", "{}"), texts("SELECT fieldTimes FROM books ORDER BY id"))
+        assertEquals(listOf(null, null, null), texts("SELECT medium FROM books"))
+        // Pulled again from the start; still a library that has synced.
+        assertEquals(listOf("0"), texts("SELECT `value` FROM sync_state WHERE `key` = 'seq'"))
+        assertEquals(listOf("1"), texts("SELECT `value` FROM sync_state WHERE `key` = 'merged/ana'"))
+        connection.close()
+        context.deleteDatabase(name)
+    }
+
+    @Test
+    fun migrate10To11LeavesALibraryThatNeverSyncedAlone() = runTest {
+        context.deleteDatabase(name)
+        val path = context.getDatabasePath(name).apply { parentFile?.mkdirs() }.path
+        val connection = androidx.sqlite.driver.AndroidSQLiteDriver().open(path)
+        connection.execSQL("CREATE TABLE books (id INTEGER PRIMARY KEY, title TEXT, fieldTimes TEXT NOT NULL)")
+        connection.execSQL("CREATE TABLE sync_state (`key` TEXT NOT NULL PRIMARY KEY, `value` TEXT NOT NULL)")
+        MIGRATION_10_11.migrate(connection)
+        connection.prepare("SELECT COUNT(*) FROM sync_state").use { it.step(); assertEquals(0L, it.getLong(0)) }
+        connection.close()
+        context.deleteDatabase(name)
     }
 }

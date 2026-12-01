@@ -3,6 +3,7 @@ package com.mcosta.mybooks.data
 import com.mcosta.mybooks.data.backup.BackupFormatException
 import com.mcosta.mybooks.data.backup.BackupSerializer
 import com.mcosta.mybooks.data.backup.BackupShare
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.share.ShareTracker
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
@@ -180,5 +181,29 @@ class BookRepositoryBackupTest {
         val back = BackupSerializer.decode(old).single()
         assertEquals(null, back.edition)
         assertEquals(null, back.translator)
+    }
+
+    @Test
+    fun paperOrEbookIsKeptInBackups() = runTest {
+        repo.save(Book(title = "Dune", medium = BookMedium.EBOOK))
+        val json = repo.exportJson()
+        assertEquals(BookMedium.EBOOK, BackupSerializer.decode(json).single().medium)
+        // A backup from before the choice, or with a value this version doesn't know.
+        assertEquals(null, BackupSerializer.decode(json.replace(Regex(""","medium":"EBOOK""""), "")).single().medium)
+        assertEquals(null, BackupSerializer.decode(json.replace("\"EBOOK\"", "\"CD\"")).single().medium)
+    }
+
+    @Test
+    fun restoringKeepsTheChoiceTheBookHas() = runTest {
+        val ebook = (repo.save(Book(title = "Dune", medium = BookMedium.EBOOK)) as SaveResult.Saved).id
+        val paper = (repo.save(Book(title = "Emma", medium = BookMedium.PAPER)) as SaveResult.Saved).id
+        val never = (repo.save(Book(title = "Solaris")) as SaveResult.Saved).id
+        repo.importJson(
+            backup(Book(title = "Dune", medium = BookMedium.PAPER), Book(title = "Emma", medium = BookMedium.EBOOK), Book(title = "Solaris", medium = BookMedium.PAPER)),
+        )
+        assertEquals(BookMedium.EBOOK, repo.getBook(ebook)!!.medium)
+        assertEquals(BookMedium.PAPER, repo.getBook(paper)!!.medium)
+        // Never chosen here: a backup's Paper must not take a file this book may have.
+        assertEquals(null, repo.getBook(never)!!.medium)
     }
 }

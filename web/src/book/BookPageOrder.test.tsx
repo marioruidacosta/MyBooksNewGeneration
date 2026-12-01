@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CommunityProvider } from '../community/CommunityProvider'
 import type { CommunityApi } from '../community/api'
 import type { CommunityNav } from '../community/useCommunity'
@@ -33,7 +33,7 @@ const stoner: Book = {
   id: 'b1', isbn: '9781590171998', title: 'Stoner', authors: 'John Williams', publisher: null, publishedYear: null, pageCount: null,
   coverUrl: null, description: null, status: 'READ', rating: null, notes: '', dateAdded: 1, dateRead: null, dateStarted: null,
   currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null,
-  shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false,
+  shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false,
 }
 
 describe('the order of the book page', () => {
@@ -53,6 +53,22 @@ describe('the order of the book page', () => {
     // The readers' reviews stay where they were, before the cover.
     const cover = screen.getByRole('region', { name: 'Cover' })
     expect(readers.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await store.close()
+  })
+
+  it('thePartsOfTheSummaryHaveKeysOfTheirOwn', async () => {
+    const error = vi.spyOn(console, 'error')
+    const store = new LibraryStore({ api: sync, owner: 'keys-test', pollMs: 0, retryDelays: [60_000] })
+    await store.load()
+    store.create(stoner)
+    render(
+      <CommunityProvider api={api} nav={nav}>
+        <BookPage store={store} owner="me" id="b1" onBack={() => {}} />
+      </CommunityProvider>,
+    )
+    await screen.findByRole('heading', { name: 'Friends who have this book' })
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/)
+    error.mockRestore()
     await store.close()
   })
 })

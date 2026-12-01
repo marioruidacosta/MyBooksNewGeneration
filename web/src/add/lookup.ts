@@ -46,18 +46,6 @@ export function normalizeIsbn(raw: string): string | null {
   return null
 }
 
-/** What a search text is, as an ISBN (the app's `isbnQuery`). */
-export type IsbnQuery = { kind: 'valid'; isbn13: string } | { kind: 'invalid' } | { kind: 'none' }
-
-export function isbnQuery(raw: string): IsbnQuery {
-  const s = raw.replace(/[-\s]/g, '').toUpperCase()
-  // Ten digits starting 978/979 are a 13-digit ISBN still being typed.
-  if (/^97[89]\d{7}$/.test(s)) return { kind: 'none' }
-  const valid = normalizeIsbn(raw)
-  if (valid) return { kind: 'valid', isbn13: valid }
-  return /^\d{13}$/.test(s) || /^\d{9}[\dX]$/.test(s) ? { kind: 'invalid' } : { kind: 'none' }
-}
-
 const TIMEOUT_MS = 12_000
 /** A call to the `lookup` function: its own 8 s upstream limit plus a cold start, then a dead connection ends here. */
 const FUNCTION_TIMEOUT_MS = 15_000

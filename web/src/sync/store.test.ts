@@ -109,7 +109,7 @@ function newBook(id: string, over: Partial<Book> = {}): Book {
     id, isbn: null, title: `New ${id}`, authors: 'Author', publisher: null, publishedYear: null, pageCount: null,
     coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 7, dateRead: null,
     dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null,
-    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
   }
 }
 
@@ -605,6 +605,71 @@ describe('LibraryStore', () => {
     const b = open(other, 'user-b')
     await b.load()
     expect(b.books()).toEqual([])
+  }, T)
+
+  it('hasPulledOnlyOnceEveryPageHasCome', async () => {
+    const server = new FakeServer()
+    for (let i = 0; i < 1_200; i++) serverBook(server, `b${i}`)
+    const store = open(server)
+    const seen: [number, boolean][] = []
+    store.subscribe(() => seen.push([store.books().length, store.hasPulled]))
+    await store.load()
+    expect(store.hasPulled).toBe(true)
+    // Told of the first pages while it was loading: not all the books there are.
+    expect(seen.filter(([count, pulled]) => pulled && count < 1_200)).toEqual([])
+    expect(seen.some(([count, pulled]) => pulled && count === 1_200)).toBe(true)
+  }, T)
+
+  it('anEbookIsTakenToHaveAFileOnThePhone', async () => {
+    // A file kept on the iPhone has no record in the cloud; only its book says so.
+    const server = new FakeServer()
+    serverBook(server, 'ebook', { medium: 'EBOOK' })
+    serverBook(server, 'paper', { medium: 'PAPER' })
+    serverBook(server, 'plain')
+    const store = open(server)
+    await store.load()
+    expect(['ebook', 'paper', 'plain'].map((id) => store.hasPhoneData(id))).toEqual([true, false, false])
+  }, T)
+
+  it('forgettingAnEbookTakesItsRecordAndBookmarksOnly', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'b1')
+    serverBook(server, 'b2')
+    for (const id of ['b1', 'b2']) {
+      server.write('ebooks', id, { format: 'EPUB', deleted: false }, { format: 1, deleted: 1 })
+      server.write('bookmarks', `m-${id}`, { book_id: id, label: 'x', deleted: false }, { label: 1, deleted: 1 })
+      server.write('quotes', `q-${id}`, { book_id: id, text: 'q', deleted: false }, { text: 1, deleted: 1 })
+    }
+    const store = open(server)
+    await store.load()
+    store.forgetEbook('b1')
+    expect(store.ebookIds()).toEqual(new Set(['b2']))
+    expect(store.hasPhoneData('b1')).toBe(false)
+    expect(store.hasPhoneData('b2')).toBe(true)
+    expect(store.quotes('b1')).toHaveLength(1)
+    expect(store.book('b1')).toBeDefined()
+    await store.idle()
+    expect(server.pushes.flat().map((c) => `${c.table}/${c.id}`).sort()).toEqual(['bookmarks/m-b1', 'ebooks/b1'])
+    // Nothing to forget: nothing to send.
+    store.forgetEbook('b1')
+    await store.idle()
+    expect(server.pushes.flat()).toHaveLength(2)
+  }, T)
+
+  it('paperBooksLeaveOutEbooksAndAreStable', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'plain')
+    serverBook(server, 'paper', { medium: 'PAPER' })
+    serverBook(server, 'ebook', { medium: 'EBOOK' })
+    serverBook(server, 'recorded')
+    for (const id of ['paper', 'recorded']) server.write('ebooks', id, { format: 'EPUB', deleted: false }, { format: 1, deleted: 1 })
+    const store = open(server)
+    await store.load()
+    const paper = store.paperBooks()
+    expect(paper.map((b) => b.id).sort()).toEqual(['paper', 'plain'])
+    expect(store.paperBooks()).toBe(paper)
+    store.edit('books', 'plain', { medium: 'EBOOK' })
+    expect(store.paperBooks().map((b) => b.id)).toEqual(['paper'])
   }, T)
 
   it('readsAreStableBetweenChanges', async () => {

@@ -10,6 +10,7 @@ import com.mcosta.mybooks.data.db.QuoteEntity
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
 import kotlinx.coroutines.flow.first
@@ -32,8 +33,9 @@ class EbookRepositoryTest {
     private val bookmarkDao = FakeBookmarkDao()
     private val quoteDao = FakeQuoteDao()
     private var now = 1000L
+    private val bookDao = FakeBookDao()
     private val books = BookRepository(
-        FakeBookDao(), object : BookLookupService {
+        bookDao, object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
         },
         clock = { now }, quotes = quoteDao, ebooks = ebookDao, bookmarks = bookmarkDao, ebookFiles = files,
@@ -205,5 +207,151 @@ class EbookRepositoryTest {
         repo.addBookmark(id, "{\"p\":2}", "Chapter 2")
         repo.deleteBookmark(first)
         assertEquals(listOf("Chapter 2"), repo.observeBookmarks(id).first().map { it.label })
+    }
+
+    private suspend fun shelved(medium: BookMedium?) =
+        (books.save(Book(title = "Emma", authors = "Jane Austen", medium = medium, shelfId = "s1", shelfPosition = 2.0)) as SaveResult.Saved).id
+
+    @Test
+    fun addingAFileMakesItAnEbookOffItsShelf() = runTest {
+        for (medium in listOf(BookMedium.PAPER, null)) {
+            val id = (books.save(Book(title = "Emma $medium", medium = medium, shelfId = "s1", shelfPosition = 2.0)) as SaveResult.Saved).id
+            repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+            val book = books.getBook(id)!!
+            assertEquals(BookMedium.EBOOK, book.medium)
+            assertNull(book.shelfId)
+            assertNull(book.shelfPosition)
+        }
+    }
+
+    @Test
+    fun addingToAnEbookKeepsItsFormerShelf() = runTest {
+        // Kept, in case it is changed to Paper.
+        val id = shelved(BookMedium.EBOOK)
+        repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+        assertEquals("s1", books.getBook(id)!!.shelfId)
+    }
+
+    @Test
+    fun aFileThatCantBeStoredChangesNothing() = runTest {
+        val id = shelved(BookMedium.PAPER)
+        val broken = object : okio.Source {
+            override fun read(sink: Buffer, byteCount: Long): Long = throw okio.IOException("gone")
+            override fun timeout() = okio.Timeout.NONE
+            override fun close() = Unit
+        }
+        assertFailsWith<okio.IOException> { repo.add(id, EbookFormat.EPUB, "b.epub", broken) }
+        assertEquals(BookMedium.PAPER to "s1", books.getBook(id)!!.let { it.medium to it.shelfId })
+        ebookDao.failUpsert = true
+        assertFailsWith<IllegalStateException> { repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20))) }
+        assertEquals("s1", books.getBook(id)!!.shelfId)
+    }
+
+    @Test
+    fun choosingPaperForgetsTheEbookAndKeepsTheQuotes() = runTest {
+        val id = shelved(BookMedium.EBOOK)
+        repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+        repo.addBookmark(id, "{}", "Chapter 1")
+        quoteDao.insert(QuoteEntity(bookId = id, text = "x", page = null, dateAdded = 1, position = "{}"))
+        repo.choosePaper(id)
+        assertEquals(BookMedium.PAPER, books.getBook(id)!!.medium)
+        assertEquals("s1", books.getBook(id)!!.shelfId, "its former shelf shows again")
+        assertFalse(files.exists(id, EbookFormat.EPUB))
+        assertNull(ebookDao.get(id))
+        assertTrue(bookmarkDao.getAll().isEmpty())
+        assertEquals(1, quoteDao.forBook(id).size)
+    }
+
+    @Test
+    fun choosingEbookTakesItOffTheShelfAndUndoPutsBothBack() = runTest {
+        val id = shelved(BookMedium.PAPER)
+        val undo = repo.chooseEbook(id)
+        assertEquals(BookMedium.EBOOK, books.getBook(id)!!.medium)
+        assertNull(books.getBook(id)!!.shelfId)
+        undo()
+        val back = books.getBook(id)!!
+        assertEquals(Triple(BookMedium.PAPER, "s1", 2.0), Triple(back.medium, back.shelfId, back.shelfPosition))
+    }
+
+    @Test
+    fun undoLeavesABookThatHasAFileByNow() = runTest {
+        val id = shelved(BookMedium.PAPER)
+        val undo = repo.chooseEbook(id)
+        repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+        undo()
+        assertEquals(BookMedium.EBOOK, books.getBook(id)!!.medium)
+        assertTrue(files.exists(id, EbookFormat.EPUB))
+    }
+
+    /** The book with its medium chosen at [time], as another device's choice synced here. */
+    private suspend fun paperFromElsewhere(time: Long): Long {
+        val id = book()
+        val dao = bookDao
+        dao.update(dao.getById(id)!!.copy(medium = BookMedium.PAPER, fieldTimes = """{"medium":$time}"""))
+        return id
+    }
+
+    private suspend fun recordedAt(id: Long, time: Long) {
+        files.store(id, EbookFormat.EPUB, source(bytes(3)))
+        ebookDao.upsert(com.mcosta.mybooks.data.db.EbookEntity(id, EbookFormat.EPUB, "b.epub", 3, time))
+    }
+
+    @Test
+    fun anEbookFromBeforeAPaperChoiceIsLetGo() = runTest {
+        val id = paperFromElsewhere(time = 500)
+        recordedAt(id, time = 400)
+        repo.letGoAsPaper(id)
+        assertFalse(files.exists(id, EbookFormat.EPUB))
+        assertNull(ebookDao.get(id))
+    }
+
+    @Test
+    fun anEbookAddedAfterAPaperChoiceIsTheNewerChoice() = runTest {
+        // Added by an older version of the app, which couldn't choose Ebook for it.
+        val id = paperFromElsewhere(time = 500)
+        recordedAt(id, time = 600)
+        repo.letGoAsPaper(id)
+        assertTrue(files.exists(id, EbookFormat.EPUB))
+        assertEquals(BookMedium.EBOOK, books.getBook(id)!!.medium)
+    }
+
+    @Test
+    fun aFileWithNoRecordOrNoTimeIsLetGo() = runTest {
+        val id = paperFromElsewhere(time = 500)
+        files.store(id, EbookFormat.EPUB, source(bytes(3)))
+        repo.letGoAsPaper(id)
+        assertFalse(files.exists(id, EbookFormat.EPUB))
+    }
+
+    @Test
+    fun choosingPaperKeepsTheQuotesWithoutTheirPlaces() = runTest {
+        // Another ebook added later would draw them at places of this one.
+        val id = book()
+        repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+        quoteDao.insert(QuoteEntity(bookId = id, text = "from the ebook", page = 3, dateAdded = 1, position = "{}"))
+        quoteDao.insert(QuoteEntity(bookId = id, text = "typed", page = null, dateAdded = 2))
+        repo.choosePaper(id)
+        assertEquals(listOf("from the ebook" to null, "typed" to null), quoteDao.forBook(id).map { it.text to it.position })
+        assertEquals(3, quoteDao.forBook(id).first().page)
+    }
+
+    @Test
+    fun aPaperBookTakesNoBookmark() = runTest {
+        // From a reader still open when the book became Paper.
+        val id = book()
+        repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+        repo.choosePaper(id)
+        repo.addBookmark(id, "{}", "Chapter 1")
+        assertTrue(bookmarkDao.getAll().isEmpty())
+    }
+
+    @Test
+    fun aBookThatIsNoLongerPaperKeepsItsFile() = runTest {
+        // Made an ebook again between the sweep finding it and letting it go.
+        val id = paperFromElsewhere(time = 500)
+        files.store(id, EbookFormat.EPUB, source(bytes(3)))
+        books.setMedium(id, BookMedium.EBOOK)
+        repo.letGoAsPaper(id)
+        assertTrue(files.exists(id, EbookFormat.EPUB))
     }
 }

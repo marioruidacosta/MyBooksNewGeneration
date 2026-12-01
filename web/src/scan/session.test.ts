@@ -27,7 +27,7 @@ function book(id: string, over: Partial<Book> = {}): Book {
     id, isbn: null, title: `Book ${id}`, authors: 'Someone', publisher: null, publishedYear: null, pageCount: null,
     coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 1, dateRead: null,
     dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null,
-    lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+    lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
   }
 }
 
@@ -132,6 +132,22 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     const shelf = store.books().filter((b) => b.shelfId === 's1').sort((a, b) => (a.shelfPosition ?? 0) - (b.shelfPosition ?? 0))
     expect(shelf.map((b) => b.title)).toEqual(['Book x', 'Dune', 'Emma'])
     expect(byIsbn(DUNE)?.status).toBe('TO_READ')
+  })
+
+  it('ontoAShelfAnEbookStaysAsItIs', async () => {
+    store.create(book('d', { isbn: DUNE, title: 'Dune', authors: 'Frank Herbert', medium: 'EBOOK' }))
+    store.create(book('w', { isbn: EMMA, title: 'Emma', authors: 'Jane Austen', status: 'WISHLIST', medium: 'EBOOK' }))
+    const before = [store.book('d'), store.book('w')]
+    const s = new ScanSession(store, lookup, { shelfId: 's1', upload: async () => {} })
+    await s.scanned(DUNE)
+    await s.scanned(EMMA)
+    expect(result(s, DUNE)).toBe('ebook')
+    expect(result(s, EMMA)).toBe('ebook')
+    const key = await s.addFromCover('Dune', 'Frank Herbert', new Blob(['x']))
+    expect(result(s, key)).toBe('ebook')
+    s.undo(DUNE)
+    expect([store.book('d'), store.book('w')]).toEqual(before)
+    expect(result(s, DUNE)).toBe('ebook')
   })
 
   it('ontoAShelfAnOwnedBookMovesAndUndoPutsItBack', async () => {

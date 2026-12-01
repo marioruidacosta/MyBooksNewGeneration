@@ -261,6 +261,11 @@ describe('the bookcase drawing', () => {
     expect(css).toMatch(/\.reader__bar\s*\{[^}]*background:\s*inherit/)
   })
 
+  it('thePaperOrEbookChoiceKeepsItsWordsBesideTheirMarks', () => {
+    // Labels are columns elsewhere on the page.
+    expect(css).toMatch(/\.medium-choice label\s*\{[^}]*flex-direction:\s*row/)
+  })
+
   it('theFromAPhotoCommentSitsOnItsRule', () => {
     expect(css).toMatch(/\/\* From a photo and its message[^*]*\*\/\s*\.quote__photo\s*\{/)
   })

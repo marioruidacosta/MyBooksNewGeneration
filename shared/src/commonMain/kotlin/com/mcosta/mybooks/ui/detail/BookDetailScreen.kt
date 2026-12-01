@@ -63,7 +63,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
+import com.mcosta.mybooks.physical.findShelf
 import com.mcosta.mybooks.ui.formatDate
+import com.mcosta.mybooks.ui.physical.ShelfPlaceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
@@ -81,8 +83,7 @@ import com.mcosta.mybooks.share.SharingState
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.components.StatusSelector
-import com.mcosta.mybooks.ui.ebooks.EbookCard
-import com.mcosta.mybooks.ui.ebooks.ReadButton
+import com.mcosta.mybooks.ui.ebooks.EbookOptions
 import com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel
 import com.mcosta.mybooks.ui.physical.PhysicalMessages
 import com.mcosta.mybooks.ui.physical.WhereItIsCard
@@ -108,7 +109,7 @@ fun BookDetailScreen(
     /** All the books with a tag, or of a series. */
     onOpenTag: (String) -> Unit = {},
     onOpenSeries: (String) -> Unit = {},
-    /** Opens the reader; null where there is no reader (the Read button and Ebook card are then hidden). */
+    /** Opens the reader; null where there is no reader (an ebook's options are then hidden). */
     onRead: (() -> Unit)? = null,
     onAddEbookFile: (() -> Unit)? = null,
     /** The library syncs: an ebook whose file isn't here shows as "Ebook on another device". */
@@ -197,16 +198,35 @@ fun BookDetailScreen(
                     suggestion?.let { SuggestedCoverCard(it, b.title, b.authors, suggestionError, viewModel::useSuggestedCover) }
                 }
                 StatusSelector(b.status, viewModel::setStatus, Modifier.fillMaxWidth())
-                if (physical != null && physicalState != null) {
+                val isEbook by viewModel.isEbook.collectAsStateWithLifecycle()
+                isEbook?.let { asEbook ->
                     WhereItIsCard(
-                        b, physicalState.bookcases, physical::booksOn,
-                        onChoose = { physical.place(listOf(b.id), it) },
-                        onTakeOff = { physical.takeOff(b.id) },
-                        onOpenShelf = onOpenShelf,
-                        onAddBookcase = onAddBookcase,
+                        b, asEbook, fileHere = ebook?.fileOnPhone == true,
+                        shelf = if (physical == null || physicalState == null) null else ({
+                            ShelfPlaceOf(
+                                b, physicalState.bookcases, physical::booksOn,
+                                onChoose = { physical.place(listOf(b.id), it) },
+                                onTakeOff = { physical.takeOff(b.id) },
+                                onOpenShelf = onOpenShelf,
+                                onAddBookcase = onAddBookcase,
+                            )
+                        }),
+                        ebookOptions = onAddEbookFile?.let { add ->
+                            { EbookOptions(ebook, onRead, onAdd = add, onRemove = viewModel::removeEbook, elsewhere = ebookElsewhere) }
+                        },
+                        onPaper = if (viewModel.canChoose) viewModel::choosePaper else null,
+                        onEbook = if (!viewModel.canChoose) null else ({
+                            val onAShelf = physicalState?.bookcases?.findShelf(b.shelfId) != null
+                            viewModel.chooseEbook { undo ->
+                                if (onAShelf) scope.launch {
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    val result = snackbar.showSnackbar("Taken off the shelf", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                                    if (result == SnackbarResult.ActionPerformed) undo()
+                                }
+                            }
+                        }),
                     )
                 }
-                if (ebook?.fileOnPhone == true && onRead != null) ReadButton(onRead)
                 if (suggestServices != null && sharing.hasProfile) {
                     OutlinedButton(onClick = { suggesting = true }, modifier = Modifier.fillMaxWidth()) { Text("Suggest to a friend") }
                 }
@@ -238,7 +258,6 @@ fun BookDetailScreen(
                 SeriesSection(b, seriesBooks, onOpenBook, onOpenSeries)
                 TagsSection(b, allTags, onAdd = viewModel::addTag, onRemove = viewModel::removeTag, onOpen = onOpenTag)
                 if (b.status != ReadingStatus.WISHLIST || b.lentTo != null) LoanSection(b, onLend = viewModel::lend, onReturned = viewModel::returned)
-                if (onAddEbookFile != null) EbookCard(ebook, onAdd = onAddEbookFile, onRemove = viewModel::removeEbook, elsewhere = ebookElsewhere)
                 b.description?.takeIf { it.isNotBlank() }?.let { SectionCard("Description") { Description(it) } }
                 if (community != CommunityState.Hidden && extras != null) {
                     SectionCard("Community reviews") {

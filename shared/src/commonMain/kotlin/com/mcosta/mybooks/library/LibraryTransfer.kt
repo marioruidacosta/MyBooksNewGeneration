@@ -8,6 +8,7 @@ import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.db.QuoteEntity
 import com.mcosta.mybooks.data.ebooks.EbookFiles
 import com.mcosta.mybooks.domain.authorKey
+import com.mcosta.mybooks.domain.combineMedium
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.physical.BookcaseStore
 import com.mcosta.mybooks.physical.findShelf
@@ -18,11 +19,13 @@ import com.mcosta.mybooks.sync.SyncTable
 import com.mcosta.mybooks.sync.SyncingChallengeDao
 import com.mcosta.mybooks.sync.SyncingEbookDao
 import com.mcosta.mybooks.sync.bumped
+import com.mcosta.mybooks.sync.mediumWith
 import com.mcosta.mybooks.sync.mergeFields
 import com.mcosta.mybooks.sync.parseTimes
 import com.mcosta.mybooks.sync.timesJson
 import com.mcosta.mybooks.sync.toBookEntity
 import com.mcosta.mybooks.sync.toRow
+import com.mcosta.mybooks.sync.withMedium
 import com.mcosta.mybooks.sync.withShelfPair
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -147,7 +150,7 @@ class LibraryTransfer(private val io: CoroutineDispatcher = Dispatchers.IO) {
             else -> {
                 val match = (book.isbn?.let { to.db.books.findByIsbn(it) } ?: titles.find(book)?.let { to.db.books.getById(it.id) })
                 if (match != null) {
-                    combine(book, match, from, to, now).also { titles.replace(match, it.book) }
+                    combine(book, match, children.ebook != null, from, to, now).also { titles.replace(match, it.book) }
                 } else {
                     releaseIsbn(book.isbn, null, to, now)
                     val id = to.db.books.insert(book.copy(id = 0))
@@ -182,7 +185,7 @@ class LibraryTransfer(private val io: CoroutineDispatcher = Dispatchers.IO) {
      * [book] and the target's [held] are the same book: [held] stays (its id and uuid), with each field's newest value,
      * both notes and both reviews when they differ, and the photo of the side whose cover won.
      */
-    private suspend fun combine(book: BookEntity, held: BookEntity, from: LibraryContents, to: LibraryContents, now: Long): Placed {
+    private suspend fun combine(book: BookEntity, held: BookEntity, bookHasEbook: Boolean, from: LibraryContents, to: LibraryContents, now: Long): Placed {
         val heldRow = held.toRow(to.coverStore)
         val bookRow = book.toRow(from.coverStore).copy(id = held.uuid)
         var merged = valuesOverEmpty(mergeFields(heldRow, bookRow), heldRow, bookRow)
@@ -190,6 +193,9 @@ class LibraryTransfer(private val io: CoroutineDispatcher = Dispatchers.IO) {
         // The source's bookcases were adopted first, so the target knows every real shelf.
         val shelves = to.bookcases?.bookcases?.value
         merged = merged.withShelfPair(heldRow, bookRow) { shelves == null || shelves.findShelf(it) != null }
+        merged = merged.withMedium(
+            combineMedium(held.mediumWith(to.db.ebooks.get(held.id) != null), book.mediumWith(bookHasEbook)), heldRow, bookRow, now,
+        )
         // A photo travels as a marker: the side whose cover won keeps its file (copied over already).
         val bookCover = merged.fields["cover_url"] != heldRow.fields["cover_url"] || merged.times["cover_url"] != heldRow.times["cover_url"]
         val cover = if (bookCover) book.coverUrl else held.coverUrl

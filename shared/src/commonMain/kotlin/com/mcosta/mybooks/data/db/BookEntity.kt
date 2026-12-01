@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.searchKey
 
@@ -42,6 +43,7 @@ data class BookEntity(
     val shelfPosition: Double? = null,
     val edition: String? = null,
     val translator: String? = null,
+    val medium: BookMedium? = null,
     /** The book's id on every device (and on the server). */
     @ColumnInfo(defaultValue = "")
     val uuid: String = newUuid(),
@@ -60,6 +62,7 @@ fun BookEntity.toBook() = Book(
     dateStarted = dateStarted, currentPage = currentPage, progressPercent = progressPercent, review = review,
     tags = tags.split(TAG_SEPARATOR).filter { it.isNotEmpty() }, series = series, seriesNumber = seriesNumber,
     lentTo = lentTo, lentOn = lentOn, shelfId = shelfId, shelfPosition = shelfPosition, edition = edition, translator = translator,
+    medium = medium,
 )
 
 fun Book.toEntity() = BookEntity(
@@ -71,6 +74,7 @@ fun Book.toEntity() = BookEntity(
     dateStarted = dateStarted, currentPage = currentPage, progressPercent = progressPercent, review = review,
     tags = tags.joinToString(TAG_SEPARATOR), series = series, seriesNumber = seriesNumber, lentTo = lentTo, lentOn = lentOn,
     shelfId = shelfId, shelfPosition = shelfPosition, edition = edition, translator = translator,
+    medium = medium,
 )
 
 private const val TAG_SEPARATOR = "\n"

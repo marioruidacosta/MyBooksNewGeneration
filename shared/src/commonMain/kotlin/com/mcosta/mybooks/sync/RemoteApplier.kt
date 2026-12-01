@@ -119,6 +119,9 @@ class RemoteApplier(
         }
     }
 
+    /** The time a local change made now gets. */
+    internal fun now(): Long = recorder.now()
+
     /** Runs [block] in one write transaction, the one [apply] uses. */
     internal suspend fun <T> transaction(block: suspend () -> T): T = recorder.transaction(block)
 

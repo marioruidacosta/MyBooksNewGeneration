@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.FlowRow
 import com.mcosta.mybooks.domain.isBookBarcode
 import com.mcosta.mybooks.domain.findIsbn
 import com.mcosta.mybooks.domain.Isbn
+import com.mcosta.mybooks.physical.IS_EBOOK
 import com.mcosta.mybooks.platform.ScanFrame
 import com.mcosta.mybooks.platform.CameraRead
 import com.mcosta.mybooks.platform.CameraHandle
@@ -313,12 +314,13 @@ private fun ScanRow(
         is ScanResult.Undone -> result.book
         is ScanResult.Placed -> result.book
         is ScanResult.AlreadyOnShelf -> result.book
+        is ScanResult.IsEbook -> result.book
         is ScanResult.Found -> result.book
         else -> null
     }
     Row(
         Modifier.fillMaxWidth()
-            .clickable(enabled = result is ScanResult.Added || result is ScanResult.CoverAdded || result is ScanResult.AlreadyHave || result is ScanResult.Placed || result is ScanResult.AlreadyOnShelf) { book?.let { onOpenBook(it.id) } }
+            .clickable(enabled = result is ScanResult.Added || result is ScanResult.CoverAdded || result is ScanResult.AlreadyHave || result is ScanResult.Placed || result is ScanResult.AlreadyOnShelf || result is ScanResult.IsEbook) { book?.let { onOpenBook(it.id) } }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -340,6 +342,7 @@ private fun ScanRow(
                     is ScanResult.Undone -> "Undone"
                     is ScanResult.Placed -> "On this shelf"
                     is ScanResult.AlreadyOnShelf -> "Already on this shelf"
+                    is ScanResult.IsEbook -> IS_EBOOK
                     ScanResult.Printed -> "Read from the printed ISBN"
                     is ScanResult.Found -> "Not in your library"
                     ScanResult.Skipped -> "Not added"

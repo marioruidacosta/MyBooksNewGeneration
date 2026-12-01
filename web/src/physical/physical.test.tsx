@@ -38,7 +38,7 @@ const book = (id: string, over: Partial<Book> = {}): Book => ({
   id, isbn: null, title: id, authors: 'Someone', publisher: null, publishedYear: null, pageCount: null, coverUrl: null,
   description: null, status: 'READ', rating: null, notes: '', dateAdded: 1, dateRead: null, dateStarted: null, currentPage: null,
   progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId: null,
-  shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+  shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
 })
 
 let store: LibraryStore
@@ -67,6 +67,8 @@ describe('your home', () => {
     store.create(book('on', { shelfId: 's1', shelfPosition: 1 }))
     store.create(book('other', { shelfId: 's3', shelfPosition: 1 }))
     store.create(book('waiting'))
+    store.create(book('ebook', { medium: 'EBOOK' }))
+    store.create(book('was on', { medium: 'EBOOK', shelfId: 's1', shelfPosition: 2 }))
     home()
     expect(screen.getByRole('heading', { name: 'Living room' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /By the window/ })).toHaveTextContent('3 shelves · 2 books')
@@ -330,6 +332,16 @@ describe('inside a bookcase', () => {
     for (const hidden of ['To buy', 'Ebook', 'Already here']) expect(within(dialog).queryByText(hidden)).not.toBeInTheDocument()
   })
 
+  it('anEbookIsNotOnItsFormerShelf', () => {
+    saved(windowCase)
+    store.create(book('Paper', { shelfId: 's1', shelfPosition: 1, medium: 'PAPER' }))
+    store.create(book('Chosen ebook', { shelfId: 's1', shelfPosition: 2, medium: 'EBOOK' }))
+    store.create(book('Has a record', { shelfId: 's1', shelfPosition: 3 }))
+    vi.spyOn(store, 'ebookIds').mockReturnValue(new Set(['Has a record', 'Paper']))
+    shelf()
+    expect(order()).toEqual(['Paper'])
+  })
+
   it('noScanButtonOnTheWebsite', () => {
     saved(windowCase)
     shelf()
@@ -445,12 +457,12 @@ describe('where a book is', () => {
     expect(screen.queryByText('Where it is')).not.toBeInTheDocument()
   })
 
-  it('anEbookCanStillBePlaced', () => {
+  it('anEbookIsNotPutOnAShelf', () => {
     saved(windowCase)
     store.create(book('Target'))
     vi.spyOn(store, 'ebookIds').mockReturnValue(new Set(['Target']))
     where('Target')
-    expect(screen.getByRole('button', { name: 'Put on a shelf' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Put on a shelf' })).not.toBeInTheDocument()
   })
 
   it('withoutBookcasesItLeadsToCreatingOne', async () => {
@@ -474,7 +486,7 @@ describe('where a book is', () => {
     saved(windowCase)
     store.create(book('Target', { shelfId: 's2', shelfPosition: 1, lentTo: 'Ana' }))
     render(<BookPage store={store} owner="me" id="Target" onBack={() => {}} />)
-    expect(screen.getByText('Lent to Ana')).toBeInTheDocument()
+    expect(within(screen.getByRole('complementary', { name: 'At a glance' })).getByText('Lent to Ana')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: A2 })).toBeInTheDocument()
   })
 

@@ -16,6 +16,11 @@ export type Status = 'READING' | 'TO_READ' | 'READ' | 'WISHLIST'
 
 export const STATUSES: readonly Status[] = ['READING', 'TO_READ', 'READ', 'WISHLIST']
 
+/** Paper or ebook, as chosen for a book. */
+export type Medium = 'PAPER' | 'EBOOK'
+
+export const MEDIA: readonly Medium[] = ['PAPER', 'EBOOK']
+
 /** The book tags travel as one text, joined with this. */
 export const TAG_SEPARATOR = '\n'
 
@@ -49,6 +54,8 @@ export type Book = {
   /** The edition as printed ("1ª ed"), and who translated it (names, comma-separated). */
   edition: string | null
   translator: string | null
+  /** Paper or ebook, as chosen; null when never chosen (see `isEbook`). Private: never shared. */
+  medium: Medium | null
   deleted: boolean
 }
 

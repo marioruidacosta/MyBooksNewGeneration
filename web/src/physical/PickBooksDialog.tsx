@@ -14,14 +14,13 @@ export function PickBooksDialog({
   onPick: (ids: string[]) => void
   onClose: () => void
 }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useSyncExternalStore(store.subscribe, () => store.paperBooks())
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState<string[]>([])
   const searchId = useId()
-  const ebooks = store.ebookIds()
   const wanted = searchKey(query.trim())
   const shown = books
-    .filter((b) => b.status !== 'WISHLIST' && !ebooks.has(b.id) && b.shelfId !== shelfId)
+    .filter((b) => b.status !== 'WISHLIST' && b.shelfId !== shelfId)
     .filter((b) => wanted === '' || searchKey(`${b.title}\n${b.authors}`).includes(wanted))
     .sort((a, b) => a.title.localeCompare(b.title))
   return (

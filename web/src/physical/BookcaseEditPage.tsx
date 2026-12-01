@@ -39,7 +39,7 @@ function Stepper({
 
 /** A new bookcase ([id] null) or an existing one. Nothing is saved until Save; the drawing follows. */
 export function BookcaseEditPage({ store, id, onDone }: { store: LibraryStore; id: string | null; onDone: () => void }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useSyncExternalStore(store.subscribe, () => store.paperBooks())
   const { bookcases, save, remove } = useBookcases(store)
   const original = id === null ? null : bookcases.find((b) => b.id === id) ?? null
   const [draft, setDraft] = useState<Bookcase>(() => original ?? newBookcase('', '', NEW_COLUMNS, NEW_SHELVES))
