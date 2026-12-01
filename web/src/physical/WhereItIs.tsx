@@ -18,7 +18,7 @@ export function WhereItIs({
   onOpenShelf?: (shelfId: string) => void
   onAddBookcase?: () => void
 }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useSyncExternalStore(store.subscribe, () => store.paperBooks())
   const { bookcases } = useBookcases(store)
   const toast = useToast()
   const [choosing, setChoosing] = useState(false)

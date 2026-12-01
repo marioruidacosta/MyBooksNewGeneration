@@ -1,6 +1,7 @@
 import { normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from '../add/lookup'
 import { catalogTitleKey, firstAuthorKey } from '../text/keys'
 import { addBook, inLibrary } from '../add/addBook'
+import { isEbook } from '../book/medium'
 import { statusChange } from '../book/status'
 import { placeAtEnd, setPlace } from '../physical/places'
 import type { Book, Status } from '../sync/model'
@@ -9,6 +10,8 @@ import type { LibraryStore } from '../sync/store'
 /** What became of one ISBN, as in the app's batch scan (`ScanResult`). */
 export type ScanResultKind =
   | 'looking' | 'added' | 'have' | 'notFound' | 'failed' | 'undone' | 'placed' | 'onShelf' | 'printed'
+  /** An ebook of the library, scanned onto a shelf: left as it is (shelves hold paper books). */
+  | 'ebook'
   /** Found in a catalogue and not in the library: waits for Add or Skip (a scan never adds a book by itself). */
   | 'found'
   /** Left out with Skip. */
@@ -275,8 +278,9 @@ export class ScanSession {
     this.set(isbn, { result: 'added', bookId: r.id, found: undefined })
   }
 
-  /** A book of the library onto this shelf: it stays if it's there; otherwise it moves to the end (To buy → To read). */
+  /** A paper book of the library onto this shelf (an ebook is left as it is): it stays if it's there; otherwise it moves to the end (To buy → To read). */
   private moveOnto(book: Book, shelf: string): Partial<ScanItem> {
+    if (isEbook(book, this.store.ebookIds())) return { result: 'ebook', bookId: book.id }
     if (book.shelfId === shelf && book.status !== 'WISHLIST') return { result: 'onShelf', bookId: book.id }
     const before = { shelfId: book.shelfId, position: book.shelfPosition, status: book.status }
     if (book.status === 'WISHLIST') this.store.edit('books', book.id, statusChange(book, 'TO_READ', Date.now()))

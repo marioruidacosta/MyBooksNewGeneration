@@ -65,7 +65,7 @@ export function ShelfPage({
   /** Scans books onto this shelf with the camera; left out, there is no Scan button. */
   onScan?: () => void
 }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useSyncExternalStore(store.subscribe, () => store.paperBooks())
   const { bookcases } = useBookcases(store)
   const toast = useToast()
   const [picking, setPicking] = useState(false)

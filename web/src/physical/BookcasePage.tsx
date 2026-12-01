@@ -14,7 +14,7 @@ export function BookcasePage({
   onEdit: () => void
   onOpenShelf: (shelfId: string) => void
 }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useSyncExternalStore(store.subscribe, () => store.paperBooks())
   const { bookcases } = useBookcases(store)
   const bookcase = bookcases.find((b) => b.id === id)
   const gone = bookcase === undefined

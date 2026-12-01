@@ -15,12 +15,12 @@ export function WithoutPlacePage({
   onBack: () => void
   onOpenBook: (id: string) => void
 }) {
-  const all = useSyncExternalStore(store.subscribe, () => store.books())
+  const all = useSyncExternalStore(store.subscribe, () => store.paperBooks())
   const { bookcases } = useBookcases(store)
   const toast = useToast()
   const [picked, setPicked] = useState<string[]>([])
   const [choosing, setChoosing] = useState(false)
-  const books = withoutPlace(all, bookcases, store.ebookIds()).sort((a, b) => a.title.localeCompare(b.title))
+  const books = withoutPlace(all, bookcases).sort((a, b) => a.title.localeCompare(b.title))
   const selected = picked.filter((id) => books.some((b) => b.id === id))
   const [query, setQuery] = useState('')
   const searchId = useId()

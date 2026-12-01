@@ -28,6 +28,7 @@ function says(item: ScanItem, status: Status | undefined): string {
     case 'undone': return 'Undone'
     case 'placed': return 'On this shelf'
     case 'onShelf': return 'Already on this shelf'
+    case 'ebook': return 'This is an ebook. Change it to Paper on its page first.'
     case 'printed': return 'Read from the printed ISBN'
     case 'found': return 'Not in your library'
     case 'skipped': return 'Not added'

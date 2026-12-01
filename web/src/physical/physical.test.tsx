@@ -67,6 +67,8 @@ describe('your home', () => {
     store.create(book('on', { shelfId: 's1', shelfPosition: 1 }))
     store.create(book('other', { shelfId: 's3', shelfPosition: 1 }))
     store.create(book('waiting'))
+    store.create(book('ebook', { medium: 'EBOOK' }))
+    store.create(book('was on', { medium: 'EBOOK', shelfId: 's1', shelfPosition: 2 }))
     home()
     expect(screen.getByRole('heading', { name: 'Living room' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /By the window/ })).toHaveTextContent('3 shelves · 2 books')
@@ -328,6 +330,16 @@ describe('inside a bookcase', () => {
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByText('Paper')).toBeInTheDocument()
     for (const hidden of ['To buy', 'Ebook', 'Already here']) expect(within(dialog).queryByText(hidden)).not.toBeInTheDocument()
+  })
+
+  it('anEbookIsNotOnItsFormerShelf', () => {
+    saved(windowCase)
+    store.create(book('Paper', { shelfId: 's1', shelfPosition: 1, medium: 'PAPER' }))
+    store.create(book('Chosen ebook', { shelfId: 's1', shelfPosition: 2, medium: 'EBOOK' }))
+    store.create(book('Has a record', { shelfId: 's1', shelfPosition: 3 }))
+    vi.spyOn(store, 'ebookIds').mockReturnValue(new Set(['Has a record', 'Paper']))
+    shelf()
+    expect(order()).toEqual(['Paper'])
   })
 
   it('noScanButtonOnTheWebsite', () => {

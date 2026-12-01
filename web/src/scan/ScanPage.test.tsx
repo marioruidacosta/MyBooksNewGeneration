@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import { addBook } from '../add/addBook'
 import { IDBFactory } from 'fake-indexeddb'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -198,6 +199,15 @@ describe('the scan page', () => {
     const book = store.books().find((b) => b.title === 'O Primo Basílio')
     expect(book).toMatchObject({ publisher: 'Livros do Brasil', publishedYear: 1878, isbn: '9780141439587', coverUrl: 'photo' })
     expect(screen.queryByRole('button', { name: 'Use details' })).not.toBeInTheDocument()
+  })
+
+  it('onAShelfAnEbookSaysWhatToDo', async () => {
+    const r = addBook(store, { isbn: DUNE, title: 'Dune', authors: ['Frank Herbert'], publisher: null, year: null, pages: null, coverUrl: null, description: null })
+    store.edit('books', r.id, { medium: 'EBOOK' })
+    show(fakeDevices({ codes: [DUNE] }), { shelfId: 's1', title: 'Shelf A1' })
+    expect(await screen.findByText('This is an ebook. Change it to Paper on its page first.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
+    expect(store.book(r.id)?.shelfId).toBeNull()
   })
 
   it('onAShelfTheTitleNamesTheShelfAndBooksGoOnIt', async () => {

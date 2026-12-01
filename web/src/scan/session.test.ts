@@ -134,6 +134,22 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     expect(byIsbn(DUNE)?.status).toBe('TO_READ')
   })
 
+  it('ontoAShelfAnEbookStaysAsItIs', async () => {
+    store.create(book('d', { isbn: DUNE, title: 'Dune', authors: 'Frank Herbert', medium: 'EBOOK' }))
+    store.create(book('w', { isbn: EMMA, title: 'Emma', authors: 'Jane Austen', status: 'WISHLIST', medium: 'EBOOK' }))
+    const before = [store.book('d'), store.book('w')]
+    const s = new ScanSession(store, lookup, { shelfId: 's1', upload: async () => {} })
+    await s.scanned(DUNE)
+    await s.scanned(EMMA)
+    expect(result(s, DUNE)).toBe('ebook')
+    expect(result(s, EMMA)).toBe('ebook')
+    const key = await s.addFromCover('Dune', 'Frank Herbert', new Blob(['x']))
+    expect(result(s, key)).toBe('ebook')
+    s.undo(DUNE)
+    expect([store.book('d'), store.book('w')]).toEqual(before)
+    expect(result(s, DUNE)).toBe('ebook')
+  })
+
   it('ontoAShelfAnOwnedBookMovesAndUndoPutsItBack', async () => {
     store.create(book('d', { isbn: DUNE, title: 'Dune', status: 'WISHLIST', shelfId: 'other', shelfPosition: 3 }))
     const s = new ScanSession(store, lookup, { shelfId: 's1' })

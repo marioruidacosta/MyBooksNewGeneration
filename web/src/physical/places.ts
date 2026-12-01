@@ -31,7 +31,7 @@ function renumber(store: LibraryStore, shelfId: string, ids: string[]) {
   }
 }
 
-const others = (store: LibraryStore, shelfId: string, id: string) => onShelf(store.books(), shelfId).filter((b) => b.id !== id)
+const others = (store: LibraryStore, shelfId: string, id: string) => onShelf(store.paperBooks(), shelfId).filter((b) => b.id !== id)
 
 /** After every book on the shelf. Books there with no order get one first, or this one would sort before them. */
 export function placeAtEnd(store: LibraryStore, id: string, shelfId: string): void {

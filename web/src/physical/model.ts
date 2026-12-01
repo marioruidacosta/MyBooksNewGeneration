@@ -152,20 +152,20 @@ export function onShelf(books: Book[], shelfId: string): Book[] {
     })
 }
 
-/** Physical books with no real shelf: not To buy, not an ebook, and on no shelf that still exists. */
-export function withoutPlace(books: Book[], cases: Bookcase[], ebookIds: ReadonlySet<string>): Book[] {
+/** Of these paper books, the ones with no real shelf: not To buy, and on no shelf that still exists. */
+export function withoutPlace(books: Book[], cases: Bookcase[]): Book[] {
   const shelves = new Set(cases.flatMap(shelfIds))
-  return books.filter((b) => b.status !== 'WISHLIST' && !ebookIds.has(b.id) && (b.shelfId === null || !shelves.has(b.shelfId)))
+  return books.filter((b) => b.status !== 'WISHLIST' && (b.shelfId === null || !shelves.has(b.shelfId)))
 }
 
 /** A book found by [findInHome]: its shelf (null when it has none yet) and its place from the left, when it has an order. */
 export type FoundBook = { book: Book; place: ShelfPlace | null; fromLeft: number | null }
 
 /**
- * The books with every word of [query] in their title or author, and where each one is. To buy books have no place, and
- * an ebook only appears once it was put on a shelf.
+ * Of these paper books, the ones with every word of [query] in their title or author, and where each one is. To buy
+ * books have no place.
  */
-export function findInHome(books: Book[], cases: Bookcase[], ebookIds: ReadonlySet<string>, query: string): FoundBook[] {
+export function findInHome(books: Book[], cases: Bookcase[], query: string): FoundBook[] {
   const words = searchKey(query).split(/\s+/).filter((w) => w !== '')
   if (words.length === 0) return []
   const shelves = new Map<string, Book[]>()
@@ -175,7 +175,6 @@ export function findInHome(books: Book[], cases: Bookcase[], ebookIds: ReadonlyS
     const key = searchKey(`${book.title}\n${book.authors}`)
     if (!words.every((w) => key.includes(w))) continue
     const place = findShelf(cases, book.shelfId)
-    if (place === null && ebookIds.has(book.id)) continue
     let fromLeft: number | null = null
     if (place !== null && book.shelfPosition !== null) {
       let shelf = shelves.get(place.shelfId)

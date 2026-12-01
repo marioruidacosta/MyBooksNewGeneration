@@ -2,6 +2,7 @@ import { PULL_MAX, PUSH_BATCH, rowKey, SyncError, type PushResult, type SyncApi,
 import {
   bookToFields, quoteToFields, rowToBook, rowToChallenge, rowToQuote,
 } from './codec'
+import { isEbook } from '../book/medium'
 import { mergeFields } from './merge'
 import { TAG_SEPARATOR, type Book, type Challenge, type Quote, type SyncRow, type SyncTable } from './model'
 import {
@@ -147,6 +148,7 @@ export class LibraryStore {
   private bookCache = new WeakMap<SyncRow, Book>()
   private quoteCache = new WeakMap<SyncRow, Quote>()
   private booksMemo: Book[] | null = null
+  private paperMemo: Book[] | null = null
   private quotesMemo = new Map<string, Quote[]>()
 
   constructor(options: StoreOptions) {
@@ -371,6 +373,15 @@ export class LibraryStore {
       this.booksMemo = out
     }
     return this.booksMemo
+  }
+
+  /** The live books that are paper ones (see [isEbook]): what shelves hold. */
+  paperBooks(): Book[] {
+    if (!this.paperMemo) {
+      const ebooks = this.ebookIds()
+      this.paperMemo = this.books().filter((b) => !isEbook(b, ebooks))
+    }
+    return this.paperMemo
   }
 
   /** A live book. */
@@ -889,6 +900,7 @@ export class LibraryStore {
 
   private dataChanged() {
     this.booksMemo = null
+    this.paperMemo = null
     this.quotesMemo.clear()
     this.emit()
   }

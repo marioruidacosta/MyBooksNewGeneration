@@ -101,6 +101,16 @@ describe('a book\'s place', () => {
     expect(store.book('b')?.shelfPosition).toBe(2)
   })
 
+  it('movingCountsPaperBooksOnly', () => {
+    store.create(book('a', { shelfId: 's1', shelfPosition: 1 }))
+    store.create(book('e', { shelfId: 's1', shelfPosition: 2, medium: 'EBOOK' }))
+    store.create(book('b', { shelfId: 's1', shelfPosition: 3 }))
+    store.create(book('c', { shelfId: 's1', shelfPosition: 4 }))
+    moveOnShelf(store, 'c', 's1', 1)
+    // Between a and b, the books shown: past the ebook nobody sees there.
+    expect(store.book('c')?.shelfPosition).toBe(2)
+  })
+
   it('movingBesideUnorderedBooksRenumbers', () => {
     for (const id of ['a', 'b', 'c']) store.create(book(id, { shelfId: 's1' }))
     moveOnShelf(store, 'c', 's1', 0)

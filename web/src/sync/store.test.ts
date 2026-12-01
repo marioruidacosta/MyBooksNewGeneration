@@ -607,6 +607,22 @@ describe('LibraryStore', () => {
     expect(b.books()).toEqual([])
   }, T)
 
+  it('paperBooksLeaveOutEbooksAndAreStable', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'plain')
+    serverBook(server, 'paper', { medium: 'PAPER' })
+    serverBook(server, 'ebook', { medium: 'EBOOK' })
+    serverBook(server, 'recorded')
+    for (const id of ['paper', 'recorded']) server.write('ebooks', id, { format: 'EPUB', deleted: false }, { format: 1, deleted: 1 })
+    const store = open(server)
+    await store.load()
+    const paper = store.paperBooks()
+    expect(paper.map((b) => b.id).sort()).toEqual(['paper', 'plain'])
+    expect(store.paperBooks()).toBe(paper)
+    store.edit('books', 'plain', { medium: 'EBOOK' })
+    expect(store.paperBooks().map((b) => b.id)).toEqual(['paper'])
+  }, T)
+
   it('readsAreStableBetweenChanges', async () => {
     const server = new FakeServer()
     serverBook(server, 'b1')
