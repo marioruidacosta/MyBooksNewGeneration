@@ -280,6 +280,29 @@ describe('mergeBooks', () => {
     expect(store.book('drop')).toBeUndefined()
   })
 
+  it('undoLeavesAnEbookChosenAgainSinceTheMerge', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma', medium: 'PAPER' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    const { undo } = await mergeBooks(store, store.book('keep') as Book, store.book('drop') as Book)
+    clock += 1000
+    // A file was added to the kept book: back to Paper it would go.
+    store.edit('books', 'keep', { medium: 'EBOOK' }, { restamp: ['medium'] })
+    undo()
+    expect(store.book('keep')?.medium).toBe('EBOOK')
+  })
+
+  it('undoPutsTheMediumBack', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma', medium: 'PAPER' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    const { undo } = await mergeBooks(store, store.book('keep') as Book, store.book('drop') as Book)
+    clock += 1000
+    undo()
+    expect(store.book('keep')?.medium).toBe('PAPER')
+    expect(store.book('drop')?.medium).toBe('EBOOK')
+  })
+
   it('mergingAwayAnEbookSaysItsFileGoes', async () => {
     const store = await open()
     store.create(book({ id: 'keep', title: 'Emma' }))

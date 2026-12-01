@@ -201,6 +201,19 @@ describe('where it is: paper or ebook', () => {
     expect(await screen.findByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
   })
 
+  it('aFileLetGoMeanwhileIsNotOffered', async () => {
+    await open({ medium: 'EBOOK' })
+    await shelf.put('b1', epub())
+    show()
+    await screen.findByRole('button', { name: 'Read' })
+    // Paper chosen on another device, and its file let go of here by the pruning.
+    act(() => store.edit('books', 'b1', { medium: 'PAPER' }))
+    await shelf.remove('b1')
+    await userEvent.click(radio('Ebook'))
+    expect(await screen.findByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
+  })
+
   it('aFileThatCantBeRemovedKeepsItAnEbook', async () => {
     await open({ medium: 'EBOOK' })
     await shelf.put('b1', epub())

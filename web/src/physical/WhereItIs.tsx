@@ -40,7 +40,7 @@ export function WhereItIs({
   const toast = useToast()
   const [choosing, setChoosing] = useState(false)
   const [problem, setProblem] = useState('')
-  const [here, setHere] = useEbookHere(shelf, book.id)
+  const [here, setHere] = useEbookHere(shelf, book.id, book.medium)
   const titleId = useId()
   const toBuy = book.status === 'WISHLIST'
   if (toBuy && !here) return null

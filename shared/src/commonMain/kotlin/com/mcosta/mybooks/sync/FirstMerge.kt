@@ -104,8 +104,8 @@ class FirstMerge(
         // Current rows: edited, or combined into another book, since the list was read.
         val books = batch.mapNotNull { db.books.getById(it.id) }
         if (books.isEmpty()) return
-        // Without "Paper": for a book the cloud already has, this copy's Paper is nobody's choice for the cloud's, which may
-        // be an ebook (and would lose its file). A book that is new to the cloud sends it after (below).
+        // Without "Paper", or a choice undone: for a book the cloud already has, neither is anybody's choice for the cloud's,
+        // which may be an ebook (and would lose its file). A book that is new to the cloud sends its Paper after (below).
         val sent = books.associate { it.uuid to it.toRow(coverStore).withoutPaper() }
         val result = api.mergeLibrary(sent.values.toList())
         val photos = mutableListOf<String>()
@@ -152,7 +152,7 @@ class FirstMerge(
         children.renameEbook(book.id, cloudId)
         moves += book.id to book.id
         // Edited since it was sent: the edit still has to reach the cloud (its old queue entry no longer matches).
-        if (sent == null || sent.copy(id = cloudId) != adopted.toRow(coverStore)) enqueue(SyncTable.BOOKS, cloudId)
+        if (sent == null || sent.copy(id = cloudId) != adopted.toRow(coverStore).withoutPaper()) enqueue(SyncTable.BOOKS, cloudId)
     }
 
     /**
@@ -198,20 +198,19 @@ class FirstMerge(
     }
 
     /**
-     * This copy as the cloud's book: an ebook makes the two an ebook (timed now, past the cloud's choice); a Paper is let
+     * This copy as the cloud's book: an ebook makes the two an ebook (timed now, past the cloud's choice); anything else is let
      * go, so the cloud's own choice, or none, stands (`combineMedium`, with the cloud's copy not at hand).
      */
     private fun BookEntity.withTwinMedium(hasEbook: Boolean): BookEntity {
         val times = parseTimes(fieldTimes)
         return when {
             mediumWith(hasEbook) == BookMedium.EBOOK -> copy(medium = BookMedium.EBOOK, fieldTimes = timesJson(times + ("medium" to applier.now())))
-            medium == BookMedium.PAPER -> copy(medium = null, fieldTimes = timesJson(times - "medium"))
-            else -> this
+            else -> copy(medium = null, fieldTimes = timesJson(times - "medium"))
         }
     }
 
     private fun SyncRow.withoutPaper(): SyncRow =
-        if ((fields["medium"] as? JsonPrimitive)?.contentOrNull != BookMedium.PAPER.name) this
+        if ((fields["medium"] as? JsonPrimitive)?.contentOrNull == BookMedium.EBOOK.name) this
         else copy(fields = fields - "medium", times = times - "medium")
 
     /** A local tombstone in the way of a live book: it goes, with its rows (an ebook file stays on disk). */

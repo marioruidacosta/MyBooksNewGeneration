@@ -322,4 +322,36 @@ class EbookRepositoryTest {
         repo.letGoAsPaper(id)
         assertFalse(files.exists(id, EbookFormat.EPUB))
     }
+
+    @Test
+    fun choosingPaperKeepsTheQuotesWithoutTheirPlaces() = runTest {
+        // Another ebook added later would draw them at places of this one.
+        val id = book()
+        repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+        quoteDao.insert(QuoteEntity(bookId = id, text = "from the ebook", page = 3, dateAdded = 1, position = "{}"))
+        quoteDao.insert(QuoteEntity(bookId = id, text = "typed", page = null, dateAdded = 2))
+        repo.choosePaper(id)
+        assertEquals(listOf("from the ebook" to null, "typed" to null), quoteDao.forBook(id).map { it.text to it.position })
+        assertEquals(3, quoteDao.forBook(id).first().page)
+    }
+
+    @Test
+    fun aPaperBookTakesNoBookmark() = runTest {
+        // From a reader still open when the book became Paper.
+        val id = book()
+        repo.add(id, EbookFormat.EPUB, "b.epub", source(bytes(20)))
+        repo.choosePaper(id)
+        repo.addBookmark(id, "{}", "Chapter 1")
+        assertTrue(bookmarkDao.getAll().isEmpty())
+    }
+
+    @Test
+    fun aBookThatIsNoLongerPaperKeepsItsFile() = runTest {
+        // Made an ebook again between the sweep finding it and letting it go.
+        val id = paperFromElsewhere(time = 500)
+        files.store(id, EbookFormat.EPUB, source(bytes(3)))
+        books.setMedium(id, BookMedium.EBOOK)
+        repo.letGoAsPaper(id)
+        assertTrue(files.exists(id, EbookFormat.EPUB))
+    }
 }

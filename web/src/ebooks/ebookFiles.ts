@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { Medium } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import type { EbookInfo, EbookShelf } from './shelf'
 
@@ -7,8 +8,11 @@ export function fileSize(bytes: number): string {
   return bytes < 1024 * 1024 ? `${String(Math.max(1, Math.round(bytes / 1024)))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** The ebook of a book kept on this device (null: none, or not known yet), and what tells of a change to it. */
-export function useEbookHere(shelf: Promise<EbookShelf | null>, bookId: string): [EbookInfo | null, (here: EbookInfo | null) => void] {
+/**
+ * The ebook of a book kept on this device (null: none, or not known yet), and what tells of a change to it. It is read
+ * again when the book's [medium] changes: the file of one made a paper book on another device goes.
+ */
+export function useEbookHere(shelf: Promise<EbookShelf | null>, bookId: string, medium: Medium | null = null): [EbookInfo | null, (here: EbookInfo | null) => void] {
   const [here, setHere] = useState<EbookInfo | null>(null)
   useEffect(() => {
     let live = true
@@ -19,7 +23,7 @@ export function useEbookHere(shelf: Promise<EbookShelf | null>, bookId: string):
     return () => {
       live = false
     }
-  }, [shelf, bookId])
+  }, [shelf, bookId, medium])
   return [here, setHere]
 }
 
@@ -34,7 +38,10 @@ export function useEbookPruning(store: LibraryStore | null, shelf: Promise<Ebook
     let last: string | null = null
     let listed: unknown = null
     const tidy = async (s: EbookShelf) => {
-      await s.prune(new Set(store.books().filter((b) => b.medium !== 'PAPER').map((b) => b.id)))
+      await s.prune((id) => {
+        const book = store.book(id)
+        return book !== undefined && book.medium !== 'PAPER'
+      })
       for (const id of await s.ids()) if (store.book(id)?.medium === null) store.edit('books', id, { medium: 'EBOOK' })
     }
     const prune = () => {

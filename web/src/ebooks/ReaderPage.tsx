@@ -70,6 +70,15 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
     let live = true
     let opened: EbookView | null = null
     let lastPercent = store.book(bookId)?.progressPercent ?? null
+    // Made a paper book, or deleted, meanwhile (on another device): its file goes from here, and so nothing more is kept.
+    const stopWatching = store.subscribe(() => {
+      const book = store.book(bookId)
+      if (!live || (book && book.medium !== 'PAPER')) return
+      live = false
+      opened?.close()
+      view.current = null
+      setProblem("This ebook isn't on this device any more")
+    })
     void (async () => {
       const s = await shelf
       const file = await s?.file(bookId)
@@ -101,6 +110,7 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
       // device) stays until the reader moves.
       let opening = true
       v.onRelocate((r) => {
+        if (!live) return
         setWhere(r)
         void s.setPlace(bookId, { cfi: r.cfi, fraction: r.fraction })
         if (opening) {
@@ -123,6 +133,7 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
         if (live) setProblem("This ebook can't be opened")
         return
       }
+      if (!live) return
       setBookmarks(await s.bookmarks(bookId))
       // A highlight shows while its quote is there; one whose quote was deleted is let go.
       const quotes = new Set(store.quotes(bookId).map((q) => q.id))
@@ -138,8 +149,10 @@ export function ReaderPage({ store, bookId, shelf, makeView = foliateView, onClo
       if (live) setHighlights(shown)
     })()
     return () => {
+      stopWatching()
+      // Closed already when the book stopped being an ebook.
+      if (live) opened?.close()
       live = false
-      opened?.close()
       view.current = null
     }
   }, [store, bookId, shelf, makeView])

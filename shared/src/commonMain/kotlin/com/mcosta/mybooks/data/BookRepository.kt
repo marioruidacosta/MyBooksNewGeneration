@@ -247,6 +247,11 @@ class BookRepository(
         modify(id) { it.copy(medium = medium) }
     }
 
+    /** The book's quotes no longer point into an ebook (it went). */
+    suspend fun clearQuotePlaces(id: Long) {
+        quotes?.forBook(id)?.filter { it.position != null }?.forEach { quotes.update(it.copy(position = null)) }
+    }
+
     /** When Paper or Ebook was last chosen for the book (ms); null when it wasn't, or where changes aren't timed. */
     suspend fun mediumChosenAt(id: Long): Long? = dao.getById(id)?.let { parseTimes(it.fieldTimes)["medium"] }
 

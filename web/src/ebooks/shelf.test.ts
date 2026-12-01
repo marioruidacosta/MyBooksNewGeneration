@@ -33,11 +33,39 @@ describe('the ebooks kept on this device', () => {
     expect(await shelf.info('b1')).toMatchObject({ size: 13 })
   })
 
+  it('pruneAsksAgainJustBeforeEachRemoval', async () => {
+    for (const id of ['b1', 'b2']) await shelf.put(id, epub(`${id}.epub`))
+    const live = new Set<string>()
+    const real = shelf.remove.bind(shelf)
+    vi.spyOn(shelf, 'remove').mockImplementation(async (id) => {
+      // While the first goes, the second becomes an ebook again.
+      live.add('b2')
+      await real(id)
+    })
+    await shelf.prune((id) => live.has(id))
+    expect(await shelf.ids()).toEqual(['b2'])
+  })
+
   it('idsAreTheBooksWithAFile', async () => {
     await shelf.put('b2', epub('b.epub'))
     await shelf.put('b1', epub('a.epub'))
     await shelf.setPlace('b3', { cfi: 'c', fraction: 0 })
     expect((await shelf.ids()).sort()).toEqual(['b1', 'b2'])
+  })
+
+  it('aFirstFileStartsAfresh', async () => {
+    // Left by a reader still open when an earlier file went.
+    await shelf.setPlace('b1', { cfi: 'old', fraction: 0.5 })
+    await shelf.addBookmark({ id: 'm', bookId: 'b1', cfi: 'old', label: 'x', at: 1 })
+    await shelf.addHighlight('b1', 'q1', 'old')
+    await shelf.put('b1', epub('New.epub'))
+    expect(await shelf.place('b1')).toBeNull()
+    expect(await shelf.bookmarks('b1')).toEqual([])
+    expect(await shelf.highlights('b1')).toEqual([])
+    // Another file for the same book keeps them, as before.
+    await shelf.setPlace('b1', { cfi: 'here', fraction: 0.2 })
+    await shelf.put('b1', epub('Newer.epub'))
+    expect(await shelf.place('b1')).not.toBeNull()
   })
 
   it('replacingKeepsOneFile', async () => {
@@ -78,7 +106,7 @@ describe('the ebooks kept on this device', () => {
   it('pruneLetsGoOfBooksThatAreGone', async () => {
     await shelf.put('b1', epub('a.epub'))
     await shelf.put('b2', epub('b.epub'))
-    await shelf.prune(new Set(['b2']))
+    await shelf.prune((id) => id === 'b2')
     expect(await shelf.info('b1')).toBeNull()
     expect(await shelf.info('b2')).not.toBeNull()
   })

@@ -100,11 +100,15 @@ class EbookRepository(
         !book.isEbook(if (ebooks.get(book.id) == null) emptySet() else setOf(book.id)) &&
             (book.medium == BookMedium.PAPER || book.shelfId != null)
 
-    /** Lets go of the book's ebook: its file (in any format), record, place and bookmarks. Its quotes stay. */
+    /**
+     * Lets go of the book's ebook: its file (in any format), record, place, bookmarks and where its highlights were. Its
+     * quotes stay.
+     */
     suspend fun forget(bookId: Long) {
         EbookFormat.entries.forEach { files.delete(bookId, it) }
         ebooks.delete(bookId)
         bookmarks.deleteForBook(bookId)
+        books.clearQuotePlaces(bookId)
     }
 
     /**
@@ -112,6 +116,8 @@ class EbookRepository(
      * choice (by an older version, which couldn't choose Ebook for it): then that is the newer choice.
      */
     suspend fun letGoAsPaper(bookId: Long) {
+        // Made an ebook again since it was found.
+        if (books.getBook(bookId)?.medium != BookMedium.PAPER) return
         val added = ebooks.get(bookId)?.dateAdded
         val chosen = books.mediumChosenAt(bookId)
         if (added != null && chosen != null && added > chosen) books.setMedium(bookId, BookMedium.EBOOK) else forget(bookId)
@@ -177,8 +183,10 @@ class EbookRepository(
 
     fun observeBookmarks(bookId: Long): Flow<List<Bookmark>> = bookmarks.observe(bookId).map { list -> list.map { it.toBookmark() } }
 
+    /** Not for a paper book (its ebook went while the reader was open): 0 then. */
     suspend fun addBookmark(bookId: Long, position: String, label: String): Long =
-        bookmarks.insert(BookmarkEntity(bookId = bookId, position = position, label = label, dateAdded = clock()))
+        if (books.getBook(bookId)?.medium == BookMedium.PAPER) 0
+        else bookmarks.insert(BookmarkEntity(bookId = bookId, position = position, label = label, dateAdded = clock()))
 
     suspend fun deleteBookmark(id: Long) = bookmarks.delete(id)
 }

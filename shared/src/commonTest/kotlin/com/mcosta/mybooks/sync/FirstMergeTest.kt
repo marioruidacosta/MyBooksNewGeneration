@@ -778,4 +778,9 @@ class FirstMergeTest {
         assertEquals(BookMedium.EBOOK, phone.live().single().medium)
         assertEquals("EBOOK", server.liveBooks().single().fields["medium"]?.jsonPrimitive?.contentOrNull)
     }
+
+    @Test
+    fun aChoiceUndoneHereDoesNotClearTheCloudsEbook() = runTest {
+        assertEquals(BookMedium.EBOOK, mediumAfterJoining(BookMedium.EBOOK, null, phoneEbook = false, phoneTime = 900))
+    }
 }
