@@ -33,7 +33,7 @@ const stoner: Book = {
   id: 'b1', isbn: '9781590171998', title: 'Stoner', authors: 'John Williams', publisher: null, publishedYear: null, pageCount: null,
   coverUrl: null, description: null, status: 'READ', rating: null, notes: '', dateAdded: 1, dateRead: null, dateStarted: null,
   currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null,
-  shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false,
+  shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false,
 }
 
 describe('the order of the book page', () => {

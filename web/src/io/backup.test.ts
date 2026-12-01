@@ -12,7 +12,7 @@ const book = (id: string, over: Partial<Book> = {}): Book => ({
   id, isbn: null, title: 'T', authors: 'A', publisher: null, publishedYear: null, pageCount: null, coverUrl: null,
   description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 5, dateRead: null, dateStarted: null,
   currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null,
-  lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+  lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
 })
 
 describe('parseBackup', () => {
@@ -97,7 +97,7 @@ describe('writeBackup', () => {
     expect(Object.keys(written[0])).toEqual([
       'isbn', 'title', 'authors', 'publisher', 'publishedYear', 'pageCount', 'coverUrl', 'description', 'status', 'rating',
       'notes', 'dateAdded', 'dateRead', 'dateStarted', 'currentPage', 'progressPercent', 'review', 'shareId',
-      'shareExcluded', 'tags', 'series', 'seriesNumber', 'lentTo', 'lentOn', 'shelfId', 'shelfPosition', 'edition', 'translator', 'quotes', 'ebook', 'bookmarks',
+      'shareExcluded', 'tags', 'series', 'seriesNumber', 'lentTo', 'lentOn', 'shelfId', 'shelfPosition', 'edition', 'translator', 'medium', 'quotes', 'ebook', 'bookmarks',
     ])
     expect(written[0]).toMatchObject({
       coverUrl: 'cover:b1.jpg', status: 'READ', rating: 4, tags: ['a'], shareId: null, shareExcluded: false, ebook: null,
@@ -106,6 +106,15 @@ describe('writeBackup', () => {
     expect(Object.keys((written[0].quotes as object[])[0])).toEqual(['text', 'page', 'dateAdded', 'position'])
     expect(written[1].coverUrl).toBe('https://example.com/c.jpg')
     expect(written[2].coverUrl).toBeNull()
+  })
+
+  it('paperOrEbookSurvivesABackup', async () => {
+    const books = [book('a', { medium: 'EBOOK' }), book('b', { medium: 'PAPER' }), book('c')]
+    const out = parseBackup(await blobBytes(writeBackup({ books, quotes: [], challenges: [], covers: new Map() }, 1)))
+    expect(out.books.map((b) => b.medium)).toEqual(['EBOOK', 'PAPER', null])
+    // A backup from before the choice, or with a value this version doesn't know.
+    const old = parseBackup(bytes('{"version":1,"books":[{"title":"Old"},{"title":"Odd","medium":"CD"}]}'))
+    expect(old.books.map((b) => b.medium)).toEqual([null, null])
   })
 
   it('leavesOutDeletedBooksAndTheirQuotes', async () => {

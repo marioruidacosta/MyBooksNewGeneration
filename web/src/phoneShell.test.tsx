@@ -152,7 +152,7 @@ describe('going back from a book', () => {
     id: 'b1', isbn: null, title: 'Stoner', authors: 'John Williams', publisher: null, publishedYear: null, pageCount: null,
     coverUrl: null, description: null, status: 'READ', rating: null, notes: '', dateAdded: 1, dateRead: null, dateStarted: null,
     currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null,
-    shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false,
+    shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false,
   }
   const bookcase = JSON.stringify({ v: 1, name: 'By the window', room: 'Living room', columns: [{ id: 'c', shelves: ['s1'] }] })
   const apiWith = (book: Book): SyncApi => {

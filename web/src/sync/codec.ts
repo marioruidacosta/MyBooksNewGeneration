@@ -1,5 +1,5 @@
 import {
-  STATUSES, TAG_SEPARATOR, type Book, type Challenge, type Quote, type Status, type SyncRow,
+  MEDIA, STATUSES, TAG_SEPARATOR, type Book, type Challenge, type Medium, type Quote, type Status, type SyncRow,
 } from './model'
 
 // Reads like the app's SyncCodec: a missing or mistyped value is null (or the default), never an error.
@@ -16,6 +16,9 @@ const isDeleted = (f: Fields): boolean => f.deleted === true
 function splitTags(text: string): string[] {
   return text.split(TAG_SEPARATOR).filter((t) => t.length > 0)
 }
+
+/** A choice this version knows; anything else is no choice. */
+export const mediumOf = (v: unknown): Medium | null => MEDIA.find((m) => m === v) ?? null
 
 export function rowToBook(row: SyncRow): Book {
   const f = row.fields
@@ -48,6 +51,7 @@ export function rowToBook(row: SyncRow): Book {
     shelfPosition: float(f, 'shelf_position'),
     edition: str(f, 'edition'),
     translator: str(f, 'translator'),
+    medium: mediumOf(f.medium),
     deleted: isDeleted(f),
   }
 }
@@ -62,7 +66,7 @@ export function bookToFields(b: Book): Fields {
     current_page: b.currentPage, progress_percent: b.progressPercent, review: b.review,
     tags: b.tags.join(TAG_SEPARATOR), series: b.series, series_number: b.seriesNumber,
     lent_to: b.lentTo, lent_on: b.lentOn, shelf_id: b.shelfId, shelf_position: b.shelfPosition,
-    edition: b.edition, translator: b.translator, deleted: b.deleted,
+    edition: b.edition, translator: b.translator, medium: b.medium, deleted: b.deleted,
   }
 }
 

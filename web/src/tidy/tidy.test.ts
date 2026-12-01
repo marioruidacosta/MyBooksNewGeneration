@@ -14,7 +14,7 @@ function book(over: Partial<Book> = {}): Book {
     id: '1', isbn: null, title: 'Blindness', authors: 'José Saramago', publisher: null, publishedYear: null,
     pageCount: null, coverUrl: null, description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 7,
     dateRead: null, dateStarted: null, currentPage: null, progressPercent: null, review: '', tags: [], series: null,
-    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, deleted: false, ...over,
+    seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
   }
 }
 
@@ -278,6 +278,17 @@ describe('mergeBooks', () => {
     expect(remove).not.toHaveBeenCalled()
     expect(result.coverKept).toBe(true)
     expect(store.book('drop')).toBeUndefined()
+  })
+
+  it('anEbookMergedIntoAPaperBookMakesAnEbook', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma', medium: 'PAPER' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    const plan = planMerge(store, store.book('keep') as Book, store.book('drop') as Book)
+    expect(plan.merged.medium).toBe('EBOOK')
+    expect(plan.changes).toContain('paper or ebook')
+    await mergeBooks(store, store.book('keep') as Book, store.book('drop') as Book)
+    expect(store.book('keep')?.medium).toBe('EBOOK')
   })
 
   it('planMergeDescribesWithoutChangingAnything', async () => {

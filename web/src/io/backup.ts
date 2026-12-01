@@ -1,5 +1,6 @@
 import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { stripBom } from './blobBytes'
+import { mediumOf } from '../sync/codec'
 import { STATUSES, type Book, type Quote, type Status } from '../sync/model'
 
 /** As the app's `BackupFormatException`: the file isn't a version-1 MyBooks backup. */
@@ -228,6 +229,7 @@ export function parseBackup(fileBytes: Uint8Array, limits: BackupLimits = {}): B
       shelfPosition: float(o, 'shelfPosition'),
       edition: text(o, 'edition'),
       translator: text(o, 'translator'),
+      medium: mediumOf(o.medium),
       deleted: false,
     })
     for (const rawQuote of list(o, 'quotes')) {
@@ -299,6 +301,7 @@ export function writeBackup(data: BackupData, exportedAt: number): Blob {
         shelfPosition: b.shelfPosition,
         edition: b.edition,
         translator: b.translator,
+        medium: b.medium,
         quotes: data.quotes
           .filter((q) => !q.deleted && q.bookId === b.id)
           .map((q) => ({ text: q.text, page: q.page, dateAdded: q.dateAdded, position: q.position })),
