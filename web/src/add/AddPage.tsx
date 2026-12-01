@@ -2,11 +2,10 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { IsbnKeypad } from '../scan/IsbnKeypad'
 import type { LibraryStore } from '../sync/store'
 import { addBook, inLibrary } from './addBook'
-import { defaultLookup, isbnQuery, NotFoundWithErrors, type Found, type Lookup } from './lookup'
+import { defaultLookup, normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from './lookup'
 import { PasteIsbns } from './PasteIsbns'
 
 const UNREACHED = "Not found. A source couldn't be reached. Try again later."
-const NO_RESULTS_UNREACHED = "No results. A source couldn't be reached. Try again later."
 
 /** At about this many characters a description would pass four lines. */
 const LONG_DESCRIPTION = 280
@@ -38,38 +37,30 @@ type Props = {
   onScan?: () => void
 }
 
-/** Add books, three ways, each on its own: scan with the camera, the ISBN keypad, a search (an ISBN or a title); then a list of pasted ISBNs. */
+/** Add books, each way on its own: scan with the camera, the ISBN keypad; then a list of pasted ISBNs. */
 export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, onScan }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
-  const [query, setQuery] = useState(initialIsbn ?? '')
   const [results, setResults] = useState<Found[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [added, setAdded] = useState<{ id: string; title: string } | null>(null)
   const [keypad, setKeypad] = useState(false)
 
-  const search = async (text: string = query) => {
-    const q = text.trim()
-    if (q === '') return
+  const lookUp = async (text: string) => {
     setError('')
     setAdded(null)
     setResults(null)
-    const asIsbn = isbnQuery(q)
-    if (asIsbn.kind === 'invalid') {
+    const isbn13 = normalizeIsbn(text)
+    if (!isbn13) {
       setError("That ISBN isn't valid. Check the digits.")
       return
     }
     setBusy(true)
     try {
-      if (asIsbn.kind === 'valid') {
-        const f = await lookup.lookupIsbn(asIsbn.isbn13)
-        setResults(f ? [f] : [])
-      } else {
-        setResults(await lookup.searchTitle(q))
-      }
+      const f = await lookup.lookupIsbn(isbn13)
+      setResults(f ? [f] : [])
     } catch (e) {
-      const unreached = e instanceof NotFoundWithErrors
-      setError(unreached ? (asIsbn.kind === 'valid' ? UNREACHED : NO_RESULTS_UNREACHED) : "Couldn't search just now. Try again.")
+      setError(e instanceof NotFoundWithErrors ? UNREACHED : "Couldn't search just now. Try again.")
     } finally {
       setBusy(false)
     }
@@ -81,7 +72,7 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, on
     // StrictMode runs this twice; the ref remembers the ISBN already asked for.
     if (initialIsbn && lookedUp.current !== initialIsbn) {
       lookedUp.current = initialIsbn
-      void search(initialIsbn)
+      void lookUp(initialIsbn)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialIsbn])
@@ -110,32 +101,9 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, on
           </button>
           <p className="hint">Type the ISBN on a keypad.</p>
         </section>
-        <section className="add-way" aria-label="Search">
-          <form
-            className="add-way__search"
-            onSubmit={(e) => {
-              e.preventDefault()
-              void search()
-            }}
-          >
-            <label>
-              ISBN or title
-              <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} />
-            </label>
-            <button type="submit" disabled={busy}>
-              Search
-            </button>
-          </form>
-        </section>
       </div>
       {keypad && (
-        <IsbnKeypad
-          onLookUp={(isbn) => {
-            setQuery(isbn)
-            void search(isbn)
-          }}
-          onClose={() => setKeypad(false)}
-        />
+        <IsbnKeypad onLookUp={(isbn) => void lookUp(isbn)} onClose={() => setKeypad(false)} />
       )}
       {busy && <p className="loading">Searching…</p>}
       {error && (

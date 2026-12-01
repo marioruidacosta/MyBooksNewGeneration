@@ -31,6 +31,7 @@ const found = (over: Partial<Found> = {}): Found => ({
   coverUrl: null, description: null, ...over,
 })
 
+const ISBN = '9789722015981'
 const stores: LibraryStore[] = []
 
 async function open(books: Book[] = []) {
@@ -62,9 +63,7 @@ describe('AddPage', () => {
     // Same ISBN.
     const store = await open([book('a', { isbn: '9789722015981', title: 'Ensaio sobre a Cegueira' })])
     const onOpen = vi.fn()
-    const first = render(<AddPage store={store} lookup={lookup} onOpen={onOpen} />)
-    await user.type(screen.getByLabelText('ISBN or title'), '9789722015981')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    const first = render(<AddPage store={store} lookup={lookup} onOpen={onOpen} initialIsbn={ISBN} />)
     expect(await screen.findByText('Already in your library')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Open' }))
     expect(onOpen).toHaveBeenCalledWith('a')
@@ -75,9 +74,7 @@ describe('AddPage', () => {
     // Same title and author, another ISBN.
     const store2 = await open([book('b', { isbn: '9780140449136', title: 'Blindness: a novel', authors: 'José Saramago' })])
     const onOpen2 = vi.fn()
-    render(<AddPage store={store2} lookup={lookup} onOpen={onOpen2} />)
-    await user.type(screen.getByLabelText('ISBN or title'), '9789722015981')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    render(<AddPage store={store2} lookup={lookup} onOpen={onOpen2} initialIsbn={ISBN} />)
     await user.click(await screen.findByRole('button', { name: 'Open' }))
     expect(onOpen2).toHaveBeenCalledWith('b')
     expect(store2.books()).toHaveLength(1)
@@ -87,11 +84,9 @@ describe('AddPage', () => {
     const user = userEvent.setup({ delay: null })
     const store = await open([book('a', { title: 'Other', authors: 'Han Kang' })])
     const lookup = lookupOf({
-      searchTitle: () => Promise.resolve([found({ isbn: null, title: 'The Vegetarian', authors: ['Kang Han'] })]),
+      lookupIsbn: () => Promise.resolve(found({ isbn: null, title: 'The Vegetarian', authors: ['Kang Han'] })),
     })
-    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
-    await user.type(screen.getByLabelText('ISBN or title'), 'vegetarian')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
     await user.click(await screen.findByRole('button', { name: 'Add' }))
     const added = store.books().find((b) => b.title === 'The Vegetarian')
     expect(added).toMatchObject({ authors: 'Han Kang', status: 'TO_READ', isbn: null })
@@ -156,14 +151,11 @@ describe('AddPage', () => {
   })
 
   it('showsADescriptionAsTextOnly', async () => {
-    const user = userEvent.setup({ delay: null })
     const store = await open()
     const lookup = lookupOf({
-      searchTitle: () => Promise.resolve([found({ description: '<img src=x onerror=alert(1)> hello' })]),
+      lookupIsbn: () => Promise.resolve(found({ description: '<img src=x onerror=alert(1)> hello' })),
     })
-    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
-    await user.type(screen.getByLabelText('ISBN or title'), 'blind')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
     expect(await screen.findByText('<img src=x onerror=alert(1)> hello')).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
   })
@@ -190,9 +182,7 @@ describe('AddPage', () => {
     const user = userEvent.setup({ delay: null })
     const store = await open()
     const lookup = lookupOf({ lookupIsbn: () => Promise.reject(new NotFoundWithErrors()) })
-    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
-    await user.type(screen.getByLabelText('ISBN or title'), '9789722015981')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
     expect(await screen.findByText(/source couldn.t be reached/)).toBeInTheDocument()
     await user.type(screen.getByLabelText('ISBNs, one per line'), '9789722015981')
     await user.click(screen.getByRole('button', { name: 'Look up' }))
@@ -267,34 +257,40 @@ describe('AddPage', () => {
     const user = userEvent.setup({ delay: null })
     const store = await open()
     const long = 'A long story. '.repeat(60).trim()
-    const lookup = lookupOf({
-      searchTitle: () =>
-        Promise.resolve([found({ description: long }), found({ isbn: null, title: 'Short', description: 'Brief.' })]),
-    })
-    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
-    await user.type(screen.getByLabelText('ISBN or title'), 'blind')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
+    let description = long
+    const lookup = lookupOf({ lookupIsbn: () => Promise.resolve(found({ description })) })
+    const first = render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
     const text = await screen.findByText(long)
     expect(text).toHaveClass('clamped')
-    // Only the long one gets a toggle.
-    expect(screen.getAllByRole('button', { name: 'More' })).toHaveLength(1)
     expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'false')
     await user.click(screen.getByRole('button', { name: 'More' }))
     expect(text).not.toHaveClass('clamped')
     expect(screen.getByRole('button', { name: 'Less' })).toHaveAttribute('aria-expanded', 'true')
     await user.click(screen.getByRole('button', { name: 'Less' }))
     expect(text).toHaveClass('clamped')
-    expect(screen.getByText('Brief.')).not.toHaveClass('clamped')
+    // A short one gets no toggle.
+    first.unmount()
+    description = 'Brief.'
+    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
+    expect(await screen.findByText('Brief.')).not.toHaveClass('clamped')
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
   })
 
-  it('aSearchWithAFailedSourceSaysSoOnScreen', async () => {
-    const user = userEvent.setup({ delay: null })
+  it('anIsbnThatIsNotOneSaysSo', async () => {
     const store = await open()
-    const lookup = lookupOf({ searchTitle: () => Promise.reject(new NotFoundWithErrors()) })
-    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
-    await user.type(screen.getByLabelText('ISBN or title'), 'blind')
-    await user.click(screen.getByRole('button', { name: 'Search' }))
-    expect(await screen.findByText("No results. A source couldn't be reached. Try again later.")).toBeInTheDocument()
+    const lookupIsbn = vi.fn()
+    render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} initialIsbn="9789722015982" />)
+    expect(await screen.findByText("That ISBN isn't valid. Check the digits.")).toBeInTheDocument()
+    expect(lookupIsbn).not.toHaveBeenCalled()
+  })
+
+  it('aTitleIsNotSearchedFor', async () => {
+    // From an old link: there is no title search on this page.
+    const store = await open()
+    const searchTitle = vi.fn(() => Promise.resolve([found()]))
+    render(<AddPage store={store} lookup={lookupOf({ searchTitle })} onOpen={vi.fn()} initialIsbn="blindness" />)
+    expect(await screen.findByText("That ISBN isn't valid. Check the digits.")).toBeInTheDocument()
+    expect(searchTitle).not.toHaveBeenCalled()
   })
 
   it('addBookCapsTheIsbnAtTheServersLimit', async () => {
@@ -309,7 +305,6 @@ describe('AddPage', () => {
     render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} initialIsbn="9789722015981" />)
     expect(await screen.findByText('Blindness')).toBeInTheDocument()
     expect(lookupIsbn).toHaveBeenCalledWith('9789722015981')
-    expect(screen.getByLabelText('ISBN or title')).toHaveValue('9789722015981')
   })
 
   it('addIsbnFromTheJumpBoxLooksUpOnceUnderStrictMode', async () => {
@@ -324,15 +319,19 @@ describe('AddPage', () => {
     expect(lookupIsbn).toHaveBeenCalledTimes(1)
   })
 
-  it('theThreeWaysToAddAreSeparateAndInOrder', async () => {
+  it('theWaysToAddAreSeparateAndInOrder', async () => {
     const store = await open()
     render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} onScan={vi.fn()} />)
     const ways = screen.getAllByRole('region').filter((r) => r.classList.contains('add-way'))
-    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Enter ISBN manually', 'Search'])
+    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Enter ISBN manually'])
     expect(within(ways[0]).getByRole('button', { name: 'Scan with the camera' })).toBeInTheDocument()
     expect(within(ways[1]).getByRole('button', { name: 'Enter ISBN manually' })).toBeInTheDocument()
-    expect(within(ways[2]).getByLabelText('ISBN or title')).toBeInTheDocument()
-    expect(within(ways[2]).getByRole('button', { name: 'Search' })).toBeInTheDocument()
+    const paste = screen.getByLabelText('ISBNs, one per line')
+    expect(ways[1].compareDocumentPosition(paste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // No search box on this page.
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('ISBN or title')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
   })
 
   it('withoutACameraThereIsNoScanOption', async () => {
