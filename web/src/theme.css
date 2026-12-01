@@ -830,7 +830,8 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 [data-theme='popart'] button { box-shadow: 3px 3px 0 #111111; font-weight: 700; }
 [data-theme='popart'] button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111111; }
 [data-theme='popart'] button.quiet, [data-theme='popart'] button.star, [data-theme='popart'] button.star-btn,
-[data-theme='popart'] .tag-chip button, [data-theme='popart'] button.sort, [data-theme='popart'] .bottom-bar button { box-shadow: none; }
+[data-theme='popart'] .tag-chip button, [data-theme='popart'] button.sort, [data-theme='popart'] .bottom-bar button, [data-theme='popart'] button.release__open { box-shadow: none; }
+[data-theme='popart'] button.release__open:active:not(:disabled) { transform: none; box-shadow: none; }
 [data-theme='popart'] :is(.challenge-card, .dialog, .cover-suggestion, .bulk-bar, .glance) {
   border: 3px solid #111111; border-radius: 4px; box-shadow: 6px 6px 0 #111111;
 }
@@ -1006,10 +1007,20 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .releases-all { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
 .releases-page .chips { margin-bottom: 0.75rem; }
 .release-list { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 1.5rem; }
-.release { display: flex; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
+.release { position: relative; display: flex; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
 .release__cover { flex: none; width: 4.5rem; height: 6.75rem; object-fit: cover; box-shadow: var(--book-shadow); background: var(--paper-deep); }
 .release__text { display: grid; align-content: start; gap: 0.25rem; min-width: 0; overflow-wrap: anywhere; }
 .release__text .hint { margin: 0; }
+.release__open, .release__open:hover:not(:disabled) { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; text-transform: none; letter-spacing: normal; transform: none; }
+/* The cover is part of the title's button. */
+.release__open::after { content: ''; position: absolute; left: 0; top: 1rem; width: 4.5rem; height: 6.75rem; }
+.release__open:hover strong { text-decoration: underline; }
+.release-details { display: flex; gap: 1rem; margin-bottom: 0.75rem; }
+.release__cover--large { width: 7rem; height: 10.5rem; }
+.release-description { margin: 1rem 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+.release-shops__title { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
+.release-shops { display: flex; flex-wrap: wrap; gap: 0 1.25rem; list-style: none; margin: 0; padding: 0; }
+.release-shops a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .release__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.375rem; }
 
 /* ---------- Book news ---------- */

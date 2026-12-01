@@ -5,7 +5,9 @@ import type { LibraryStore } from '../sync/store'
 import { useToast } from '../ui/toastContext'
 import { addRelease } from './addRelease'
 import { loadKeptReleases, saveKeptReleases, type KeptReleases } from './keptReleases'
+import { ReleaseActions, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
+import { ReleaseDialog } from './ReleaseDialog'
 import { forYou, genreCounts, owned, searcher, sorted, type ReleaseSort } from './releases'
 import { monthLabel, releasesClient, type Genre, type ReleaseBook, type ReleaseMonth, type ReleasesClient } from './releasesClient'
 
@@ -41,6 +43,7 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
   const [tries, setTries] = useState(0)
   const [kept, setKept] = useState<KeptReleases>(() => loadKeptReleases(store.owner))
   const [limit, setLimit] = useState(PAGE_SIZE)
+  const [details, setDetails] = useState<ReleaseBook | null>(null)
   useEffect(() => saveKeptReleases(store.owner, kept), [store, kept])
 
   const choose = (change: Partial<KeptReleases>) => {
@@ -109,7 +112,7 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
     [search, kept.query, genre, onlyYours, yours],
   )
 
-  const add = (b: ReleaseBook, status: 'TO_READ' | 'WISHLIST') => {
+  const addFromRow = (b: ReleaseBook, status: AddStatus) => {
     const { added, undo } = addRelease(store, b, status, lookup)
     if (added) toast.show(`Added to ${STATUS_LABELS[status]}.`, { label: 'Undo', run: undo })
   }
@@ -190,23 +193,15 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
                   const mine = has(b)
                   return (
                     <li key={b.id} className="release">
-                      <ReleaseCover book={b} />
+                      <span aria-hidden="true">
+                        <ReleaseCover book={b} />
+                      </span>
                       <div className="release__text">
-                        <strong>{b.title}</strong>
+                        <button type="button" className="release__open" onClick={() => setDetails(b)}>
+                          <strong>{b.title}</strong>
+                        </button>
                         <span className="hint">{[b.authors.join(', '), b.publisher].filter(Boolean).join(' · ')}</span>
-                        <div className="release__actions">
-                          {mine ? (
-                            <>
-                              <span>{`In your library · ${STATUS_LABELS[mine.status]}`}</span>
-                              <button type="button" onClick={() => onOpen(mine.id)}>Open</button>
-                            </>
-                          ) : (
-                            <>
-                              <button type="button" className="primary" onClick={() => add(b, 'TO_READ')}>To read</button>
-                              <button type="button" onClick={() => add(b, 'WISHLIST')}>To buy</button>
-                            </>
-                          )}
-                        </div>
+                        <ReleaseActions owned={mine} onAdd={(status) => addFromRow(b, status)} onOpen={onOpen} />
                       </div>
                     </li>
                   )
@@ -218,6 +213,20 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
             </>
           )}
         </>
+      )}
+      {details && (
+        <ReleaseDialog
+          key={details.id}
+          book={details}
+          owned={has(details)}
+          lookup={lookup}
+          onAdd={(status) => {
+            const { added, undo } = addRelease(store, details, status, lookup)
+            return added ? undo : null
+          }}
+          onOpen={onOpen}
+          onClose={() => setDetails(null)}
+        />
       )}
     </main>
   )
