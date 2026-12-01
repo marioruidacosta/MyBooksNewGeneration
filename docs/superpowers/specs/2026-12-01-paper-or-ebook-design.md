@@ -58,7 +58,7 @@ How the apps know a book is an ebook:
             [ Read ] [ Replace ] [ Remove ]      or  [ Add ebook ]
 
 - **Choosing Ebook** writes `EBOOK` and takes the book off its shelf, with Undo ("Taken off the shelf") putting back both the shelf and the former choice. Then Add ebook is there.
-- **Choosing Paper** writes `PAPER`. If the book has an ebook (a file here, or a record from another device) it asks first: "Change to Paper? Its ebook file is removed from your devices, with your place and bookmarks. Quotes stay." Cancel leaves it an Ebook. Confirmed, the file, place, bookmarks and highlights' places on this device go, and so does the synced record.
+- **Choosing Paper** writes `PAPER`. It always asks first, as a file on the iPhone is not known elsewhere: "Change to Paper? Any ebook file of this book is removed from all your devices, with your place and bookmarks. Quotes stay." Cancel leaves it an Ebook. Confirmed, the file, place, bookmarks and highlights' places on this device go, and so does the synced record.
 - **Other devices** do the same when they learn of the choice. Only a book whose merged `medium` is `PAPER` (chosen, never just assumed) after a completed sync loses its file, so a later Add ebook on another device wins over an earlier Paper.
 - **Remove** takes the file away and leaves the book an Ebook, with Add ebook.
 - **To buy:** no section, as today, unless this device has an ebook file for the book. Then only the ebook's options show, without the choice.
