@@ -9,7 +9,7 @@ import { LibraryStore } from '../sync/store'
 import { EbookOptions } from './EbookOptions'
 import { useEbookHere, useEbookPruning } from './ebookFiles'
 import { openShelf, type EbookShelf } from './shelf'
-import { minimalEpub, testZip } from './testZip'
+import { minimalEpub, testEpub, testZip } from './testZip'
 
 function book(id: string): Book {
   return {
@@ -125,6 +125,18 @@ describe('an ebook’s options', () => {
     await user.upload(await screen.findByLabelText('Add ebook'), epub('fake.epub', '%PDF-1.7 not a zip'))
     expect(await screen.findByRole('alert')).toHaveTextContent("That file isn't an EPUB.")
     expect(await shelf.all()).toEqual([])
+  })
+
+  it('aProtectedFileIsNotKept', async () => {
+    store = await open()
+    const user = userEvent.setup()
+    render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
+    await user.upload(await screen.findByLabelText('Add ebook'), epub('adobe.epub', testEpub('<package/>', [['META-INF/rights.xml', '<rights/>']])))
+    expect(await screen.findByRole('alert')).toHaveTextContent('This book is protected with Adobe DRM. Read it in Adobe Digital Editions.')
+    await user.upload(screen.getByLabelText('Add ebook'), epub('other.epub', testEpub('<package/>', [['META-INF/encryption.xml', '<x Algorithm="http://other"/>']])))
+    expect(await screen.findByText("This file is protected and can't be opened.")).toBeInTheDocument()
+    expect(await shelf.all()).toEqual([])
+    expect(store.book('b1')?.medium).toBeNull()
   })
 
   it('aZipThatIsNotAnEpubIsRefused', async () => {

@@ -33,7 +33,13 @@ export function addBook(store: LibraryStore, found: Found, now = Date.now(), sta
   const books = store.books()
   const existing = inLibrary(found, books)
   if (existing) return { id: existing.id, added: false }
-  const id = crypto.randomUUID()
+  return { id: createBook(store, found, { dateAdded: now, status }), added: true }
+}
+
+/** A new book from [found] (To read, unless [over] says otherwise), whatever the library holds; its id. */
+export function createBook(store: LibraryStore, found: Found, over: Partial<Book> = {}): string {
+  const books = store.books()
+  const id = over.id ?? crypto.randomUUID()
   store.create({
     id, isbn: found.isbn === null ? null : found.isbn.slice(0, BOOK_LIMITS.isbn), title: found.title.slice(0, BOOK_LIMITS.title),
     authors: authorsText(found, books).slice(0, BOOK_LIMITS.authors), publisher: found.publisher,
@@ -41,10 +47,10 @@ export function addBook(store: LibraryStore, found: Found, now = Date.now(), sta
     // A source's texts can be long; the server refuses a row with one over its limit.
     coverUrl: found.coverUrl !== null && found.coverUrl.length > BOOK_LIMITS.cover_url ? null : found.coverUrl,
     description: found.description === null ? null : found.description.slice(0, BOOK_LIMITS.description),
-    status, rating: null, notes: '', dateAdded: now, dateRead: null, dateStarted: null, currentPage: null,
+    status: 'TO_READ', rating: null, notes: '', dateAdded: Date.now(), dateRead: null, dateStarted: null, currentPage: null,
     progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null, lentOn: null, shelfId: null, shelfPosition: null,
     edition: found.edition?.slice(0, BOOK_LIMITS.edition) ?? null, translator: found.translator?.slice(0, BOOK_LIMITS.translator) ?? null,
-    medium: null, deleted: false,
+    medium: null, deleted: false, ...over,
   })
-  return { id, added: true }
+  return id
 }
