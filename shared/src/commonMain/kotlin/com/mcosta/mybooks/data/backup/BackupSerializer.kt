@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.data.backup
 
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.Challenge
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.Quote
@@ -151,6 +152,8 @@ object BackupSerializer {
         val shelfPosition: Double? = null,
         val edition: String? = null,
         val translator: String? = null,
+        /** By name, so a value this version doesn't know is no choice rather than an unreadable backup. */
+        val medium: String? = null,
         val quotes: List<BackupQuote> = emptyList(),
         val ebook: BackupEbook? = null,
         val bookmarks: List<BackupBookmark> = emptyList(),
@@ -162,6 +165,7 @@ object BackupSerializer {
             dateStarted = dateStarted, currentPage = currentPage, progressPercent = progressPercent, review = review,
             tags = tags, series = series, seriesNumber = seriesNumber, lentTo = lentTo, lentOn = lentOn,
             shelfId = shelfId, shelfPosition = shelfPosition, edition = edition, translator = translator,
+            medium = BookMedium.entries.firstOrNull { it.name == medium },
         )
     }
 
@@ -176,5 +180,6 @@ object BackupSerializer {
         bookmarks = bookmarks.map { BackupBookmark(it.position, it.label, it.dateAdded) },
         tags = tags, series = series, seriesNumber = seriesNumber, lentTo = lentTo, lentOn = lentOn,
         shelfId = shelfId, shelfPosition = shelfPosition, edition = edition, translator = translator,
+        medium = medium?.name,
     )
 }

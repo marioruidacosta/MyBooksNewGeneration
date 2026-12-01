@@ -5,6 +5,7 @@ import com.mcosta.mybooks.data.db.BookmarkEntity
 import com.mcosta.mybooks.data.db.ChallengeEntity
 import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.db.QuoteEntity
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.searchKey
@@ -13,6 +14,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlinx.serialization.json.contentOrNull
 
 class SyncCodecTest {
     private fun book(cover: String? = "https://x/y.jpg") = BookEntity(
@@ -96,5 +98,18 @@ class SyncCodecTest {
         val local = older.toBookEntity(null, null)
         assertNull(local.edition)
         assertNull(local.translator)
+    }
+
+    @Test
+    fun paperOrEbookTravels() {
+        for (medium in listOf(BookMedium.PAPER, BookMedium.EBOOK, null)) {
+            val row = book().copy(medium = medium).toRow(null)
+            assertEquals(medium?.name, (row.fields.getValue("medium") as JsonPrimitive).contentOrNull)
+            assertEquals(medium, row.toBookEntity(null, null).medium)
+        }
+        val row = book().toRow(null)
+        // A value this version doesn't know, and a row from an older app, are no choice.
+        assertNull(row.copy(fields = row.fields + ("medium" to JsonPrimitive("CD"))).toBookEntity(null, null).medium)
+        assertNull(row.copy(fields = row.fields - "medium").toBookEntity(null, null).medium)
     }
 }

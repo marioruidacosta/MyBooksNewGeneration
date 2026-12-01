@@ -343,6 +343,8 @@ class MigrationTest {
         }
         val db = createAndroidDatabase(context, name)
         assertEquals(1, db.bookDao().getAll().size)
+        // Paper or ebook (v11): never chosen.
+        assertNull(db.bookDao().getAll().single().medium)
         val orphan = db.ebookDao().getAllAny().single()
         assertEquals("orphan.epub", orphan.fileName)
         assertTrue(Regex("^[0-9a-f-]{36}$").matches(orphan.uuid))

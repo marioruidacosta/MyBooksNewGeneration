@@ -3,7 +3,9 @@ package com.mcosta.mybooks.data
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.combineMedium
 import com.mcosta.mybooks.testing.fixture
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -107,5 +109,30 @@ class BookRepositoryCollectionsTest {
         val other = saved(Book(title = "Emma", edition = " 3.ª edição ".padEnd(130, 'x')))
         assertEquals(100, repo.getBook(other)!!.edition!!.length)
         assertEquals("3.ª edição", repo.getBook(other)!!.edition!!.take(10))
+    }
+
+    @Test
+    fun theMediumIsSetAndKeptByAnEdit() = runTest {
+        val id = saved(Book(title = "Dune"))
+        val base = repo.getBook(id)!!
+        repo.setMedium(id, BookMedium.EBOOK)
+        // The edit screen was open meanwhile: it changes only what it edited.
+        repo.save(base.copy(title = "Dune (new edition)"), base = base)
+        assertEquals(BookMedium.EBOOK, repo.getBook(id)!!.medium)
+        repo.setMedium(id, null)
+        assertNull(repo.getBook(id)!!.medium)
+    }
+
+    @Test
+    fun anEbookStaysAnEbookWhenTwoCopiesBecomeOne() {
+        val (paper, ebook) = BookMedium.PAPER to BookMedium.EBOOK
+        for (other in listOf(paper, ebook, null)) {
+            assertEquals(ebook, combineMedium(ebook, other))
+            assertEquals(ebook, combineMedium(other, ebook))
+        }
+        assertEquals(paper, combineMedium(paper, paper))
+        assertNull(combineMedium(paper, null))
+        assertNull(combineMedium(null, paper))
+        assertNull(combineMedium(null, null))
     }
 }

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.sync
 
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.share.ShareExclusions
 import com.mcosta.mybooks.share.SHARE_EXCLUSIONS_SYNCED
 import com.mcosta.mybooks.share.SHARE_EXCLUDED_PREFIX
@@ -709,5 +710,72 @@ class FirstMergeTest {
         assertEquals(listOf("e2"), phone.live().filter { it.rating == 4 }.map { it.uuid })
         assertEquals(setOf("e1", "e2"), phone.live().map { it.uuid }.toSet())
         assertEquals(4, server.stored()[SyncTable.BOOKS to "e2"]?.fields?.get("rating")?.jsonPrimitive?.intOrNull)
+    }
+
+    /** A phone's copy joins a cloud copy of the same book; what both end up as. */
+    private suspend fun TestScope.mediumAfterJoining(cloud: BookMedium?, phoneMedium: BookMedium?, phoneEbook: Boolean, phoneTime: Long): BookMedium? {
+        advanceTimeBy(10_000)
+        val server = server()
+        server.mergeLibrary(listOf(book("cloud", "Os Maias", isbn = "9789720049572").copy(medium = cloud).retimed("medium" to 500).toRow(null)))
+        val phone = phone(server)
+        val id = phone.books.insert(book("local", "Os Maias", isbn = "9789720049572").copy(medium = phoneMedium).retimed("medium" to phoneTime))
+        if (phoneEbook) phone.addEbook(id, lastOpened = 100)
+        phone.sync.start(OWNER)
+        advanceUntilIdle()
+        val local = phone.live().single().medium
+        val stored = server.liveBooks().single().fields["medium"]?.jsonPrimitive?.contentOrNull
+        assertEquals(local?.name, stored, "the phone and the cloud agree")
+        return local
+    }
+
+    @Test
+    fun anEbookHereJoiningAPaperCloudCopyIsAnEbook() = runTest {
+        assertEquals(BookMedium.EBOOK, mediumAfterJoining(BookMedium.PAPER, BookMedium.EBOOK, phoneEbook = true, phoneTime = 100))
+    }
+
+    @Test
+    fun anEbookNeverChosenJoiningAPaperCloudCopyIsAnEbook() = runTest {
+        assertEquals(BookMedium.EBOOK, mediumAfterJoining(BookMedium.PAPER, null, phoneEbook = true, phoneTime = 100))
+    }
+
+    @Test
+    fun aPaperCopyHereDoesNotMakeTheCloudsEbookPaper() = runTest {
+        assertEquals(BookMedium.EBOOK, mediumAfterJoining(BookMedium.EBOOK, BookMedium.PAPER, phoneEbook = false, phoneTime = 900))
+    }
+
+    @Test
+    fun aPaperCopyHereDoesNotChooseForACloudCopyNeverChosen() = runTest {
+        assertNull(mediumAfterJoining(null, BookMedium.PAPER, phoneEbook = false, phoneTime = 900))
+    }
+
+    @Test
+    fun twoPaperCopiesStayPaper() = runTest {
+        assertEquals(BookMedium.PAPER, mediumAfterJoining(BookMedium.PAPER, BookMedium.PAPER, phoneEbook = false, phoneTime = 900))
+    }
+
+    @Test
+    fun aPaperBookOnlyHereReachesTheCloudAsPaper() = runTest {
+        advanceTimeBy(10_000)
+        val server = server()
+        val phone = phone(server)
+        phone.books.insert(book("local", "Os Maias").copy(medium = BookMedium.PAPER))
+        phone.sync.start(OWNER)
+        advanceUntilIdle()
+        assertEquals(BookMedium.PAPER, phone.live().single().medium)
+        assertEquals("PAPER", server.liveBooks().single().fields["medium"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun duplicateLocalBooksOneAnEbookStayAnEbook() = runTest {
+        advanceTimeBy(10_000)
+        val server = server()
+        val phone = phone(server)
+        phone.books.insert(book("a", "Os Maias", isbn = "9789720049572").copy(medium = BookMedium.PAPER).retimed("medium" to 900))
+        val b = phone.books.insert(book("b", "Os Maias: episódios"))
+        phone.addEbook(b, lastOpened = 100)
+        phone.sync.start(OWNER)
+        advanceUntilIdle()
+        assertEquals(BookMedium.EBOOK, phone.live().single().medium)
+        assertEquals("EBOOK", server.liveBooks().single().fields["medium"]?.jsonPrimitive?.contentOrNull)
     }
 }

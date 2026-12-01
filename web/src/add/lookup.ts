@@ -46,7 +46,6 @@ export function normalizeIsbn(raw: string): string | null {
   return null
 }
 
-
 const TIMEOUT_MS = 12_000
 /** A call to the `lookup` function: its own 8 s upstream limit plus a cold start, then a dead connection ends here. */
 const FUNCTION_TIMEOUT_MS = 15_000

@@ -46,4 +46,19 @@ data class Book(
     /** The edition as printed ("1ª ed", "3.ª edição"), and who translated it (names, comma-separated). */
     val edition: String? = null,
     val translator: String? = null,
+    /** Paper or ebook, as chosen; null when never chosen (see `isEbook`). Private: never shared. */
+    val medium: BookMedium? = null,
 )
+
+/** Paper or ebook, as chosen for a book. Stored and synced by name. */
+enum class BookMedium { PAPER, EBOOK }
+
+/**
+ * Paper or ebook for two copies of a book becoming one. Nobody chose Paper for the copy that is an ebook (a Paper book
+ * loses its ebook file), so it is an ebook if either is, Paper only when both were chosen Paper, else not chosen.
+ */
+fun combineMedium(a: BookMedium?, b: BookMedium?): BookMedium? = when {
+    a == BookMedium.EBOOK || b == BookMedium.EBOOK -> BookMedium.EBOOK
+    a == BookMedium.PAPER && b == BookMedium.PAPER -> BookMedium.PAPER
+    else -> null
+}

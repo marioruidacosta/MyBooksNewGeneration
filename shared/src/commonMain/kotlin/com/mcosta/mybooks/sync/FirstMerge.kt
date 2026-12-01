@@ -6,6 +6,8 @@ import com.mcosta.mybooks.data.db.BookmarkEntity
 import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.db.QuoteEntity
 import com.mcosta.mybooks.data.db.toBook
+import com.mcosta.mybooks.domain.BookMedium
+import com.mcosta.mybooks.domain.combineMedium
 import com.mcosta.mybooks.share.ShareTracker
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -102,7 +104,9 @@ class FirstMerge(
         // Current rows: edited, or combined into another book, since the list was read.
         val books = batch.mapNotNull { db.books.getById(it.id) }
         if (books.isEmpty()) return
-        val sent = books.associate { it.uuid to it.toRow(coverStore) }
+        // Without "Paper": for a book the cloud already has, this copy's Paper is nobody's choice for the cloud's, which may
+        // be an ebook (and would lose its file). A book that is new to the cloud sends it after (below).
+        val sent = books.associate { it.uuid to it.toRow(coverStore).withoutPaper() }
         val result = api.mergeLibrary(sent.values.toList())
         val photos = mutableListOf<String>()
         applier.transaction {
@@ -111,7 +115,11 @@ class FirstMerge(
             for (book in books) {
                 val current = db.books.getById(book.id) ?: continue
                 val cloudId = result.ids[current.uuid]
-                if (cloudId != null && cloudId != current.uuid) adopt(current, cloudId, sent[current.uuid], children, moves, photos)
+                if (cloudId != null && cloudId != current.uuid) {
+                    adopt(current, cloudId, sent[current.uuid], children, moves, photos)
+                } else if (cloudId != null && current.medium == BookMedium.PAPER) {
+                    enqueue(SyncTable.BOOKS, cloudId)
+                }
                 done += cloudId ?: current.uuid
             }
             db.state.set(mergeDoneKey(owner), JsonArray(done.map { JsonPrimitive(it) }).toString())
@@ -138,7 +146,7 @@ class FirstMerge(
         }
         // A deletion of the same cloud book made here earlier (never uploaded): the live copy wins.
         if (holder != null) removeForGood(holder, children, photos)
-        val adopted = book.copy(uuid = cloudId)
+        val adopted = book.copy(uuid = cloudId).withTwinMedium(children.hasEbook(book.id))
         db.books.update(adopted)
         children.rebind(book.id, book.id)
         children.renameEbook(book.id, cloudId)
@@ -165,6 +173,10 @@ class FirstMerge(
         val extraRow = extra.toRow(coverStore).copy(id = holder.uuid)
         val merged = keepBothTexts(mergeFields(holderRow, extraRow), holderRow, extraRow, "notes", "review")
             .withShelfPair(holderRow, extraRow, shelfExists)
+            .withMedium(
+                combineMedium(holder.mediumWith(children.hasEbook(holder.id)), extra.mediumWith(children.hasEbook(extra.id))),
+                holderRow, extraRow, applier.now(),
+            )
         // A photo travels as a marker: keep the file of the side whose cover won, drop the other one.
         val extraCover = merged.fields["cover_url"] != holderRow.fields["cover_url"] ||
             merged.times["cover_url"] != holderRow.times["cover_url"]
@@ -184,6 +196,23 @@ class FirstMerge(
         moves += goes.id to stays.id
         enqueue(SyncTable.BOOKS, holder.uuid)
     }
+
+    /**
+     * This copy as the cloud's book: an ebook makes the two an ebook (timed now, past the cloud's choice); a Paper is let
+     * go, so the cloud's own choice, or none, stands (`combineMedium`, with the cloud's copy not at hand).
+     */
+    private fun BookEntity.withTwinMedium(hasEbook: Boolean): BookEntity {
+        val times = parseTimes(fieldTimes)
+        return when {
+            mediumWith(hasEbook) == BookMedium.EBOOK -> copy(medium = BookMedium.EBOOK, fieldTimes = timesJson(times + ("medium" to applier.now())))
+            medium == BookMedium.PAPER -> copy(medium = null, fieldTimes = timesJson(times - "medium"))
+            else -> this
+        }
+    }
+
+    private fun SyncRow.withoutPaper(): SyncRow =
+        if ((fields["medium"] as? JsonPrimitive)?.contentOrNull != BookMedium.PAPER.name) this
+        else copy(fields = fields - "medium", times = times - "medium")
 
     /** A local tombstone in the way of a live book: it goes, with its rows (an ebook file stays on disk). */
     private suspend fun removeForGood(book: BookEntity, children: Children, photos: MutableList<String>) {
@@ -240,6 +269,12 @@ class FirstMerge(
             val ea = ebooks[a]?.takeIf { !it.deleted } ?: return false
             val eb = ebooks[b]?.takeIf { !it.deleted } ?: return true
             return compareValuesBy(ea, eb, { it.lastOpened ?: Long.MIN_VALUE }, { it.position != null }) > 0
+        }
+
+        /** Whether [book] has a live ebook record. */
+        suspend fun hasEbook(book: Long): Boolean {
+            load()
+            return ebooks[book]?.deleted == false
         }
 
         /** Removes [book]'s ebook record; its file stays on disk (it may exist only here). */

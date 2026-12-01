@@ -6,6 +6,7 @@ import com.mcosta.mybooks.data.db.BookmarkEntity
 import com.mcosta.mybooks.data.db.ChallengeEntity
 import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.db.QuoteEntity
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.searchKey
@@ -59,7 +60,7 @@ fun BookEntity.toRow(coverStore: CoverStore?): SyncRow = row(
         "current_page" to n(currentPage), "progress_percent" to n(progressPercent), "review" to s(review),
         "tags" to s(tags), "series" to s(series), "series_number" to s(seriesNumber), "lent_to" to s(lentTo),
         "lent_on" to n(lentOn), "shelf_id" to s(shelfId), "shelf_position" to d(shelfPosition),
-        "edition" to s(edition), "translator" to s(translator),
+        "edition" to s(edition), "translator" to s(translator), "medium" to s(medium?.name),
     ),
     fieldTimes, deleted,
 )
@@ -89,6 +90,7 @@ fun SyncRow.toBookEntity(base: BookEntity?, coverStore: CoverStore?): BookEntity
         lentTo = f.str("lent_to"), lentOn = f.long("lent_on"),
         shelfId = f.str("shelf_id"), shelfPosition = f.double("shelf_position"),
         edition = f.str("edition"), translator = f.str("translator"),
+        medium = f.str("medium")?.let { name -> BookMedium.entries.firstOrNull { it.name == name } },
         uuid = id, fieldTimes = timesJson(times), deleted = f.isDeleted(),
     )
 }
