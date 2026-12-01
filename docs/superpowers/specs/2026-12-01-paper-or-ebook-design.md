@@ -1,0 +1,97 @@
+# Paper or ebook, lending, and smaller website changes
+
+## Why
+
+A book's ebook lives in its own section, apart from "Where it is", although for an ebook that section is where it is. The website lets you type a start date, edits lending as two raw fields, forgets the library's filters when you leave the page, and has a search on Add a book that isn't wanted.
+
+## Goals
+
+- Each book is Paper or Ebook, chosen by hand, the same on every device.
+- "Where it is" holds either the shelf or the ebook's options, in both apps.
+- On the website: Started is shown and not edited; lending works as in the Android app; the library's filters last; Add a book has no search box.
+
+## Non-goals
+
+- Return dates and a lending history. Neither app stores a return date; Returned clears who has the book and since when.
+- Syncing ebook files, places, bookmarks or highlights.
+- Editing the start date in the Android app (it stays as it is there).
+
+## Anti-goals
+
+- An ebook file on this device that can no longer be reached or removed.
+- A book losing its shelf or its file without the user being told, or without Undo for the shelf.
+
+## Constraints
+
+- Free services only. The server column goes in before the website that writes it. Applying a migration to the live database needs the user's OK at that time.
+- Older app versions keep syncing. They don't know the field, so they never change it.
+
+## Approaches
+
+How the apps know a book is an ebook:
+
+- **A. A file makes it an ebook.** No database change. But a file added on the iPhone doesn't sync, so other devices would still offer a shelf.
+- **B. Paper or Ebook, chosen for each book and synced.** Every device agrees, even before a file is added. Costs a column in both databases. **Chosen by the user.**
+
+## Design
+
+### 1. The field
+
+- `medium` on a book: `PAPER`, `EBOOK`, or nothing (never chosen).
+  - Server: `library_books.medium text check (medium in ('PAPER', 'EBOOK'))`, a new column only, as for edition and translator.
+  - Android: a Room column (schema 11), in the domain model, sync codec, backup, and edit/merge code paths that list every book field.
+  - Website: model, codec, backup, merge, and import, the same way. The shared sync fixture (`sync-rows.json`) covers it on both sides. An unknown value reads as nothing.
+- **Whether a book is an ebook** (one rule, the same in both apps):
+  1. On a shelf that exists: Paper.
+  2. Otherwise `medium`, when chosen.
+  3. Otherwise Ebook when the book has an ebook record (on the website, also when this device keeps a file for it); else Paper.
+
+  So existing books need no conversion, and a book put on a shelf from anywhere (shelf scan, Put on a shelf, another device) is Paper with no further write.
+- Adding an ebook file to a book that isn't on a shelf sets `EBOOK` when nothing was chosen, so the iPhone's file counts on every device.
+- "Books without a place" leaves out ebooks by this rule, in both apps.
+
+### 2. Where it is (both apps)
+
+    Where it is
+    ( Paper | Ebook )
+    Paper:  as today: Put on a shelf, or the shelf, Move, Take off the shelf
+    Ebook:  Ensaio.epub · 1.2 MB
+            [ Read ] [ Replace ] [ Remove ]      or  [ Add ebook ]
+
+- **Choosing Ebook** writes `EBOOK` and takes the book off its shelf, with Undo ("Taken off the shelf") putting back both the shelf and the former choice.
+- **Choosing Paper** writes `PAPER`. A file on this device stays.
+- **Paper with an ebook file on this device:** the ebook's line with Read, Replace and Remove shows under the shelf, so the file is never out of reach.
+- **To buy:** no section, as today, unless this device has an ebook file for the book. Then only the ebook's options show, without the choice.
+- **Website, browser tab, Ebook:** "On a phone: …" when there is a synced record, Read disabled, and "Read it in the MyBooks app on your phone". No Add, Replace or Remove.
+- **Website, installed app:** Add, Read, Replace, Remove (with its question), and the errors, as in today's Ebook section.
+- **Android:** Read, Replace (new; opens the same file picker and the same "starts from the beginning" question as adding) and Remove (today's question). "Ebook on another device" with Add it here, and "Ebook file not on this phone" with Add it again, stay. Where there is no physical library the section still shows the choice and the ebook's options; where there is no reader, no ebook options.
+- **Gone:** the website's Ebook section and the summary's "Ebook: …" line; Android's Ebook card and the separate Read button.
+
+### 3. Started (website)
+
+The Reading section shows "Started on 3 Nov 2026", or "Start date not set". It is not a field. Status changes set it as they already do: moving to Reading sets today unless there is a start already. Finished stays editable.
+
+### 4. Lending (website), as in the Android app
+
+- At home: a **Lend this book** button, opening a dialog with Lent to (100 characters at most) and the date, today unless changed. Lend is disabled while the name is blank.
+- Lent: "Lent to Ana since 3 Nov 2026" and **Returned**, which clears the name and the date.
+- Shown unless the book is To buy and not lent. The library's bulk lending is unchanged.
+
+### 5. The library's filters (website)
+
+Search text, status, tag, lent and sort order are kept while the tab or installed app stays open, so they are there after any other page or a reload. Kept per account in session storage and cleared on sign-out. A kept tag no book has any more is dropped. Unreadable or missing storage means no filters.
+
+### 6. Add a book (website)
+
+The search box goes. Scan, Enter ISBN manually and Paste ISBNs stay. The keypad's ISBN, and one handed over by Ctrl K or the scanner, is looked up and its result shown as today. So a book without an ISBN is added by scanning its cover or by import.
+
+## Left to the builder
+
+Names, layout of the choice (a two-part control that a screen reader announces as a choice of one), and file structure. Copy above in quotes or bold is fixed.
+
+## My calls, for checking
+
+1. The field's three values, and that a shelf always wins over the choice.
+2. Choosing Ebook takes the book off the shelf (with Undo).
+3. A Paper book with a file still shows the ebook's options.
+4. Sort order is kept with the filters; chosen rows are not.
