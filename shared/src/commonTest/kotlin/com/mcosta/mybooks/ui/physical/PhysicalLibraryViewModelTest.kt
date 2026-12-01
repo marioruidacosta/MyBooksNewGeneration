@@ -13,6 +13,7 @@ import com.mcosta.mybooks.data.db.toEntity
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.library.MemoryPreferences
@@ -278,5 +279,22 @@ class PhysicalLibraryViewModelTest : MainDispatcherTest() {
         advanceUntilIdle()
         assertNull(book(on).shelfId)
         assertEquals(listOf(on), vm.state.value.withoutPlace.map { it.id })
+    }
+
+    @Test
+    fun anEbookIsNotOnItsFormerShelf() = runTest {
+        store.save(window)
+        val paper = add("Paper", "s1", 1.0)
+        val chosen = add("Chosen ebook", "s1", 2.0)
+        val recorded = add("Has a record", "s1", 3.0)
+        repo.setMedium(paper, BookMedium.PAPER)
+        repo.setMedium(chosen, BookMedium.EBOOK)
+        for (id in listOf(paper, recorded)) ebooks.upsert(EbookEntity(bookId = id, format = EbookFormat.EPUB, fileName = "a.epub", size = 1, dateAdded = 1))
+        val vm = vm()
+        advanceUntilIdle()
+        assertEquals(listOf(paper), vm.booksOn("s1").map { it.id })
+        assertEquals(1, vm.countOn(listOf("s1")))
+        assertEquals(listOf(paper), vm.state.value.books.map { it.id })
+        assertEquals("s1", book(chosen).shelfId, "kept, in case it is changed to Paper")
     }
 }

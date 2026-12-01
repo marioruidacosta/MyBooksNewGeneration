@@ -86,7 +86,7 @@ fun PhysicalLibraryScreen(
     var renaming by remember { mutableStateOf<String?>(null) }
     // Saved: coming back from a book found here shows the same results.
     var query by rememberSaveable { mutableStateOf("") }
-    val found = state.books.findInHome(state.bookcases, state.ebookIds, query)
+    val found = state.books.findInHome(state.bookcases, query)
     PhysicalMessages(state, viewModel, snackbar)
     Scaffold(
         topBar = {

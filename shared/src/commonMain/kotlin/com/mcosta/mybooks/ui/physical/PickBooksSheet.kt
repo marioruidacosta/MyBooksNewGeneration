@@ -40,13 +40,12 @@ import com.mcosta.mybooks.physical.findShelf
 fun PickBooksSheet(
     books: List<Book>,
     bookcases: List<Bookcase>,
-    ebookIds: Set<Long>,
     shelfId: String,
     onPick: (List<Long>) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        PickBooksContent(books, bookcases, ebookIds, shelfId, onPick)
+        PickBooksContent(books, bookcases, shelfId, onPick)
     }
 }
 
@@ -55,7 +54,6 @@ fun PickBooksSheet(
 fun PickBooksContent(
     books: List<Book>,
     bookcases: List<Bookcase>,
-    ebookIds: Set<Long>,
     shelfId: String,
     onPick: (List<Long>) -> Unit,
 ) {
@@ -63,7 +61,7 @@ fun PickBooksContent(
     var picked by remember { mutableStateOf(emptyList<Long>()) }
     val wanted = searchKey(query.trim())
     val shown = books
-        .filter { it.status != ReadingStatus.WISHLIST && it.id !in ebookIds && it.shelfId != shelfId }
+        .filter { it.status != ReadingStatus.WISHLIST && it.shelfId != shelfId }
         .filter { wanted.isEmpty() || wanted in searchKey("${it.title}\n${it.authors}") }
         .sortedBy { it.title.lowercase() }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

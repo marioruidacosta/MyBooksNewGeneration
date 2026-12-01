@@ -14,6 +14,7 @@ import com.mcosta.mybooks.data.shelfphoto.spineQuery
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.authorKey
+import com.mcosta.mybooks.physical.isEbook
 import com.mcosta.mybooks.platform.SpineReader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,7 +41,7 @@ sealed interface ShelfPhotoStage {
 }
 
 /** A book recognised on a spine, the library's copy if it already has it, and whether it will be added (or placed). */
-data class SpineRow(val spine: String, val book: AuthorBook, val owned: Book?, val selected: Boolean, val canSelect: Boolean)
+data class SpineRow(val spine: String, val book: AuthorBook, val owned: Book?, val selected: Boolean, val canSelect: Boolean, /** Yours, as an ebook: it goes on no shelf. */ val ebook: Boolean = false)
 
 data class ShelfPhotoState(
     val stage: ShelfPhotoStage = ShelfPhotoStage.Ready,
@@ -101,6 +102,8 @@ class ShelfPhotoViewModel(
 
     private suspend fun lookUp(places: List<List<Pair<String, String>>>) {
         val library = repo.observeBooks(null, "").first()
+        val ebookIds = if (shelfId == null) emptySet() else repo.observeEbookBookIds().first()
+        fun isEbookHere(owned: Book?) = shelfId != null && owned?.isEbook(ebookIds) == true
         val rows = mutableListOf<SpineRow>()
         var notRecognised = 0
         var asked = 0
@@ -114,8 +117,8 @@ class ShelfPhotoViewModel(
                 val (text, owned) = yours
                 val book = owned.asCatalogue()
                 if (rows.none { sameBook(it.book, book) }) {
-                    val canSelect = shelfId != null && owned.shelfId != shelfId
-                    rows += SpineRow(text, book, owned, selected = canSelect, canSelect = canSelect)
+                    val canSelect = shelfId != null && owned.shelfId != shelfId && !isEbookHere(owned)
+                    rows += SpineRow(text, book, owned, selected = canSelect, canSelect = canSelect, ebook = isEbookHere(owned))
                 }
                 continue
             }
@@ -138,8 +141,8 @@ class ShelfPhotoViewModel(
             if (rows.any { sameBook(it.book, book) }) continue
             val owned = findInLibrary(book, library)
             // Owned already: nothing to add, unless it is to go on this shelf and isn't on it yet.
-            val canSelect = owned == null || (shelfId != null && owned.shelfId != shelfId)
-            rows += SpineRow(text, book, owned, selected = canSelect, canSelect = canSelect)
+            val canSelect = owned == null || (shelfId != null && owned.shelfId != shelfId && !isEbookHere(owned))
+            rows += SpineRow(text, book, owned, selected = canSelect, canSelect = canSelect, ebook = isEbookHere(owned))
         }
         if (asked > 0 && failed == asked) {
             _state.update { it.copy(stage = ShelfPhotoStage.Failed("The book catalogues couldn't be reached. Try again when you're online.")) }

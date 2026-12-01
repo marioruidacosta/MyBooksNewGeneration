@@ -2,14 +2,18 @@ package com.mcosta.mybooks.ui.shelfphoto
 
 import com.mcosta.mybooks.MainDispatcherTest
 import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.data.FakeBookDao
 import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.shelfphoto.Spine
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.platform.SpineReader
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -178,5 +182,19 @@ class ShelfPhotoViewModelTest : MainDispatcherTest() {
         advanceUntilIdle()
         assertIs<ShelfPhotoStage.Failed>(vm.state.value.stage)
         assertEquals(0, repo.observeBooks(null, "").first().size)
+    }
+
+    @Test
+    fun anEbookOfYoursIsNotPutOnTheShelf() = runTest {
+        val id = (repo.save(Book(title = "Solaris", authors = "Stanisław Lem", medium = BookMedium.EBOOK)) as SaveResult.Saved).id
+        val vm = vm(shelfId = "s1")
+        vm.photo(byteArrayOf(1))
+        advanceUntilIdle()
+        val row = vm.state.value.rows.first { it.book.title == "Solaris" }
+        assertTrue(row.ebook)
+        assertFalse(row.canSelect || row.selected)
+        vm.add()
+        advanceUntilIdle()
+        assertEquals(null, repo.getBook(id)!!.shelfId)
     }
 }

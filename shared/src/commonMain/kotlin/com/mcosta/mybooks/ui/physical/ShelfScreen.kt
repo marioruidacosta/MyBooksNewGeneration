@@ -116,7 +116,7 @@ fun ShelfScreen(
     }
     if (picking) {
         PickBooksSheet(
-            state.books, state.bookcases, state.ebookIds, shelfId,
+            state.books, state.bookcases, shelfId,
             onPick = { picking = false; viewModel.place(it, shelfId) },
             onDismiss = { picking = false },
         )

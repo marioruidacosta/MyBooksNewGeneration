@@ -454,7 +454,7 @@ class PhysicalLibraryUiTest {
         var picked: List<Long>? = null
         val current = vm.state.value
         compose.setContent {
-            MyBooksTheme { PickBooksContent(current.books, current.bookcases, current.ebookIds, "s1") { picked = it } }
+            MyBooksTheme { PickBooksContent(current.books, current.bookcases, "s1") { picked = it } }
         }
         compose.onNodeWithText("Search your books").performTextInput("stone")
         assertEquals(0, compose.onAllNodesWithText("Emma").fetchSemanticsNodes().size)
@@ -484,7 +484,7 @@ class PhysicalLibraryUiTest {
         val vm = vmWith(1)
         val current = vm.state.value
         compose.setContent {
-            MyBooksTheme { PickBooksContent(current.books, current.bookcases, current.ebookIds, "s1") {} }
+            MyBooksTheme { PickBooksContent(current.books, current.bookcases, "s1") {} }
         }
         compose.onNodeWithText("Living room › By the window › Shelf A2", substring = true).assertExists()
     }
@@ -497,9 +497,11 @@ class PhysicalLibraryUiTest {
         val ebook = addBook("Ebook")
         val already = addBook("Already here", "s1", 1.0)
         val vm = vmWith(4)
+        runBlocking { repo.setMedium(ebook, com.mcosta.mybooks.domain.BookMedium.EBOOK) }
+        until { vm.state.value.books.none { it.id == ebook } }
         val current = vm.state.value
         compose.setContent {
-            MyBooksTheme { PickBooksContent(current.books, current.bookcases, setOf(ebook), "s1") {} }
+            MyBooksTheme { PickBooksContent(current.books, current.bookcases, "s1") {} }
         }
         compose.onNodeWithText("Paper").assertExists()
         for (hidden in listOf("To buy", "Ebook", "Already here")) {
@@ -647,19 +649,6 @@ class PhysicalLibraryUiTest {
         val vm = vmWith(1)
         card(vm, id)
         assertEquals(0, compose.onAllNodesWithText("Where it is").fetchSemanticsNodes().size)
-    }
-
-    @Test
-    fun anEbookCanStillBePlaced() {
-        saved(window)
-        val id = addBook("Ebook")
-        runBlocking {
-            db.ebookDao().upsert(com.mcosta.mybooks.data.db.EbookEntity(bookId = id, format = com.mcosta.mybooks.domain.EbookFormat.EPUB, fileName = "a.epub", size = 1, dateAdded = 1))
-        }
-        val vm = vmWith(1)
-        until { vm.state.value.ebookIds == setOf(id) }
-        card(vm, id)
-        compose.onNodeWithText("Put on a shelf").assertExists()
     }
 
     @Test

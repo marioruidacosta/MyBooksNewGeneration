@@ -7,6 +7,7 @@ import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.physical.onShelf
 import com.mcosta.mybooks.ui.edit.EditBookViewModel
@@ -181,5 +182,23 @@ class ShelfScanTest : MainDispatcherTest() {
         assertEquals(ReadingStatus.WISHLIST, book.status)
         assertNull(book.shelfId)
         assertIs<ScanResult.Added>(result(vm, emma))
+    }
+
+    @Test
+    fun anEbookStaysAsItIs() = runTest {
+        val read = saved(Book(isbn = emma, title = "Emma", authors = "Jane Austen", medium = BookMedium.EBOOK))
+        val toBuy = saved(Book(isbn = stoner, title = "Stoner", authors = "John Williams", status = ReadingStatus.WISHLIST, medium = BookMedium.EBOOK))
+        val before = listOf(repo.getBook(read), repo.getBook(toBuy))
+        val vm = BatchScanViewModel(repo, "s1")
+        vm.scanned(emma)
+        vm.scanned(stoner)
+        val cover = vm.addFromCover("Emma", "Jane Austen", byteArrayOf(1))
+        advanceUntilIdle()
+        for (key in listOf(emma, stoner, cover)) assertIs<ScanResult.IsEbook>(result(vm, key))
+        vm.undo(emma)
+        advanceUntilIdle()
+        assertIs<ScanResult.IsEbook>(result(vm, emma))
+        assertEquals(before, listOf(repo.getBook(read), repo.getBook(toBuy)))
+        assertEquals(0, vm.state.value.placed)
     }
 }

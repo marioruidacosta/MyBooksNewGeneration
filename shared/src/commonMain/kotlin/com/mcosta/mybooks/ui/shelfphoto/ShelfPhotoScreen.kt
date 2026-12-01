@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.physical.IS_EBOOK
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
@@ -200,6 +201,7 @@ private fun Review(state: ShelfPhotoState, viewModel: ShelfPhotoViewModel, modif
                     Text(row.book.authors, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val note = when {
                         row.owned == null -> null
+                        row.ebook -> IS_EBOOK
                         !row.canSelect && viewModel.ontoShelf -> "Already on this shelf"
                         !row.canSelect -> "Already in your library"
                         else -> "In your library: goes on this shelf"
