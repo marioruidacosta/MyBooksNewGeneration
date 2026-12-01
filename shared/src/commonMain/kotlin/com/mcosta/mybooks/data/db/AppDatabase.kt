@@ -10,6 +10,8 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.execSQL
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.domain.splitSeries
+import com.mcosta.mybooks.sync.parseTimes
+import com.mcosta.mybooks.sync.timesJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
@@ -188,9 +190,24 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
     }
 }
 
-/** v11: paper or ebook, as chosen for a book. */
+/**
+ * v11: paper or ebook, as chosen for a book. A choice synced while this phone couldn't keep it left only its time, which
+ * would make "not chosen" here look as new as the choice: those times go, and the library is pulled again from the start.
+ * (Its cursor is put back, not removed: a library with one has synced before.)
+ */
 val MIGRATION_10_11 = object : Migration(10, 11) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE books ADD COLUMN medium TEXT")
+        val times = connection.prepare("SELECT id, fieldTimes FROM books WHERE fieldTimes LIKE '%\"medium\"%'").use { rows ->
+            buildList { while (rows.step()) add(rows.getLong(0) to rows.getText(1)) }
+        }
+        for ((id, json) in times) {
+            connection.prepare("UPDATE books SET fieldTimes = ? WHERE id = ?").use { update ->
+                update.bindText(1, timesJson(parseTimes(json) - "medium"))
+                update.bindLong(2, id)
+                update.step()
+            }
+        }
+        connection.execSQL("UPDATE sync_state SET `value` = '0' WHERE `key` = 'seq'")
     }
 }

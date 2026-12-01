@@ -36,9 +36,12 @@ let store: LibraryStore
 let shelf: EbookShelf
 let clock = 1000
 
-async function open(over: Partial<Book> = {}, rows: SyncRow[] = []) {
+async function open(over: Partial<Book> = {}, rows: SyncRow[] = [], offline = false) {
   const api: SyncApi = {
-    pull: async (after) => (after === 0 ? { rows, last: rows.length } : { rows: [], last: after }),
+    pull: async (after) => {
+      if (offline) throw new Error('offline')
+      return after === 0 ? { rows, last: rows.length } : { rows: [], last: after }
+    },
     push: async (changes) => ({ applied: changes.map((c) => rowKey(c.table, c.id)), rejected: [] }),
     onPing: () => () => {},
   }
@@ -101,6 +104,18 @@ describe('where it is: paper or ebook', () => {
     expect(radio('Paper')).toBeChecked()
     expect(screen.getByRole('button', { name: 'Put on a shelf' })).toBeInTheDocument()
     noEbookOptions()
+  })
+
+  it('aNeverChosenBookWhoseFileIsHereIsAnEbookEvenOffline', async () => {
+    await open({ shelfId: 's1', shelfPosition: 1 }, [], true)
+    await shelf.put('b1', epub())
+    show()
+    expect(await screen.findByRole('button', { name: 'Read' })).toBeInTheDocument()
+    expect(radio('Ebook')).toBeChecked()
+    expect(screen.queryByRole('button', { name: A1 })).not.toBeInTheDocument()
+    // Chosen Paper, the file here has no say.
+    act(() => store.edit('books', 'b1', { medium: 'PAPER' }))
+    expect(radio('Paper')).toBeChecked()
   })
 
   it('anEbookOffersItsFileAndNoShelf', async () => {

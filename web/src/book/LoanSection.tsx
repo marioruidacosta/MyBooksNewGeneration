@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Dialog } from '../community/ui'
 import { BOOK_LIMITS } from '../sync/limits'
 import type { Book } from '../sync/model'
@@ -41,13 +41,21 @@ export function LoanSection({ store, book, now = Date.now }: { store: LibrarySto
 function LendDialog({ today, onLend, onClose }: { today: number; onLend: (person: string, day: number) => void; onClose: () => void }) {
   const [person, setPerson] = useState('')
   const [day, setDay] = useState(today)
+  // What the day box saved last, read as the form is sent: Enter in it saves and sends at once.
+  const chosen = useRef(today)
+  const typo = useRef(false)
   const name = person.trim().slice(0, BOOK_LIMITS.lent_to)
   return (
     <Dialog title="Lend this book" onClose={onClose}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (name !== '') onLend(name, day)
+          // The day box saves when it is left.
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
+          // A day that isn't one doesn't lend: the box says so and shows the day it went back to.
+          const wrong = typo.current
+          typo.current = false
+          if (name !== '' && !wrong) onLend(name, chosen.current)
         }}
       >
         <label className="dialog__field">
@@ -57,9 +65,13 @@ function LendDialog({ today, onLend, onClose }: { today: number; onLend: (person
         <DateField
           label="On"
           value={day}
+          onTypo={() => {
+            typo.current = true
+          }}
           onCommit={(next) => {
             // A loan has a day: emptied, it stays as it was.
             if (next === null) return false
+            chosen.current = next
             setDay(next)
             return true
           }}

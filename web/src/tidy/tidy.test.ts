@@ -280,6 +280,14 @@ describe('mergeBooks', () => {
     expect(store.book('drop')).toBeUndefined()
   })
 
+  it('mergingAwayAnEbookSaysItsFileGoes', async () => {
+    const store = await open()
+    store.create(book({ id: 'keep', title: 'Emma' }))
+    store.create(book({ id: 'drop', title: 'Emma', medium: 'EBOOK' }))
+    expect(planMerge(store, store.book('keep') as Book, store.book('drop') as Book).phoneData).toBe(true)
+    expect(planMerge(store, store.book('drop') as Book, store.book('keep') as Book).phoneData).toBe(false)
+  })
+
   it('anEbookMergedIntoAPaperBookMakesAnEbook', async () => {
     const store = await open()
     store.create(book({ id: 'keep', title: 'Emma', medium: 'PAPER' }))

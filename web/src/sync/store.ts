@@ -305,7 +305,7 @@ export class LibraryStore {
     return this._status
   }
 
-  /** The cloud answered a pull this session: the books listed are all there are (not "not here yet"). */
+  /** The cloud answered a whole pull this session: the books listed are all there are (not "not here yet"). */
   get hasPulled(): boolean {
     return this.pulled
   }
@@ -429,8 +429,12 @@ export class LibraryStore {
     }
   }
 
-  /** Whether a live book has bookmarks or an e-book record from a phone (removing the book removes them). */
+  /**
+   * Whether a live book has bookmarks or an e-book on a phone (removing the book removes them): a record of one, or an
+   * ebook by choice (a file kept on the iPhone has no record).
+   */
   hasPhoneData(bookId: string): boolean {
+    if (this.book(bookId)?.medium === 'EBOOK') return true
     for (const row of this.rows.values()) {
       if (isDeleted(row)) continue
       if ((row.table === 'bookmarks' && row.fields.book_id === bookId) || (row.table === 'ebooks' && row.id === bookId)) return true
@@ -837,9 +841,11 @@ export class LibraryStore {
     for (;;) {
       const page = await this.api.pull(after, PULL_MAX)
       if (this.closed) return
-      this.pulled = true
+      const all = page.rows.length < PULL_MAX || page.last <= after
+      // Before the last page is told of, and not sooner: until then books may just not be here yet.
+      if (all) this.pulled = true
       this.apply(page.rows, page.last)
-      if (page.rows.length < PULL_MAX || page.last <= after) return
+      if (all) return
       after = page.last
     }
   }

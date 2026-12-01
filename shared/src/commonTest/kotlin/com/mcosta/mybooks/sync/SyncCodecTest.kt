@@ -112,4 +112,12 @@ class SyncCodecTest {
         assertNull(row.copy(fields = row.fields + ("medium" to JsonPrimitive("CD"))).toBookEntity(null, null).medium)
         assertNull(row.copy(fields = row.fields - "medium").toBookEntity(null, null).medium)
     }
+
+    @Test
+    fun theTimeOfAFieldThisVersionDoesNotKnowIsNotKept() {
+        // Kept, a later version that knows the field would take its own missing value for the newer one.
+        val row = book().toRow(null)
+        val newer = row.copy(fields = row.fields + ("someday" to JsonPrimitive("x")), times = mapOf("title" to 5L, "someday" to 9L, "deleted" to 3L))
+        assertEquals(mapOf("title" to 5L, "deleted" to 3L), parseTimes(newer.toBookEntity(null, null).fieldTimes))
+    }
 }

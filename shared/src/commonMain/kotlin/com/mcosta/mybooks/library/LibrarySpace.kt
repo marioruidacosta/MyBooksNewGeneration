@@ -289,7 +289,7 @@ class LibrarySpace(
         } catch (_: Exception) {
             // Tried again at the next start; the books stay unshared on this device meanwhile.
         }
-        spaceScope.launch { PaperSweep(repository.observeBooks(null, ""), ebookFiles, ebooks::forget).run() }
+        spaceScope.launch { PaperSweep(repository.observeBooks(null, ""), ebookFiles, ebooks::letGoAsPaper).run() }
         editionFill?.let { fill ->
             spaceScope.launch {
                 try {

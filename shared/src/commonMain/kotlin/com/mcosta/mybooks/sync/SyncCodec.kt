@@ -6,6 +6,8 @@ import com.mcosta.mybooks.data.db.BookmarkEntity
 import com.mcosta.mybooks.data.db.ChallengeEntity
 import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.db.QuoteEntity
+import com.mcosta.mybooks.data.db.toEntity
+import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
@@ -65,6 +67,12 @@ fun BookEntity.toRow(coverStore: CoverStore?): SyncRow = row(
     fieldTimes, deleted,
 )
 
+/**
+ * A book's fields this version keeps. The time of any other is not kept: a later version that knows the field would take
+ * its own missing value for one as new as the server's.
+ */
+private val BOOK_FIELDS: Set<String> by lazy { Book(title = "").toEntity().toRow(null).fields.keys + "deleted" }
+
 /** [base] is the local row being updated (keeps its local id and fills a missing status), or null for a new book. */
 @Suppress("UNUSED_PARAMETER")
 fun SyncRow.toBookEntity(base: BookEntity?, coverStore: CoverStore?): BookEntity {
@@ -91,7 +99,7 @@ fun SyncRow.toBookEntity(base: BookEntity?, coverStore: CoverStore?): BookEntity
         shelfId = f.str("shelf_id"), shelfPosition = f.double("shelf_position"),
         edition = f.str("edition"), translator = f.str("translator"),
         medium = f.str("medium")?.let { name -> BookMedium.entries.firstOrNull { it.name == name } },
-        uuid = id, fieldTimes = timesJson(times), deleted = f.isDeleted(),
+        uuid = id, fieldTimes = timesJson(times.filterKeys { it in BOOK_FIELDS }), deleted = f.isDeleted(),
     )
 }
 

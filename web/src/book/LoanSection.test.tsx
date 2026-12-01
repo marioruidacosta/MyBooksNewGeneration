@@ -72,6 +72,34 @@ describe('lending a book (as in the app)', () => {
     expect(store.book('b1')?.lentOn).toBe(new Date(2026, 10, 3).getTime())
   })
 
+  it('enterInTheDayLendsOnTheDayTyped', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'Lend this book' }))
+    await user.type(screen.getByLabelText('Lent to'), 'Ana')
+    await user.clear(screen.getByLabelText('On'))
+    await user.type(screen.getByLabelText('On'), '01/11/2026{Enter}')
+    expect(store.book('b1')).toMatchObject({ lentTo: 'Ana', lentOn: new Date(2026, 10, 1).getTime() })
+  })
+
+  it('aDayThatIsNotOneDoesNotLend', async () => {
+    const user = userEvent.setup()
+    show()
+    await user.click(screen.getByRole('button', { name: 'Lend this book' }))
+    await user.type(screen.getByLabelText('Lent to'), 'Ana')
+    await user.clear(screen.getByLabelText('On'))
+    await user.type(screen.getByLabelText('On'), '31/02/2026{Enter}')
+    expect(store.book('b1')?.lentTo).toBeNull()
+    expect(screen.getByRole('alert')).toHaveTextContent('Type a date as dd/mm/yyyy')
+    await user.clear(screen.getByLabelText('On'))
+    await user.type(screen.getByLabelText('On'), '32/01/2026')
+    await user.click(screen.getByRole('button', { name: 'Lend' }))
+    expect(store.book('b1')?.lentTo).toBeNull()
+    // Seen: the day shown (as it was) is the one lent on.
+    await user.click(screen.getByRole('button', { name: 'Lend' }))
+    expect(store.book('b1')).toMatchObject({ lentTo: 'Ana', lentOn: NOW })
+  })
+
   it('anEmptiedDayStaysAsItWas', async () => {
     const user = userEvent.setup()
     show()

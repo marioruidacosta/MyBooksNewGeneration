@@ -33,8 +33,9 @@ class EbookRepositoryTest {
     private val bookmarkDao = FakeBookmarkDao()
     private val quoteDao = FakeQuoteDao()
     private var now = 1000L
+    private val bookDao = FakeBookDao()
     private val books = BookRepository(
-        FakeBookDao(), object : BookLookupService {
+        bookDao, object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
         },
         clock = { now }, quotes = quoteDao, ebooks = ebookDao, bookmarks = bookmarkDao, ebookFiles = files,
@@ -280,5 +281,45 @@ class EbookRepositoryTest {
         undo()
         assertEquals(BookMedium.EBOOK, books.getBook(id)!!.medium)
         assertTrue(files.exists(id, EbookFormat.EPUB))
+    }
+
+    /** The book with its medium chosen at [time], as another device's choice synced here. */
+    private suspend fun paperFromElsewhere(time: Long): Long {
+        val id = book()
+        val dao = bookDao
+        dao.update(dao.getById(id)!!.copy(medium = BookMedium.PAPER, fieldTimes = """{"medium":$time}"""))
+        return id
+    }
+
+    private suspend fun recordedAt(id: Long, time: Long) {
+        files.store(id, EbookFormat.EPUB, source(bytes(3)))
+        ebookDao.upsert(com.mcosta.mybooks.data.db.EbookEntity(id, EbookFormat.EPUB, "b.epub", 3, time))
+    }
+
+    @Test
+    fun anEbookFromBeforeAPaperChoiceIsLetGo() = runTest {
+        val id = paperFromElsewhere(time = 500)
+        recordedAt(id, time = 400)
+        repo.letGoAsPaper(id)
+        assertFalse(files.exists(id, EbookFormat.EPUB))
+        assertNull(ebookDao.get(id))
+    }
+
+    @Test
+    fun anEbookAddedAfterAPaperChoiceIsTheNewerChoice() = runTest {
+        // Added by an older version of the app, which couldn't choose Ebook for it.
+        val id = paperFromElsewhere(time = 500)
+        recordedAt(id, time = 600)
+        repo.letGoAsPaper(id)
+        assertTrue(files.exists(id, EbookFormat.EPUB))
+        assertEquals(BookMedium.EBOOK, books.getBook(id)!!.medium)
+    }
+
+    @Test
+    fun aFileWithNoRecordOrNoTimeIsLetGo() = runTest {
+        val id = paperFromElsewhere(time = 500)
+        files.store(id, EbookFormat.EPUB, source(bytes(3)))
+        repo.letGoAsPaper(id)
+        assertFalse(files.exists(id, EbookFormat.EPUB))
     }
 }

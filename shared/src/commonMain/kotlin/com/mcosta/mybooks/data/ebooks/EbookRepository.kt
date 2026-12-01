@@ -107,6 +107,16 @@ class EbookRepository(
         bookmarks.deleteForBook(bookId)
     }
 
+    /**
+     * What [PaperSweep] does with a paper book that has a file here: its ebook goes, unless the file was added after the
+     * choice (by an older version, which couldn't choose Ebook for it): then that is the newer choice.
+     */
+    suspend fun letGoAsPaper(bookId: Long) {
+        val added = ebooks.get(bookId)?.dateAdded
+        val chosen = books.mediumChosenAt(bookId)
+        if (added != null && chosen != null && added > chosen) books.setMedium(bookId, BookMedium.EBOOK) else forget(bookId)
+    }
+
     /** A paper book from now on: its ebook goes, here and (by the choice, synced) on every device. */
     suspend fun choosePaper(bookId: Long) {
         books.setMedium(bookId, BookMedium.PAPER)

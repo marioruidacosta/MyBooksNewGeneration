@@ -181,7 +181,6 @@ function ScanRoute() {
         <ScanPage
           store={store}
           onOpenBook={(id) => void navigate({ to: '/book/$id', params: { id } })}
-          onAddByHand={(isbn) => void navigate({ to: '/add', search: { isbn } })}
           onDone={() => void navigate({ to: '/' })}
         />
       </Suspense>
@@ -204,7 +203,6 @@ function ShelfScanRoute() {
           shelfId={shelfId}
           title={place ? `Shelf ${place.label}` : undefined}
           onOpenBook={(id) => void navigate({ to: '/book/$id', params: { id }, search: { from: `shelf:${shelfId}` } })}
-          onAddByHand={(isbn) => void navigate({ to: '/add', search: { isbn } })}
           onDone={back}
         />
       </Suspense>

@@ -57,7 +57,7 @@ afterEach(async () => {
 
 const upload = vi.fn(async (id: string) => store.edit('books', id, { cover_url: 'photo' }))
 const show = (devices: ScanDevices, extra: { shelfId?: string; title?: string } = {}) =>
-  render(<ScanPage store={store} lookup={lookup} devices={devices} upload={upload} onOpenBook={vi.fn()} onAddByHand={vi.fn()} onDone={vi.fn()} {...extra} />)
+  render(<ScanPage store={store} lookup={lookup} devices={devices} upload={upload} onOpenBook={vi.fn()} onDone={vi.fn()} {...extra} />)
 
 async function addFromTheCover(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('button', { name: 'Cover' }))
@@ -199,6 +199,15 @@ describe('the scan page', () => {
     const book = store.books().find((b) => b.title === 'O Primo Basílio')
     expect(book).toMatchObject({ publisher: 'Livros do Brasil', publishedYear: 1878, isbn: '9780141439587', coverUrl: 'photo' })
     expect(screen.queryByRole('button', { name: 'Use details' })).not.toBeInTheDocument()
+  })
+
+  it('aBookNoCatalogueKnowsIsAddedFromItsCover', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(lookup, 'lookupIsbn').mockResolvedValueOnce(null)
+    show(fakeDevices({ codes: [DUNE] }))
+    await user.click(await screen.findByRole('button', { name: 'Scan its cover' }))
+    expect(screen.getByRole('button', { name: 'Cover' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: 'Add by hand' })).not.toBeInTheDocument()
   })
 
   it('onAShelfAnEbookSaysWhatToDo', async () => {

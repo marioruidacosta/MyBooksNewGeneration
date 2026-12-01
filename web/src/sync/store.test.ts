@@ -607,6 +607,30 @@ describe('LibraryStore', () => {
     expect(b.books()).toEqual([])
   }, T)
 
+  it('hasPulledOnlyOnceEveryPageHasCome', async () => {
+    const server = new FakeServer()
+    for (let i = 0; i < 1_200; i++) serverBook(server, `b${i}`)
+    const store = open(server)
+    const seen: [number, boolean][] = []
+    store.subscribe(() => seen.push([store.books().length, store.hasPulled]))
+    await store.load()
+    expect(store.hasPulled).toBe(true)
+    // Told of the first pages while it was loading: not all the books there are.
+    expect(seen.filter(([count, pulled]) => pulled && count < 1_200)).toEqual([])
+    expect(seen.some(([count, pulled]) => pulled && count === 1_200)).toBe(true)
+  }, T)
+
+  it('anEbookIsTakenToHaveAFileOnThePhone', async () => {
+    // A file kept on the iPhone has no record in the cloud; only its book says so.
+    const server = new FakeServer()
+    serverBook(server, 'ebook', { medium: 'EBOOK' })
+    serverBook(server, 'paper', { medium: 'PAPER' })
+    serverBook(server, 'plain')
+    const store = open(server)
+    await store.load()
+    expect(['ebook', 'paper', 'plain'].map((id) => store.hasPhoneData(id))).toEqual([true, false, false])
+  }, T)
+
   it('forgettingAnEbookTakesItsRecordAndBookmarksOnly', async () => {
     const server = new FakeServer()
     serverBook(server, 'b1')

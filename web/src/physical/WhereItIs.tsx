@@ -44,7 +44,8 @@ export function WhereItIs({
   const titleId = useId()
   const toBuy = book.status === 'WISHLIST'
   if (toBuy && !here) return null
-  const ebook = isEbook(book, store.ebookIds())
+  // Never chosen, a file kept here makes it an ebook too (the choice is written once the library has loaded).
+  const ebook = isEbook(book, store.ebookIds()) || (book.medium === null && here !== null)
 
   const toEbook = () => {
     setProblem('')

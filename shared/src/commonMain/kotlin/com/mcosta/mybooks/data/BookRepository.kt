@@ -40,6 +40,7 @@ import com.mcosta.mybooks.physical.onShelf
 import com.mcosta.mybooks.physical.positionBetween
 import com.mcosta.mybooks.physical.renumbered
 import com.mcosta.mybooks.share.ShareTracker
+import com.mcosta.mybooks.sync.parseTimes
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -245,6 +246,9 @@ class BookRepository(
         if (medium != null && dao.getById(id)?.medium == medium) modify(id) { it.copy(medium = null) }
         modify(id) { it.copy(medium = medium) }
     }
+
+    /** When Paper or Ebook was last chosen for the book (ms); null when it wasn't, or where changes aren't timed. */
+    suspend fun mediumChosenAt(id: Long): Long? = dao.getById(id)?.let { parseTimes(it.fieldTimes)["medium"] }
 
     // ---- the physical library ----
 
