@@ -1,15 +1,15 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { defaultLookup, type Lookup } from '../add/lookup'
 import { STATUS_LABELS } from '../library/filters'
 import type { LibraryStore } from '../sync/store'
 import { useToast } from '../ui/toastContext'
 import { addRelease } from './addRelease'
 import { loadKeptReleases, saveKeptReleases, type KeptReleases } from './keptReleases'
-import { ReleaseActions, type AddStatus } from './ReleaseActions'
+import { KEPT_SINCE_CHANGED, ReleaseActions, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
 import { ReleaseDialog } from './ReleaseDialog'
-import { forYou, genreCounts, owned, searcher, sorted, type ReleaseSort } from './releases'
-import { monthLabel, releasesClient, type Genre, type ReleaseBook, type ReleaseMonth, type ReleasesClient } from './releasesClient'
+import { alike, forYou, genreCounts, owned, publisherName, searcher, sorted, type ReleaseSort } from './releases'
+import { GENRES, monthLabel, releasesClient, type Genre, type ReleaseBook, type ReleaseMonth, type ReleasesClient } from './releasesClient'
 
 type Props = {
   store: LibraryStore
@@ -34,6 +34,10 @@ const countText = (n: number): string => `${n.toLocaleString('en')} ${n === 1 ? 
 export function ReleasesPage({ store, client = releasesClient(), lookup = defaultLookup, onOpen }: Props) {
   const library = useSyncExternalStore(store.subscribe, () => store.books())
   const toast = useToast()
+  const heading = useRef<HTMLHeadingElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  // Books added from this page: their rows stay in For you, to be seen (and undone).
+  const addedHere = useRef(new Set<string>())
   const [months, setMonths] = useState<ReleaseMonth[] | null>(null)
   const [monthsFailed, setMonthsFailed] = useState(false)
   const [loaded, setLoaded] = useState<ReadonlyMap<string, ReleaseBook[]>>(new Map())
@@ -64,16 +68,14 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
   }, [client, tries])
 
   // A month that is gone: the newest.
-  const month = months?.find((m) => m.month === kept.month) ?? months?.[0]
+  const chosen = (months?.find((m) => m.month === kept.month) ?? months?.[0])?.month
   const all = kept.all
-  const chosen = month?.month
 
   // The month chosen, then (All months) the others in order, one at a time.
   useEffect(() => {
     if (!months || !chosen) return
     let live = true
     const wanted = [chosen, ...(all ? months.map((m) => m.month).filter((m) => m !== chosen) : [])]
-    setFailed(new Set())
     void (async () => {
       for (const m of wanted) {
         setLoading(m)
@@ -81,6 +83,7 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
           const books = await client.books(m)
           if (!live) return
           setLoaded((l) => (l.get(m) === books ? l : new Map(l).set(m, books)))
+          setFailed((f) => (f.has(m) ? new Set([...f].filter((x) => x !== m)) : f))
         } catch {
           if (!live) return
           setFailed((f) => new Set(f).add(m))
@@ -93,55 +96,77 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
     }
   }, [client, months, chosen, all, tries])
 
+  const settled = (m: string) => loaded.has(m) || failed.has(m)
+  const allSettled = (months ?? []).every((m) => settled(m.month))
+  const busy = loading !== null || (chosen !== undefined && !(all ? allSettled : settled(chosen)))
+  // All months show together once they are in, so no row moves under the finger meanwhile.
+  const together = all && allSettled
+
   const base = useMemo(() => {
     const seen = new Set<string>()
-    const shown = all ? (months ?? []).map((m) => m.month) : chosen ? [chosen] : []
+    const shown = together ? (months ?? []).map((m) => m.month) : chosen ? [chosen] : []
     // A book in two months is listed once.
     return shown.flatMap((m) => loaded.get(m) ?? []).filter((b) => !seen.has(b.id) && seen.add(b.id))
-  }, [all, months, chosen, loaded])
+  }, [together, months, chosen, loaded])
   const genres = useMemo(() => genreCounts(base), [base])
-  // By the library as it was when the list came: one added from here stays to be seen.
-  const yours = useMemo(() => new Set(forYou(base, store.books())), [base, store])
+  const yours = useMemo(() => new Set(forYou(base, library.filter((b) => !addedHere.current.has(b.id)))), [base, library])
   const search = useMemo(() => searcher(sorted(base, kept.sort)), [base, kept.sort])
   const has = useMemo(() => owned(library), [library])
-  // A choice that no longer fits (none of that genre, nothing for you) is as not made.
-  const genre = genres.some((g) => g.key === kept.genre) ? kept.genre : ''
-  const onlyYours = kept.forYou && yours.size > 0
+  const like = useMemo(() => alike(library), [library])
+  // A choice that no longer fits (none of that genre, nothing for you) is as not made, once everything is in.
+  const genre = busy || genres.some((g) => g.key === kept.genre) ? kept.genre : ''
+  const onlyYours = kept.forYou && (busy || yours.size > 0)
   const found = useMemo(
     () => search(kept.query).filter((b) => (genre === '' || b.genre === genre) && (!onlyYours || yours.has(b))),
     [search, kept.query, genre, onlyYours, yours],
   )
 
+  const add = (b: ReleaseBook, status: AddStatus) => {
+    const made = addRelease(store, b, status, lookup)
+    if (made.added) addedHere.current.add(made.id)
+    return made.added ? made.undo : null
+  }
+  const sayAdded = (status: AddStatus, undo: () => boolean) =>
+    toast.show(`Added to ${STATUS_LABELS[status]}.`, {
+      label: 'Undo',
+      run: () => {
+        if (!undo()) toast.show(KEPT_SINCE_CHANGED)
+      },
+    })
   const addFromRow = (b: ReleaseBook, status: AddStatus) => {
-    const { added, undo } = addRelease(store, b, status, lookup)
-    if (added) toast.show(`Added to ${STATUS_LABELS[status]}.`, { label: 'Undo', run: undo })
+    const undo = add(b, status)
+    if (undo) sayAdded(status, undo)
   }
-  const retry = () => setTries((n) => n + 1)
+  const retry = () => {
+    // The button goes: the focus stays on the page.
+    heading.current?.focus()
+    setTries((n) => n + 1)
+  }
 
-  const couldNot = `${navigator.onLine === false ? "You're offline. " : ''}New in Portugal couldn't be loaded.`
-  const monthName = (m: string) => {
-    const known = months?.find((x) => x.month === m)
-    return known ? monthLabel(known) : m
-  }
+  // The last Show more goes with its press: the focus moves on to the rows it brought.
+  const from = useRef<number | null>(null)
+  useEffect(() => {
+    if (from.current === null) return
+    if (document.activeElement === document.body) list.current?.querySelectorAll<HTMLElement>('.release__open')[from.current]?.focus()
+    from.current = null
+  })
+
+  const offline = navigator.onLine === false ? "You're offline. " : ''
   const others = (months ?? []).filter((m) => m.month !== chosen)
   const at = others.findIndex((m) => m.month === loading)
-  const broken = monthsFailed || (chosen !== undefined && failed.has(chosen) && base.length === 0 && loading === null)
-  const missing = [...failed].filter((m) => all || m === chosen)
+  const missing = busy ? [] : (months ?? []).filter((m) => failed.has(m.month) && (all || m.month === chosen))
+  const ready = !monthsFailed && months !== null && months.length > 0
+  const count =
+    found.length > 0 ? countText(found.length)
+    : busy || (months === null && !monthsFailed) ? (at >= 0 ? '' : 'Loading…')
+    : ready && (base.length > 0 || missing.length === 0) ? 'No books match.'
+    : ''
 
   return (
     <main className="releases-page">
-      <h1>New in Portugal</h1>
+      <h1 ref={heading} tabIndex={-1}>New in Portugal</h1>
       <p className="hint">Books added to Portugal&apos;s National Bibliography (legal deposit) that month.</p>
-      {broken ? (
-        <div className="releases-problem">
-          <p className="error" role="alert">{couldNot}</p>
-          <button type="button" onClick={retry}>Retry</button>
-        </div>
-      ) : months === null ? (
-        <p className="loading">Loading…</p>
-      ) : months.length === 0 ? (
-        <p>New in Portugal&apos;s lists aren&apos;t available yet.</p>
-      ) : (
+      {ready && (
         <>
           <div className="toolbar releases-toolbar">
             <select aria-label="Month" value={chosen} disabled={all} onChange={(e) => choose({ month: e.target.value })}>
@@ -151,6 +176,9 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
             </select>
             <select aria-label="Genre" value={genre} onChange={(e) => choose({ genre: e.target.value as Genre | '' })}>
               <option value="">All genres</option>
+              {genre !== '' && !genres.some((g) => g.key === genre) && (
+                <option value={genre}>{GENRES.find((g) => g.key === genre)?.label}</option>
+              )}
               {genres.map((g) => (
                 <option key={g.key} value={g.key}>{`${g.label} · ${g.count.toLocaleString('en')}`}</option>
               ))}
@@ -171,61 +199,70 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
               onChange={(e) => choose({ query: e.target.value })}
             />
           </div>
-          {yours.size > 0 && (
+          {(yours.size > 0 || onlyYours) && (
             <div className="chips">
               <button type="button" className="chip" aria-pressed={onlyYours} onClick={() => choose({ forYou: !onlyYours })}>
                 {`For you · ${yours.size.toLocaleString('en')}`}
               </button>
             </div>
           )}
-          {at >= 0 && <p className="loading">{`Loading ${String(at + 1)} of ${String(others.length)} months…`}</p>}
-          {missing.map((m) => (
-            <p key={m} className="error">{`${monthName(m)} couldn't be loaded.`}</p>
-          ))}
-          {missing.length > 0 && loading === null && <button type="button" onClick={retry}>Retry</button>}
-          {base.length === 0 && (loading !== null || !chosen || !loaded.has(chosen)) ? (
-            <p className="loading">Loading…</p>
-          ) : (
-            <>
-              <p className="hint" role="status">{found.length === 0 ? 'No books match.' : countText(found.length)}</p>
-              <ul className="release-list">
-                {found.slice(0, limit).map((b) => {
-                  const mine = has(b)
-                  return (
-                    <li key={b.id} className="release">
-                      <span aria-hidden="true">
-                        <ReleaseCover book={b} />
-                      </span>
-                      <div className="release__text">
-                        <button type="button" className="release__open" onClick={() => setDetails(b)}>
-                          <strong>{b.title}</strong>
-                        </button>
-                        <span className="hint">{[b.authors.join(', '), b.publisher].filter(Boolean).join(' · ')}</span>
-                        <ReleaseActions owned={mine} onAdd={(status) => addFromRow(b, status)} onOpen={onOpen} />
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-              {found.length > limit && (
-                <button type="button" onClick={() => setLimit((n) => n + PAGE_SIZE)}>Show more</button>
-              )}
-            </>
-          )}
         </>
+      )}
+      <p className="hint releases-status" role="status">
+        {count !== '' && <span>{count}</span>}
+        {ready && at >= 0 && <span>{`Loading ${String(at + 1)} of ${String(others.length)} months…`}</span>}
+      </p>
+      {monthsFailed && <p className="error" role="alert">{`${offline}New in Portugal couldn't be loaded.`}</p>}
+      {months?.length === 0 && !monthsFailed && <p>New in Portugal&apos;s lists aren&apos;t available yet.</p>}
+      {missing.map((m) => (
+        <p key={m.month} className="error" role="alert">{`${offline}${monthLabel(m)} couldn't be loaded.`}</p>
+      ))}
+      {(monthsFailed || missing.length > 0) && <button type="button" onClick={retry}>Retry</button>}
+      {ready && (
+        <ul className="release-list" ref={list}>
+          {found.slice(0, limit).map((b, i) => {
+            const title = `release-title-${String(i)}`
+            return (
+              <li key={b.id} className="release">
+                <span aria-hidden="true">
+                  <ReleaseCover book={b} />
+                </span>
+                <div className="release__text">
+                  <button type="button" className="release__open" onClick={() => setDetails(b)}>
+                    <strong id={title}>{b.title}</strong>
+                  </button>
+                  <span className="hint">{[b.authors.join(', '), publisherName(b)].filter(Boolean).join(' · ')}</span>
+                  <ReleaseActions owned={has(b)} alike={like(b)} describedBy={title} onAdd={(status) => addFromRow(b, status)} onOpen={onOpen} />
+                </div>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {ready && found.length > limit && (
+        <button
+          type="button"
+          onClick={() => {
+            from.current = limit
+            setLimit((n) => n + PAGE_SIZE)
+          }}
+        >
+          Show more
+        </button>
       )}
       {details && (
         <ReleaseDialog
           key={details.id}
           book={details}
           owned={has(details)}
+          alike={like(details)}
           lookup={lookup}
-          onAdd={(status) => {
-            const { added, undo } = addRelease(store, details, status, lookup)
-            return added ? undo : null
-          }}
+          onAdd={(status) => add(details, status)}
           onOpen={onOpen}
-          onClose={() => setDetails(null)}
+          onClose={(left) => {
+            setDetails(null)
+            if (left) sayAdded(left.status, left.undo)
+          }}
         />
       )}
     </main>

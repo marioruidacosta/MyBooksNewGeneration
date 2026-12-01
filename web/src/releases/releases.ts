@@ -13,7 +13,8 @@ const titleKey = (title: string): string => searchKey(title.trim()).replace(/^[^
 
 /** The first author by surname ("José Saramago" under S), or null without one. */
 function surnameKey(authors: string[]): string | null {
-  const first = authors.map((a) => a.trim()).find((a) => a !== '')
+  // The National Library sometimes puts several people in one entry.
+  const first = authors.flatMap((a) => a.split(',')).map((a) => a.trim()).find((a) => a !== '')
   return first === undefined ? null : searchKey(`${first.slice(first.lastIndexOf(' ') + 1)} ${first}`)
 }
 
@@ -69,27 +70,33 @@ export function genreCounts(books: ReleaseBook[]): { key: Genre; label: string; 
 /** Title and first author as one key; null without an author: a title alone isn't a book. */
 const bookKey = (title: string, author: string): string | null => (author === '' ? null : `${catalogTitleKey(title)}|${author}`)
 
-/** The library's copy of a new book: the same ISBN, or the same title (before any subtitle) by the same first author. */
+/** The library's copy of a new book: the same ISBN. (The lists' titles carry no volume numbers, so a title can't say.) */
 export function owned(library: Book[]): (b: ReleaseBook) => Book | undefined {
   const byIsbn = new Map<string, Book>()
+  for (const book of library) if (book.isbn !== null && !byIsbn.has(book.isbn)) byIsbn.set(book.isbn, book)
+  return (b) => byIsbn.get(b.isbn)
+}
+
+/** A book of the library with a new book's title (before any subtitle) and first author: another edition or volume of it. */
+export function alike(library: Book[]): (b: ReleaseBook) => Book | undefined {
   const byKey = new Map<string, Book>()
   for (const book of library) {
-    if (book.isbn !== null && !byIsbn.has(book.isbn)) byIsbn.set(book.isbn, book)
     const key = bookKey(book.title, firstAuthorKey(book.authors))
     if (key !== null && !byKey.has(key)) byKey.set(key, book)
   }
   return (b) => {
-    const key = bookKey(b.title, authorKey(b.authors[0] ?? ''))
-    return byIsbn.get(b.isbn) ?? (key === null ? undefined : byKey.get(key))
+    const key = bookKey(b.title, firstAuthorKey(b.authors.join(', ')))
+    return key === null ? undefined : byKey.get(key)
   }
 }
 
 /** Publishers of at least this many of the library's books are favourites. */
 const FAVOURITE = 3
 
-/** The new books by the first author of a book you have, or from a favourite publisher; not those you have. */
+/** The new books by the first author of a book you have, or from a favourite publisher; not those you have, in any edition. */
 export function forYou(books: ReleaseBook[], library: Book[]): ReleaseBook[] {
   const has = owned(library)
+  const like = alike(library)
   const authors = new Set(library.map((m) => firstAuthorKey(m.authors)).filter((k) => k !== ''))
   const publishers = new Map<string, number>()
   for (const m of library) {
@@ -99,7 +106,7 @@ export function forYou(books: ReleaseBook[], library: Book[]): ReleaseBook[] {
   return books.filter((b) => {
     const name = publisherName(b)
     const wanted = authors.has(authorKey(b.authors[0] ?? '')) || (name !== null && (publishers.get(searchKey(name)) ?? 0) >= FAVOURITE)
-    return wanted && has(b) === undefined
+    return wanted && has(b) === undefined && like(b) === undefined
   })
 }
 

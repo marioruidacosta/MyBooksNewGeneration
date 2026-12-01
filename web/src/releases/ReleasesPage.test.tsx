@@ -154,7 +154,8 @@ describe('New in Portugal', () => {
     expect(Object.keys(go)).toEqual(['2026-10'])
     act(() => go['2026-10']())
     expect(await screen.findByText('Loading 2 of 2 months…')).toBeInTheDocument()
-    expect(titles()).toEqual(['Amor', 'Mar', 'Outubro', 'Zebra'])
+    // Together at the end: no row moves under the finger meanwhile.
+    expect(titles()).toEqual(['Amor', 'Mar', 'Zebra'])
     act(() => go['2026-09']())
     await waitFor(() => expect(titles()).toEqual(['Amor', 'Mar', 'Outubro', 'Setembro', 'Zebra']))
     expect(screen.queryByText(/Loading/)).not.toBeInTheDocument()
@@ -220,6 +221,126 @@ describe('New in Portugal', () => {
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     await ready()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  }, T)
+
+  it('aMonthThatCantLoadLeavesTheOthersInReach', async () => {
+    const user = userEvent.setup()
+    let fails = true
+    const client = fakeClient({
+      books: async (m) => {
+        if (m === '2026-10' && fails) throw new Error('offline')
+        return BOOKS[m]
+      },
+    })
+    const first = render(page(client))
+    await ready()
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    await user.selectOptions(screen.getByLabelText('Month'), '2026-10')
+    expect(await screen.findByRole('alert')).toHaveTextContent("You're offline. October 2026 couldn't be loaded.")
+    expect(screen.queryByText('No books match.')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Month'), '2026-11')
+    await waitFor(() => expect(titles()).toEqual(['Amor', 'Mar', 'Zebra']))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Month'), '2026-10')
+    first.unmount()
+    online.mockReturnValue(true)
+    render(page(client))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/^October 2026 couldn't be loaded\.$/)
+    expect(screen.getByLabelText('Month')).toHaveValue('2026-10')
+    fails = false
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    await waitFor(() => expect(titles()).toEqual(['Outubro']))
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus()
+  }, T)
+
+  it('keptFiltersWaitForAllTheMonths', async () => {
+    saveKeptReleases('u1', { ...NO_KEPT, all: true, genre: 'crime' })
+    let go = () => {}
+    render(page(fakeClient({
+      books: async (m) => {
+        if (m !== '2026-10') return BOOKS[m]
+        await new Promise<void>((r) => (go = r))
+        return [book('k', { title: 'Crime', genre: 'crime' })]
+      },
+    })))
+    await screen.findByText('Loading 1 of 2 months…')
+    expect(screen.getByLabelText('Genre')).toHaveValue('crime')
+    expect(titles()).toEqual([])
+    expect(screen.queryByText('No books match.')).not.toBeInTheDocument()
+    act(() => go())
+    await waitFor(() => expect(titles()).toEqual(['Crime']))
+  }, T)
+
+  it('anotherVolumeIsAHintAndCanBeAdded', async () => {
+    const user = userEvent.setup()
+    const volumes = [book('v1', { title: 'Naruto' }), book('v2', { title: 'Naruto' })]
+    render(page(fakeClient({ books: async () => volumes })))
+    await ready()
+    await user.click(within(rows()[0]).getByRole('button', { name: 'To read' }))
+    expect(rows()[0]).toHaveTextContent('In your library · To read')
+    expect(rows()[1]).toHaveTextContent('You have this title · To read')
+    await user.click(within(rows()[1]).getByRole('button', { name: 'To read' }))
+    expect(store.books()).toHaveLength(2)
+    expect(rows()[1]).toHaveTextContent('In your library · To read')
+  }, T)
+
+  it('undoThatCantSaysSo', async () => {
+    const user = userEvent.setup()
+    render(page())
+    await ready()
+    await user.click(within(row('Mar')).getByRole('button', { name: 'To read' }))
+    act(() => store.edit('books', store.books()[0].id, { rating: 4 }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(screen.getByText('It was changed since, so it stays in your library.')).toBeInTheDocument()
+    expect(store.books()).toHaveLength(1)
+  }, T)
+
+  it('eachRowsButtonsNameTheirBook', async () => {
+    render(page())
+    await ready()
+    expect(within(row('Mar')).getByRole('button', { name: 'To read' })).toHaveAccessibleDescription('Mar')
+    expect(within(row('Mar')).getByRole('button', { name: 'To buy' })).toHaveAccessibleDescription('Mar')
+  }, T)
+
+  it('theLastShowMoreMovesToTheNewRows', async () => {
+    const many = Array.from({ length: 50 }, (_, i) => book(String(i).padStart(4, '0')))
+    render(page(fakeClient({ books: async () => many })))
+    await ready()
+    await userEvent.click(screen.getByRole('button', { name: 'Show more' }))
+    expect(screen.getByRole('button', { name: 'Title 0040' })).toHaveFocus()
+  }, T)
+
+  it('theStatusIsThereBeforeWhatItSays', async () => {
+    let go = () => {}
+    render(page(fakeClient({
+      books: async (m) => {
+        await new Promise<void>((r) => (go = r))
+        return BOOKS[m]
+      },
+    })))
+    const loading = await screen.findByText('Loading…')
+    const status = loading.closest('[role=status]')
+    expect(status).not.toBeNull()
+    act(() => go())
+    await ready()
+    expect(screen.getByText('3 books').closest('[role=status]')).toBe(status)
+  }, T)
+
+  it('forYouFollowsALibraryThatArrives', async () => {
+    render(page())
+    await ready()
+    expect(screen.queryByRole('button', { name: /For you/ })).not.toBeInTheDocument()
+    act(() => {
+      createBook(store, { isbn: null, title: 'Outro', authors: ['José Saramago'], publisher: null, year: null, pages: null, coverUrl: null, description: null })
+    })
+    expect(screen.getByRole('button', { name: 'For you · 1' })).toBeInTheDocument()
+  }, T)
+
+  it('catalogueMarksInAPublisherAreNotShown', async () => {
+    render(page(fakeClient({ books: async () => [book('a', { title: 'Sem', publisher: 's.n.]' }), book('b', { title: 'Com', publisher: '[Caminho]' })] })))
+    await ready()
+    expect(row('Sem').querySelector('.hint')?.textContent).toBe('Autor Um')
+    expect(row('Com').querySelector('.hint')?.textContent).toBe('Autor Um · Caminho')
   }, T)
 
   it('aListWithNoMonthsSaysSo', async () => {

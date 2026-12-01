@@ -1005,6 +1005,10 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 
 .releases-toolbar { margin-top: 1rem; }
 .releases-all { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.releases-status { display: flex; flex-wrap: wrap; gap: 0 1rem; min-height: 1.5em; }
+.release-stays { margin: 0.5rem 0 0; }
+.release-stays:empty { display: none; }
+.releases-page h1:focus { outline: none; }
 .releases-page .chips { margin-bottom: 0.75rem; }
 .release-list { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 0 1.5rem; }
 .release { position: relative; display: flex; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--rule); }
@@ -1221,7 +1225,7 @@ html, body { overscroll-behavior-y: none; }
 }
 
 /* ---- Community and reading challenges ---- */
-/* Eight pages: on a medium window the links take a second line rather than pushing the page sideways. */
+/* Nine pages: on a medium window the links take a second line rather than pushing the page sideways. */
 @media (min-width: 52.0625rem) {
   .app-bar nav { flex-wrap: wrap; gap: 0.125rem 1.25rem; min-width: 0; overflow-x: visible; }
 }

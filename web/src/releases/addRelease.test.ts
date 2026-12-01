@@ -69,7 +69,7 @@ describe('adding a new book', () => {
   })
 
   it('notWhatTheLibraryHas', () => {
-    const id = createBook(store, found({ isbn: null, title: 'Mapa de vida: o destino', authors: ['Bregieiro Lídia'] }))
+    const id = createBook(store, found({ title: 'Mapa de vida: o destino', authors: ['Bregieiro Lídia'] }))
     expect(add()).toMatchObject({ id, added: false })
     expect(store.books()).toHaveLength(1)
   })
@@ -125,6 +125,39 @@ describe('adding a new book', () => {
     expect(store.books()).toEqual([])
     second.undo()
     expect(store.books()).toEqual([])
+  })
+
+  it('anotherVolumeCanBeAdded', () => {
+    const first = add()
+    const second = addRelease(store, { ...release, id: 'other', isbn: '9789720000999' }, 'TO_READ', lookup)
+    expect(second.added).toBe(true)
+    expect(second.id).not.toBe(first.id)
+    expect(store.books()).toHaveLength(2)
+  })
+
+  it('thePublisherIsCleanAndNoneIsFilled', async () => {
+    const { id } = addRelease(store, { ...release, publisher: 's.n.]' }, 'TO_READ', lookup)
+    expect(store.book(id)?.publisher).toBeNull()
+    answer(found({ publisher: 'Antígona' }))
+    await settled()
+    expect(store.book(id)?.publisher).toBe('Antígona')
+    expect(store.book(addRelease(store, { ...release, isbn: '9789720000998', publisher: '[Caminho]' }, 'TO_READ', lookup).id)?.publisher).toBe('Caminho')
+  })
+
+  it('undoSaysWhetherItDid', async () => {
+    const first = add()
+    expect(first.undo()).toBe(true)
+    const second = add()
+    store.edit('books', second.id, { rating: 4 })
+    expect(second.undo()).toBe(false)
+    expect(store.book(second.id)).toBeDefined()
+  })
+
+  it('undoLeavesABookUsedOnThePhone', () => {
+    const { id, undo } = add()
+    vi.spyOn(store, 'hasPhoneData').mockImplementation((b) => b === id)
+    expect(undo()).toBe(false)
+    expect(store.book(id)).toBeDefined()
   })
 
   it('undoLeavesABookChangedSince', async () => {

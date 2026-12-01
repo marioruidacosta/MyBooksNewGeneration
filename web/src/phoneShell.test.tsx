@@ -119,6 +119,14 @@ describe('the phone layout', () => {
     expect(document.body).not.toHaveFocus()
   })
 
+  it('moreHoldsNewInPortugal', async () => {
+    setPhone(true)
+    window.history.pushState({}, '', '/MyBooksNewGeneration/app/releases')
+    render(<App createApi={() => api} />)
+    const bar = await screen.findByRole('navigation', { name: 'Main' })
+    expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
+  })
+
   it('choosingYearOrNewsFromTheSheetPutsFocusOnTheNewPage', async () => {
     setPhone(true)
     const user = userEvent.setup({ delay: null })

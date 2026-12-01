@@ -109,6 +109,42 @@ describe("a new book's details", () => {
     expect(onOpen).toHaveBeenCalledWith(store.books()[0].id)
   }, T)
 
+  it('closedWithAnUndoLeftItIsInAMessage', async () => {
+    const { user, dialog } = await open('Zebra')
+    await user.click(within(dialog).getByRole('button', { name: 'To buy' }))
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.getByText('Added to To buy.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.books()).toEqual([])
+  }, T)
+
+  it('ctrlZThereUndoesWhatWasAddedThere', async () => {
+    const { user } = await open('Zebra')
+    await user.keyboard('{Escape}')
+    const row = screen.getByRole('button', { name: 'Amor' }).closest('li') as HTMLElement
+    await user.click(within(row).getByRole('button', { name: 'To read' }))
+    await user.click(screen.getByRole('button', { name: 'Zebra' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'To read' }))
+    await user.keyboard('{Control>}z{/Control}')
+    expect(store.books()).toMatchObject([{ title: 'Amor' }])
+    expect(within(dialog).getByRole('button', { name: 'To read' })).toBeInTheDocument()
+  }, T)
+
+  it('anUndoThatCantSaysSoAndKeepsTheFocus', async () => {
+    const { user, dialog } = await open('Zebra')
+    await user.click(within(dialog).getByRole('button', { name: 'To read' }))
+    act(() => store.edit('books', store.books()[0].id, { rating: 4 }))
+    await user.click(within(dialog).getByRole('button', { name: 'Undo' }))
+    expect(within(dialog).getByText('It was changed since, so it stays in your library.')).toBeInTheDocument()
+    expect(store.books()).toHaveLength(1)
+    expect(within(dialog).getByRole('button', { name: 'Open' })).toHaveFocus()
+    // A later change elsewhere doesn't move the focus.
+    within(dialog).getByRole('button', { name: 'Close' }).focus()
+    act(() => store.remove('books', store.books()[0].id))
+    expect(within(dialog).getByRole('button', { name: 'Close' })).toHaveFocus()
+  }, T)
+
   it('whatYouHaveSaysSo', async () => {
     createBook(store, found({ isbn: A.isbn, authors: ['y'] }), { status: 'READ' })
     const { dialog } = await open('Zebra')

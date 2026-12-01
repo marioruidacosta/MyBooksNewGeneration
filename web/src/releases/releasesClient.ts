@@ -92,6 +92,9 @@ function toBook(v: unknown): ReleaseBook | null {
   }
 }
 
+/** A list that hasn't answered by then counts as failed. */
+const TIMEOUT_MS = 30_000
+
 const browserFetch: Fetcher = (url) => fetch(url)
 
 /**
@@ -135,7 +138,13 @@ export class ReleasesClient {
   private once<T>(name: string, read: (file: Record<string, unknown>) => T): Promise<T> {
     const known = this.files.get(name)
     if (known) return known as Promise<T>
-    const load = this.load(name).then(read)
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const late = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error(`no answer for ${name}`)), TIMEOUT_MS)
+    })
+    const load = Promise.race([this.load(name), late])
+      .finally(() => clearTimeout(timer))
+      .then(read)
     this.files.set(name, load)
     load.catch(() => this.files.delete(name))
     return load

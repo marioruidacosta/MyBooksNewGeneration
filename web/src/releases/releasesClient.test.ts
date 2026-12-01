@@ -102,3 +102,19 @@ describe("New in Portugal's files", () => {
     expect(monthLabel({ month: '2026-01', complete: false, total: 1 })).toBe('January 2026 (so far)')
   })
 })
+
+describe('a list that never answers', () => {
+  it('failsInTheEndAndCanBeAskedForAgain', async () => {
+    vi.useFakeTimers()
+    try {
+      let calls = 0
+      const client = new ReleasesClient(() => (calls++ === 0 ? new Promise<Response>(() => {}) : Promise.resolve(new Response(JSON.stringify({ books: [] })))))
+      const first = client.books('2026-11').catch(() => 'failed')
+      await vi.advanceTimersByTimeAsync(30_000)
+      expect(await first).toBe('failed')
+      expect(await client.books('2026-11')).toEqual([])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+})

@@ -4,10 +4,11 @@ import { bookToFields } from '../sync/codec'
 import { isOverLimit } from '../sync/limits'
 import type { LibraryStore } from '../sync/store'
 import { fillEmpty } from '../tidy/fillEmpty'
-import { owned } from './releases'
+import { owned, publisherName } from './releases'
 import type { ReleaseBook } from './releasesClient'
 
-export type AddedRelease = { id: string; added: boolean; undo: () => void }
+/** [undo] answers whether it took the book back out. */
+export type AddedRelease = { id: string; added: boolean; undo: () => boolean }
 
 /**
  * Adds a new book to To read or To buy at once, unless the library has it ([added] false, its id). What the list doesn't
@@ -16,9 +17,9 @@ export type AddedRelease = { id: string; added: boolean; undo: () => void }
  */
 export function addRelease(store: LibraryStore, b: ReleaseBook, status: 'TO_READ' | 'WISHLIST', lookup: Lookup): AddedRelease {
   const have = owned(store.books())(b)
-  if (have) return { id: have.id, added: false, undo: () => {} }
+  if (have) return { id: have.id, added: false, undo: () => false }
   const listed: Found = {
-    isbn: b.isbn, title: b.title, authors: b.authors, publisher: b.publisher, year: b.year, pages: null, coverUrl: null, description: null,
+    isbn: b.isbn, title: b.title, authors: b.authors, publisher: publisherName(b), year: b.year, pages: null, coverUrl: null, description: null,
   }
   const id = createBook(store, listed, { status })
   // What was written here: anything else in the book is the person's.
@@ -44,11 +45,12 @@ export function addRelease(store: LibraryStore, b: ReleaseBook, status: 'TO_READ
     added: true,
     undo: () => {
       const book = store.book(id)
-      if (!book || undone) return
+      if (!book || undone) return undone
       const now = bookToFields(book)
-      if (Object.keys(now).some((f) => now[f] !== written[f]) || store.quotes(id).length > 0) return
+      if (Object.keys(now).some((f) => now[f] !== written[f]) || store.quotes(id).length > 0 || store.hasPhoneData(id)) return false
       undone = true
       store.remove('books', id)
+      return true
     },
   }
 }

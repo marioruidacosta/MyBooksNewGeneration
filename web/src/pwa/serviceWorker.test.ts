@@ -35,7 +35,7 @@ describe('the service worker', () => {
     const precache = [...workboxOptions.globPatterns].join(' ')
     expect(precache).not.toMatch(/supabase|json/i)
     // And no catch-all route is left behind by a default.
-    expect(workboxOptions.runtimeCaching as unknown[]).toHaveLength(2)
+    expect(workboxOptions.runtimeCaching as unknown[]).toHaveLength(3)
   })
 
   it('onlyThePublicNewsFilesAreKeptForOffline', () => {
@@ -56,7 +56,7 @@ describe('the service worker', () => {
       'https://books.google.com/books/content?id=x&printsec=frontcover&img=1&zoom=1',
       'https://covers.openlibrary.org/b/id/123-L.jpg',
     ]) expect(matches(href), href).toBe(true)
-    const rule = workboxOptions.runtimeCaching[1]
+    const rule = workboxOptions.runtimeCaching[2]
     // The saved picture shows at once and is refreshed behind it, so a bad copy doesn't stay.
     expect(rule.handler).toBe('StaleWhileRevalidate')
     expect(rule.options?.cacheName).toBe('mybooks-public-covers')
@@ -64,6 +64,19 @@ describe('the service worker', () => {
     expect(rule.options?.expiration?.maxEntries).toBeLessThanOrEqual(500)
     expect(rule.options?.expiration?.maxAgeSeconds).toBe(30 * 24 * 3600)
     expect(rule.options?.expiration?.purgeOnQuotaError).toBe(true)
+  })
+
+  it('coversOfBooksThatAreNotYoursDontPushOutYourOwn', () => {
+    const [, others, yours] = workboxOptions.runtimeCaching
+    const picture = (referrerPolicy: string, href = 'https://rnod.bnportugal.gov.pt/x') =>
+      ({ url: new URL(href), sameOrigin: false, request: { destination: 'image', referrerPolicy } as Request })
+    // New in Portugal and the community ask without a referrer; the library's own covers don't.
+    expect(others.urlPattern(picture('no-referrer'))).toBe(true)
+    expect(others.urlPattern(picture('strict-origin-when-cross-origin'))).toBe(false)
+    expect(others.urlPattern(picture('no-referrer', 'https://example.com/x'))).toBe(false)
+    expect(yours.urlPattern(picture('strict-origin-when-cross-origin'))).toBe(true)
+    expect(others.options?.cacheName).toBe('mybooks-other-covers')
+    expect(others.options?.expiration?.maxEntries).toBe(100)
   })
 
   it('onlyPicturesFromTheBookDatabasesAreKept', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Book } from '../sync/model'
-import { forYou, genreCounts, owned, publisherName, searcher, sorted, storeLinks } from './releases'
+import { alike, forYou, genreCounts, owned, publisherName, searcher, sorted, storeLinks } from './releases'
 import type { ReleaseBook } from './releasesClient'
 
 const b = (id: string, over: Partial<ReleaseBook> = {}): ReleaseBook => ({
@@ -26,8 +26,10 @@ describe('the order of new books', () => {
     const books = [
       b('1', { authors: [] }), b('2', { authors: ['José Saramago'] }), b('3', { authors: ['Ana Água', 'Zé'] }), b('4', { authors: ['António Saramago'] }),
       b('5', { authors: [' ', 'Beatriz'] }),
+      // Several people in one entry: the first one counts.
+      b('6', { authors: ['org. Rui Abreu, Zita Branco'] }),
     ]
-    expect(ids(sorted(books, 'author'))).toBe('3 5 4 2 1')
+    expect(ids(sorted(books, 'author'))).toBe('6 3 5 4 2 1')
   })
 
   it('byPublisherWithNoneLastAndTiesByTitle', () => {
@@ -74,15 +76,25 @@ describe('genres', () => {
 })
 
 describe('what the library has', () => {
-  it('sameIsbnOrTitleAndFirstAuthor', () => {
-    const has = owned([mine({ id: 'a', isbn: 'isbn-1' }), mine({ id: 'b', title: 'Levantado do Chão: romance', authors: 'Saramago José, X', status: 'WISHLIST' })])
+  it('isTheSameIsbn', () => {
+    const has = owned([mine({ id: 'a', isbn: 'isbn-1' }), mine({ id: 'b', isbn: 'isbn-9', title: 'Title 2', authors: 'José Saramago' })])
     expect(has(b('1'))?.id).toBe('a')
-    expect(has(b('2', { title: 'levantado do chao' }))?.id).toBe('b')
-    expect(has(b('3', { title: 'Levantado do Chão', authors: ['Outro'] }))).toBeUndefined()
+    // Another volume or edition isn't the same book.
+    expect(has(b('2'))).toBeUndefined()
   })
 
-  it('neverByTheTitleAlone', () => {
-    expect(owned([mine({ title: 'Poemas', authors: '' })])(b('1', { title: 'Poemas', authors: [] }))).toBeUndefined()
+  it('isAlikeByTitleAndFirstAuthor', () => {
+    const like = alike([
+      mine({ id: 'b', title: 'Levantado do Chão: romance', authors: 'Saramago José, X', status: 'WISHLIST' }),
+      mine({ id: 'c', title: 'CIES 40 anos', authors: 'org. Renato Carmo, Susana Branco' }),
+    ])
+    expect(like(b('2', { title: 'levantado do chao' }))?.id).toBe('b')
+    expect(like(b('3', { title: 'Levantado do Chão', authors: ['Outro'] }))).toBeUndefined()
+    expect(like(b('4', { title: 'CIES 40 anos', authors: ['org. Renato Carmo, Susana da Cruz, Zé'] }))?.id).toBe('c')
+  })
+
+  it('isNeverAlikeByTheTitleAlone', () => {
+    expect(alike([mine({ title: 'Poemas', authors: '' })])(b('1', { title: 'Poemas', authors: [] }))).toBeUndefined()
   })
 })
 

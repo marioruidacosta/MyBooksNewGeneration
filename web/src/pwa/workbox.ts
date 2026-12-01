@@ -4,7 +4,7 @@ import type { GenerateSWOptions } from 'workbox-build'
  * What the service worker keeps (vite.config.ts hands this to vite-plugin-pwa, which has Workbox write sw.js).
  *
  * Kept: the built app shell, so the site opens with no connection, the public book-news files, and the public covers
- * of the three book databases (they hold nothing private, and the National Library's server forbids the browser's own
+ * of the three book databases (the library's, and a few of other books'; they hold nothing private, and the National Library's server forbids the browser's own
  * cache, so each one was downloaded again every time).
  * Never kept: anything from Supabase (rows, sign-in, Edge Functions, signed cover addresses), or any other
  * cross-origin picture. The person's library and own cover photos live only in this browser's IndexedDB, per account,
@@ -37,6 +37,21 @@ export const workboxOptions = {
         networkTimeoutSeconds: 4,
         expiration: { maxEntries: 6, maxAgeSeconds: 7 * 24 * 60 * 60 },
         cacheableResponse: { statuses: [200] },
+      },
+    },
+    {
+      // Covers of books that aren't the library's (New in Portugal, the community): asked for without a referrer, which
+      // the library's own are not. Their own small cache, so a long list doesn't push out the library's covers.
+      urlPattern: ({ url, request }: { url: URL; request: Request }) =>
+        request.destination === 'image' &&
+        request.referrerPolicy === 'no-referrer' &&
+        url.protocol === 'https:' &&
+        ['rnod.bnportugal.gov.pt', 'books.google.com', 'covers.openlibrary.org'].includes(url.hostname),
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'mybooks-other-covers',
+        expiration: { maxEntries: 100, maxAgeSeconds: 7 * 24 * 60 * 60, purgeOnQuotaError: true },
+        cacheableResponse: { statuses: [0, 200] },
       },
     },
     {
