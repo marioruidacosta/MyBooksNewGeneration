@@ -1,7 +1,7 @@
 import { useRef, useState, useSyncExternalStore } from 'react'
-import { blobBytes } from '../io/blobBytes'
 import type { LibraryStore } from '../sync/store'
 import { fileSize } from './ebookFiles'
+import { EPUB_PROBLEMS, inspectEpub } from './epubFile'
 import { keepStorage, type EbookInfo, type EbookShelf } from './shelf'
 
 type Props = {
@@ -14,38 +14,6 @@ type Props = {
   here: EbookInfo | null
   onHere: (here: EbookInfo | null) => void
   onRead: () => void
-}
-
-/**
- * Whether [file] is an EPUB: a whole zip (its directory at the end can be read) that holds META-INF/container.xml. A
- * .docx, a comic or a download cut short is not.
- */
-async function looksLikeEpub(file: File): Promise<boolean> {
-  const tailStart = Math.max(0, file.size - 65_557)
-  const tail = await blobBytes(file.slice(tailStart))
-  const view = new DataView(tail.buffer, tail.byteOffset, tail.byteLength)
-  // The end-of-directory record: its signature, searched from the end.
-  let end = -1
-  for (let i = tail.length - 22; i >= 0; i--) {
-    if (view.getUint32(i, true) === 0x06054b50) {
-      end = i
-      break
-    }
-  }
-  if (end < 0) return false
-  const size = view.getUint32(end + 12, true)
-  const offset = view.getUint32(end + 16, true)
-  if (offset + size > file.size) return false
-  const dir = await blobBytes(file.slice(offset, offset + size))
-  const d = new DataView(dir.buffer, dir.byteOffset, dir.byteLength)
-  const decoder = new TextDecoder()
-  for (let at = 0; at + 46 <= dir.length && d.getUint32(at, true) === 0x02014b50; ) {
-    const nameLength = d.getUint16(at + 28, true)
-    const name = decoder.decode(dir.subarray(at + 46, at + 46 + nameLength))
-    if (name === 'META-INF/container.xml') return true
-    at += 46 + nameLength + d.getUint16(at + 30, true) + d.getUint16(at + 32, true)
-  }
-  return false
 }
 
 /**
@@ -68,8 +36,9 @@ export function EbookOptions({ store, bookId, installed, shelf, here, onHere, on
     try {
       const s = await shelf
       if (!s) throw new Error('This device can’t keep ebooks.')
-      if (!(await looksLikeEpub(file))) {
-        setProblem("That file isn't an EPUB.")
+      const inspected = await inspectEpub(file)
+      if (inspected.kind !== 'epub') {
+        setProblem(EPUB_PROBLEMS[inspected.kind])
         return
       }
       const first = (await s.all()).length === 0

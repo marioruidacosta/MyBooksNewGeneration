@@ -59,3 +59,12 @@ export const minimalEpub = () =>
     ['mimetype', 'application/epub+zip'],
     ['META-INF/container.xml', '<container/>'],
   ])
+
+/** Tests only: an EPUB whose package document (OEBPS/content.opf) is [opf], with [extra] files. */
+export const testEpub = (opf = '<package/>', extra: [string, string][] = []) =>
+  testZip([
+    ['mimetype', 'application/epub+zip'],
+    ['META-INF/container.xml', '<container><rootfiles><rootfile full-path="OEBPS/content.opf"/></rootfiles></container>'],
+    ['OEBPS/content.opf', opf],
+    ...extra,
+  ])
