@@ -150,6 +150,9 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
             <Link to="/news" onClick={() => choose('/news')}>
               Book news
             </Link>
+            <Link to="/releases" onClick={() => choose('/releases')}>
+              New in Portugal
+            </Link>
             <Link to="/import" onClick={() => choose('/import')}>
               Import
             </Link>
