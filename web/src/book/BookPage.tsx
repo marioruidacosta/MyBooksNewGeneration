@@ -291,10 +291,10 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
         <div className="book-body">
           <AtAGlance
             book={book}
-            suggest={<SuggestToFriend key={id} book={book} />}
+            suggest={<SuggestToFriend key={`suggest ${id}`} book={book} />}
             whereItIs={
               <WhereItIs
-                key={id}
+                key={`where ${id}`}
                 store={store}
                 book={book}
                 onOpenShelf={onOpenShelf}
