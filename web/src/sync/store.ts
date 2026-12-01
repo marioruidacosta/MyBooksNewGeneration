@@ -559,6 +559,15 @@ export class LibraryStore {
     this.write(table, id, { deleted: true }, [], false)
   }
 
+  /** Marks a book's ebook record and bookmarks deleted (which syncs); its quotes stay. */
+  forgetEbook(bookId: string): void {
+    for (const row of [...this.rows.values()]) {
+      if (isDeleted(row)) continue
+      const its = (row.table === 'bookmarks' && row.fields.book_id === bookId) || (row.table === 'ebooks' && row.id === bookId)
+      if (its) this.write(row.table, row.id, { deleted: true }, [], false)
+    }
+  }
+
   /**
    * Brings back a book this site removed, writing only `deleted: false`, so a field someone else changed since (a
    * phone, within the seconds Undo is on offer) keeps its newer value. When the row is gone for good (the server's

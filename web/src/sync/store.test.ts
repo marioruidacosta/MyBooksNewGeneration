@@ -607,6 +607,31 @@ describe('LibraryStore', () => {
     expect(b.books()).toEqual([])
   }, T)
 
+  it('forgettingAnEbookTakesItsRecordAndBookmarksOnly', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'b1')
+    serverBook(server, 'b2')
+    for (const id of ['b1', 'b2']) {
+      server.write('ebooks', id, { format: 'EPUB', deleted: false }, { format: 1, deleted: 1 })
+      server.write('bookmarks', `m-${id}`, { book_id: id, label: 'x', deleted: false }, { label: 1, deleted: 1 })
+      server.write('quotes', `q-${id}`, { book_id: id, text: 'q', deleted: false }, { text: 1, deleted: 1 })
+    }
+    const store = open(server)
+    await store.load()
+    store.forgetEbook('b1')
+    expect(store.ebookIds()).toEqual(new Set(['b2']))
+    expect(store.hasPhoneData('b1')).toBe(false)
+    expect(store.hasPhoneData('b2')).toBe(true)
+    expect(store.quotes('b1')).toHaveLength(1)
+    expect(store.book('b1')).toBeDefined()
+    await store.idle()
+    expect(server.pushes.flat().map((c) => `${c.table}/${c.id}`).sort()).toEqual(['bookmarks/m-b1', 'ebooks/b1'])
+    // Nothing to forget: nothing to send.
+    store.forgetEbook('b1')
+    await store.idle()
+    expect(server.pushes.flat()).toHaveLength(2)
+  }, T)
+
   it('paperBooksLeaveOutEbooksAndAreStable', async () => {
     const server = new FakeServer()
     serverBook(server, 'plain')

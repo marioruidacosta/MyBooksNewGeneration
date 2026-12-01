@@ -7,12 +7,20 @@ export function fileSize(bytes: number): string {
   return bytes < 1024 * 1024 ? `${String(Math.max(1, Math.round(bytes / 1024)))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/** Lets go of the ebooks on this device whose book is gone (deleted here or on another device). */
+/**
+ * Keeps this device's ebooks in step with the library: lets go of the ones whose book is gone (deleted here or on another
+ * device) or was made a paper book, and marks a book never chosen as an ebook when its file is here (so every device
+ * knows).
+ */
 export function useEbookPruning(store: LibraryStore | null, shelf: Promise<EbookShelf | null> | null): void {
   useEffect(() => {
     if (!store || !shelf) return
     let last: string | null = null
     let listed: unknown = null
+    const tidy = async (s: EbookShelf) => {
+      await s.prune(new Set(store.books().filter((b) => b.medium !== 'PAPER').map((b) => b.id)))
+      for (const id of await s.ids()) if (store.book(id)?.medium === null) store.edit('books', id, { medium: 'EBOOK' })
+    }
     const prune = () => {
       // Only a library the cloud has answered for: an empty or partial one may just not be here yet.
       if (!store.hasPulled || store.localCopyFailed) return
@@ -20,11 +28,10 @@ export function useEbookPruning(store: LibraryStore | null, shelf: Promise<Ebook
       const books = store.books()
       if (books === listed) return
       listed = books
-      const ids = books.map((b) => b.id)
-      const key = ids.join('\n')
+      const key = books.map((b) => `${b.id} ${b.medium ?? ''}`).join('\n')
       if (key === last) return
       last = key
-      void shelf.then((s) => s?.prune(new Set(ids))).catch(() => {})
+      void shelf.then((s) => s && tidy(s)).catch(() => {})
     }
     prune()
     return store.subscribe(prune)

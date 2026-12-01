@@ -164,6 +164,60 @@ describe('the Ebook section of a book', () => {
     await waitFor(async () => expect(await shelf.info('b1')).toBeNull())
   })
 
+  function prune() {
+    function Harness() {
+      useEbookPruning(store, Promise.resolve(shelf))
+      return null
+    }
+    render(<Harness />)
+  }
+  const settled = () => act(async () => new Promise((r) => setTimeout(r, 50)))
+
+  it('choosingPaperRemovesTheFile', async () => {
+    store = await open()
+    await shelf.put('b1', epub())
+    await shelf.setPlace('b1', { cfi: 'c', fraction: 0.5 })
+    await shelf.addBookmark({ id: 'm', bookId: 'b1', cfi: 'c', label: 'x', at: 1 })
+    await shelf.addHighlight('b1', 'q1', 'c')
+    store.edit('books', 'b1', { medium: 'EBOOK' })
+    prune()
+    await settled()
+    expect(await shelf.info('b1')).not.toBeNull()
+    act(() => store.edit('books', 'b1', { medium: 'PAPER' }))
+    await waitFor(async () => expect(await shelf.info('b1')).toBeNull())
+    expect(await shelf.place('b1')).toBeNull()
+    expect(await shelf.bookmarks('b1')).toEqual([])
+    expect(await shelf.highlights('b1')).toEqual([])
+  })
+
+  it('aFileAlreadyHereMakesItsBookAnEbook', async () => {
+    store = await open()
+    store.create({ ...book('b1'), id: 'b2' })
+    store.create({ ...book('b1'), id: 'b3', medium: 'PAPER' })
+    await shelf.put('b1', epub())
+    await shelf.put('b3', epub())
+    prune()
+    await waitFor(() => expect(store.book('b1')?.medium).toBe('EBOOK'))
+    await settled()
+    // Never chosen, and it keeps its file.
+    expect(await shelf.info('b1')).not.toBeNull()
+    expect(store.book('b2')?.medium).toBeNull()
+    // Paper was chosen: the file goes, the choice stays.
+    expect(store.book('b3')?.medium).toBe('PAPER')
+    expect(await shelf.info('b3')).toBeNull()
+  })
+
+  it('nothingIsRemovedOrChosenBeforeTheLibraryHasLoaded', async () => {
+    store = await open([], true)
+    store.create({ ...book('b1'), id: 'b2', medium: 'PAPER' })
+    await shelf.put('b1', epub())
+    await shelf.put('b2', epub())
+    prune()
+    await settled()
+    expect(await shelf.info('b2')).not.toBeNull()
+    expect(store.book('b1')?.medium).toBeNull()
+  })
+
   it('aChangeThatLeavesTheBooksAloneDoesNotListThemAgain', async () => {
     // Sync status and other changes come often; only a new list of books is worth reading through.
     store = await open()

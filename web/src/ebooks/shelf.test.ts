@@ -33,6 +33,13 @@ describe('the ebooks kept on this device', () => {
     expect(await shelf.info('b1')).toMatchObject({ size: 13 })
   })
 
+  it('idsAreTheBooksWithAFile', async () => {
+    await shelf.put('b2', epub('b.epub'))
+    await shelf.put('b1', epub('a.epub'))
+    await shelf.setPlace('b3', { cfi: 'c', fraction: 0 })
+    expect((await shelf.ids()).sort()).toEqual(['b1', 'b2'])
+  })
+
   it('replacingKeepsOneFile', async () => {
     await shelf.put('b1', epub('Old.epub'))
     await shelf.put('b1', epub('New.epub'))
