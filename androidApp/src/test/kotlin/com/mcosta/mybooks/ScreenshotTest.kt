@@ -109,6 +109,7 @@ import okio.FileSystem
 import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -226,13 +227,17 @@ class ScreenshotTest {
             quotes.add(id, "Sem a vontade não se levanta nem um convento nem uma passarola.", 152)
             quotes.add(id, "Os olhos de Blimunda viam por dentro das pessoas.", 78)
         }
-        // The book has an EPUB on the phone: the Read button and the Ebook card show.
+        // The book has an EPUB on the phone: Where it is offers Read, Replace and Remove, and nothing else does.
         val ebooks = EbookRepository(db.ebookDao(), db.bookmarkDao(), EbookFiles(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "ebooks"), repo)
         runBlocking { ebooks.add(id, EbookFormat.EPUB, "memorial-do-convento.epub", Buffer().write(ByteArray(1_234_567))) }
         val vm = BookDetailViewModel(repo, id, CoroutineScope(SupervisorJob() + Dispatchers.Default), quoteRepo = quotes, ebookRepo = ebooks)
-        shoot("book", dark, ready = { vm.book.value != null && vm.quotes.value.size == 2 && vm.ebook.value != null }) {
+        shoot("book", dark, ready = { vm.book.value != null && vm.quotes.value.size == 2 && vm.ebook.value != null && vm.isEbook.value == true }) {
             BookDetailScreen(vm, onBack = {}, onEdit = {}, onRead = {}, onAddEbookFile = {})
         }
+        // The status Read, and the ebook's own: no other Read button, and no Ebook card.
+        assertEquals(2, compose.onAllNodesWithText("Read").fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodesWithText("Ebook").fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodesWithText("Replace").fetchSemanticsNodes().size)
     }
 
     /** A book without a cover: "Add a cover photo" offers the camera or the phone's photos. */
@@ -652,7 +657,7 @@ class ScreenshotTest {
         runBlocking { db.ebookDao().upsert(com.mcosta.mybooks.data.db.EbookEntity(id, EbookFormat.EPUB, "memorial-do-convento.epub", 1_234_567, day("2026-10-02"))) }
         val ebooks = EbookRepository(db.ebookDao(), db.bookmarkDao(), EbookFiles(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "ebooks"), repo)
         val vm = BookDetailViewModel(repo, id, CoroutineScope(SupervisorJob() + Dispatchers.Default), ebookRepo = ebooks)
-        shoot("ebook-elsewhere", dark, ready = { vm.book.value != null && vm.ebook.value != null }) {
+        shoot("ebook-elsewhere", dark, ready = { vm.book.value != null && vm.ebook.value != null && vm.isEbook.value == true }) {
             BookDetailScreen(vm, onBack = {}, onEdit = {}, onRead = {}, onAddEbookFile = {}, ebookElsewhere = true)
         }
         compose.onNodeWithText("Ebook on another device").assertExists()

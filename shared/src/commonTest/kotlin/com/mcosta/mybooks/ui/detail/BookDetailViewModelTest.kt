@@ -2,8 +2,18 @@
 
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.data.FakeBookmarkDao
+import com.mcosta.mybooks.data.FakeEbookDao
 import com.mcosta.mybooks.data.covers.CoverSuggestion
 import com.mcosta.mybooks.data.covers.CoverSuggestions
+import com.mcosta.mybooks.data.db.EbookEntity
+import com.mcosta.mybooks.data.ebooks.EbookFiles
+import com.mcosta.mybooks.data.ebooks.EbookRepository
+import com.mcosta.mybooks.domain.BookMedium
+import com.mcosta.mybooks.domain.EbookFormat
+import kotlinx.coroutines.test.runCurrent
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -329,5 +339,47 @@ class BookDetailViewModelTest : MainDispatcherTest() {
         vm.loadCoverSuggestion()
         assertNull(vm.coverSuggestion.value)
         assertEquals(false, asked)
+    }
+
+    private val ebookDao = FakeEbookDao()
+
+    private fun TestScope.withEbooks(id: Long): BookDetailViewModel {
+        val files = EbookFiles(FakeFileSystem(), "/ebooks".toPath(), io = kotlinx.coroutines.Dispatchers.Unconfined)
+        return BookDetailViewModel(repo, id, backgroundScope, ebookRepo = EbookRepository(ebookDao, FakeBookmarkDao(), files, repo))
+    }
+
+    @Test
+    fun whetherItIsAnEbookFollowsTheChoiceAndTheRecord() = runTest {
+        val id = newBook()
+        val vm = withEbooks(id)
+        assertEquals(false, vm.isEbook.first { it != null })
+        ebookDao.upsert(EbookEntity(id, EbookFormat.EPUB, "dune.epub", 3, 1))
+        assertEquals(true, vm.isEbook.first { it == true })
+        repo.setMedium(id, BookMedium.PAPER)
+        assertEquals(false, vm.isEbook.first { it == false })
+        assertTrue(vm.canChoose)
+        assertEquals(false, inStore(id).first.canChoose)
+    }
+
+    @Test
+    fun choosingEbookOffersUndoOnlyForABookThatWasOnAShelf() = runTest {
+        val id = newBook()
+        val vm = withEbooks(id)
+        var undo: (() -> Unit)? = null
+        vm.chooseEbook { undo = it }
+        advanceUntilIdle()
+        assertEquals(BookMedium.EBOOK, repo.getBook(id)!!.medium)
+        assertNull(undo)
+
+        vm.choosePaper()
+        runCurrent()
+        assertEquals(BookMedium.PAPER, repo.getBook(id)!!.medium)
+        repo.setPlace(id, "s1", 2.0)
+        vm.chooseEbook { undo = it }
+        advanceUntilIdle()
+        assertNull(repo.getBook(id)!!.shelfId)
+        assertNotNull(undo).invoke()
+        runCurrent()
+        assertEquals(BookMedium.PAPER to "s1", repo.getBook(id)!!.let { it.medium to it.shelfId })
     }
 }

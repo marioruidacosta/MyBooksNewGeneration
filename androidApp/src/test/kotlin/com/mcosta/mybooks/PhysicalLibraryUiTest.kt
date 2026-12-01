@@ -9,9 +9,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -25,18 +27,23 @@ import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.createAndroidDatabase
+import com.mcosta.mybooks.data.ebooks.EbookState
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.Ebook
+import com.mcosta.mybooks.domain.EbookFormat
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.physical.Bookcase
 import com.mcosta.mybooks.physical.BookcaseColumn
 import com.mcosta.mybooks.physical.BookcaseStore
 import com.mcosta.mybooks.ui.LocalCoverStore
+import com.mcosta.mybooks.ui.ebooks.EbookOptions
 import com.mcosta.mybooks.ui.physical.BookcaseDrawing
 import com.mcosta.mybooks.ui.physical.BookcaseEditScreen
 import com.mcosta.mybooks.ui.physical.BookcaseScreen
 import com.mcosta.mybooks.ui.physical.PickBooksContent
+import com.mcosta.mybooks.ui.physical.ShelfPlaceOf
 import com.mcosta.mybooks.ui.physical.ShelfScreen
 import com.mcosta.mybooks.ui.physical.WhereItIsCard
 import com.mcosta.mybooks.ui.physical.WithoutPlaceScreen
@@ -581,7 +588,10 @@ class PhysicalLibraryUiTest {
         val current = vm.state.value
         compose.setContent {
             MyBooksTheme {
-                WhereItIsCard(book, current.bookcases, vm::booksOn, onChoose, onTakeOff, onOpenShelf = {}, onAddBookcase = onAddBookcase)
+                WhereItIsCard(
+                    book, ebook = false, fileHere = false,
+                    shelf = { ShelfPlaceOf(book, current.bookcases, vm::booksOn, onChoose, onTakeOff, onOpenShelf = {}, onAddBookcase = onAddBookcase) },
+                )
             }
         }
     }
@@ -686,5 +696,126 @@ class PhysicalLibraryUiTest {
         assertEquals("After", book.title)
         assertEquals("s2", book.shelfId)
         assertEquals(3.0, book.shelfPosition)
+    }
+
+    // ---- paper or ebook, in Where it is ----
+
+    private val done = mutableListOf<String>()
+
+    private fun where(
+        ebook: Boolean,
+        state: EbookState? = null,
+        status: ReadingStatus = ReadingStatus.TO_READ,
+        shelves: Boolean = true,
+        reader: Boolean = true,
+        elsewhere: Boolean = false,
+    ) = compose.setContent {
+        MyBooksTheme {
+            WhereItIsCard(
+                Book(id = 1, title = "Emma", status = status), ebook = ebook, fileHere = state?.fileOnPhone == true,
+                shelf = if (shelves) ({ ShelfPlaceOf(Book(id = 1, title = "Emma"), listOf(window), { emptyList() }, {}, {}, {}, {}) }) else null,
+                ebookOptions = if (reader) ({ EbookOptions(state, onRead = { done += "read" }, onAdd = { done += "add" }, onRemove = { done += "remove" }, elsewhere = elsewhere) }) else null,
+                onPaper = { done += "paper" }, onEbook = { done += "ebook" },
+            )
+        }
+    }
+
+    private fun file(onPhone: Boolean) = EbookState(Ebook(1, EbookFormat.EPUB, "emma.epub", 1_234_567, dateAdded = 0), onPhone)
+
+    private fun none(vararg texts: String) = texts.forEach { compose.onNodeWithText(it).assertDoesNotExist() }
+
+    @Test
+    fun aPaperBookOffersAShelfAndNoEbook() {
+        where(ebook = false)
+        compose.onNodeWithText("Paper").assertIsSelected()
+        compose.onNodeWithText("Put on a shelf").assertExists()
+        none("Add ebook", "Read", "Replace", "Remove")
+        compose.onNodeWithText("Ebook").performClick()
+        assertEquals(listOf("ebook"), done)
+    }
+
+    @Test
+    fun anEbookOffersItsFileAndNoShelf() {
+        where(ebook = true)
+        compose.onNodeWithText("Ebook").assertIsSelected()
+        none("Put on a shelf", "Read", "Replace", "Remove")
+        compose.onNodeWithText("Add ebook").performClick()
+        assertEquals(listOf("add"), done)
+    }
+
+    @Test
+    fun anEbookOnThePhoneIsReadReplacedAndRemoved() {
+        where(ebook = true, state = file(onPhone = true))
+        compose.onNodeWithText("EPUB · 1.2 MB", substring = true).assertExists()
+        compose.onNodeWithText("Read").performClick()
+        compose.onNodeWithText("Replace").performClick()
+        compose.onNodeWithText("Remove").performClick()
+        compose.onNodeWithText("Remove the ebook file?").assertExists()
+        compose.onAllNodesWithText("Remove").onLast().performClick()
+        assertEquals(listOf("read", "add", "remove"), done)
+        none("Add ebook")
+    }
+
+    @Test
+    fun choosingPaperAlwaysAsks() {
+        where(ebook = true)
+        compose.onNodeWithText("Paper").performClick()
+        compose.onNodeWithText("Change to Paper?").assertExists()
+        compose.onNodeWithText("Any ebook file of this book is removed from all your devices, with your place and bookmarks. Quotes stay.").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(emptyList<String>(), done)
+        compose.onNodeWithText("Paper").performClick()
+        compose.onNodeWithText("Change to Paper").performClick()
+        assertEquals(listOf("paper"), done)
+    }
+
+    @Test
+    fun choosingWhatItIsAlreadyDoesNothing() {
+        where(ebook = false)
+        compose.onNodeWithText("Paper").performClick()
+        assertEquals(emptyList<String>(), done)
+        none("Change to Paper?")
+    }
+
+    @Test
+    fun anEbookOnAnotherDeviceCanBeAddedHere() {
+        where(ebook = true, state = file(onPhone = false), elsewhere = true)
+        compose.onNodeWithText("Ebook on another device").assertExists()
+        compose.onNodeWithText("Add it here").performClick()
+        assertEquals(listOf("add"), done)
+    }
+
+    @Test
+    fun anEbookWhoseFileIsGoneCanBeAddedAgain() {
+        where(ebook = true, state = file(onPhone = false))
+        compose.onNodeWithText("Ebook file not on this phone").assertExists()
+        compose.onNodeWithText("Add it again").assertExists()
+    }
+
+    @Test
+    fun withNoPhysicalLibraryTheEbookIsStillThere() {
+        where(ebook = true, shelves = false)
+        compose.onNodeWithText("Paper").assertExists()
+        compose.onNodeWithText("Add ebook").assertExists()
+    }
+
+    @Test
+    fun withNoReaderThereAreNoEbookOptions() {
+        where(ebook = true, reader = false)
+        compose.onNodeWithText("Ebook").assertIsSelected()
+        none("Add ebook", "Put on a shelf")
+    }
+
+    @Test
+    fun aToBuyBookShowsOnlyAnEbookFileItHas() {
+        where(ebook = true, state = file(onPhone = true), status = ReadingStatus.WISHLIST)
+        compose.onNodeWithText("Read").assertExists()
+        none("Paper")
+    }
+
+    @Test
+    fun aToBuyBookWithNoFileShowsNothing() {
+        where(ebook = true, state = file(onPhone = false), status = ReadingStatus.WISHLIST)
+        none("Where it is", "Paper", "Add it again")
     }
 }

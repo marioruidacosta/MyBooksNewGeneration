@@ -19,8 +19,10 @@ import com.mcosta.mybooks.data.ebooks.EbookRepository
 import com.mcosta.mybooks.data.ebooks.EbookState
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.domain.seriesOrder
+import com.mcosta.mybooks.physical.isEbook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -54,7 +56,7 @@ class BookDetailViewModel(
     private val authors: AuthorInfoSource? = null,
     /** The book's quotes; null shows none (tests that don't involve them). */
     private val quoteRepo: QuoteRepository? = null,
-    /** The book's ebook file; null shows no Ebook card (tests that don't involve it). */
+    /** The book's ebook file; null offers no Paper or Ebook choice (tests that don't involve it). */
     private val ebookRepo: EbookRepository? = null,
     /** What Wikidata knows about the work, under the header's details; null shows only the book's own details. */
     private val bookFacts: BookFactsSource? = null,
@@ -114,6 +116,31 @@ class BookDetailViewModel(
     /** The book's ebook and whether its file is on this phone; null without one. */
     val ebook: StateFlow<EbookState?> = (ebookRepo?.observe(id) ?: flowOf(null))
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether the book is an ebook; null until known. */
+    val isEbook: StateFlow<Boolean?> =
+        combine(repo.observeBook(id), ebookRepo?.observe(id) ?: flowOf(null)) { book, ebook ->
+            book?.isEbook(if (ebook == null) emptySet() else setOf(id))
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Whether the book can be changed between Paper and Ebook. */
+    val canChoose: Boolean get() = ebookRepo != null
+
+    /** A paper book from now on: its ebook goes, on every device. */
+    fun choosePaper() {
+        val repo = ebookRepo ?: return
+        saveScope.launch { repo.choosePaper(id) }
+    }
+
+    /** An ebook from now on; [onTakenOff] gets the undo when that takes it off a shelf. */
+    fun chooseEbook(onTakenOff: (undo: () -> Unit) -> Unit) {
+        val ebooks = ebookRepo ?: return
+        viewModelScope.launch {
+            val shelf = repo.getBook(id)?.shelfId
+            val undo = ebooks.chooseEbook(id)
+            if (shelf != null) onTakenOff { saveScope.launch { undo() } }
+        }
+    }
 
     /** Deletes the ebook file; bookmarks and highlights stay. */
     fun removeEbook() {
