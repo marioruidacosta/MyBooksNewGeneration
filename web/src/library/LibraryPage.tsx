@@ -24,6 +24,7 @@ import {
 import {
   allTags, countByStatus, matches, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
 } from './filters'
+import { loadKept, saveKept } from './keptFilters'
 
 function loadVisibility(): VisibilityState {
   try {
@@ -172,7 +173,12 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
   // Newest first until a column is chosen.
   const data = useMemo(() => books.slice().sort((a, b) => b.dateAdded - a.dateAdded), [books])
   const toast = useToast()
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS)
+  // As they were left on this visit; a tag no book has any more would hide every book.
+  const [kept] = useState(() => {
+    const { filters: f, sorting: s } = loadKept(store.owner)
+    return { filters: f.tag === '' || store.books().some((b) => b.tags.includes(f.tag)) ? f : { ...f, tag: '' }, sorting: s }
+  })
+  const [filters, setFilters] = useState<Filters>(kept.filters)
   const cellActions = useMemo<CellActions>(
     () => ({
       // The status and the dates it goes with, exactly as the book page and the bulk bar do.
@@ -202,7 +208,8 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
   )
   const columns = useMemo(() => makeColumns(onOpen, cellActions), [onOpen, cellActions])
 
-  const [sorting, setSorting] = useState<SortingState>([])
+  const [sorting, setSorting] = useState<SortingState>(kept.sorting)
+  useEffect(() => saveKept(store.owner, { filters, sorting }), [store, filters, sorting])
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>(loadVisibility)
   const [view, setView] = useState<LibraryView>(loadView)

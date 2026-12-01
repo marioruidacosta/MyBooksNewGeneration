@@ -98,6 +98,59 @@ afterEach(async () => {
   await Promise.all(stores.splice(0).map((s) => s.close()))
 })
 
+describe('the filters last', () => {
+  const some = () => [
+    book('1', { title: 'Emma', authors: 'Jane Austen', status: 'READ', tags: ['classic'], lentTo: 'Ana' }),
+    book('2', { title: 'Persuasion', authors: 'Jane Austen', status: 'READ', tags: ['classic'], lentTo: 'Ana' }),
+    book('3', { title: 'Dune', authors: 'Frank Herbert', status: 'TO_READ' }),
+  ]
+
+  it('filtersAndSortAreThereAfterAnotherPage', async () => {
+    const user = userEvent.setup()
+    const store = await open(some())
+    const { unmount, again } = show(store)
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'austen')
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'READ')
+    await user.selectOptions(screen.getByLabelText('Filter by tag'), 'classic')
+    await user.selectOptions(screen.getByLabelText('Filter by lending'), 'out')
+    await user.click(screen.getByRole('button', { name: /^Title/ }))
+    await user.click(screen.getByRole('button', { name: /^Title/ }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select Emma' }))
+    expect(titles()).toEqual(['Persuasion', 'Emma'])
+    unmount()
+    again()
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('austen')
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('READ')
+    expect(screen.getByLabelText('Filter by tag')).toHaveValue('classic')
+    expect(screen.getByLabelText('Filter by lending')).toHaveValue('out')
+    expect(titles()).toEqual(['Persuasion', 'Emma'])
+    expect(screen.getByRole('checkbox', { name: 'Select Emma' })).not.toBeChecked()
+  }, T)
+
+  it('clearingTheFiltersLastsToo', async () => {
+    const user = userEvent.setup()
+    const store = await open(some())
+    const { unmount, again } = show(store)
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'dune')
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    unmount()
+    again()
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveValue('')
+    expect(titles()).toHaveLength(3)
+  }, T)
+
+  it('aTagNoBookHasAnyMoreIsDropped', async () => {
+    const user = userEvent.setup()
+    const store = await open(some())
+    const { unmount, again } = show(store)
+    await user.selectOptions(screen.getByLabelText('Filter by tag'), 'classic')
+    unmount()
+    for (const id of ['1', '2']) store.edit('books', id, { tags: [] })
+    again()
+    expect(titles()).toHaveLength(3)
+  }, T)
+})
+
 describe('LibraryPage', () => {
   it('searchIgnoresAccents', async () => {
     const store = await open([
