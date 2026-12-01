@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { shelfFor, type EbookShelf } from '../ebooks/shelf'
+import { isInstalled } from '../pwa/installed'
 import { IsbnKeypad } from '../scan/IsbnKeypad'
 import type { LibraryStore } from '../sync/store'
 import { addBook, inLibrary } from './addBook'
+import { AddEbook } from './AddEbook'
 import { defaultLookup, normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from './lookup'
 import { PasteIsbns } from './PasteIsbns'
 
@@ -35,10 +38,18 @@ type Props = {
   initialIsbn?: string
   /** Opens the camera scanner; left out, there is no Scan button. */
   onScan?: () => void
+  /** The app installed on the Home Screen (ebooks are added there); left out, this browser is asked. */
+  installed?: boolean
+  /** The ebooks kept on this device; left out, the signed-in account's. */
+  shelf?: Promise<EbookShelf | null>
+  /** Opens a book's ebook in the reader. */
+  onRead?: (id: string) => void
 }
 
-/** Add books, each way on its own: scan with the camera, the ISBN keypad; then a list of pasted ISBNs. */
-export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, onScan }: Props) {
+const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
+
+/** Add books, each way on its own: scan with the camera, the ISBN keypad, an ebook file; then a list of pasted ISBNs. */
+export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, onScan, installed = isInstalled(), shelf, onRead = () => {} }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const [results, setResults] = useState<Found[] | null>(null)
   const [busy, setBusy] = useState(false)
@@ -101,6 +112,7 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, initialIsbn, on
           </button>
           <p className="hint">Type the ISBN on a keypad.</p>
         </section>
+        <AddEbook store={store} installed={installed} shelf={installed ? shelf ?? shelfFor(store.owner) : NO_SHELF} onOpen={onOpen} onRead={onRead} />
       </div>
       {keypad && (
         <IsbnKeypad onLookUp={(isbn) => void lookUp(isbn)} onClose={() => setKeypad(false)} />

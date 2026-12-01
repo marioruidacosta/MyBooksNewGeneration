@@ -168,6 +168,7 @@ function AddRoute() {
       initialIsbn={isbn}
       onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
       onScan={() => void navigate({ to: '/scan' })}
+      onRead={(id) => void navigate({ to: '/book/$id/read', params: { id } })}
     />
   )
 }

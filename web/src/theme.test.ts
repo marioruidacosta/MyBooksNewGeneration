@@ -261,6 +261,13 @@ describe('the bookcase drawing', () => {
     expect(css).toMatch(/\.reader__bar\s*\{[^}]*background:\s*inherit/)
   })
 
+  it('thePaperOrEbookChoiceIsAsWideAsSuggestToAFriend', () => {
+    // Both fill the summary's width.
+    const rule = /\.medium-choice\s*\{[^}]*\}/.exec(css)?.[0] ?? ''
+    expect(rule).not.toBe('')
+    expect(rule).not.toMatch(/max-width|justify-self/)
+  })
+
   it('thePaperOrEbookChoiceKeepsItsWordsBesideTheirMarks', () => {
     // Labels are columns elsewhere on the page.
     expect(css).toMatch(/\.medium-choice label\s*\{[^}]*flex-direction:\s*row/)
