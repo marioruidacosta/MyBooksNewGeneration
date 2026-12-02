@@ -1,4 +1,5 @@
 import { clearKept } from '../library/keptFilters'
+import { clearKeptReleases } from '../releases/keptReleases'
 import { supabase } from '../supabase'
 import { authStorageKey } from '../supabase-config'
 import { raiseGuard } from './guardedStorage'
@@ -21,6 +22,7 @@ export async function signOut(): Promise<void> {
   // First of all, before anything can finish meanwhile: a refresh already retrying must not write the session back.
   raiseGuard(storedSession()?.user.id ?? null)
   clearKept()
+  clearKeptReleases()
   if (typeof navigator === 'undefined' || navigator.onLine !== false) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const outcome = await Promise.race([

@@ -48,11 +48,11 @@ const icons = {
 }
 
 /** The pages under More: the bar holds the four used most. */
-const MORE_PATHS = ['/year', '/physical', '/news', '/import', '/tidy']
+const MORE_PATHS = ['/year', '/physical', '/news', '/releases', '/import', '/tidy']
 
 /**
  * The phone's main navigation, fixed at the bottom where a thumb reaches (the installed app has no browser Back button):
- * Library, Add, Community, Challenges, and More for the year, news, Import, Tidy up, the theme and signing out.
+ * Library, Add, Community, Challenges, and More for the year, news, New in Portugal, Import, Tidy up, the theme and signing out.
  */
 export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
   const [open, setOpen] = useState(false)
@@ -149,6 +149,9 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
             </Link>
             <Link to="/news" onClick={() => choose('/news')}>
               Book news
+            </Link>
+            <Link to="/releases" onClick={() => choose('/releases')}>
+              New in Portugal
             </Link>
             <Link to="/import" onClick={() => choose('/import')}>
               Import

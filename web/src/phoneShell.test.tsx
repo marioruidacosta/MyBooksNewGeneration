@@ -62,6 +62,7 @@ describe('the phone layout', () => {
     expect(within(menu).getByRole('link', { name: 'Year in books' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/year')
     expect(within(menu).getByRole('link', { name: 'Physical library' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/physical')
     expect(within(menu).getByRole('link', { name: 'Book news' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/news')
+    expect(within(menu).getByRole('link', { name: 'New in Portugal' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/releases')
     expect(within(menu).getByRole('link', { name: 'Import' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/import')
     expect(within(menu).getByRole('link', { name: 'Tidy up' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/tidy')
     expect(within(menu).getByLabelText('Theme')).toBeInTheDocument()
@@ -118,6 +119,14 @@ describe('the phone layout', () => {
     expect(document.body).not.toHaveFocus()
   })
 
+  it('moreHoldsNewInPortugal', async () => {
+    setPhone(true)
+    window.history.pushState({}, '', '/MyBooksNewGeneration/app/releases')
+    render(<App createApi={() => api} />)
+    const bar = await screen.findByRole('navigation', { name: 'Main' })
+    expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
+  })
+
   it('choosingYearOrNewsFromTheSheetPutsFocusOnTheNewPage', async () => {
     setPhone(true)
     const user = userEvent.setup({ delay: null })
@@ -140,7 +149,7 @@ describe('the phone layout', () => {
     render(<App createApi={() => api} />)
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
     expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Year in books', 'Book news',
+      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Year in books', 'Book news', 'New in Portugal',
     ])
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ctrl K|⌘ K/)).toBeInTheDocument()
