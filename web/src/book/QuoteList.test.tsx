@@ -68,7 +68,8 @@ describe('a quote from a photo', () => {
     await user.click(await screen.findByRole('button', { name: 'Whole page' }))
     expect((newQuote() as HTMLTextAreaElement).value).toHaveLength(5000)
     expect(quotePage()).toHaveValue(null)
-  })
+    // 1,200 boxes take about 4 s on their own; the whole suite at once makes it slower.
+  }, 15_000)
 
   it('aPhotoWithNoTextSaysSo', async () => {
     const user = userEvent.setup()

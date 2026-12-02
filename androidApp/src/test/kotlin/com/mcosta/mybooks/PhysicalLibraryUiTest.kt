@@ -177,7 +177,7 @@ class PhysicalLibraryUiTest {
     fun moreOpensPhysicalLibrary() {
         var opened = false
         compose.setContent {
-            MyBooksTheme { MoreScreen(onOpenPhysical = { opened = true }, onOpenNews = {}, onOpenSettings = {}) }
+            MyBooksTheme { MoreScreen(onOpenPhysical = { opened = true }, onOpenNews = {}, onOpenQuotes = {}, onOpenSettings = {}) }
         }
         val physical = compose.onNodeWithText("Physical library").getUnclippedBoundsInRoot().top
         val news = compose.onNodeWithText("Book news").getUnclippedBoundsInRoot().top

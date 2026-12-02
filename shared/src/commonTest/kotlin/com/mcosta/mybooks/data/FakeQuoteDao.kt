@@ -16,6 +16,9 @@ class FakeQuoteDao : QuoteDao {
     override fun observeForBook(bookId: Long): Flow<List<QuoteEntity>> =
         rows.map { m -> m.values.filter { !it.deleted && it.bookId == bookId }.sortedWith(order) }
 
+    override fun observeAll(): Flow<List<QuoteEntity>> =
+        rows.map { m -> m.values.filter { !it.deleted }.sortedWith(compareByDescending<QuoteEntity> { it.dateAdded }.thenByDescending { it.id }) }
+
     override suspend fun forBook(bookId: Long) = rows.value.values.filter { !it.deleted && it.bookId == bookId }.sortedWith(order)
     override suspend fun getAll() = rows.value.values.filter { !it.deleted }.sortedWith(compareBy<QuoteEntity> { it.bookId }.then(order))
     override suspend fun getAllAny() = rows.value.values.sortedBy { it.id }

@@ -35,6 +35,8 @@ import com.mcosta.mybooks.data.releases.NOT_STATED
 import com.mcosta.mybooks.data.releases.ReleaseFilter
 import com.mcosta.mybooks.data.releases.ReleaseGenre
 import com.mcosta.mybooks.ui.news.NewsScreen
+import com.mcosta.mybooks.ui.quotes.QuotesScreen
+import com.mcosta.mybooks.ui.quotes.QuotesViewModel
 import com.mcosta.mybooks.ui.settings.MoreScreen
 import com.mcosta.mybooks.ui.news.NewsViewModel
 import com.mcosta.mybooks.ui.releases.ReleaseBookScreen
@@ -150,6 +152,8 @@ object Routes {
     const val EDIT = "edit/{id}"
     const val BOOK = "book/{id}"
     const val MORE = "more"
+    /** Every quote of the library. */
+    const val QUOTES = "quotes"
     /** The physical library: the bookcases in your home and where each book is. */
     const val PHYSICAL = "physical"
     const val BOOKCASE = "physical/case/{id}"
@@ -645,7 +649,15 @@ fun MyBooksNavHost(
                 MoreScreen(
                     onOpenPhysical = { nav.navigate(Routes.PHYSICAL) },
                     onOpenNews = { nav.navigate(Routes.NEWS) },
+                    onOpenQuotes = { nav.navigate(Routes.QUOTES) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                )
+            }
+            screen(Routes.QUOTES) {
+                QuotesScreen(
+                    viewModel = viewModel { QuotesViewModel(container.quotes, container.repository) },
+                    onBack = { nav.popBackStack() },
+                    onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }
             screen(Routes.PHYSICAL) {

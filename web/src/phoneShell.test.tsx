@@ -119,6 +119,14 @@ describe('the phone layout', () => {
     expect(document.body).not.toHaveFocus()
   })
 
+  it('moreHoldsQuotes', async () => {
+    setPhone(true)
+    window.history.pushState({}, '', '/MyBooksNewGeneration/app/quotes')
+    render(<App createApi={() => api} />)
+    const bar = await screen.findByRole('navigation', { name: 'Main' })
+    expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
+  })
+
   it('moreHoldsNewInPortugal', async () => {
     setPhone(true)
     window.history.pushState({}, '', '/MyBooksNewGeneration/app/releases')
@@ -149,7 +157,7 @@ describe('the phone layout', () => {
     render(<App createApi={() => api} />)
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
     expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Year in books', 'Book news', 'New in Portugal',
+      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Quotes', 'Year in books', 'Book news', 'New in Portugal',
     ])
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ctrl K|⌘ K/)).toBeInTheDocument()
@@ -222,6 +230,27 @@ describe('going back from a book', () => {
     await user.click(await screen.findByRole('button', { name: /^Stoner/ }))
     await user.click(await screen.findByRole('button', { name: 'Back to Tidy up' }))
     expect(await screen.findByRole('heading', { name: 'Tidy up' })).toBeInTheDocument()
+  })
+
+  it('aBookOpenedFromQuotesGoesBackToThemWithTheSearch', async () => {
+    window.history.pushState({}, '', '/MyBooksNewGeneration/app/quotes')
+    const user = userEvent.setup({ delay: null })
+    const base = apiWith(stoner)
+    const quote = { book_id: 'b1', text: 'A lifelong quiet.', page: null, date_added: 5, position: null, deleted: false }
+    const withQuote: SyncApi = {
+      ...base,
+      pull: async (after) => {
+        const page = await base.pull(after, 1000)
+        if (after !== 0) return page
+        const times = Object.fromEntries(Object.keys(quote).map((f) => [f, 1]))
+        return { rows: [...page.rows, { table: 'quotes', id: 'q1', fields: quote, times, seq: 3 }], last: 3 }
+      },
+    }
+    render(<App createApi={() => withQuote} />)
+    await user.type(await screen.findByRole('searchbox', { name: 'Search words, book or author' }), 'quiet')
+    await user.click(await screen.findByRole('button', { name: 'Stoner' }))
+    await user.click(await screen.findByRole('button', { name: 'Back to Quotes' }))
+    expect(await screen.findByRole('searchbox', { name: 'Search words, book or author' })).toHaveValue('quiet')
   })
 
   it('anUnknownOriginGoesBackToTheLibrary', async () => {

@@ -22,6 +22,18 @@ class QuoteRepositoryTest {
     private suspend fun saved(book: Book) = (repo.save(book) as SaveResult.Saved).id
 
     @Test
+    fun allQuotesAreNewestFirst() = runTest {
+        var now = 100L
+        val timed = QuoteRepository(quoteDao, clock = { now })
+        timed.add(1, "Oldest", null)
+        now = 300L
+        timed.add(2, "Newest", null)
+        now = 200L
+        timed.add(1, "Middle", null)
+        assertEquals(listOf("Newest", "Middle", "Oldest"), timed.observeAll().first().map { it.text })
+    }
+
+    @Test
     fun quotesAreInPageOrderWithUnpagedOnesLast() = runTest {
         quotes.add(1, "Later", 120)
         quotes.add(1, "No page", null)
