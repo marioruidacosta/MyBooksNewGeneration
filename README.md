@@ -42,6 +42,9 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   deposit records), by genre, for the current month and the six before it. Add a book to your library, or
   open it at Bertrand, Almedina, Wook or Fnac. Built nightly by a GitHub Actions job; see
   [docs/releases-setup.md](docs/releases-setup.md).
+- **Quotes** (More → Quotes, also on the website): every quote you've saved, newest first, each on its book's
+  colour; search by words, book or author, and share one as a picture (paper, the book's cover, the title and
+  author) through the share sheet, or as a download on a computer.
 - **Staying signed in**: each device keeps its own session. After 7 days without use it asks you to sign in again, and
   your library stays on the device. A nightly job on the server ends sessions of devices that never come back.
 - **Settings**: export the library, including cover photos, to a `.zip` file / import it back
@@ -102,8 +105,8 @@ Then:
 
 `web/` is a React site that works as another synced device for the MyBooks app: sign in with the same email code and
 you see the same library, and edits on either side reach the other within seconds. It also does the add-a-book
-search, import/export, tidy-up, the community (feed, friends, profiles, reviews), reading challenges and New in Portugal
-(the same published lists as the apps).
+search, import/export, tidy-up, the community (feed, friends, profiles, reviews), reading challenges, New in Portugal
+(the same published lists as the apps) and Quotes.
 
 It lives at https://marioruidacosta.github.io/MyBooksNewGeneration/app/ (the pages in `docs/` stay at the site root).
 
