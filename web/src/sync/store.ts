@@ -150,6 +150,7 @@ export class LibraryStore {
   private booksMemo: Book[] | null = null
   private paperMemo: Book[] | null = null
   private quotesMemo = new Map<string, Quote[]>()
+  private allQuotesMemo: Quote[] | null = null
 
   constructor(options: StoreOptions) {
     this.api = options.api
@@ -415,6 +416,22 @@ export class LibraryStore {
       this.quotesMemo.set(bookId, out)
     }
     return out
+  }
+
+  /** Every live quote of a live book, newest first (the same moment: the later id first). */
+  allQuotes(): Quote[] {
+    if (!this.allQuotesMemo) {
+      const out: Quote[] = []
+      for (const row of this.rows.values()) {
+        if (row.table !== 'quotes' || isDeleted(row)) continue
+        const book = this.rows.get(rowKey('books', String(row.fields.book_id)))
+        if (!book || isDeleted(book)) continue
+        out.push(this.asQuote(row))
+      }
+      out.sort((a, b) => b.dateAdded - a.dateAdded || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+      this.allQuotesMemo = out
+    }
+    return this.allQuotesMemo
   }
 
   /** The ebook a phone keeps for a book (the site only shows it), or undefined. A new object each call. */
@@ -917,6 +934,7 @@ export class LibraryStore {
     this.booksMemo = null
     this.paperMemo = null
     this.quotesMemo.clear()
+    this.allQuotesMemo = null
     this.emit()
   }
 

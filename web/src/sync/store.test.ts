@@ -1022,3 +1022,53 @@ describe('LibraryStore', () => {
     expect(store.book('b1')).toBeDefined()
   }, T)
 })
+
+describe('every quote', () => {
+  const quote = (id: string, bookId: string, dateAdded: number) =>
+    ({ id, bookId, text: `Text ${id}`, page: null, dateAdded, position: null, deleted: false })
+
+  it('allQuotesAreNewestFirst', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'b1')
+    const store = open(server)
+    await store.load()
+    store.createQuote(quote('q1', 'b1', 100))
+    store.createQuote(quote('q2', 'b1', 300))
+    store.createQuote(quote('q3', 'b1', 200))
+    store.createQuote(quote('q4', 'b1', 300))
+    // The same moment: the later id first.
+    expect(store.allQuotes().map((q) => q.id)).toEqual(['q4', 'q2', 'q3', 'q1'])
+  }, T)
+
+  it('allQuotesSkipsDeletedBooks', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'b1')
+    serverBook(server, 'b2')
+    const store = open(server)
+    await store.load()
+    store.createQuote(quote('qa', 'b1', 100))
+    store.createQuote(quote('qb', 'b2', 200))
+    const before = store.allQuotes()
+    expect(before.map((q) => q.id)).toEqual(['qb', 'qa'])
+
+    // Deleted on a phone; its quote's row is still live here.
+    server.write('books', 'b2', { deleted: true }, { deleted: 900 })
+    server.ping()
+    await store.idle()
+    expect(store.allQuotes().map((q) => q.id)).toEqual(['qa'])
+    expect(store.allQuotes()).not.toBe(before)
+  }, T)
+
+  it('allQuotesIsTheSameArrayUntilAChange', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'b1')
+    const store = open(server)
+    await store.load()
+    store.createQuote(quote('q1', 'b1', 100))
+    const first = store.allQuotes()
+    expect(store.allQuotes()).toBe(first)
+    store.createQuote(quote('q2', 'b1', 200))
+    expect(store.allQuotes()).not.toBe(first)
+    expect(store.allQuotes().map((q) => q.id)).toEqual(['q2', 'q1'])
+  }, T)
+})
