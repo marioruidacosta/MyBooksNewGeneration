@@ -119,6 +119,14 @@ describe('the phone layout', () => {
     expect(document.body).not.toHaveFocus()
   })
 
+  it('moreHoldsQuotes', async () => {
+    setPhone(true)
+    window.history.pushState({}, '', '/MyBooksNewGeneration/app/quotes')
+    render(<App createApi={() => api} />)
+    const bar = await screen.findByRole('navigation', { name: 'Main' })
+    expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
+  })
+
   it('moreHoldsNewInPortugal', async () => {
     setPhone(true)
     window.history.pushState({}, '', '/MyBooksNewGeneration/app/releases')
@@ -149,7 +157,7 @@ describe('the phone layout', () => {
     render(<App createApi={() => api} />)
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
     expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Year in books', 'Book news', 'New in Portugal',
+      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Quotes', 'Year in books', 'Book news', 'New in Portugal',
     ])
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ctrl K|⌘ K/)).toBeInTheDocument()

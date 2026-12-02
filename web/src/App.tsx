@@ -54,6 +54,7 @@ const TidyPage = lazy(() => import('./tidy/TidyPage').then((m) => ({ default: m.
 const ScanPage = lazy(() => import('./scan/ScanPage').then((m) => ({ default: m.ScanPage })))
 const ReaderPage = lazy(() => import('./ebooks/ReaderPage').then((m) => ({ default: m.ReaderPage })))
 const YearPage = lazy(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })))
+const QuotesPage = lazy(() => import('./quotes/QuotesPage').then((m) => ({ default: m.QuotesPage })))
 const ReleasesPage = lazy(() => import('./releases/ReleasesPage').then((m) => ({ default: m.ReleasesPage })))
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
 const ChallengesPage = lazy(() => import('./year/ChallengesPage').then((m) => ({ default: m.ChallengesPage })))
@@ -128,6 +129,7 @@ function Shell() {
               <Link to="/physical">Physical library</Link>
               <Link to="/import">Import</Link>
               <Link to="/tidy">Tidy up</Link>
+              <Link to="/quotes">Quotes</Link>
               <Link to="/year">Year in books</Link>
               <Link to="/news">Book news</Link>
               <Link to="/releases">New in Portugal</Link>
@@ -300,6 +302,18 @@ function ReleasesRoute() {
     <PageBoundary>
       <Suspense fallback={loadingPage}>
         <ReleasesPage store={store} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+      </Suspense>
+    </PageBoundary>
+  )
+}
+
+function QuotesRoute() {
+  const store = useStore()
+  const navigate = useNavigate()
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <QuotesPage store={store} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
       </Suspense>
     </PageBoundary>
   )
@@ -626,6 +640,13 @@ const newsRoute = createRoute({
   component: NewsRoute,
 })
 
+const quotesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/quotes',
+  beforeLoad: requireSession,
+  component: QuotesRoute,
+})
+
 const releasesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/releases',
@@ -633,7 +654,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

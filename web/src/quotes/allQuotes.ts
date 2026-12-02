@@ -6,9 +6,9 @@ import { searchKey } from '../text/keys'
 export type QuoteItem = { quote: Quote; book: Book }
 
 /** Every quote of the library with its book, newest first. */
-export function quoteItems(store: LibraryStore): QuoteItem[] {
+export function quoteItems(store: LibraryStore, quotes: Quote[] = store.allQuotes()): QuoteItem[] {
   const out: QuoteItem[] = []
-  for (const quote of store.allQuotes()) {
+  for (const quote of quotes) {
     const book = store.book(quote.bookId)
     if (book) out.push({ quote, book })
   }
