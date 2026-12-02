@@ -16,6 +16,9 @@ class QuoteRepository(
 ) {
     fun observe(bookId: Long): Flow<List<Quote>> = dao.observeForBook(bookId).map { list -> list.map { it.toQuote() } }
 
+    /** Every quote of the library, newest first. */
+    fun observeAll(): Flow<List<Quote>> = dao.observeAll().map { list -> list.map { it.toQuote() } }
+
     /** Saves a new quote; blank text is not saved (returns false). */
     suspend fun add(bookId: Long, text: String, page: Int?): Boolean {
         val clean = clean(text) ?: return false

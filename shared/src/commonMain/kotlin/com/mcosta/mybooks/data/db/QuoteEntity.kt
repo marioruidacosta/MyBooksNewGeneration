@@ -47,6 +47,10 @@ interface QuoteDao {
     @Query("SELECT * FROM quotes WHERE deleted = 0 ORDER BY bookId, page IS NULL, page, dateAdded, id")
     suspend fun getAll(): List<QuoteEntity>
 
+    /** Every quote, newest first (the same moment: the later one first). */
+    @Query("SELECT * FROM quotes WHERE deleted = 0 ORDER BY dateAdded DESC, id DESC")
+    fun observeAll(): Flow<List<QuoteEntity>>
+
     /** Every row, deleted ones included: what sync reads. */
     @Query("SELECT * FROM quotes ORDER BY id")
     suspend fun getAllAny(): List<QuoteEntity>
