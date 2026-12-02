@@ -108,8 +108,8 @@ Both apps use the same numbers (in px of the 1080-wide picture; Android draws at
 
 - Band 28 high. Margins 96 left/right, 120 top (below the band), 96 bottom.
 - Quote: serif, 54 normal size, line height 1.4, left-aligned, ink. Steps down by 4 to a floor of 30.
-- 64 gap, then the credit row: cover 120×180 with 12 gap to its right, title (italic bold 38) and author line (regular
-  32, soft ink; ` · p. N` appended). Credit text wraps at most to 2 lines each, with "…" past that.
+- 64 gap, then the credit row: cover 120×180 with 40 gap to its right, title (serif italic bold 38) and author line
+  (sans regular 32, soft ink; ` · p. N` appended); credit lines 1.3 high, 8 between title and author. Credit text wraps at most to 2 lines each, with "…" past that.
 - "MyBooks" mark: 26, bottom-right, 40 from the edges.
 - Height = band + top + quote block + gap + credit row + bottom, at least 1350; while above 1920, step the quote size
   down; at the floor, the height is whatever fits.
