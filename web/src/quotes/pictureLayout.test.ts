@@ -50,6 +50,10 @@ describe('layoutPicture', () => {
     for (const line of l.quoteLines) expect(measure(line, 'quote', l.quoteSize)).toBeLessThanOrEqual(PICTURE.quoteWidth)
   })
 
+  it('nonBreakingSpacesSplitWordsAsOnAndroid', () => {
+    expect(lay(`${'a'.repeat(30)}\u00a0${'b'.repeat(30)}`).quoteLines).toEqual(['a'.repeat(30), 'b'.repeat(30)])
+  })
+
   it('longTitleIsTwoLinesWithEllipsis', () => {
     const l = lay('Short.', Array.from({ length: 60 }, (_, i) => `word${String(i)}`).join(' '))
     expect(l.titleLines).toHaveLength(2)

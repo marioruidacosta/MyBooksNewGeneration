@@ -61,6 +61,13 @@ class QuotePictureLayoutTest {
     }
 
     @Test
+    fun nonBreakingSpacesSplitWordsAsOnTheWeb() {
+        val a = "a".repeat(30)
+        val b = "b".repeat(30)
+        assertEquals(listOf(a, b), lay("$a\u00A0$b").quoteLines)
+    }
+
+    @Test
     fun longTitleIsTwoLinesWithEllipsis() {
         val l = lay("Short.", title = (0 until 60).joinToString(" ") { "word$it" })
         assertEquals(2, l.titleLines.size)

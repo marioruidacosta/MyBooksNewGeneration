@@ -34,7 +34,10 @@ private val INK_SOFT = Color(0xFF4E473D)
 private val MARK = Color(0xFF80776B)
 private val ON_CLOTH = Color(0xFFF7F1E6)
 
-/** A book's cover for its quote's picture, or null when it has none or it can't be loaded (the generated one is drawn). */
+/**
+ * A book's cover for its quote's picture, or null when it has none or it can't be loaded (the generated one is drawn).
+ * A hardware bitmap is fine: the picture is recorded into a GraphicsLayer, which draws on the GPU.
+ */
 suspend fun loadPictureCover(context: PlatformContext, model: String?): Painter? {
     if (model == null) return null
     return try {
@@ -47,29 +50,38 @@ suspend fun loadPictureCover(context: PlatformContext, model: String?): Painter?
     }
 }
 
-/** The text style for [px] pixels at [density], so the picture's numbers are pixels whatever the screen. */
-private fun style(px: Int, density: Density, family: FontFamily, color: Color, italic: Boolean = false, weight: FontWeight = FontWeight.Normal) =
+/**
+ * The picture is drawn at one pixel per dp and per sp, whatever the phone's screen or its text-size setting (whose large
+ * sizes don't scale in a straight line): 54 px is 54 px.
+ */
+private val PICTURE_DENSITY = Density(1f, 1f)
+
+/** What measures and draws the picture's text, at the picture's own density. */
+fun pictureMeasurer(fonts: FontFamily.Resolver): TextMeasurer = TextMeasurer(fonts, PICTURE_DENSITY, LayoutDirection.Ltr)
+
+/** The text style for [px] pixels of the picture. */
+private fun style(px: Int, family: FontFamily, color: Color, italic: Boolean = false, weight: FontWeight = FontWeight.Normal) =
     TextStyle(
-        fontSize = (px / (density.density * density.fontScale)).sp,
+        fontSize = px.sp,
         fontFamily = family,
         fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal,
         fontWeight = weight,
         color = color,
     )
 
-private fun styleOf(font: PictureFont, px: Int, density: Density): TextStyle = when (font) {
-    PictureFont.QUOTE -> style(px, density, FontFamily.Serif, INK)
-    PictureFont.TITLE -> style(px, density, FontFamily.Serif, INK, italic = true, weight = FontWeight.Bold)
-    PictureFont.AUTHOR -> style(px, density, FontFamily.SansSerif, INK_SOFT)
+private fun styleOf(font: PictureFont, px: Int): TextStyle = when (font) {
+    PictureFont.QUOTE -> style(px, FontFamily.Serif, INK)
+    PictureFont.TITLE -> style(px, FontFamily.Serif, INK, italic = true, weight = FontWeight.Bold)
+    PictureFont.AUTHOR -> style(px, FontFamily.SansSerif, INK_SOFT)
 }
 
 /** The width of one line, never wrapped: the layout's lines are the lines drawn. */
 private fun TextMeasurer.line(text: String, style: TextStyle) = measure(text, style, softWrap = false, maxLines = 1)
 
-/** Where [item]'s picture is laid out with [measurer]'s real letters at [density]. */
-fun layoutFor(item: QuoteItem, measurer: TextMeasurer, density: Density): QuotePictureLayout =
+/** Where [item]'s picture is laid out, measured with [measurer] (a [pictureMeasurer]). */
+fun layoutFor(item: QuoteItem, measurer: TextMeasurer): QuotePictureLayout =
     layoutQuotePicture(item.quote.text, item.book.title, item.book.authors, item.quote.page) { text, font, size ->
-        measurer.line(text, styleOf(font, size.toInt(), density)).size.width.toFloat()
+        measurer.line(text, styleOf(font, size.toInt())).size.width.toFloat()
     }
 
 private fun DrawScope.shadowRect(x: Float, y: Float, w: Float, h: Float) {
@@ -94,12 +106,12 @@ private fun DrawScope.cover(painter: Painter, x: Float, y: Float, w: Float, h: F
 private fun Size.isUnspecified() = this == Size.Unspecified
 
 /** The generated cover: the title's cloth colour with the title on it. */
-private fun DrawScope.generated(title: String, measurer: TextMeasurer, density: Density, x: Float, y: Float, w: Float, h: Float) {
+private fun DrawScope.generated(title: String, measurer: TextMeasurer, x: Float, y: Float, w: Float, h: Float) {
     shadowRect(x, y, w, h)
     drawRect(Color(coverColorArgb(title)), Offset(x, y), Size(w, h))
     val text = measurer.measure(
         title,
-        style(20, density, FontFamily.Serif, ON_CLOTH),
+        style(20, FontFamily.Serif, ON_CLOTH),
         overflow = TextOverflow.Clip,
         maxLines = 7,
         constraints = androidx.compose.ui.unit.Constraints(maxWidth = (w - 16).toInt(), maxHeight = (h - 16).toInt()),
@@ -111,13 +123,13 @@ private fun DrawScope.generated(title: String, measurer: TextMeasurer, density: 
  * [item]'s picture recorded into [layer] at exactly 1080 pixels wide: paper, the book's cloth band, the quote, the cover
  * (or the generated one) with the credit, and a small mark. Each line is drawn as the layout made it.
  */
-fun drawQuotePicture(layer: GraphicsLayer, item: QuoteItem, layout: QuotePictureLayout, cover: Painter?, measurer: TextMeasurer, density: Density) {
+fun drawQuotePicture(layer: GraphicsLayer, item: QuoteItem, layout: QuotePictureLayout, cover: Painter?, measurer: TextMeasurer) {
     val p = QuotePicture
-    layer.record(density, LayoutDirection.Ltr, IntSize(p.WIDTH, layout.height)) {
+    layer.record(PICTURE_DENSITY, LayoutDirection.Ltr, IntSize(p.WIDTH, layout.height)) {
         drawRect(PAPER)
         drawRect(Color(coverColorArgb(item.book.title)), size = Size(p.WIDTH.toFloat(), p.BAND.toFloat()))
 
-        val quoteStyle = styleOf(PictureFont.QUOTE, layout.quoteSize, density)
+        val quoteStyle = styleOf(PictureFont.QUOTE, layout.quoteSize)
         val quoteLine = layout.quoteSize * p.QUOTE_LINE_HEIGHT.toFloat()
         layout.quoteLines.forEachIndexed { i, line ->
             val text = measurer.line(line, quoteStyle)
@@ -127,28 +139,28 @@ fun drawQuotePicture(layer: GraphicsLayer, item: QuoteItem, layout: QuotePicture
         val row = layout.top + layout.quoteLines.size * quoteLine + p.GAP
         val coverX = p.MARGIN_X.toFloat()
         if (cover != null) cover(cover, coverX, row, p.COVER_WIDTH.toFloat(), p.COVER_HEIGHT.toFloat())
-        else generated(item.book.title, measurer, density, coverX, row, p.COVER_WIDTH.toFloat(), p.COVER_HEIGHT.toFloat())
+        else generated(item.book.title, measurer, coverX, row, p.COVER_WIDTH.toFloat(), p.COVER_HEIGHT.toFloat())
 
         val titleLine = p.TITLE_SIZE * p.CREDIT_LINE_HEIGHT.toFloat()
         val authorLine = p.AUTHOR_SIZE * p.CREDIT_LINE_HEIGHT.toFloat()
         val textHeight = layout.titleLines.size * titleLine + p.CREDIT_GAP + layout.authorLines.size * authorLine
         val textX = (p.MARGIN_X + p.COVER_WIDTH + p.COVER_GAP).toFloat()
         var y = row + max(0f, (p.COVER_HEIGHT - textHeight) / 2)
-        val titleStyle = styleOf(PictureFont.TITLE, p.TITLE_SIZE, density)
+        val titleStyle = styleOf(PictureFont.TITLE, p.TITLE_SIZE)
         for (line in layout.titleLines) {
             val text = measurer.line(line, titleStyle)
             drawText(text, topLeft = Offset(textX, y + (titleLine - text.size.height) / 2))
             y += titleLine
         }
         y += p.CREDIT_GAP
-        val authorStyle = styleOf(PictureFont.AUTHOR, p.AUTHOR_SIZE, density)
+        val authorStyle = styleOf(PictureFont.AUTHOR, p.AUTHOR_SIZE)
         for (line in layout.authorLines) {
             val text = measurer.line(line, authorStyle)
             drawText(text, topLeft = Offset(textX, y + (authorLine - text.size.height) / 2))
             y += authorLine
         }
 
-        val mark = measurer.line("MyBooks", style(p.MARK_SIZE, density, FontFamily.SansSerif, MARK, weight = FontWeight.SemiBold))
+        val mark = measurer.line("MyBooks", style(p.MARK_SIZE, FontFamily.SansSerif, MARK, weight = FontWeight.SemiBold))
         drawText(
             mark,
             topLeft = Offset(p.WIDTH - p.MARK_INSET - mark.size.width.toFloat(), layout.height - p.MARK_INSET - mark.size.height.toFloat()),

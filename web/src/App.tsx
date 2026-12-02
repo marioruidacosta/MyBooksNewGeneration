@@ -307,13 +307,23 @@ function ReleasesRoute() {
   )
 }
 
+/** The Quotes page's search, kept while this tab is open. */
+let quotesQuery = ''
+
 function QuotesRoute() {
   const store = useStore()
   const navigate = useNavigate()
   return (
     <PageBoundary>
       <Suspense fallback={loadingPage}>
-        <QuotesPage store={store} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+        <QuotesPage
+          store={store}
+          onOpen={(id) => void navigate({ to: '/book/$id', params: { id }, search: { from: 'quotes' } })}
+          initialQuery={quotesQuery}
+          onQuery={(q) => {
+            quotesQuery = q
+          }}
+        />
       </Suspense>
     </PageBoundary>
   )
@@ -345,7 +355,9 @@ function BookRoute() {
         ? { label: 'Back to Physical library', go: () => void navigate({ to: '/physical' }) }
         : from === 'tidy'
           ? { label: 'Back to Tidy up', go: () => void navigate({ to: '/tidy' }) }
-          : { label: 'Back to the library', go: () => void navigate({ to: '/' }) }
+          : from === 'quotes'
+            ? { label: 'Back to Quotes', go: () => void navigate({ to: '/quotes' }) }
+            : { label: 'Back to the library', go: () => void navigate({ to: '/' }) }
   return (
     <BookPage
       store={store}
@@ -493,7 +505,7 @@ const libraryRoute = createRoute({
 /** Where a book's Back returns to. Only these kinds, so a link can't make it go anywhere else. */
 function bookSearch(search: Record<string, unknown>): { from?: string } {
   const { from } = search
-  return typeof from === 'string' && (from === 'physical' || from === 'unplaced' || from === 'tidy' || /^shelf:[A-Za-z0-9_-]{1,40}$/.test(from)) ? { from } : {}
+  return typeof from === 'string' && (from === 'physical' || from === 'unplaced' || from === 'tidy' || from === 'quotes' || /^shelf:[A-Za-z0-9_-]{1,40}$/.test(from)) ? { from } : {}
 }
 
 const bookRoute = createRoute({

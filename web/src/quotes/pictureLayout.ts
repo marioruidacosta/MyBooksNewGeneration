@@ -122,10 +122,11 @@ export function layoutPicture(text: string, title: string, authors: string, page
     return { size, quoteLines, content, needed: P.band + P.marginTop + content + P.marginBottom }
   }
 
-  let chosen = at(P.quoteSize)
-  for (let size = P.quoteSize; size >= P.quoteFloor; size -= P.quoteStep) {
+  let size: number = P.quoteSize
+  let chosen = at(size)
+  while (chosen.needed > P.storyHeight && size - P.quoteStep >= P.quoteFloor) {
+    size -= P.quoteStep
     chosen = at(size)
-    if (chosen.needed <= P.storyHeight) break
   }
   const height = Math.max(chosen.needed, P.minHeight)
   return {

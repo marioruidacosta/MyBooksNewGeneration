@@ -150,6 +150,20 @@ class QuotesUiTest {
     }
 
     @Test
+    fun aCoverThatCantBeLoadedStillGivesThePicture() {
+        runBlocking {
+            val id = (books.save(Book(title = "Stoner", authors = "John Williams", coverUrl = "${CoverStore.PREFIX}missing.jpg")) as SaveResult.Saved).id
+            quotes.add(id, "He had come to the university a stranger.", null)
+        }
+        show()
+        compose.onNodeWithText("Share").performClick()
+        idleUntil { compose.onAllNodesWithText("Send").fetchSemanticsNodes().any { n -> n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled).not() } }
+        compose.onNodeWithText("Send").performClick()
+        idleUntil { shared != null }
+        assertEquals(1080, shared!!.width)
+    }
+
+    @Test
     fun noSharerNoShareButton() {
         library()
         show(withSharer = false)

@@ -24,12 +24,25 @@ describe('pictureCover', () => {
   it('aLinkCoverIsFetchedWithCors', async () => {
     const url = 'https://covers.openlibrary.org/b/id/1-M.jpg'
     expect(await pictureCover(book(url), null, 0)).toBe(bitmap)
-    expect(fetchMock).toHaveBeenCalledWith(url, { mode: 'cors', referrerPolicy: 'no-referrer' })
+    expect(fetchMock).toHaveBeenCalledWith(url, expect.objectContaining({ mode: 'cors', referrerPolicy: 'no-referrer' }))
   })
 
   it('aCoverThatFailsGivesNull', async () => {
     fetchMock.mockRejectedValue(new TypeError('Failed to fetch'))
     expect(await pictureCover(book('https://books.google.com/books/content?id=x'), null, 0)).toBeNull()
+  })
+
+  it('aStalledCoverGivesUpAfterSixSeconds', async () => {
+    vi.useFakeTimers()
+    try {
+      fetchMock.mockImplementation((_url: string, init: RequestInit) =>
+        new Promise((_, reject) => init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')))))
+      const cover = pictureCover(book('https://covers.openlibrary.org/b/id/1-M.jpg'), null, 0)
+      await vi.advanceTimersByTimeAsync(6_000)
+      expect(await cover).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('noCoverGivesNull', async () => {

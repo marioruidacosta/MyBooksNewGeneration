@@ -60,6 +60,9 @@ data class QuotePictureLayout(
 
 private const val ELLIPSIS = "…"
 
+/** The spaces JavaScript's `\s` knows (no-break spaces among them), so both apps break a quote alike. */
+private val SPACES = Regex("[\\s\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000\\uFEFF]+")
+
 /** The text's letters, a letter outside the basic plane kept whole. */
 private fun letters(s: String): List<String> = buildList {
     var i = 0
@@ -91,7 +94,7 @@ private fun wrap(text: String, width: Int, measure: (String) -> Float): List<Str
     val lines = mutableListOf<String>()
     for (paragraph in text.split('\n')) {
         var line = ""
-        for (word in paragraph.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+        for (word in paragraph.split(SPACES).filter { it.isNotEmpty() }) {
             val next = if (line.isEmpty()) word else "$line $word"
             if (fits(next)) {
                 line = next
@@ -145,12 +148,11 @@ fun layoutQuotePicture(text: String, title: String, authors: String, page: Int?,
         return Fit(size, lines, p.BAND + p.MARGIN_TOP + content + p.MARGIN_BOTTOM)
     }
 
-    var chosen = at(p.QUOTE_SIZE)
     var size = p.QUOTE_SIZE
-    while (size >= p.QUOTE_FLOOR) {
-        chosen = at(size)
-        if (chosen.needed <= p.STORY_HEIGHT) break
+    var chosen = at(size)
+    while (chosen.needed > p.STORY_HEIGHT && size - p.QUOTE_STEP >= p.QUOTE_FLOOR) {
         size -= p.QUOTE_STEP
+        chosen = at(size)
     }
     val height = max(chosen.needed, p.MIN_HEIGHT)
     return QuotePictureLayout(

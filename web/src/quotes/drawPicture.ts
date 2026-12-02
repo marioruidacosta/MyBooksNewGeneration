@@ -121,11 +121,22 @@ export async function drawPicture(item: QuoteItem, cover: ImageBitmap | null): P
   ctx.fillText('MyBooks', layout.width - P.markInset, layout.height - P.markInset)
 
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("The picture couldn't be made"))), 'image/png'),
+    canvas.toBlob((blob) => {
+      // iPhones cap the memory all canvases may hold: let this one go at once.
+      canvas.width = 0
+      canvas.height = 0
+      if (blob) resolve(blob)
+      else reject(new Error("The picture couldn't be made"))
+    }, 'image/png'),
   )
 }
 
 /** A quote's picture with its book's cover (or the generated one, when the cover can't be had). */
 export async function quotePicture(item: QuoteItem, source: CoverSource | null, stamp: number): Promise<Blob> {
-  return drawPicture(item, await pictureCover(item.book, source, stamp))
+  const cover = await pictureCover(item.book, source, stamp)
+  try {
+    return await drawPicture(item, cover)
+  } finally {
+    cover?.close()
+  }
 }

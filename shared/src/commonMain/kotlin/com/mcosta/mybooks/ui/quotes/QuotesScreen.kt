@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.quotes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,11 +48,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,7 +64,9 @@ import com.mcosta.mybooks.platform.ImageSharer
 import com.mcosta.mybooks.ui.LocalCoverStore
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import com.mcosta.mybooks.ui.components.coverColorArgb
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
 
 private val ON_CLOTH = Color(0xFFF7F1E6)
@@ -98,7 +103,7 @@ fun QuotesScreen(viewModel: QuotesViewModel, onBack: () -> Unit, onOpenBook: (Lo
                 OutlinedTextField(
                     value = query,
                     onValueChange = viewModel::setQuery,
-                    placeholder = { Text("Search words, book or author") },
+                    label = { Text("Search words, book or author") },
                     leadingIcon = { Icon(Icons.Filled.Search, null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -131,6 +136,9 @@ fun QuotesScreen(viewModel: QuotesViewModel, onBack: () -> Unit, onOpenBook: (Lo
     }
 }
 
+/** What the picture says, for a screen reader: the quote, shortened past 200 letters. */
+private fun described(text: String) = if (text.length > 200) text.take(200) + "…" else text
+
 @Composable
 private fun QuoteCard(item: QuoteItem, onOpenBook: (Long) -> Unit, onShare: (() -> Unit)?) {
     val (quote, book) = item
@@ -162,7 +170,11 @@ private fun QuoteCard(item: QuoteItem, onOpenBook: (Long) -> Unit, onShare: (() 
         if (onShare != null) {
             Row(Modifier.fillMaxWidth()) {
                 Spacer(Modifier.weight(1f))
-                OutlinedButton(onClick = onShare) { Text("Share", color = ON_CLOTH) }
+                OutlinedButton(
+                    onClick = onShare,
+                    border = BorderStroke(1.dp, ON_CLOTH.copy(alpha = 0.6f)),
+                    modifier = Modifier.semantics { contentDescription = "Share, ${book.title}" },
+                ) { Text("Share", color = ON_CLOTH) }
             }
         }
     }
@@ -173,8 +185,7 @@ private fun QuoteCard(item: QuoteItem, onOpenBook: (Long) -> Unit, onShare: (() 
 @Composable
 private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () -> Unit, onFailed: (String) -> Unit) {
     val layer = rememberGraphicsLayer()
-    val measurer = rememberTextMeasurer()
-    val density = LocalDensity.current
+    val fonts = LocalFontFamilyResolver.current
     val context = LocalPlatformContext.current
     val covers = LocalCoverStore.current
     val scope = rememberCoroutineScope()
@@ -183,8 +194,11 @@ private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () ->
 
     LaunchedEffect(item) {
         try {
+            val measurer = pictureMeasurer(fonts)
+            // A long quote takes thousands of measurements: not while the sheet slides up.
+            val layout = withContext(Dispatchers.Default) { layoutFor(item, measurer) }
             val cover = loadPictureCover(context, covers.imageModel(item.book.coverUrl))
-            drawQuotePicture(layer, item, layoutFor(item, measurer, density), cover, measurer, density)
+            drawQuotePicture(layer, item, layout, cover, measurer)
             picture = layer.toImageBitmap()
         } catch (e: CancellationException) {
             throw e
@@ -196,12 +210,12 @@ private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () ->
 
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Share quote", style = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth())
+            Text("Share quote", style = MaterialTheme.typography.titleLarge, modifier = Modifier.fillMaxWidth().semantics { heading() })
             val p = picture
             if (p == null) {
                 Text("Making the picture…", Modifier.padding(vertical = 32.dp))
             } else {
-                Image(p, "The picture", Modifier.padding(vertical = 12.dp).heightIn(max = 440.dp))
+                Image(p, described(item.quote.text), Modifier.padding(vertical = 12.dp).heightIn(max = 440.dp))
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onClose) { Text("Close") }

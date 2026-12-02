@@ -2,11 +2,21 @@ import { savedPhoto } from '../covers/photoCache'
 import { photoPath, signedUrl, type CoverSource } from '../covers/storage'
 import type { Book } from '../sync/model'
 
+/** How long a cover may take: past that the generated one is drawn, rather than the picture never coming. */
+const COVER_TIMEOUT_MS = 6_000
+
 /** A picture fetched so it can be painted into a canvas: the host must allow it (Open Library does, Google Books doesn't). */
 async function load(url: string): Promise<ImageBitmap> {
-  const response = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer' })
-  if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
-  return createImageBitmap(await response.blob())
+  // A timer rather than AbortSignal.timeout, which older iPhones lack.
+  const stop = new AbortController()
+  const timer = setTimeout(() => stop.abort(), COVER_TIMEOUT_MS)
+  try {
+    const response = await fetch(url, { mode: 'cors', referrerPolicy: 'no-referrer', signal: stop.signal })
+    if (!response.ok) throw new Error(`HTTP ${String(response.status)}`)
+    return await createImageBitmap(await response.blob())
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**

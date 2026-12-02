@@ -26,10 +26,13 @@ export function QuotePreview({ item, source, stamp, makePicture, send, onClose }
   const [picture, setPicture] = useState<{ file: File; url: string } | null>(null)
   const [message, setMessage] = useState('')
   const [making, setMaking] = useState(true)
+  const [sending, setSending] = useState(false)
 
   useEffect(() => {
     let live = true
     let url: string | null = null
+    setPicture(null)
+    setMaking(true)
     makePicture(item, source, stamp).then(
       (blob) => {
         if (!live) return
@@ -51,24 +54,27 @@ export function QuotePreview({ item, source, stamp, makePicture, send, onClose }
   }, [item, source, stamp, makePicture])
 
   const sendIt = () => {
-    if (!picture) return
+    if (!picture || sending) return
     setMessage('')
+    setSending(true)
     // Called at once, inside the tap.
-    send(picture.file).then(
-      (sent) => setMessage(sent === 'saved' ? `Saved as ${picture.file.name}` : ''),
-      (e: unknown) => setMessage(failure(e)),
-    )
+    send(picture.file)
+      .then(
+        (sent) => setMessage(sent === 'saved' ? `Saved as ${picture.file.name}` : ''),
+        (e: unknown) => setMessage(failure(e)),
+      )
+      .finally(() => setSending(false))
   }
+  // What the picture says, for a screen reader.
+  const words = [...item.quote.text]
+  const described = words.length > 200 ? `${words.slice(0, 200).join('')}…` : item.quote.text
 
   return (
     <Dialog title="Share quote" onClose={onClose}>
-      <div className="quote-preview">
-        {making && <p className="hint">Making the picture…</p>}
-        {picture && <img src={picture.url} alt="The picture" />}
-      </div>
-      <p className="hint" role="status">{message}</p>
+      <div className="quote-preview">{picture && <img src={picture.url} alt={described} />}</div>
+      <p className="hint" role="status">{making ? 'Making the picture…' : message}</p>
       <div className="dialog__actions">
-        <button type="button" className="primary" disabled={!picture} onClick={sendIt}>Send</button>
+        <button type="button" className="primary" disabled={!picture || sending} onClick={sendIt}>Send</button>
         <button type="button" onClick={onClose}>Close</button>
       </div>
     </Dialog>

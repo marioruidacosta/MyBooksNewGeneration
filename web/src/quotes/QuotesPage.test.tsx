@@ -119,7 +119,7 @@ describe('QuotesPage', () => {
     const card = screen.getByText('Sobre a nudez forte da verdade, o manto diáfano da fantasia.').closest('li')!
     await userEvent.click(within(card).getByRole('button', { name: 'Share' }))
     const dialog = screen.getByRole('dialog', { name: 'Share quote' })
-    expect(await within(dialog).findByRole('img', { name: 'The picture' })).toHaveAttribute('src', 'blob:picture')
+    expect(await within(dialog).findByRole('img')).toHaveAttribute('src', 'blob:picture')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }))
     expect(send).toHaveBeenCalledTimes(1)
     const file = send.mock.calls[0][0]
@@ -141,7 +141,7 @@ describe('QuotesPage', () => {
     show({ send: async () => 'saved' })
     await userEvent.click(screen.getAllByRole('button', { name: 'Share' })[2])
     const dialog = screen.getByRole('dialog', { name: 'Share quote' })
-    await within(dialog).findByRole('img', { name: 'The picture' })
+    await within(dialog).findByRole('img')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }))
     expect(await within(dialog).findByText('Saved as A Relíquia-quote.png')).toBeInTheDocument()
   }, T)
@@ -151,10 +151,36 @@ describe('QuotesPage', () => {
     show({ send: async () => 'cancelled' })
     await userEvent.click(screen.getAllByRole('button', { name: 'Share' })[0])
     const dialog = screen.getByRole('dialog', { name: 'Share quote' })
-    await within(dialog).findByRole('img', { name: 'The picture' })
+    await within(dialog).findByRole('img')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Send' }))
     await waitFor(() => expect(within(dialog).getByRole('status')).toHaveTextContent(''))
     expect(screen.getByRole('dialog', { name: 'Share quote' })).toBeInTheDocument()
+  }, T)
+
+  it('aSecondTapWhileSendingDoesNothing', async () => {
+    threeQuotes()
+    const send = vi.fn<(file: File) => Promise<Sent>>(() => new Promise<Sent>(() => {}))
+    show({ send })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Share' })[0])
+    const dialog = screen.getByRole('dialog', { name: 'Share quote' })
+    await within(dialog).findByRole('img')
+    const sendButton = within(dialog).getByRole('button', { name: 'Send' })
+    await userEvent.click(sendButton)
+    await userEvent.click(sendButton)
+    expect(send).toHaveBeenCalledTimes(1)
+    expect(sendButton).toBeDisabled()
+  }, T)
+
+  it('thePictureIsDescribedByItsQuoteAndItsMakingIsAnnounced', async () => {
+    threeQuotes()
+    let done: (b: Blob) => void = () => {}
+    show({ makePicture: vi.fn(() => new Promise<Blob>((r) => { done = r })) })
+    await userEvent.click(screen.getAllByRole('button', { name: 'Share' })[0])
+    const dialog = screen.getByRole('dialog', { name: 'Share quote' })
+    expect(within(dialog).getByRole('status')).toHaveTextContent('Making the picture…')
+    act(() => done(new Blob(['png'])))
+    expect(await within(dialog).findByRole('img', { name: 'It is a far, far better thing that I do, than I have ever done.' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('status')).toHaveTextContent('')
   }, T)
 
   it('closeReturnsToTheCardsShare', async () => {
