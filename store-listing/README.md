@@ -1,6 +1,8 @@
 # Google Play store listing
 
-Texts to paste into Play Console › Store presence › Main store listing, and the images to upload with them.
+Texts for Play Console › Store presence › Main store listing, and the images to upload with them. Paste the texts
+from `paste/` (one file per field and language), not from this page: this page wraps lines, and Play keeps every line
+break it is given. `node store-listing/check-listing.mjs` checks the limits and writes `paste/` again.
 The app itself is in English; the Portuguese listing says so.
 
 ## Images

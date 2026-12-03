@@ -1,0 +1,44 @@
+O MyBooks é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem anúncios nem rastreio, e funciona sem conta. A aplicação está em inglês.
+
+ACOMPANHE AS SUAS LEITURAS
+• Estantes A ler, Para ler, Lidos e Para comprar, ordenadas e pesquisadas como preferir
+• Progresso por página ou percentagem, datas de leitura, classificações e notas privadas
+• Etiquetas, séries e os livros que emprestou
+
+LEIA EBOOKS
+• Leia livros EPUB e PDF na aplicação, com marcadores e o sítio onde ficou
+• Sublinhe um excerto e ele fica guardado como citação
+• Ouça um livro em voz alta
+• Clássicos gratuitos do Projeto Gutenberg, prontos a ler
+
+CITAÇÕES
+• Escreva-as, fotografe a página e guarde o excerto, ou sublinhe-as enquanto lê
+• Todas as suas citações num só sítio, pesquisáveis por palavras, livro ou autor
+• Partilhe uma citação como imagem, com a capa do livro
+
+ADICIONE LIVROS DEPRESSA
+• Leia o código de barras de um livro, ou de uma pilha de livros de seguida
+• Dados e capas do Google Books, Open Library e Biblioteca Nacional de Portugal
+• Importe e exporte a sua biblioteca do Goodreads
+
+A SUA BIBLIOTECA FÍSICA
+• Desenhe as estantes da sua casa e ponha cada livro em papel na sua prateleira
+• A página de um livro diz-lhe onde ele está
+
+O SEU ANO DE LEITURAS
+• Um desafio de leitura anual que mostra o seu ritmo
+• Estatísticas: livros e páginas por mês, autores e editoras mais lidos
+• O resumo do seu ano, pronto a partilhar como imagem
+• Um widget no ecrã principal com o livro que está a ler e o seu desafio
+
+DESCUBRA
+• Sugestões com base nas suas estantes
+• Novidades em Portugal: os livros novos de cada mês, por género, autor ou editora, com uma notificação mensal quando os seus autores têm livro novo
+• Onde comprar, em livrarias portuguesas
+
+EM TODOS OS SEUS DISPOSITIVOS (OPCIONAL)
+• Entre com o seu email para manter a biblioteca igual no site do MyBooks, no computador ou num iPhone
+• Partilhe as suas leituras com amigos e veja a atividade, as classificações e as críticas deles
+• Tudo o resto funciona sem conta
+
+A sua biblioteca entra na cópia de segurança do telemóvel, e pode exportá-la sempre que quiser.

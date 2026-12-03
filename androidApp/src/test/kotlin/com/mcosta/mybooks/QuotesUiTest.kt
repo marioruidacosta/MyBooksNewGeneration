@@ -88,7 +88,8 @@ class QuotesUiTest {
     }
 
     private fun idleUntil(ready: () -> Boolean) =
-        compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); ready() }
+        // Generous: the picture is laid out off the main thread, which the whole suite running at once slows down.
+        compose.waitUntil(30_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); ready() }
 
     private fun library(): Long = runBlocking {
         val eca = (books.save(Book(title = "A Relíquia", authors = "Eça de Queirós")) as SaveResult.Saved).id

@@ -28,7 +28,9 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
 1. **The app's Gmail.**
    - Create a new Gmail account for MyBooks; it is the address strangers see. Turn on 2-Step Verification
      (Google Account › Security).
-   - Then create an **app password** (Google Account › Security › App passwords, name it "Supabase").
+   - Then create an **app password** at https://myaccount.google.com/apppasswords (it is often missing from the
+     Security menu), named "Supabase". Google shows it as four groups of four letters: use the 16 letters without the
+     spaces.
    - Keep the app password in your password manager; it goes only into Supabase.
 2. **Sign-in codes through that Gmail.** Supabase › Authentication › Emails › SMTP Settings › enable custom SMTP:
 
@@ -41,25 +43,41 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    | Sender email | the app's Gmail address |
    | Sender name | `MyBooks` |
 
-   Then go to Authentication › Rate Limits and set **emails per hour** to about 100. Gmail sends up to about 500 a day.
+   Then go to Authentication › Rate Limits and set **emails per hour** to about 30 at first. A brand-new Gmail that
+   sends a lot at once can be blocked for a while. Raise it towards 100 once it has been sending for a few weeks;
+   Gmail allows about 500 a day.
    Test it: sign in on the website with an address you own, and the code should arrive from the app's Gmail.
 3. **A review mailbox for Google's reviewers.** Create a free Outlook.com address; not a Gmail, which often blocks
-   sign-ins from unknown computers. Its password goes only into Play Console (step 8).
+   sign-ins from unknown computers. Its password goes only into Play Console (step 8). Then prepare it, so reviewers
+   don't get stuck:
+   - Add only what Outlook requires: no extra phone number or authenticator. A reviewer signing in from another
+     country can't answer a challenge sent to your phone.
+   - In Outlook, add the app's Gmail address to **Safe senders** (Settings › Mail › Junk email). Mail from a new
+     sender often lands in Junk.
+   - Sign in to MyBooks once with the review address (website or a test phone) and create its profile, for example
+     username `playreview`. Then a reviewer goes straight in, without the username step.
 
 ### Play Console
 
-4. **Create app**: name *MyBooks*, app, free. (Release builds are called MyBooks; debug builds installed from this
-   computer stay "MyBooks NG", so the two can be told apart on one phone.)
+4. **Create app**: name *MyBooks*, app, free. Release builds are called MyBooks and debug builds "MyBooks NG", but
+   both have the same app id (`com.mcosta.mybooks.ng`), so **one phone can't have both**. Play won't install over the
+   copy installed from this computer, because the two are signed with different keys.
 5. **App integrity**: keep *Play App Signing* on. Google keeps the app signing key, and you upload with the upload key.
 6. **Internal testing** › Create release:
    - upload the `.aab` (the path you were given, or build it as above and run the bundle check first);
-   - add yourself as a tester and install it from the link.
+   - add yourself as a tester.
+   - **Before installing it from the link on a phone that has MyBooks from this computer:** sign in so the library is
+     synced, and also export a backup (More › Settings › Backup). Then uninstall that copy: uninstalling deletes the
+     phone's library and its ebook files, which the account brings back, except the ebook files. Or test on another
+     phone.
+   - Install it from the link.
 7. **Google Books key**: open App integrity › App signing key certificate and copy its SHA-1.
    - In Google Cloud Console, add it to the Android restriction of the Google Books API key, next to the upload
      key's.
    - Then, in the Play-installed app, scan or type an ISBN. If the book is found, the key works. Without this step,
      Google Books lookups fail in the Play version.
-8. **App content**:
+8. **App content** (merge this branch first and wait for the website to update, so the pages below show the
+   app's address):
    - Privacy policy: the URL above.
    - **App access**: choose "All or some functionality is restricted" and add one set of instructions:
      - Username: the review mailbox's address. Password: its password.
@@ -67,13 +85,17 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
        > The whole library works without an account. An account only adds sync with the website and the optional
        > community. To sign in: in the app, open More › Settings › Join the MyBooks community, enter the username
        > above as the email address, open that mailbox at outlook.com with the password above, and type the 6-digit
-       > code from the MyBooks email.
+       > code from the MyBooks email (if it isn't in the Inbox, look in Junk). The account already has a profile.
    - Ads: no ads.
+   - Advertising ID: no (the app doesn't use it).
    - Content rating: fill in the questionnaire (a reading app; optional user-written reviews visible to friends).
    - Target audience: 13 and over.
+   - News app: no. ("Book news" links to other sites' articles; MyBooks doesn't publish news.)
+   - Government app, financial features, health: no.
    - Data safety: the answers below.
    - Account deletion: the URL above.
-9. **Store listing**: the texts in `store-listing/README.md` (English and Portuguese), the icon, the feature graphic
+9. **Store listing**: the texts in `store-listing/paste/` (English and Portuguese; paste them from there, not from the
+   README, which wraps lines), the icon, the feature graphic
    and the seven screenshots in `store-listing/screenshots/`, in their order. The contact email is the app's Gmail.
 10. **Closed testing** › Create track:
     - Add the testers: an email list, or a Google Group, of at least 12 people who will keep the app installed for 14
@@ -85,27 +107,38 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
 11. **Apply for production** (Dashboard › Apply for production) once 14 days are past. Google asks about the test and
     reviews the app; then release to production.
 12. **Each update after that**:
-    - a higher `versionCode` (and `versionName`) in `androidApp/build.gradle.kts`, and the same numbers in
-      `scripts/check-bundle.py`;
+    - a higher `versionCode` (and `versionName`) in `androidApp/build.gradle.kts` (the bundle check reads them
+      from there);
     - `./gradlew :androidApp:bundleRelease`, then `python scripts/check-bundle.py`;
     - upload to the track you're on.
 
 ## Data safety answers
 
 Data is encrypted in transit: **yes**. Users can request deletion: **yes**, in the app and on the account-deletion page.
-Nothing is collected without an account; an account is optional. With one, everything below is collected, **not
-shared** with third parties (Supabase hosts it for the app), and used for app functionality:
+
+**With an account** (optional), everything below is collected, **not shared** with third parties (Supabase hosts it
+for the app), and used for app functionality:
 
 | Data type | Collected | Optional | Why | What it is |
 |---|---|---|---|---|
 | Personal info › Email address | yes | yes | Account management | Sign-in codes |
-| Personal info › Name | yes | yes | App functionality, account management | Community username and display name; the names of people you lend books to |
+| Personal info › Name | yes | yes | App functionality, account management | Community display name; the names of people you lend books to |
+| Personal info › User IDs | yes | yes | Account management, app functionality | Account id and community username |
 | Photos and videos › Photos | yes | yes | App functionality | Cover photos you take; your profile photo |
-| App activity › Other user-generated content | yes | yes | App functionality | The library: books, reading status and dates, scores, progress, notes, reviews, quotes, tags, series, loans, reading challenges, bookcases and where each book is, ebook bookmarks; and what you share in the community: shared books, scores, reviews, suggestions to friends, reports |
+| App activity › Other user-generated content | yes | yes | App functionality | The library: books, reading status and dates, scores, progress, notes, reviews, quotes, tags, series, loans, reading challenges, bookcases and where each book is, the ebooks you added (file name, format, size, where you are in it, when you last opened it; not the file) and their bookmarks, settings; and what you share in the community: shared books, scores, reviews, suggestions to friends, reports |
 | App activity › Other actions | yes | yes | App functionality | Likes, friends, friend requests, blocked people |
-| App info and performance › Other | yes | yes | App functionality | Settings |
 
-Not collected: location, contacts, financial info, device or other IDs, analytics, crash logs, web history.
+**Without an account too**, Google's ML Kit (used by the barcode scanner and by reading text from page photos)
+sends Google diagnostics. Google's disclosure (https://developers.google.com/ml-kit/android-data-disclosure) says it
+covers device and app information, per-installation identifiers not meant to identify a user or device, performance
+and error data, encrypted in transit and not transferred to third parties. Declare it as collected, not shared:
+
+| Data type | Collected | Optional | Why |
+|---|---|---|---|
+| App info and performance › Diagnostics | yes | no | Analytics |
+| Device or other IDs | yes | no | Analytics |
+
+Not collected: location, contacts, financial info, crash logs, web history.
 
 Not stored on the server:
 - Ebook files stay on the phone.
@@ -120,11 +153,13 @@ Each item the privacy page lists as kept on the server, and the table row it fal
 | Privacy page | Row |
 |---|---|
 | books, notes, quotes, reading challenges, bookcases and where each book is on them, bookmarks | Other user-generated content |
+| the ebooks you added (not the files) | Other user-generated content |
 | loans (including the names of the people you lend books to) | Other user-generated content; Name |
 | cover photos | Photos |
-| settings | App info and performance › Other |
+| settings | Other user-generated content |
 | community: email address | Email address |
-| community: username, display name, profile photo, who can see your profile | Name; Photos; Other user-generated content |
+| community: username, display name, profile photo, who can see your profile | User IDs; Name; Photos; Other user-generated content |
+| Google's ML Kit diagnostics | Diagnostics; Device or other IDs |
 | community: each shared book (title, authors, ISBN, cover link, status, score, progress, review) | Other user-generated content |
 | community: activity, likes, friends, friend requests, blocked people | Other actions |
 | community: suggestions and their notes; reports | Other user-generated content |

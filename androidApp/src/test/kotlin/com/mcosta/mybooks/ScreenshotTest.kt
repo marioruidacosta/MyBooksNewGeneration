@@ -167,12 +167,12 @@ class ScreenshotTest {
             Book(title = "Princípio, meio, fim", authors = "Valeria Luiselli", status = ReadingStatus.READING, progressPercent = 26, pageCount = 384, publisher = "Alfaguara"),
             Book(title = "Jalan Jalan: Uma Leitura do Mundo", authors = "Afonso Cruz", status = ReadingStatus.READING, progressPercent = 15),
             Book(title = "Memorial do Convento", authors = "José Saramago", status = ReadingStatus.READ, rating = 5, dateRead = day("2026-10-24"), publisher = "Porto Editora", publishedYear = 1982, pageCount = 352, isbn = "9789720046857", description = "No século XVIII, Baltasar e Blimunda, a construção do convento de Mafra e o sonho da passarola.", tags = listOf("Nobel", "favourites", "clube de leitura")),
-            Book(title = "Solaris", authors = "Stanisław Lem", status = ReadingStatus.READ, rating = 4, dateRead = day("2026-09-06"), publisher = "Antígona", tags = listOf("favourites"), lentTo = "Ana", lentOn = day("2026-10-28")),
-            Book(title = "A Irmandade do Anel", authors = "J.R.R. Tolkien", status = ReadingStatus.READ, rating = 5, dateRead = day("2026-02-01"), series = "O Senhor dos Anéis", seriesNumber = "1", tags = listOf("favourites")),
+            Book(title = "Solaris", authors = "Stanisław Lem", status = ReadingStatus.READ, rating = 4, pageCount = 264, dateRead = day("2026-09-06"), publisher = "Antígona", tags = listOf("favourites"), lentTo = "Ana", lentOn = day("2026-10-28")),
+            Book(title = "A Irmandade do Anel", authors = "J.R.R. Tolkien", status = ReadingStatus.READ, rating = 5, pageCount = 528, dateRead = day("2026-02-01"), series = "O Senhor dos Anéis", seriesNumber = "1", tags = listOf("favourites")),
             Book(title = "As Duas Torres", authors = "J.R.R. Tolkien", status = ReadingStatus.TO_READ, series = "O Senhor dos Anéis", seriesNumber = "2"),
             Book(title = "O Regresso do Rei", authors = "J.R.R. Tolkien", status = ReadingStatus.WISHLIST, series = "O Senhor dos Anéis", seriesNumber = "3"),
-            Book(title = "O Castelo", authors = "Franz Kafka", status = ReadingStatus.READ, rating = 4, dateRead = day("2026-07-06"), publisher = "Relógio d'Água"),
-            Book(title = "Stoner", authors = "John Williams", status = ReadingStatus.READ, rating = 5, dateRead = day("2026-04-12"), publisher = "D. Quixote"),
+            Book(title = "O Castelo", authors = "Franz Kafka", status = ReadingStatus.READ, rating = 4, pageCount = 400, dateRead = day("2026-07-06"), publisher = "Relógio d'Água"),
+            Book(title = "Stoner", authors = "John Williams", status = ReadingStatus.READ, rating = 5, pageCount = 320, dateRead = day("2026-04-12"), publisher = "D. Quixote"),
             Book(title = "Os Maias", authors = "Eça de Queirós", status = ReadingStatus.TO_READ, publisher = "Livros do Brasil"),
             Book(title = "Terra ou Lua", authors = "Jade Khoo", status = ReadingStatus.TO_READ, publisher = "ASA"),
             Book(title = "A Montanha Mágica", authors = "Thomas Mann", status = ReadingStatus.TO_READ, publisher = "D. Quixote"),
@@ -630,7 +630,6 @@ class ScreenshotTest {
         )) compose.onNodeWithText(text).assertExists()
     }
 
-    /** After "Add them": the phone's books moving into the account. */
     /** Quotes: every quote, newest first, on its book's cloth (for the store listing). */
     private fun quotes(dark: Boolean) {
         sampleLibrary()
@@ -671,8 +670,8 @@ class ScreenshotTest {
         val case = com.mcosta.mybooks.physical.Bookcase(
             "w", "By the window", "Living room",
             listOf(
-                com.mcosta.mybooks.physical.BookcaseColumn("c1", listOf("s1", "s2", "s3")),
-                com.mcosta.mybooks.physical.BookcaseColumn("c2", listOf("s4", "s5")),
+                com.mcosta.mybooks.physical.BookcaseColumn("c1", listOf("s1", "s2", "s3", "s4", "s5")),
+                com.mcosta.mybooks.physical.BookcaseColumn("c2", listOf("s6", "s7", "s8", "s9", "s10")),
             ),
         )
         runBlocking {
@@ -696,13 +695,16 @@ class ScreenshotTest {
                 "s4" to listOf("O Castelo", "A Montanha Mágica"),
             ).mapValues { (shelf, titles) ->
                 titles + when (shelf) {
-                    "s1" -> extra.subList(0, 6)
-                    "s2" -> extra.subList(6, 9)
-                    "s3" -> extra.subList(9, 13)
-                    "s4" -> extra.subList(13, 16)
+                    "s1" -> extra.subList(0, 3)
+                    "s2" -> extra.subList(3, 5)
+                    "s3" -> extra.subList(5, 7)
+                    "s4" -> extra.subList(7, 9)
                     else -> emptyList()
                 }
-            } + ("s5" to extra.subList(16, 22))
+            } + mapOf(
+                "s5" to extra.subList(9, 12), "s6" to extra.subList(12, 14), "s7" to extra.subList(14, 16),
+                "s8" to extra.subList(16, 18), "s9" to extra.subList(18, 20), "s10" to extra.subList(20, 22),
+            )
             for ((shelf, titles) in shelves) for (title in titles) {
                 val book = placed.observeBooks(null, "").first().first { it.title == title }
                 placed.placeAtEnd(book.id, shelf)
@@ -737,6 +739,7 @@ class ScreenshotTest {
         }
     }
 
+    /** After "Add them": the phone's books moving into the account. */
     private fun movingBooks(dark: Boolean) {
         shoot("moving-books", dark, ready = { true }) {
             androidx.compose.foundation.layout.Box(

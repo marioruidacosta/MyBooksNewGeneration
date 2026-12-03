@@ -12,10 +12,19 @@ import subprocess
 import sys
 import zipfile
 
-# The upload key (docs/play-release.md) and the version this release should carry (androidApp/build.gradle.kts).
+# The upload key (docs/play-release.md).
 UPLOAD_SHA1 = '79:D1:0B:F4:54:3A:F2:91:87:19:B2:D0:A8:68:5A:05:12:BF:DB:E1'
-VERSION_CODE = '4'
-VERSION_NAME = '2.1'
+GRADLE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'androidApp', 'build.gradle.kts')
+
+
+def expected_version() -> tuple[str, str]:
+    """The version the build file sets: what the bundle must carry."""
+    text = open(GRADLE, encoding='utf-8').read()
+    code = re.search(r'^\s*versionCode\s*=\s*(\d+)', text, re.M)
+    name = re.search(r'^\s*versionName\s*=\s*"([^"]+)"', text, re.M)
+    if not code or not name:
+        sys.exit(f'versionCode/versionName not found in {GRADLE}')
+    return code.group(1), name.group(1)
 
 
 def jdk_tool(name: str) -> str:
@@ -66,8 +75,9 @@ def main() -> int:
     manifest = zipfile.ZipFile(bundle).read('base/manifest/AndroidManifest.xml')
     code = manifest_value(manifest, b'versionCode')
     name = manifest_value(manifest, b'versionName')
-    if (code, name) != (VERSION_CODE, VERSION_NAME):
-        print(f'VERSION FAILED: {code} {name}, expected {VERSION_CODE} {VERSION_NAME}')
+    want = expected_version()
+    if (code, name) != want:
+        print(f'VERSION FAILED: {code} {name}, expected {want[0]} {want[1]} (androidApp/build.gradle.kts)')
         ok = False
     else:
         print(f'VERSION OK {code} {name}')
