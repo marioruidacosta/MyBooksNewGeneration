@@ -13,7 +13,8 @@ app (found by the Play release review, 3 Dec 2026). Small change, approved by th
     blocked or deleted.
   - How to report, and the contact address.
   - Linked from `docs/index.html` and from the privacy page's community section.
-- **One line where a profile is created**, under the Create profile button: "By creating a profile you agree to the
+- **One line where a profile is created**, just above the Create profile button (after the final review: so whenever the
+  button is on screen, so is the line; and screen readers read it first): "By creating a profile you agree to the
   community rules.", where "community rules" links to the page.
   - Android: the username step of `SignInScreen`.
   - Website: `JoinCommunity`.

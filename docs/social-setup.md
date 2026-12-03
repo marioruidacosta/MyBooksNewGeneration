@@ -170,8 +170,10 @@ After that, the **Friends** icon appears in the library's top bar, and **Setting
 - **Privacy policy**: both app stores require a public page saying what you store (email,
   username, name, photo, friendships, reports) and how to delete it (Settings → Account →
   Delete account in the app).
-- **Reports**: read them in **Table Editor → reports**. To act on one, block or delete the user
-  from **Authentication → Users**.
+- **Reports**: read them in **Table Editor → reports** at least every few days (the community rules say reports
+  are read "usually within a few days"). To act on one, block or delete the user from **Authentication → Users**.
+  Anything that sexualises, exploits or endangers children: delete the account and report it to the authorities
+  (in Portugal, the Polícia Judiciária), as the rules promise.
 
 ## 6. The website
 
