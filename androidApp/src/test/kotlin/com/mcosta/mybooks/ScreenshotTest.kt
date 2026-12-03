@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTextInput
@@ -101,6 +102,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -151,6 +153,10 @@ class ScreenshotTest {
             override suspend fun open(mimeTypes: List<String>): ByteArray? = null
         },
         photoPicker = object : CoverPhotoPicker { override suspend fun pickPhoto(): ByteArray? = null },
+        // So the screens show their Share buttons (Quotes, the year in review), as on a phone.
+        imageSharer = object : com.mcosta.mybooks.platform.ImageSharer {
+            override suspend fun share(image: androidx.compose.ui.graphics.ImageBitmap, name: String) {}
+        },
     )
 
     private fun day(text: String) = LocalDate.parse(text).atStartOfDayIn(TimeZone.currentSystemDefault()).toEpochMilliseconds()
@@ -625,6 +631,112 @@ class ScreenshotTest {
     }
 
     /** After "Add them": the phone's books moving into the account. */
+    /** Quotes: every quote, newest first, on its book's cloth (for the store listing). */
+    private fun quotes(dark: Boolean) {
+        sampleLibrary()
+        val quotes = QuoteRepository(db.quoteDao(), clock = { 0L })
+        runBlocking {
+            val samples = listOf(
+                Triple("Stoner", "John Williams", "He had come to the university a stranger, and he would leave it a stranger, but it had been his home."),
+                Triple("Memorial do Convento", "José Saramago", "Dentro de nós há uma coisa que não tem nome, essa coisa é o que somos."),
+                Triple("Solaris", "Stanisław Lem", "We don't want to conquer the cosmos, we simply want to extend the boundaries of Earth to the frontiers of the cosmos."),
+                Triple("O Castelo", "Franz Kafka", "Era já tarde da noite quando K. chegou."),
+            )
+            for ((i, sample) in samples.withIndex()) {
+                val id = repo.observeBooks(null, "").first().first { it.title == sample.first }.id
+                QuoteRepository(db.quoteDao(), clock = { 1_000L * (samples.size - i) }).add(id, sample.third, if (i % 2 == 0) 12 + i * 40 else null)
+            }
+        }
+        val vm = com.mcosta.mybooks.ui.quotes.QuotesViewModel(quotes, repo)
+        shoot("quotes", dark, ready = { vm.state.value != null }) {
+            com.mcosta.mybooks.ui.quotes.QuotesScreen(vm, onBack = {}, onOpenBook = {})
+        }
+        compose.onNodeWithText("Quotes · 4").assertExists()
+    }
+
+    /** A bookcase with books on its shelves (for the store listing). */
+    private fun bookcase(dark: Boolean) {
+        sampleLibrary()
+        val values = mutableMapOf<String, String>()
+        val prefs = object : com.mcosta.mybooks.data.Preferences {
+            override fun get(key: String) = values[key]
+            override fun set(key: String, value: String) {
+                values[key] = value
+            }
+        }
+        val store = com.mcosta.mybooks.physical.BookcaseStore(prefs, { values.keys.toList() }, {})
+        val placed = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        }, bookcases = store)
+        val case = com.mcosta.mybooks.physical.Bookcase(
+            "w", "By the window", "Living room",
+            listOf(
+                com.mcosta.mybooks.physical.BookcaseColumn("c1", listOf("s1", "s2", "s3")),
+                com.mcosta.mybooks.physical.BookcaseColumn("c2", listOf("s4", "s5")),
+            ),
+        )
+        runBlocking {
+            store.save(case)
+            // More books than the sample library has, so the shelves look lived in.
+            val more = listOf(
+                "A Cidade e as Serras" to "Eça de Queirós", "O Primo Basílio" to "Eça de Queirós", "Mensagem" to "Fernando Pessoa",
+                "Livro do Desassossego" to "Fernando Pessoa", "Os Lusíadas" to "Luís de Camões", "Levantado do Chão" to "José Saramago",
+                "A Jangada de Pedra" to "José Saramago", "Sinais de Fogo" to "Jorge de Sena", "Nome de Guerra" to "Almada Negreiros",
+                "Aparição" to "Vergílio Ferreira", "Finisterra" to "Carlos de Oliveira", "Para Sempre" to "Vergílio Ferreira",
+                "Dune" to "Frank Herbert", "Fundação" to "Isaac Asimov", "Neuromante" to "William Gibson", "O Hobbit" to "J.R.R. Tolkien",
+                "Anna Karénina" to "Lev Tolstói", "Guerra e Paz" to "Lev Tolstói", "Crime e Castigo" to "Fiódor Dostoiévski",
+                "O Idiota" to "Fiódor Dostoiévski", "Ulisses" to "James Joyce", "Mrs Dalloway" to "Virginia Woolf",
+            )
+            for ((title, author) in more) placed.save(Book(title = title, authors = author, status = ReadingStatus.READ))
+            val extra = more.map { it.first }
+            val shelves = mapOf(
+                "s1" to listOf("Memorial do Convento", "Ensaio sobre a Cegueira", "Os Maias"),
+                "s2" to listOf("A Irmandade do Anel", "As Duas Torres", "O Regresso do Rei"),
+                "s3" to listOf("Solaris", "Stoner"),
+                "s4" to listOf("O Castelo", "A Montanha Mágica"),
+            ).mapValues { (shelf, titles) ->
+                titles + when (shelf) {
+                    "s1" -> extra.subList(0, 6)
+                    "s2" -> extra.subList(6, 9)
+                    "s3" -> extra.subList(9, 13)
+                    "s4" -> extra.subList(13, 16)
+                    else -> emptyList()
+                }
+            } + ("s5" to extra.subList(16, 22))
+            for ((shelf, titles) in shelves) for (title in titles) {
+                val book = placed.observeBooks(null, "").first().first { it.title == title }
+                placed.placeAtEnd(book.id, shelf)
+            }
+        }
+        val vm = com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel(placed, store)
+        shoot("bookcase", dark, ready = { vm.state.value.books.size >= 30 }) {
+            com.mcosta.mybooks.ui.physical.BookcaseScreen(vm, "w", onBack = {}, onEdit = {}, onOpenShelf = {})
+        }
+        compose.onNodeWithText("By the window", substring = true).assertExists()
+    }
+
+    /** New in Portugal: a month's genres (for the store listing). */
+    private fun releasesMonth(dark: Boolean) {
+        val index = """{"months":[{"month":"2026-11","complete":true,"total":1184,"genres":{"novel":312,"crime":64,"fantasy":41,"poetry":96,"children":148,"history":87,"biography":52,"essays":73,"scifi":19,"science":66}}]}"""
+        val month = """{"version":1,"month":"2026-11","books":[{"id":"7","isbn":"9789722116959","title":"Ensaio sobre a Lucidez","authors":["José Saramago"],"translators":[],"publisher":"Porto Editora","place":"Porto","year":2026,"genre":"novel"}]}"""
+        val http = io.ktor.client.HttpClient(io.ktor.client.engine.mock.MockEngine { request ->
+            val path = request.url.encodedPath
+            val body = when {
+                path.endsWith("index.json") -> index
+                path.endsWith("2026-11.json") -> month
+                else -> null
+            }
+            if (body == null) respondError(io.ktor.http.HttpStatusCode.NotFound)
+            else respond(body, io.ktor.http.HttpStatusCode.OK, io.ktor.http.headersOf(io.ktor.http.HttpHeaders.ContentType, "application/json"))
+        })
+        val dir = context.filesDir.toOkioPath() / "releases-month-shot"
+        val releases = com.mcosta.mybooks.data.releases.ReleasesRepository(com.mcosta.mybooks.data.releases.ReleasesClient(http), FileSystem.SYSTEM, dir)
+        val vm = com.mcosta.mybooks.ui.releases.ReleasesViewModel(releases)
+        shoot("releases-month", dark, ready = { compose.onAllNodesWithText("Novel", substring = true).fetchSemanticsNodes().isNotEmpty() }) {
+            com.mcosta.mybooks.ui.releases.ReleasesScreen(vm, onBack = null, onOpenGenre = { _, _ -> }, onOpenName = { _, _, _ -> }, onSearch = {})
+        }
+    }
+
     private fun movingBooks(dark: Boolean) {
         shoot("moving-books", dark, ready = { true }) {
             androidx.compose.foundation.layout.Box(
@@ -686,6 +798,9 @@ class ScreenshotTest {
     @Test fun movingBooksLight() = movingBooks(dark = false)
     @Config(qualifiers = TALL) @Test fun ebookElsewhereLight() = ebookElsewhere(dark = false)
 
+    @Config(qualifiers = TALL) @Test fun quotesLight() = quotes(dark = false)
+    @Config(qualifiers = TALL) @Test fun bookcaseLight() = bookcase(dark = false)
+    @Config(qualifiers = TALL) @Test fun releasesMonthLight() = releasesMonth(dark = false)
     @Config(qualifiers = TALL) @Test fun homeLight() = home(dark = false)
     @Config(qualifiers = TALL) @Test fun homeDark() = home(dark = true)
     @Config(qualifiers = TALL) @Test fun homeNight() = home(dark = false, look = Look.NIGHT)
