@@ -149,6 +149,15 @@ describe('joining', () => {
     expect(screen.getByText(/keep any book private/)).toBeInTheDocument()
   })
 
+  it('joinLinksTheCommunityRules', async () => {
+    show(noProfile(), <CommunityPage />)
+    await screen.findByRole('heading', { name: 'Join the community' })
+    expect(screen.getByText(/By creating a profile you agree to the/)).toBeInTheDocument()
+    const rules = screen.getByRole('link', { name: 'community rules' })
+    // The website's page, next to the app (not a route of the app).
+    expect(rules.getAttribute('href')).toMatch(/\.\.\/community-rules\.html$/)
+  })
+
   it('anAccountWithoutAProfileCanStillBeDeleted', async () => {
     const user = userEvent.setup()
     const api = noProfile()

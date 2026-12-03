@@ -80,6 +80,10 @@ export function JoinCommunity() {
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" disabled={busy}>Create profile</button>
+        <p className="hint">
+          By creating a profile you agree to the{' '}
+          <a href={`${import.meta.env.BASE_URL}../community-rules.html`}>community rules</a>.
+        </p>
       </form>
       <p className="community-join__leave">
         Don't want your account any more?{' '}
