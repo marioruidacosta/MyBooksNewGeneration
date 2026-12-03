@@ -25,6 +25,7 @@ import coil3.compose.asPainter
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import com.mcosta.mybooks.ui.components.coverColorArgb
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.max
 
@@ -40,14 +41,22 @@ private val ON_CLOTH = Color(0xFFF7F1E6)
  */
 suspend fun loadPictureCover(context: PlatformContext, model: String?): Painter? {
     if (model == null) return null
-    return try {
+    return withCoverTimeout {
         val result = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(model).build())
         (result as? SuccessResult)?.image?.asPainter(context)
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        null
     }
+}
+
+/** How long a cover may take, as on the website: past that the generated cover is drawn, so sharing never waits on it. */
+private const val COVER_TIMEOUT_MS = 6_000L
+
+/** [load]'s cover, or null when it fails or takes longer than six seconds. */
+internal suspend fun withCoverTimeout(load: suspend () -> Painter?): Painter? = try {
+    withTimeoutOrNull(COVER_TIMEOUT_MS) { load() }
+} catch (e: CancellationException) {
+    throw e
+} catch (_: Exception) {
+    null
 }
 
 /**
