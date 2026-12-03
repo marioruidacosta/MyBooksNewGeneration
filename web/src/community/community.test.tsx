@@ -149,6 +149,19 @@ describe('joining', () => {
     expect(screen.getByText(/keep any book private/)).toBeInTheDocument()
   })
 
+  it('joinLinksTheCommunityRules', async () => {
+    show(noProfile(), <CommunityPage />)
+    await screen.findByRole('heading', { name: 'Join the community' })
+    expect(screen.getByText(/By creating a profile you agree to the/)).toBeInTheDocument()
+    const rules = screen.getByRole('link', { name: 'community rules' })
+    // The website's page, next to the app (not a route of the app).
+    // From the website's address, the link reaches the page beside it, not a route of the app.
+    expect(new URL(rules.getAttribute('href') ?? '', 'https://x.github.io/MyBooksNewGeneration/app/').pathname)
+      .toBe('/MyBooksNewGeneration/community-rules.html')
+    expect(rules).toHaveAttribute('target', '_blank')
+    expect(screen.getByRole('button', { name: 'Create profile' })).toHaveAccessibleDescription(/agree to the community rules/)
+  })
+
   it('anAccountWithoutAProfileCanStillBeDeleted', async () => {
     const user = userEvent.setup()
     const api = noProfile()

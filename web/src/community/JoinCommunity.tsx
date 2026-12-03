@@ -11,6 +11,7 @@ export function JoinCommunity() {
   const { api, setProfile } = useCommunity()
   const store = useOptionalStore()
   const usernameId = useId()
+  const rulesId = useId()
   const [username, setUsername] = useState('')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -79,7 +80,13 @@ export function JoinCommunity() {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} autoComplete="name" required />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" disabled={busy}>Create profile</button>
+        {/* Before the button, and tied to it, so it is read before the profile is made. */}
+        <p className="hint" id={rulesId}>
+          By creating a profile you agree to the{' '}
+          {/* A new tab: the name typed here stays. */}
+          <a href={`${import.meta.env.BASE_URL}../community-rules.html`} target="_blank" rel="noopener">community rules</a>.
+        </p>
+        <button type="submit" disabled={busy} aria-describedby={rulesId}>Create profile</button>
       </form>
       <p className="community-join__leave">
         Don't want your account any more?{' '}

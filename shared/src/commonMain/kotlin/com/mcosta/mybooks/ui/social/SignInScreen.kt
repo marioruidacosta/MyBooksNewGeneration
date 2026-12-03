@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.social
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -50,7 +52,8 @@ fun SignInScreen(
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().padding(16.dp),
+            // Scrolls, so nothing (the community rules among it) hides behind the keyboard on a small screen.
+            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -123,9 +126,7 @@ fun SignInScreen(
                         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Button(onClick = viewModel::createProfile, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("Create profile")
-                    }
+                    CreateProfileButton(enabled = !state.busy, onClick = viewModel::createProfile)
                 }
             }
             state.info?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodyMedium) }

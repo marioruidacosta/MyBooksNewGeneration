@@ -76,8 +76,8 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
      key's.
    - Then, in the Play-installed app, scan or type an ISBN. If the book is found, the key works. Without this step,
      Google Books lookups fail in the Play version.
-8. **App content** (merge this branch first and wait for the website to update, so the pages below show the
-   app's address):
+8. **App content** (merge first and wait for the website to update, so the privacy page and the community rules
+   are online and show the app's address):
    - Privacy policy: the URL above.
    - **App access**: choose "All or some functionality is restricted" and add one set of instructions:
      - Username: the review mailbox's address. Password: its password.
@@ -92,6 +92,12 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    - Target audience: 13 and over.
    - News app: no. ("Book news" links to other sites' articles; MyBooks doesn't publish news.)
    - Government app, financial features, health: no.
+   - Child safety (if asked, for example under Social): the standards are the child-safety rule in the community
+     rules (the URL below), and the contact is the app's Gmail.
+   - User-generated content (if asked): the community rules are at
+     https://marioruidacosta.github.io/MyBooksNewGeneration/community-rules.html; people agree to them when they
+     create a profile; profiles, shared books with their reviews, and suggestions can be reported and people blocked;
+     reports are read and acted on.
    - Data safety: the answers below.
    - Account deletion: the URL above.
 9. **Store listing**: the texts in `store-listing/paste/` (English and Portuguese; paste them from there, not from the
