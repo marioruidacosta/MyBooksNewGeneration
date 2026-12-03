@@ -117,6 +117,6 @@ Edge or Chrome: `msedge --headless=new --hide-scrollbars --window-size=1080,1920
 ## Other Play Console answers
 
 - Category: Books & Reference. Tags: reading, books, library.
-- Contact email: mario.rui.dacosta@gmail.com. Website: https://marioruidacosta.github.io/MyBooksNewGeneration/
+- Contact email: APP_EMAIL_HERE. Website: https://marioruidacosta.github.io/MyBooksNewGeneration/
 - Privacy policy: https://marioruidacosta.github.io/MyBooksNewGeneration/privacy.html
 - Data safety and account deletion: see [../docs/play-release.md](../docs/play-release.md).
