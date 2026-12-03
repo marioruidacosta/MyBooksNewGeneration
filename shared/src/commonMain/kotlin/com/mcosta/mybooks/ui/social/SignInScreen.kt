@@ -126,6 +126,7 @@ fun SignInScreen(
                     Button(onClick = viewModel::createProfile, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                         Text("Create profile")
                     }
+                    CommunityRulesNote()
                 }
             }
             state.info?.let { Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodyMedium) }

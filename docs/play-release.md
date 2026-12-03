@@ -92,6 +92,10 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    - Target audience: 13 and over.
    - News app: no. ("Book news" links to other sites' articles; MyBooks doesn't publish news.)
    - Government app, financial features, health: no.
+   - User-generated content (if asked): the community rules are at
+     https://marioruidacosta.github.io/MyBooksNewGeneration/community-rules.html; people agree to them when they
+     create a profile; profiles, shared books with their reviews, and suggestions can be reported and people blocked;
+     reports are read and acted on.
    - Data safety: the answers below.
    - Account deletion: the URL above.
 9. **Store listing**: the texts in `store-listing/paste/` (English and Portuguese; paste them from there, not from the
