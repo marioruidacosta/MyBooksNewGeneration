@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.ui.components
 
+import com.mcosta.mybooks.APP_NAME
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -48,18 +51,19 @@ object LaunchIntroShown {
     var value = false
 }
 
-/** "My", then "Books": when each starts to rise, and for how long. */
+/** The owl appears, then the name rises beside it: when each starts, and for how long. */
+private const val OWL_MS = 400
 private const val WORD_MS = 500
-private const val BOOKS_DELAY_MS = 450L
+private const val WORD_DELAY_MS = 350L
 private const val SHELF_DELAY_MS = 900L
 private const val SHELF_MS = 480
-/** The whole intro before it fades: both words and the shelf line, then a moment to read it. */
+/** The whole intro before it fades: the owl, the name and the shelf line, then a moment to read it. */
 private const val SHOW_MS = 1500L
 private const val BRIEF_MS = 500L
 private const val FADE_MS = 350
 
 /**
- * The intro's own colours, the same whatever the app's theme (the wallpaper's colours included): MyBooks gold on the
+ * The intro's own colours, the same whatever the app's theme (the wallpaper's colours included): Libravio gold on the
  * website's Night green, or on its paper in light mode. The launch screen before it has the same background
  * (launch_background in the Android app's resources), so starting the app doesn't flash.
  */
@@ -69,13 +73,14 @@ private val NIGHT = IntroColors(Color(0xFF0F1C18), Color(0xFFF3DCA6), Color(0xFF
 private val DAY = IntroColors(Color(0xFFFBF7F0), Color(0xFF6E5414), Color(0xFFA07C1C))
 
 /**
- * Opening the app, as on the website: "My" rises in, then "Books", a shelf line draws under them, then it all fades
- * into the app and [onDone] is called. A tap skips it; with animations off the wordmark just shows briefly. It says
- * nothing to screen readers that the app doesn't.
+ * Opening the app, as on the website: the owl appears, the name rises in beside it, a shelf line draws under them,
+ * then it all fades into the app and [onDone] is called. A tap skips it; with animations off it all just shows briefly.
+ * It says nothing to screen readers that the app doesn't.
  */
 @Composable
 fun LaunchIntro(reduceMotion: Boolean, onDone: () -> Unit) {
-    val words = remember { listOf("My", "Books").map { it to Animatable(if (reduceMotion) 1f else 0f) } }
+    val owl = remember { Animatable(if (reduceMotion) 1f else 0f) }
+    val word = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val shelf = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val shown = remember { Animatable(1f) }
     val scope = rememberCoroutineScope()
@@ -94,11 +99,10 @@ fun LaunchIntro(reduceMotion: Boolean, onDone: () -> Unit) {
             delay(BRIEF_MS)
         } else {
             coroutineScope {
-                words.forEachIndexed { i, (_, word) ->
-                    launch {
-                        delay(i * BOOKS_DELAY_MS)
-                        word.animateTo(1f, tween(WORD_MS, easing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)))
-                    }
+                launch { owl.animateTo(1f, tween(OWL_MS, easing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f))) }
+                launch {
+                    delay(WORD_DELAY_MS)
+                    word.animateTo(1f, tween(WORD_MS, easing = CubicBezierEasing(0.2f, 0.7f, 0.2f, 1f)))
                 }
                 launch {
                     delay(SHELF_DELAY_MS)
@@ -119,21 +123,30 @@ fun LaunchIntro(reduceMotion: Boolean, onDone: () -> Unit) {
         contentAlignment = Alignment.Center,
     ) {
         Column(Modifier.width(IntrinsicSize.Max)) {
-            Row {
-                for ((text, progress) in words) {
-                    Text(
-                        text,
-                        color = colors.word,
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = 52.sp,
-                        modifier = Modifier.graphicsLayer {
-                            val p = progress.value
-                            alpha = p
-                            translationY = (1f - p) * size.height * 0.3f
-                        },
-                    )
-                }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Image(
+                    OwlFace,
+                    contentDescription = null,
+                    modifier = Modifier.size(88.dp).graphicsLayer {
+                        val p = owl.value
+                        alpha = p
+                        scaleX = 0.8f + 0.2f * p
+                        scaleY = 0.8f + 0.2f * p
+                    },
+                )
+                Spacer(Modifier.width(2.dp))
+                Text(
+                    APP_NAME,
+                    color = colors.word,
+                    fontFamily = FontFamily.Serif,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 52.sp,
+                    modifier = Modifier.graphicsLayer {
+                        val p = word.value
+                        alpha = p
+                        translationY = (1f - p) * size.height * 0.3f
+                    },
+                )
             }
             Spacer(Modifier.height(8.dp))
             Box(

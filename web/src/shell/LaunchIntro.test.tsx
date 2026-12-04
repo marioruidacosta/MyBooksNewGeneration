@@ -13,9 +13,10 @@ describe('LaunchIntro', () => {
   it('showsTheWordmarkThenFadesIntoTheApp', () => {
     const { container } = render(<LaunchIntro reducedMotion={false} />)
     const intro = container.querySelector('.launch-intro')
-    expect(intro).toHaveTextContent('MyBooks')
-    // "My" comes in whole, then "Books" whole: two words, not seven letters.
-    expect([...intro!.querySelectorAll('.launch-intro__word > span')].map((s) => s.textContent)).toEqual(['My', 'Books'])
+    // The owl first, then the name beside it, whole: one word, not eight letters.
+    expect(intro!.querySelector('img.launch-intro__owl')).toHaveAttribute('alt', '')
+    expect([...intro!.querySelectorAll('.launch-intro__word > span')].map((s) => s.textContent)).toEqual(['Libravio'])
+    expect(intro).toHaveTextContent('Libravio')
     // Out of the way of screen readers: it says nothing the app doesn't.
     expect(intro).toHaveAttribute('aria-hidden', 'true')
     after(1499)
@@ -47,8 +48,10 @@ describe('LaunchIntro', () => {
   it('theLettersAreVisibleWhenAnimationsAreOff', () => {
     // Reduced motion turns every animation off: the letters' resting state must be the visible one.
     const css = readFileSync(resolve(process.cwd(), 'src/theme.css'), 'utf8')
-    const letters = /\.launch-intro__word > span \{([^}]*)\}/.exec(css)?.[1] ?? ''
-    expect(letters).toMatch(/animation:[^;]*backwards/)
-    expect(letters).not.toMatch(/opacity:\s*0/)
+    for (const rule of [/\.launch-intro__word > span \{([^}]*)\}/, /\.launch-intro__owl \{([^}]*)\}/]) {
+      const style = rule.exec(css)?.[1] ?? ''
+      expect(style).toMatch(/animation:[^;]*backwards/)
+      expect(style).not.toMatch(/opacity:\s*0/)
+    }
   })
 })
