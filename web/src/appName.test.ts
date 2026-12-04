@@ -56,6 +56,7 @@ describe('the app name', () => {
     const page = readFileSync(join(WEB, 'index.html'), 'utf8')
     expect(page).toContain('<title>Libravio</title>')
     expect(page).toContain('<meta name="apple-mobile-web-app-title" content="Libravio" />')
-    expect(page).toContain('<link rel="icon" href="favicon.svg"')
+    // A root path, as the other icons: Vite adds the base, so a deep link such as /app/book/1 still finds it.
+    expect(page).toContain('<link rel="icon" href="/favicon.svg"')
   })
 })

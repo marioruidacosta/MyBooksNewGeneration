@@ -36,6 +36,12 @@ jobs:
       # docs/ holds a .nojekyll file, so the legacy "Deploy from a branch" build never ran Jekyll: it served the
       # files byte for byte (the .md pages as plain text). Copying docs/ as it is reproduces that exactly;
       # actions/jekyll-build-pages would render the .md pages and change those URLs.
+      # Nothing is published with an old name or address on a page, or an owl that no longer matches its source.
+      - name: Check the public pages and the owl
+        run: |
+          python3 scripts/check-public-pages.py
+          python3 scripts/build-owl.py --check
+
       - name: Site root from docs/
         run: |
           mkdir _site

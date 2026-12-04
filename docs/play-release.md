@@ -46,6 +46,9 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    Then go to Authentication › Rate Limits and set **emails per hour** to about 30 at first. A brand-new Gmail that
    sends a lot at once can be blocked for a while. Raise it towards 100 once it has been sending for a few weeks;
    Gmail allows about 500 a day.
+   Then Authentication › Emails › Templates: in **Magic Link** and **Confirm signup**, change the subject and the
+   heading from MyBooks to Libravio (`<h2>Your Libravio code</h2>`, as in `docs/social-setup.md` step 2). The sender
+   name alone doesn't change the email's text.
    Test it: sign in on the website with an address you own, and the code should arrive from the app's Gmail.
 3. **A review mailbox for Google's reviewers.** Create a free Outlook.com address; not a Gmail, which often blocks
    sign-ins from unknown computers. Its password goes only into Play Console (step 8). Then prepare it, so reviewers

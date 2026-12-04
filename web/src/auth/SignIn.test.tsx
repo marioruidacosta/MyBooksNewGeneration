@@ -152,6 +152,18 @@ describe('SignIn', () => {
     })
   })
 
+  it('theOwlGreetsOnlyOnTheEmailStep', async () => {
+    const user = userEvent.setup({ delay: null })
+    const { container } = render(<SignIn />)
+    expect(container.querySelector('img.mascot')).not.toBeNull()
+
+    await user.type(screen.getByLabelText('Email'), 'reader@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send code' }))
+    await screen.findByLabelText('Code')
+
+    expect(container.querySelector('img.mascot')).toBeNull()
+  })
+
   it('saysThatANewEmailCreatesAnAccount', () => {
     render(<SignIn />)
     expect(screen.getByText(/this creates your free account/i)).toBeInTheDocument()

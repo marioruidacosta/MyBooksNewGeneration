@@ -110,7 +110,7 @@ export function SignIn() {
     <main className="sign-in">
       <QuoteOfTheDay place="sign-in" />
       <div className="spines" aria-hidden="true" />
-      <Mascot />
+      {step === 'email' && <Mascot />}
       <h1>{APP_NAME}</h1>
       <p className="sign-in__lede">Your library, wherever you read. Enter your email to sign in.</p>
       {expired && (

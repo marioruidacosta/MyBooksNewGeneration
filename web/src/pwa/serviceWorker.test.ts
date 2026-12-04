@@ -98,6 +98,8 @@ describe('the service worker', () => {
     expect(patterns).toMatch(/literata-latin-ext-wght/)
     expect(patterns).not.toMatch(/cyrillic|greek|vietnamese/)
     expect(patterns).not.toMatch(/\.map/)
+    // The favicon is an SVG: the tab keeps its owl offline.
+    expect(patterns).toMatch(/svg/)
     // A new version waits for the person's say-so (see updates.ts).
     expect(workboxOptions.skipWaiting).toBe(false)
   })

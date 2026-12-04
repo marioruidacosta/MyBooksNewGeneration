@@ -1,0 +1,19 @@
+name: Public pages and icon
+
+# Two quick checks that no app test covers: the public pages and the Play texts carry no old name or address
+# (scripts/check-public-pages.py), and the owl's generated files match art/owl/owl.py and fit the icon masks
+# (scripts/build-owl.py --check). Python's standard library only; no browser needed.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Public pages
+        run: python3 scripts/check-public-pages.py
+      - name: The owl's files
+        run: python3 scripts/build-owl.py --check

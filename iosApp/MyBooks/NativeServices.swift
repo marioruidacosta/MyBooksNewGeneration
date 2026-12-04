@@ -25,7 +25,7 @@ final class NativeServices: NSObject {
         Task {
             let granted = await AVCaptureDevice.requestAccess(for: .video)
             guard granted, DataScannerViewController.isAvailable else {
-                completion(nil, "Allow camera access for MyBooks in Settings to scan barcodes")
+                completion(nil, "Allow camera access for Libravio in Settings to scan barcodes")
                 return
             }
             presentScanner(completion: completion)
