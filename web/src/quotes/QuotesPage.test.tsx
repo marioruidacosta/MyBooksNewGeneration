@@ -87,6 +87,8 @@ describe('QuotesPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Quotes$/)
     expect(screen.getByText("No quotes yet. Add one from a book's page, or highlight a passage while reading.")).toBeInTheDocument()
     expect(screen.queryByRole('searchbox')).toBeNull()
+    // The reading owl, as decoration: nothing for a screen reader to read.
+    expect(document.querySelector('img.mascot')).toHaveAttribute('alt', '')
   }, T)
 
   it('titleOpensTheBook', async () => {

@@ -188,6 +188,9 @@ button:disabled { opacity: 0.45; cursor: default; }
 .theme-switch { padding: 0.3rem 0.5rem; font-size: 0.8125rem; color: var(--ink-soft); background: transparent; border-color: var(--rule); }
 .save-badge--offline, .save-badge--rejected { color: var(--error); }
 
+/* The reading owl above an empty screen's words. */
+.mascot { display: block; width: 6rem; height: 6rem; margin: 0.5rem auto 0.75rem; }
+
 /* ---------- Sign in ---------- */
 
 main.sign-in { max-width: 26rem; padding-top: calc(6rem + env(safe-area-inset-top)); }

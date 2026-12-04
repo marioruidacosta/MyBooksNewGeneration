@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.library
 
+import com.mcosta.mybooks.ui.components.OwlMascot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -243,7 +244,10 @@ fun LibraryScreen(
                 )
             } else if (state.books.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(if (query.isBlank()) "No books here yet" else "No books match", style = MaterialTheme.typography.bodyLarge)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        if (query.isBlank()) OwlMascot()
+                        Text(if (query.isBlank()) "No books here yet" else "No books match", style = MaterialTheme.typography.bodyLarge)
+                    }
                 }
             } else SyncRefreshBox(onRefresh, Modifier.fillMaxSize()) {
                 if (state.grid) {

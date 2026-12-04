@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.social
 
+import androidx.compose.ui.Alignment
+import com.mcosta.mybooks.ui.components.OwlMascot
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -68,6 +70,7 @@ fun SignInScreen(
                     }
                 }
                 SignInStep.EMAIL -> {
+                    OwlMascot(Modifier.align(Alignment.CenterHorizontally))
                     Text(
                         "Join the community to find friends and follow what they read. Your library stays on this phone.",
                         style = MaterialTheme.typography.bodyMedium,

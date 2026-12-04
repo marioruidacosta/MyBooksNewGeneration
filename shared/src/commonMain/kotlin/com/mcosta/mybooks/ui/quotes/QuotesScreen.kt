@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.quotes
 
+import com.mcosta.mybooks.ui.components.OwlMascot
 import com.mcosta.mybooks.APP_FILE_PREFIX
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
@@ -95,11 +96,16 @@ fun QuotesScreen(viewModel: QuotesViewModel, onBack: () -> Unit, onOpenBook: (Lo
         val s = state
         when {
             s == null -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            s.total == 0 -> Text(
-                "No quotes yet. Add one from a book's page, or highlight a passage while reading.",
-                Modifier.padding(padding).padding(16.dp),
-                style = MaterialTheme.typography.bodyLarge,
-            )
+            s.total == 0 -> Column(
+                Modifier.padding(padding).padding(16.dp).fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                OwlMascot()
+                Text(
+                    "No quotes yet. Add one from a book's page, or highlight a passage while reading.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
             else -> Column(Modifier.padding(padding).fillMaxSize()) {
                 OutlinedTextField(
                     value = query,

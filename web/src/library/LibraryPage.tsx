@@ -1,4 +1,5 @@
 import { isPhone } from '../ui/usePhone'
+import { Mascot } from '../brand/Mascot'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable,
@@ -524,6 +525,7 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
           </tbody>
         </table>
         )}
+        {rows.length === 0 && books.length === 0 && !firstVisitOffline && <Mascot />}
         {rows.length === 0 && (
           <p className="empty">
             {books.length > 0
