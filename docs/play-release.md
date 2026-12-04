@@ -8,9 +8,9 @@ production ([Google Play help](https://support.google.com/googleplay/android-dev
 
 | | |
 |---|---|
-| App id | `com.mcosta.mybooks.ng` · versionCode 4 · versionName 2.1 |
+| App id | `com.mcosta.mybooks.ng` · versionCode 5 · versionName 2.2 |
 | Bundle | `./gradlew :androidApp:bundleRelease` → `androidApp/build/outputs/bundle/release/androidApp-release.aab`, signed with the upload key |
-| Bundle check | `python scripts/check-bundle.py <aab>` prints `SIGNER OK …` and `VERSION OK 4 2.1` (no passwords involved) |
+| Bundle check | `python scripts/check-bundle.py <aab>` prints `SIGNER OK …` and `VERSION OK 5 2.2` (no passwords involved) |
 | Upload key | `C:\Users\mcosta\.mybooks-keys\mybooks-ng-upload.jks`, alias `upload`; passwords in `local.properties` (`RELEASE_*`) |
 | Upload key SHA-1 | `79:D1:0B:F4:54:3A:F2:91:87:19:B2:D0:A8:68:5A:05:12:BF:DB:E1` |
 | Privacy policy | https://marioruidacosta.github.io/MyBooksNewGeneration/privacy.html |
