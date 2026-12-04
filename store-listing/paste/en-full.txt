@@ -1,4 +1,4 @@
-MyBooks is a personal library for the books you read, want to read and want to buy, on paper or as ebooks. It has no ads and no tracking, and it works without an account.
+Libravio is a personal library for the books you read, want to read and want to buy, on paper or as ebooks. It has no ads and no tracking, and it works without an account.
 
 TRACK YOUR READING
 • Shelves for Reading, To read, Read and To buy, sorted and searched the way you like
@@ -37,7 +37,7 @@ DISCOVER
 • Where to buy, in Portuguese bookshops
 
 ON ALL YOUR DEVICES (OPTIONAL)
-• Sign in with your email to keep your library in step with the MyBooks website, on a computer or an iPhone
+• Sign in with your email to keep your library in step with the Libravio website, on a computer or an iPhone
 • Share your reading with friends and see their activity, scores and reviews
 • Everything else works without an account
 

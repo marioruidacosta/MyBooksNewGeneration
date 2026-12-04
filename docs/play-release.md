@@ -1,6 +1,6 @@
-# Releasing MyBooks on Google Play
+# Releasing Libravio on Google Play
 
-MyBooks goes on Google Play for anyone to find and install. The developer account is personal and already paid. A
+Libravio goes on Google Play for anyone to find and install. The developer account is personal and already paid. A
 personal account must run a **closed test with at least 12 testers for 14 days in a row** before it can apply for
 production ([Google Play help](https://support.google.com/googleplay/android-developer/answer/14151465)).
 
@@ -26,7 +26,7 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
 ### Before Play: email
 
 1. **The app's Gmail.**
-   - Create a new Gmail account for MyBooks; it is the address strangers see. Turn on 2-Step Verification
+   - The app's Gmail is `libravio.app@gmail.com`; it is the address strangers see. Turn on 2-Step Verification
      (Google Account › Security).
    - Then create an **app password** at https://myaccount.google.com/apppasswords (it is often missing from the
      Security menu), named "Supabase". Google shows it as four groups of four letters: use the 16 letters without the
@@ -41,7 +41,7 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    | Username | the app's Gmail address |
    | Password | the app password |
    | Sender email | the app's Gmail address |
-   | Sender name | `MyBooks` |
+   | Sender name | `Libravio` |
 
    Then go to Authentication › Rate Limits and set **emails per hour** to about 30 at first. A brand-new Gmail that
    sends a lot at once can be blocked for a while. Raise it towards 100 once it has been sending for a few weeks;
@@ -54,19 +54,23 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
      country can't answer a challenge sent to your phone.
    - In Outlook, add the app's Gmail address to **Safe senders** (Settings › Mail › Junk email). Mail from a new
      sender often lands in Junk.
-   - Sign in to MyBooks once with the review address (website or a test phone) and create its profile, for example
+   - Sign in to Libravio once with the review address (website or a test phone) and create its profile, for example
      username `playreview`. Then a reviewer goes straight in, without the username step.
 
 ### Play Console
 
-4. **Create app**: name *MyBooks*, app, free. Release builds are called MyBooks and debug builds "MyBooks NG", but
+- **Before creating the app**, search for "libravio" in the EU trademark database, [TMview](https://www.tmdn.org/tmview/).
+  Look at classes 9 (apps), 41 and 42. If someone holds it for software or books, choose another name before the
+  listing exists.
+
+4. **Create app**: name *Libravio*, app, free. Release builds are called Libravio and debug builds "Libravio NG", but
    both have the same app id (`com.mcosta.mybooks.ng`), so **one phone can't have both**. Play won't install over the
    copy installed from this computer, because the two are signed with different keys.
 5. **App integrity**: keep *Play App Signing* on. Google keeps the app signing key, and you upload with the upload key.
 6. **Internal testing** › Create release:
    - upload the `.aab` (the path you were given, or build it as above and run the bundle check first);
    - add yourself as a tester.
-   - **Before installing it from the link on a phone that has MyBooks from this computer:** sign in so the library is
+   - **Before installing it from the link on a phone that has Libravio from this computer:** sign in so the library is
      synced, and also export a backup (More › Settings › Backup). Then uninstall that copy: uninstalling deletes the
      phone's library and its ebook files, which the account brings back, except the ebook files. Or test on another
      phone.
@@ -83,14 +87,14 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
      - Username: the review mailbox's address. Password: its password.
      - Instructions to paste:
        > The whole library works without an account. An account only adds sync with the website and the optional
-       > community. To sign in: in the app, open More › Settings › Join the MyBooks community, enter the username
+       > community. To sign in: in the app, open More › Settings › Join the Libravio community, enter the username
        > above as the email address, open that mailbox at outlook.com with the password above, and type the 6-digit
-       > code from the MyBooks email (if it isn't in the Inbox, look in Junk). The account already has a profile.
+       > code from the Libravio email (if it isn't in the Inbox, look in Junk). The account already has a profile.
    - Ads: no ads.
    - Advertising ID: no (the app doesn't use it).
    - Content rating: fill in the questionnaire (a reading app; optional user-written reviews visible to friends).
    - Target audience: 13 and over.
-   - News app: no. ("Book news" links to other sites' articles; MyBooks doesn't publish news.)
+   - News app: no. ("Book news" links to other sites' articles; Libravio doesn't publish news.)
    - Government app, financial features, health: no.
    - Child safety (if asked, for example under Social): the standards are the child-safety rule in the community
      rules (the URL below), and the contact is the app's Gmail.

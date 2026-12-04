@@ -14,3 +14,6 @@ a { color: var(--teal); }
 .card { background: var(--card); border-radius: 16px; padding: 4px 20px; margin: 16px 0; }
 ol li, ul li { margin: 0.3em 0; }
 footer { margin-top: 48px; font-size: 0.9rem; color: var(--muted); }
+
+/* Libravio's reading owl at the top of each page. */
+.owl { display: block; margin: 0 0 0.5rem; }

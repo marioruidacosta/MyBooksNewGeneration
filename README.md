@@ -1,4 +1,6 @@
-# MyBooks NG
+# Libravio
+
+(Repository *MyBooksNewGeneration*; the app was called MyBooks NG until December 2026.)
 
 The new generation of [MyBooks](https://github.com/marioruidacosta/MyBooks): the same app with a reworked look and reading flow, installed side by side with MyBooks (app id `com.mcosta.mybooks.ng`). "New in Portugal" reads the lists published by the MyBooks repository.
 
@@ -103,7 +105,7 @@ Then:
 
 ## Website
 
-`web/` is a React site that works as another synced device for the MyBooks app: sign in with the same email code and
+`web/` is a React site that works as another synced device for the Libravio app: sign in with the same email code and
 you see the same library, and edits on either side reach the other within seconds. It also does the add-a-book
 search, import/export, tidy-up, the community (feed, friends, profiles, reviews), reading challenges, New in Portugal
 (the same published lists as the apps) and Quotes.
