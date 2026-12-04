@@ -45,16 +45,16 @@ android {
         null
     }
 
-    // Published as "MyBooks". Debug builds keep "MyBooks NG" so they can be told apart on a phone that also has the
-    // original MyBooks app installed.
+    // Published as "Libravio". Debug builds are "Libravio NG", so a phone with both (a Play install and one from this
+    // computer) can tell them apart.
     buildTypes {
         debug {
-            resValue("string", "app_name", "MyBooks NG")
+            resValue("string", "app_name", "Libravio NG")
         }
         release {
             isMinifyEnabled = false
             signingConfig = release
-            resValue("string", "app_name", "MyBooks")
+            resValue("string", "app_name", "Libravio")
         }
     }
     compileOptions {

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -91,7 +92,7 @@ fun FriendsScreen(
                     Text("Read together", style = MaterialTheme.typography.titleLarge)
                     Text(
                         if (state.needsProfile) "Choose a username to finish setting up your community profile."
-                        else "Join the MyBooks community to find friends and follow what they read. Your library stays on this phone.",
+                        else "Join the $APP_NAME community to find friends and follow what they read. Your library stays on this phone.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(onClick = onSignIn) { Text(if (state.needsProfile) "Finish setting up" else "Sign in or join") }

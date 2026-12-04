@@ -44,7 +44,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
         val docs = FakeDocuments()
         val vm = SettingsViewModel(repo, docs, today = { "2026-10-31" })
         vm.export()
-        assertEquals("mybooks-backup-2026-10-31.zip", docs.savedName)
+        assertEquals("libravio-backup-2026-10-31.zip", docs.savedName)
         assertEquals("application/zip", docs.savedMime)
         val library = Zip.read(docs.saved!!).toMap().getValue("library.json").decodeToString()
         assertEquals(listOf("Dune", "Emma"), BackupSerializer.decode(library).map { it.title })
@@ -81,7 +81,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
     fun importBadFileReportsError() = runTest {
         val vm = SettingsViewModel(repo, FakeDocuments(toOpen = "garbage".encodeToByteArray()))
         vm.import()
-        assertEquals("Import failed: Not a MyBooks backup file", vm.message.value)
+        assertEquals("Import failed: Not a Libravio backup file", vm.message.value)
     }
 
     @Test

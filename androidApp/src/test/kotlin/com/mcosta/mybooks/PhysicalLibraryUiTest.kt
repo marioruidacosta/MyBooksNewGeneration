@@ -372,7 +372,7 @@ class PhysicalLibraryUiTest {
     fun aReadOnlyBookcaseCantBeEdited() {
         store.pulled("bookcase.r", """{"v":2,"name":"Newer","room":"Office","columns":[{"id":"c","shelves":["s"]}]}""")
         editor(vmWith(0), "r")
-        compose.onNodeWithText("Made by a newer version of MyBooks. Update the app to change it.").assertExists()
+        compose.onNodeWithText("Made by a newer version of Libravio. Update the app to change it.").assertExists()
         assertEquals(0, compose.onAllNodesWithText("Save bookcase").fetchSemanticsNodes().size)
     }
 

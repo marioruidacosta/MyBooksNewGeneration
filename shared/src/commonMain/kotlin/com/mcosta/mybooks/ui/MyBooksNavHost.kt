@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
@@ -731,7 +732,7 @@ fun MyBooksNavHost(
                     viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts) },
                     onBack = { nav.popBackStack() },
                     accountLabel = social?.let {
-                        if (session is SessionState.SignedIn) "Your community account" else "Join the MyBooks community"
+                        if (session is SessionState.SignedIn) "Your community account" else "Join the $APP_NAME community"
                     },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                 )

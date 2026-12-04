@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.data
 
+import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.data.backup.BackupFormatException
 import com.mcosta.mybooks.data.backup.BackupSerializer
 import com.mcosta.mybooks.data.backup.Zip
@@ -369,7 +370,7 @@ class BookRepository(
         if (!Zip.isZip(bytes)) return importJson(bytes.decodeToString())
         val entries = Zip.read(bytes)
         val library = entries.firstOrNull { it.first == BACKUP_LIBRARY }?.second?.decodeToString()
-            ?: throw BackupFormatException("Not a MyBooks backup file")
+            ?: throw BackupFormatException("Not a $APP_NAME backup file")
         BackupSerializer.decode(library) // validate before writing any photo
         for ((name, data) in entries) {
             val photo = name.removePrefix(BACKUP_COVERS)

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.data.backup
 
+import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.Challenge
@@ -82,9 +83,9 @@ object BackupSerializer {
         val file = try {
             json.decodeFromString<BackupFile>(text)
         } catch (e: SerializationException) {
-            throw BackupFormatException("Not a MyBooks backup file", e)
+            throw BackupFormatException("Not a $APP_NAME backup file", e)
         } catch (e: IllegalArgumentException) {
-            throw BackupFormatException("Not a MyBooks backup file", e)
+            throw BackupFormatException("Not a $APP_NAME backup file", e)
         }
         if (file.version != VERSION) throw BackupFormatException("Unsupported backup version ${file.version}")
         return file

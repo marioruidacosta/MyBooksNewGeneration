@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.activity
 
+import com.mcosta.mybooks.APP_FILE_PREFIX
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -84,7 +86,7 @@ fun YearReviewScreen(viewModel: YearReviewViewModel, onBack: () -> Unit, onOpenB
                             sharing = true
                             scope.launch {
                                 try {
-                                    sharer.share(layer.toImageBitmap(), "mybooks-${viewModel.year}")
+                                    sharer.share(layer.toImageBitmap(), "$APP_FILE_PREFIX-${viewModel.year}")
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
@@ -190,7 +192,7 @@ internal fun ReviewCard(r: YearReview, onOpenBook: (Long) -> Unit) {
             Text("and ${r.books.size - MOSAIC} more", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
         Text(
-            "MyBooks",
+            APP_NAME,
             style = MaterialTheme.typography.labelLarge,
             color = colors.primary,
             textAlign = TextAlign.End,

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.quotes
 
+import com.mcosta.mybooks.APP_FILE_PREFIX
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -227,7 +228,7 @@ private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () ->
                         sending = true
                         scope.launch {
                             try {
-                                sharer.share(bitmap, "mybooks-quote")
+                                sharer.share(bitmap, "$APP_FILE_PREFIX-quote")
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {

@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.data.backup
 
+import com.mcosta.mybooks.APP_NAME
+
 /** Raw DEFLATE (no zlib header), as used inside ZIP files. Android: java.util.zip; iOS: zlib. */
 expect object RawDeflate {
     fun deflate(data: ByteArray): ByteArray
@@ -63,7 +65,7 @@ object Zip {
     }
 
     private fun readEntries(bytes: ByteArray): List<Pair<String, ByteArray>> {
-        val end = findEndOfCentralDirectory(bytes) ?: throw BackupFormatException("Not a MyBooks backup file")
+        val end = findEndOfCentralDirectory(bytes) ?: throw BackupFormatException("Not a $APP_NAME backup file")
         val count = bytes.int16(end + 10)
         var pos = bytes.int32(end + 16)
         return List(count) {

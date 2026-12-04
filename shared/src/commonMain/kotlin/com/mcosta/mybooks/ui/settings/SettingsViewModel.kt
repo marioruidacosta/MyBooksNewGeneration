@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.settings
 
+import com.mcosta.mybooks.APP_FILE_PREFIX
+import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.data.Look
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -44,7 +46,7 @@ class SettingsViewModel(
         val platform = monthlyAlerts ?: return
         viewModelScope.launch {
             if (on && !platform.enable()) {
-                _message.value = "MyBooks isn't allowed to send notifications. You can allow them in the phone's settings."
+                _message.value = "$APP_NAME isn't allowed to send notifications. You can allow them in the phone's settings."
                 return@launch
             }
             if (!on) platform.disable()
@@ -64,7 +66,7 @@ class SettingsViewModel(
         val platform = suggestionPlatform ?: return
         viewModelScope.launch {
             if (on && !platform.enable()) {
-                _message.value = "MyBooks isn't allowed to send notifications. You can allow them in the phone's settings."
+                _message.value = "$APP_NAME isn't allowed to send notifications. You can allow them in the phone's settings."
                 return@launch
             }
             if (!on) platform.disable()
@@ -87,7 +89,7 @@ class SettingsViewModel(
 
     fun export() = run("Export failed") {
         val backup = repo.exportBackup()
-        if (!documents.save("mybooks-backup-${today()}.zip", "application/zip", backup)) return@run null
+        if (!documents.save("$APP_FILE_PREFIX-backup-${today()}.zip", "application/zip", backup)) return@run null
         val count = repo.bookCount()
         "Library exported ($count ${if (count == 1) "book" else "books"})"
     }
