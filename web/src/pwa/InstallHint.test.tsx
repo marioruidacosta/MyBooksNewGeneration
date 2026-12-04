@@ -24,7 +24,7 @@ function pretend(agent: string, opts: { standalone?: boolean; displayModeStandal
   })) as unknown as typeof window.matchMedia
 }
 
-const text = /Add MyBooks to your Home Screen: tap Share, then Add to Home Screen\./
+const text = /Add Libravio to your Home Screen: tap Share, then Add to Home Screen\./
 
 beforeEach(() => window.localStorage.clear())
 afterEach(() => {

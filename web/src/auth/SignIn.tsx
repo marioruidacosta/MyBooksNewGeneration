@@ -3,6 +3,7 @@ import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 import { supabase } from '../supabase'
 import { wasExpired } from './idle'
 import { verifyCode } from './verifyCode'
+import { APP_NAME } from '../appName'
 
 const CODE_ERROR = "That code didn't work. Check it, or send a new one."
 const SEND_ERROR = "We couldn't send a code to that address. Check it and try again."
@@ -108,7 +109,7 @@ export function SignIn() {
     <main className="sign-in">
       <QuoteOfTheDay place="sign-in" />
       <div className="spines" aria-hidden="true" />
-      <h1>MyBooks</h1>
+      <h1>{APP_NAME}</h1>
       <p className="sign-in__lede">Your library, wherever you read. Enter your email to sign in.</p>
       {expired && (
         <p className="sign-in__notice" role="status">

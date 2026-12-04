@@ -1,6 +1,6 @@
 {
-  "name": "MyBooks",
-  "short_name": "MyBooks",
+  "name": "Libravio",
+  "short_name": "Libravio",
   "description": "Your library, on any device.",
   "start_url": "/MyBooksNewGeneration/app/",
   "scope": "/MyBooksNewGeneration/app/",

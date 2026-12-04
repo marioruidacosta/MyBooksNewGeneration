@@ -3,6 +3,7 @@ import type { LibraryStore } from '../sync/store'
 import { fileSize } from './ebookFiles'
 import { EPUB_PROBLEMS, inspectEpub } from './epubFile'
 import { keepStorage, type EbookInfo, type EbookShelf } from './shelf'
+import { APP_NAME } from '../appName'
 
 type Props = {
   store: LibraryStore
@@ -107,7 +108,7 @@ export function EbookOptions({ store, bookId, installed, shelf, here, onHere, on
           <div className="ebook__actions">
             <button type="button" disabled>Read</button>
           </div>
-          <p className="hint">Read it in the MyBooks app on your phone</p>
+          <p className="hint">Read it in the {APP_NAME} app on your phone</p>
         </>
       )}
     </div>

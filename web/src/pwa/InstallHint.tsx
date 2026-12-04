@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { isInstalled } from './installed'
+import { APP_NAME } from '../appName'
 
 /** Where this browser remembers that the hint was dismissed. */
 export const HINT_KEY = 'mybooks.installHint.dismissed'
@@ -36,9 +37,9 @@ export function InstallHint() {
     }
   }
   return (
-    <aside className="install-hint" aria-label="Install MyBooks">
+    <aside className="install-hint" aria-label={`Install ${APP_NAME}`}>
       <p>
-        Add MyBooks to your Home Screen: tap Share, then Add to Home Screen. The app keeps its own sign-in, so you will sign in once more with an email code.
+        Add {APP_NAME} to your Home Screen: tap Share, then Add to Home Screen. The app keeps its own sign-in, so you will sign in once more with an email code.
       </p>
       <button type="button" onClick={dismiss}>
         Dismiss

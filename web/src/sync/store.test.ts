@@ -938,7 +938,7 @@ describe('LibraryStore', () => {
     })
     const store = open(new FakeServer())
     const loading = store.load()
-    await vi.waitFor(() => expect(store.notice).toBe('Close your other MyBooks tabs to finish updating.'), { timeout: 2_000 })
+    await vi.waitFor(() => expect(store.notice).toBe('Close your other Libravio tabs to finish updating.'), { timeout: 2_000 })
     older.close()
     await loading
     expect(store.notice).toBeNull()
@@ -949,7 +949,7 @@ describe('LibraryStore', () => {
     await store.load()
     // A newer tab wants version 3: this one lets go of its connection and says so.
     const newer = await openDB(databaseName(OWNER), 3, { upgrade() {} })
-    expect(store.notice).toBe('MyBooks was updated in another tab. Reload this page.')
+    expect(store.notice).toBe('Libravio was updated in another tab. Reload this page.')
     newer.close()
   }, T)
 

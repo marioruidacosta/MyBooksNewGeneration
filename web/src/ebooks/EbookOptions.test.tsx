@@ -163,7 +163,7 @@ describe('an ebook’s options', () => {
     render(<Options store={store} bookId="b1" installed={false} shelf={NONE} onRead={vi.fn()} />)
     expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
-    expect(screen.getByText('Read it in the MyBooks app on your phone')).toBeInTheDocument()
+    expect(screen.getByText('Read it in the Libravio app on your phone')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add ebook' })).not.toBeInTheDocument()
   })
 

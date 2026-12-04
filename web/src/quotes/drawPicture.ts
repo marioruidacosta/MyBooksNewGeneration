@@ -3,6 +3,7 @@ import type { CoverSource } from '../covers/storage'
 import type { QuoteItem } from './allQuotes'
 import { pictureCover } from './pictureCover'
 import { layoutPicture, PICTURE, type PictureFont } from './pictureLayout'
+import { APP_NAME } from '../appName'
 
 const SERIF = "'Literata Variable', Literata, Georgia, serif"
 const SANS = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
@@ -118,7 +119,7 @@ export async function drawPicture(item: QuoteItem, cover: ImageBitmap | null): P
   ctx.font = `600 ${String(P.markSize)}px ${SANS}`
   ctx.textAlign = 'right'
   ctx.textBaseline = 'alphabetic'
-  ctx.fillText('MyBooks', layout.width - P.markInset, layout.height - P.markInset)
+  ctx.fillText(APP_NAME, layout.width - P.markInset, layout.height - P.markInset)
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((blob) => {

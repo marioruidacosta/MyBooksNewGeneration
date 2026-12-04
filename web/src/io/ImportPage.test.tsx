@@ -62,7 +62,7 @@ describe('ImportPage', () => {
     ])
     render(<ImportPage store={store} now={() => Date.now() + 10_000} />)
 
-    await user.upload(screen.getByLabelText('Goodreads or MyBooks file'), file(FIVE))
+    await user.upload(screen.getByLabelText('Goodreads or Libravio file'), file(FIVE))
 
     expect(await screen.findByText('3 new · 2 already in your library (merged) · 0 skipped')).toBeInTheDocument()
     // Nothing is written until the person confirms.
@@ -71,7 +71,7 @@ describe('ImportPage', () => {
     expect(screen.queryByText(/already in your library/)).not.toBeInTheDocument()
     expect(store.books()).toHaveLength(2)
 
-    await user.upload(screen.getByLabelText('Goodreads or MyBooks file'), file(FIVE))
+    await user.upload(screen.getByLabelText('Goodreads or Libravio file'), file(FIVE))
     await user.click(await screen.findByRole('button', { name: 'Import' }))
 
     expect(await screen.findByText('Imported 3 new books and merged 2.')).toBeInTheDocument()
@@ -84,7 +84,7 @@ describe('ImportPage', () => {
     const store = await open()
     render(<ImportPage store={store} />)
     await user.upload(
-      screen.getByLabelText('Goodreads or MyBooks file'),
+      screen.getByLabelText('Goodreads or Libravio file'),
       new File([readFileSync('test/fixtures/goodreads_library_export.csv')], 'export.csv'),
     )
     expect(await screen.findByText('4 new · 0 already in your library (merged) · 1 skipped')).toBeInTheDocument()
@@ -95,7 +95,7 @@ describe('ImportPage', () => {
     const store = await open()
     render(<ImportPage store={store} />)
     await user.upload(
-      screen.getByLabelText('Goodreads or MyBooks file'),
+      screen.getByLabelText('Goodreads or Libravio file'),
       new File([readFileSync('test/fixtures/backup.json')], 'library.json'),
     )
     expect(await screen.findByText('2 new · 0 already in your library (merged) · 0 skipped')).toBeInTheDocument()
@@ -106,9 +106,9 @@ describe('ImportPage', () => {
     const user = userEvent.setup({ delay: null })
     const store = await open()
     render(<ImportPage store={store} />)
-    await user.upload(screen.getByLabelText('Goodreads or MyBooks file'), file('name,age\nAna,3\n', 'x.csv'))
+    await user.upload(screen.getByLabelText('Goodreads or Libravio file'), file('name,age\nAna,3\n', 'x.csv'))
     expect(await screen.findByRole('alert')).toHaveTextContent("That isn't a Goodreads export.")
-    await user.upload(screen.getByLabelText('Goodreads or MyBooks file'), file('{"version":2}', 'x.json'))
+    await user.upload(screen.getByLabelText('Goodreads or Libravio file'), file('{"version":2}', 'x.json'))
     expect(await screen.findByRole('alert')).toHaveTextContent('Unsupported backup version 2')
     expect(screen.queryByRole('button', { name: 'Import' })).not.toBeInTheDocument()
   })
@@ -127,7 +127,7 @@ describe('ImportPage', () => {
     await user.click(screen.getByRole('button', { name: 'Export for Goodreads' }))
     expect(download).toHaveBeenCalledTimes(1)
     const [csvName, csvBlob] = download.mock.calls[0] as [string, Blob]
-    expect(csvName).toBe('mybooks-goodreads.csv')
+    expect(csvName).toBe('libravio-goodreads.csv')
     const csv = strFromU8(await blobBytes(csvBlob))
     expect(csv.split('\r\n')[0]).toContain('Title,Author,Additional Authors,ISBN,ISBN13')
     expect(csv).toContain('Dune')
@@ -135,7 +135,7 @@ describe('ImportPage', () => {
     await user.click(screen.getByRole('button', { name: 'Export a backup' }))
     await waitFor(() => expect(download).toHaveBeenCalledTimes(2))
     const [zipName, zipBlob] = download.mock.calls[1] as [string, Blob]
-    expect(zipName).toBe('mybooks-backup-2026-11-16.zip')
+    expect(zipName).toBe('libravio-backup-2026-11-16.zip')
     const entries = unzipSync(await blobBytes(zipBlob))
     expect(Object.keys(entries).sort()).toEqual(['covers/a.jpg', 'library.json'])
     expect(getPhoto).toHaveBeenCalledWith('a')
@@ -162,7 +162,7 @@ describe('ImportPage', () => {
       'library.json': strToU8(JSON.stringify(library)), 'covers/a.jpg': new Uint8Array([1]), 'covers/b.jpg': new Uint8Array([2]),
     })
     render(<ImportPage store={store} owner="u1" storage={storage} decode={decode} />)
-    await user.upload(screen.getByLabelText('Goodreads or MyBooks file'), new File([zip], 'backup.zip'))
+    await user.upload(screen.getByLabelText('Goodreads or Libravio file'), new File([zip], 'backup.zip'))
     await user.click(await screen.findByRole('button', { name: 'Import' }))
 
     expect(await screen.findByText('Uploading photos 1 of 2…')).toBeInTheDocument()
@@ -182,7 +182,7 @@ describe('ImportPage', () => {
       books: [{ title: 'Dune', authors: 'Frank Herbert', isbn: '9780441013593', quotes: [{ text: 'Fear is the mind-killer', page: 3, dateAdded: 5 }] }],
     }
     render(<ImportPage store={store} now={() => Date.now() + 10_000} />)
-    await user.upload(screen.getByLabelText('Goodreads or MyBooks file'), new File([JSON.stringify(backup)], 'backup.json'))
+    await user.upload(screen.getByLabelText('Goodreads or Libravio file'), new File([JSON.stringify(backup)], 'backup.json'))
     expect(await screen.findByText('Also 1 quote.')).toBeInTheDocument()
 
     // A sync brings the same quote in: the counts line is the same, the "Also" line is not.
@@ -199,7 +199,7 @@ describe('ImportPage', () => {
     const user = userEvent.setup({ delay: null })
     const store = await open()
     render(<ImportPage store={store} now={() => Date.now() + 10_000} />)
-    await user.upload(screen.getByLabelText('Goodreads or MyBooks file'), file(FIVE))
+    await user.upload(screen.getByLabelText('Goodreads or Libravio file'), file(FIVE))
     expect(await screen.findByText('5 new · 0 already in your library (merged) · 0 skipped')).toBeInTheDocument()
 
     // A sync brings one of the books in while the preview is open.

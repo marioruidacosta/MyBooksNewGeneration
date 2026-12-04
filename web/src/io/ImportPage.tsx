@@ -6,6 +6,7 @@ import {
   backupExport, browserDownload, goodreadsExport, readImportFile, storagePhotos, type Download, type GetPhoto,
 } from './exports'
 import { applyPlan, planImport, previewText, type ImportSource, type Plan } from './importPlan'
+import { APP_NAME } from '../appName'
 
 type Props = {
   store: LibraryStore
@@ -126,9 +127,9 @@ export function ImportPage({ store, owner, storage, download = browserDownload, 
 
       <section aria-labelledby="import-title">
         <h2 id="import-title">Import</h2>
-        <p>Choose a Goodreads library export (.csv) or a MyBooks backup (.zip or .json). You will see what it does first.</p>
+        <p>Choose a Goodreads library export (.csv) or a {APP_NAME} backup (.zip or .json). You will see what it does first.</p>
         <label>
-          Goodreads or MyBooks file
+          Goodreads or {APP_NAME} file
           <input
             ref={input}
             type="file"
