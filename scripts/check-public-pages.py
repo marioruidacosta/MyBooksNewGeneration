@@ -1,19 +1,27 @@
 """Checks what the public sees (the website's pages, the Play listing) before it is published:
-no personal address, and no placeholder left to fill in.
+no personal or old address, no placeholder left to fill in, and the app's current name on the pages.
 
     python scripts/check-public-pages.py
 
 Prints each hit as file:line and exits 1, or prints PUBLIC PAGES OK.
 """
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# The developer's own address stays off public pages; APP_EMAIL_HERE waits for the app's address.
-FORBIDDEN = ('mario.rui.dacosta', 'APP_EMAIL_HERE')
-# docs/ is the website (GitHub Pages); docs/superpowers holds design notes, not pages.
+# The developer's own address stays off public pages; APP_EMAIL_HERE waits for the app's address; the app's old
+# Shelfie address was replaced by libravio.app@gmail.com.
+FORBIDDEN = ('mario.rui.dacosta', 'APP_EMAIL_HERE', 'shelfiethebooklibrarymanager')
+# The app is Libravio on the website's pages: "MyBooks" may only stay in the site's address and the Android app id.
+OLD_NAME = re.compile(r'MyBooks(?!NewGeneration)')
+# docs/ is the website (GitHub Pages); docs/superpowers holds design notes, not pages. The site's 404 page comes from
+# .github/pages; store-listing/paste holds the text pasted into Play.
 FILES = sorted([*ROOT.glob('docs/*.html'), *ROOT.glob('docs/*.md'), *ROOT.glob('store-listing/**/*.md'),
-                *ROOT.glob('store-listing/**/*.html')])
+                *ROOT.glob('store-listing/**/*.html'), *ROOT.glob('store-listing/paste/*.txt'),
+                ROOT / '.github/pages/404.html'])
+# The pages a person sees, where the old name may not appear.
+NAMED_PAGES = {*ROOT.glob('docs/*.html'), ROOT / '.github/pages/404.html'}
 
 
 def main() -> int:
@@ -23,6 +31,8 @@ def main() -> int:
             for word in FORBIDDEN:
                 if word in line:
                     hits.append(f'{path.relative_to(ROOT).as_posix()}:{number}: {word}')
+            if path in NAMED_PAGES and OLD_NAME.search(line):
+                hits.append(f'{path.relative_to(ROOT).as_posix()}:{number}: MyBooks')
     for hit in hits:
         print(hit)
     if hits:

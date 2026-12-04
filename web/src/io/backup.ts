@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { stripBom } from './blobBytes'
 import { mediumOf } from '../sync/codec'
 import { STATUSES, type Book, type Quote, type Status } from '../sync/model'
+import { APP_NAME } from '../appName'
 
 /** As the app's `BackupFormatException`: the file isn't a version-1 MyBooks backup. */
 export class BackupFormatException extends Error {
@@ -118,7 +119,7 @@ function unzipChecked(zip: Uint8Array, limits: BackupLimits): Record<string, Uin
 export type BackupLimits = { maxEntryBytes?: number; maxTotalBytes?: number }
 
 const bad = (cause?: unknown): BackupFormatException =>
-  new BackupFormatException(cause instanceof Error && cause.message.startsWith('Unsupported') ? cause.message : 'Not a MyBooks backup file')
+  new BackupFormatException(cause instanceof Error && cause.message.startsWith('Unsupported') ? cause.message : `Not a ${APP_NAME} backup file`)
 
 type Obj = Record<string, unknown>
 
@@ -188,7 +189,7 @@ export function parseBackup(fileBytes: Uint8Array, limits: BackupLimits = {}): B
   if (!isObj(file)) throw bad()
   if (file.version !== VERSION) {
     throw new BackupFormatException(
-      typeof file.version === 'number' ? `Unsupported backup version ${String(file.version)}` : 'Not a MyBooks backup file',
+      typeof file.version === 'number' ? `Unsupported backup version ${String(file.version)}` : `Not a ${APP_NAME} backup file`,
     )
   }
   const books: Book[] = []

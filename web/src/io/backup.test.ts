@@ -55,7 +55,7 @@ describe('parseBackup', () => {
     expect(() => parseBackup(bytes('{"version":1,"books":[{"title":"x","status":"LOST"}]}'))).toThrow(
       BackupFormatException,
     )
-    expect(() => parseBackup(zipSync({ 'other.txt': bytes('hi') }))).toThrow('Not a MyBooks backup file')
+    expect(() => parseBackup(zipSync({ 'other.txt': bytes('hi') }))).toThrow('Not a Libravio backup file')
   })
 
   it('readsTheZipWithItsCovers', async () => {

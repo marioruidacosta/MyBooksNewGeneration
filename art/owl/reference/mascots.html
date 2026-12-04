@@ -1,0 +1,97 @@
+<style>
+  .row { display: flex; gap: 1.25rem; align-items: center; justify-content: center; flex-wrap: wrap; padding: 0.5rem 0; }
+  .icon { width: 150px; height: 150px; border-radius: 34px; overflow: hidden; box-shadow: 0 6px 18px rgb(0 0 0 / 0.18); }
+  .small { width: 48px; height: 48px; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 6px rgb(0 0 0 / 0.2); }
+  .inapp { width: 210px; background: #fbf7f0; border: 1px solid #d2c8b9; border-radius: 12px; padding: 14px; text-align: center; font: 13px/1.4 system-ui, sans-serif; color: #4e473d; }
+  .inapp b { display: block; color: #1e1b16; font: 600 15px Georgia, serif; margin-top: 6px; }
+  .label { font: 11px system-ui; color: #80776b; text-align: center; margin-top: 4px; }
+</style>
+
+<h2>A mascot for Libravio, that is also the app icon</h2>
+<p class="subtitle">Three characters in the app's own colours. Each shown as the phone icon (big and small) and inside the app (an empty screen). Pick one, or mix ideas.</p>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- A: Owl reading -->
+    <symbol id="owl" viewBox="0 0 512 512">
+      <rect width="512" height="512" fill="#f4ecdf"/>
+      <path d="M160 150 L185 95 L215 145 Z M352 150 L327 95 L297 145 Z" fill="#7a5c2e"/>
+      <ellipse cx="256" cy="270" rx="150" ry="165" fill="#8b5a44"/>
+      <ellipse cx="256" cy="320" rx="95" ry="105" fill="#f4e3c8"/>
+      <circle cx="200" cy="220" r="52" fill="#fffaf0"/><circle cx="312" cy="220" r="52" fill="#fffaf0"/>
+      <circle cx="200" cy="220" r="52" fill="none" stroke="#1e1b16" stroke-width="10"/>
+      <circle cx="312" cy="220" r="52" fill="none" stroke="#1e1b16" stroke-width="10"/>
+      <path d="M252 220 h8" stroke="#1e1b16" stroke-width="10"/>
+      <circle cx="207" cy="228" r="20" fill="#1e1b16"/><circle cx="319" cy="228" r="20" fill="#1e1b16"/>
+      <circle cx="214" cy="221" r="6" fill="#fff"/><circle cx="326" cy="221" r="6" fill="#fff"/>
+      <path d="M240 270 L272 270 L256 296 Z" fill="#c99a2e"/>
+      <path d="M126 370 Q256 330 386 370 L386 430 Q256 395 126 430 Z" fill="#2f5d50"/>
+      <path d="M140 372 Q256 340 256 352 L256 410 Q200 392 140 418 Z" fill="#fbf7f0"/>
+      <path d="M372 372 Q256 340 256 352 L256 410 Q312 392 372 418 Z" fill="#f1ebe1"/>
+    </symbol>
+    <!-- B: Book creature -->
+    <symbol id="bookie" viewBox="0 0 512 512">
+      <rect width="512" height="512" fill="#f4ecdf"/>
+      <rect x="150" y="100" width="230" height="300" rx="22" fill="#f1ebe1"/>
+      <rect x="132" y="92" width="230" height="300" rx="22" fill="#1f5f5b"/>
+      <rect x="132" y="92" width="30" height="300" rx="14" fill="#174845"/>
+      <path d="M300 92 v120 l20 -16 l20 16 v-120 z" fill="#c99a2e"/>
+      <ellipse cx="215" cy="215" rx="30" ry="36" fill="#fffaf0"/><ellipse cx="290" cy="215" rx="30" ry="36" fill="#fffaf0"/>
+      <circle cx="222" cy="224" r="15" fill="#1e1b16"/><circle cx="297" cy="224" r="15" fill="#1e1b16"/>
+      <circle cx="227" cy="218" r="5" fill="#fff"/><circle cx="302" cy="218" r="5" fill="#fff"/>
+      <path d="M228 290 Q252 312 276 290" stroke="#fbf7f0" stroke-width="10" fill="none" stroke-linecap="round"/>
+      <circle cx="190" cy="275" r="12" fill="#e7a98f" opacity="0.6"/><circle cx="314" cy="275" r="12" fill="#e7a98f" opacity="0.6"/>
+      <path d="M132 260 q-45 10 -50 -30" stroke="#1f5f5b" stroke-width="16" fill="none" stroke-linecap="round"/>
+      <path d="M362 260 q45 10 50 -30" stroke="#1f5f5b" stroke-width="16" fill="none" stroke-linecap="round"/>
+      <rect x="185" y="392" width="22" height="40" rx="8" fill="#7a5c2e"/><rect x="290" y="392" width="22" height="40" rx="8" fill="#7a5c2e"/>
+      <ellipse cx="190" cy="434" rx="26" ry="10" fill="#7a5c2e"/><ellipse cx="306" cy="434" rx="26" ry="10" fill="#7a5c2e"/>
+    </symbol>
+    <!-- C: Bookworm with glasses -->
+    <symbol id="worm" viewBox="0 0 512 512">
+      <rect width="512" height="512" fill="#f4ecdf"/>
+      <rect x="110" y="300" width="292" height="120" rx="14" fill="#8b5a44"/>
+      <rect x="122" y="288" width="268" height="22" rx="6" fill="#fbf7f0"/>
+      <rect x="110" y="330" width="292" height="12" fill="#c99a2e"/>
+      <circle cx="300" cy="280" r="40" fill="#5a8f6f"/>
+      <circle cx="275" cy="230" r="46" fill="#6aa17e"/>
+      <circle cx="245" cy="170" r="70" fill="#78b08c"/>
+      <circle cx="218" cy="160" r="24" fill="#fffaf0"/><circle cx="276" cy="160" r="24" fill="#fffaf0"/>
+      <circle cx="218" cy="160" r="26" fill="none" stroke="#1e1b16" stroke-width="7"/>
+      <circle cx="276" cy="160" r="26" fill="none" stroke="#1e1b16" stroke-width="7"/>
+      <path d="M244 160 h6" stroke="#1e1b16" stroke-width="7"/>
+      <circle cx="222" cy="165" r="10" fill="#1e1b16"/><circle cx="280" cy="165" r="10" fill="#1e1b16"/>
+      <path d="M228 200 Q247 216 266 200" stroke="#1e1b16" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M232 104 q-10 -30 -30 -32" stroke="#5a8f6f" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <circle cx="200" cy="72" r="9" fill="#c99a2e"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="cards">
+  <div class="card" data-choice="owl" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="row">
+      <div><div class="icon"><svg width="150" height="150"><use href="#owl"/></svg></div><div class="label">icon</div></div>
+      <div><div class="small"><svg width="48" height="48"><use href="#owl"/></svg></div><div class="label">small</div></div>
+      <div class="inapp"><svg width="90" height="90"><use href="#owl"/></svg><b>No quotes yet</b>Add one from a book's page.</div>
+    </div></div>
+    <div class="card-body"><h3>A · The reading owl</h3><p>A wise owl in round glasses, holding an open book. Classic and warm, reads as "library" at once; owls are common for books, so less unique.</p></div>
+  </div>
+
+  <div class="card" data-choice="book" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="row">
+      <div><div class="icon"><svg width="150" height="150"><use href="#bookie"/></svg></div><div class="label">icon</div></div>
+      <div><div class="small"><svg width="48" height="48"><use href="#bookie"/></svg></div><div class="label">small</div></div>
+      <div class="inapp"><svg width="90" height="90"><use href="#bookie"/></svg><b>No quotes yet</b>Add one from a book's page.</div>
+    </div></div>
+    <div class="card-body"><h3>B · The little book</h3><p>A hardback book that is the character: face on the cover, the gold ribbon bookmark, little arms and feet. The most "ours": it is the app's own cloth binding come to life.</p></div>
+  </div>
+
+  <div class="card" data-choice="worm" onclick="toggleSelect(this)">
+    <div class="card-image"><div class="row">
+      <div><div class="icon"><svg width="150" height="150"><use href="#worm"/></svg></div><div class="label">icon</div></div>
+      <div><div class="small"><svg width="48" height="48"><use href="#worm"/></svg></div><div class="label">small</div></div>
+      <div class="inapp"><svg width="90" height="90"><use href="#worm"/></svg><b>No quotes yet</b>Add one from a book's page.</div>
+    </div></div>
+    <div class="card-body"><h3>C · The bookworm</h3><p>A friendly bookworm in glasses climbing out of a book. Playful, a known reader joke; more childlike, and green is new to the palette.</p></div>
+  </div>
+</div>

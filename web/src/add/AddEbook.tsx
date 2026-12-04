@@ -7,6 +7,7 @@ import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { useToast } from '../ui/toastContext'
 import type { Found } from './lookup'
+import { APP_NAME } from '../appName'
 
 type Props = {
   store: LibraryStore
@@ -105,7 +106,7 @@ export function AddEbook({ store, installed, shelf, onOpen, onRead }: Props) {
       <button type="button" disabled={!installed || busy !== null} onClick={() => input.current?.click()}>
         Add an ebook
       </button>
-      <p className="hint">{installed ? 'An EPUB file from this phone.' : 'Add ebooks in the MyBooks app on your phone'}</p>
+      <p className="hint">{installed ? 'An EPUB file from this phone.' : `Add ebooks in the ${APP_NAME} app on your phone`}</p>
       {installed && (
         <input
           ref={input}

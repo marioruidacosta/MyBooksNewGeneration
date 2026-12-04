@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.physical
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -83,7 +84,7 @@ fun BookcaseEditScreen(viewModel: PhysicalLibraryViewModel, bookcaseId: String?,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (readOnly) {
-                Text("Made by a newer version of MyBooks. Update the app to change it.", color = MaterialTheme.colorScheme.error)
+                Text("Made by a newer version of $APP_NAME. Update the app to change it.", color = MaterialTheme.colorScheme.error)
             }
             OutlinedTextField(
                 value = name, onValueChange = { name = it.take(MAX_BOOKCASE_NAME) },

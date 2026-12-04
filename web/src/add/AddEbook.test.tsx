@@ -266,7 +266,7 @@ describe('adding an ebook', () => {
   it('inABrowserTabItIsForThePhone', () => {
     show(false)
     expect(button('Add an ebook')).toBeDisabled()
-    expect(screen.getByText('Add ebooks in the MyBooks app on your phone')).toBeInTheDocument()
+    expect(screen.getByText('Add ebooks in the Libravio app on your phone')).toBeInTheDocument()
     expect(screen.queryByLabelText('Ebook file')).not.toBeInTheDocument()
   })
 })

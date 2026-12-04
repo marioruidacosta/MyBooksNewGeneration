@@ -17,7 +17,7 @@ targets:
     info:
       path: MyBooks/Info.plist
       properties:
-        CFBundleDisplayName: MyBooks NG
+        CFBundleDisplayName: Libravio NG
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         UILaunchScreen: {}
@@ -26,7 +26,7 @@ targets:
         GoogleBooksApiKey: "$(GOOGLE_BOOKS_API_KEY)"
         SupabaseUrl: "$(SUPABASE_URL)"
         SupabaseAnonKey: "$(SUPABASE_ANON_KEY)"
-        NSCameraUsageDescription: MyBooks uses the camera to scan book barcodes and photograph covers.
+        NSCameraUsageDescription: Libravio uses the camera to scan book barcodes and photograph covers.
         ITSAppUsesNonExemptEncryption: false
         CADisableMinimumFrameDurationOnPhone: true
     settings:

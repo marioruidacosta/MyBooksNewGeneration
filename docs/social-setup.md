@@ -1,4 +1,4 @@
-# Setting up the MyBooks community (Supabase)
+# Setting up the Libravio community (Supabase)
 
 The community features (accounts, friends, requests, block and report) run on a free
 [Supabase](https://supabase.com) project. Until it's configured, the app hides them and behaves
@@ -27,7 +27,7 @@ All the rules (who can see what, who can accept a request, blocking, account del
    for example:
 
    ```html
-   <h2>Your MyBooks code</h2>
+   <h2>Your Libravio code</h2>
    <p>Enter this code in the app: <strong>{{ .Token }}</strong></p>
    <p>It expires in one hour. If you didn't ask for it, ignore this email.</p>
    ```
@@ -158,7 +158,7 @@ signed in):
   secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` with the same values.
 
 After that, the **Friends** icon appears in the library's top bar, and **Settings** shows
-*Join the MyBooks community*.
+*Join the Libravio community*.
 
 ## 5. Before opening it to everyone
 

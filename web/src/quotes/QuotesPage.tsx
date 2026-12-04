@@ -1,4 +1,5 @@
 import { useContext, useMemo, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { Mascot } from '../brand/Mascot'
 import { coverColorCss } from '../covers/coverColor'
 import { CoverContext } from '../covers/storage'
 import type { LibraryStore } from '../sync/store'
@@ -41,7 +42,10 @@ export function QuotesPage({ store, onOpen, makePicture = quotePicture, send = s
     <main className="quotes-page">
       <h1>{items.length > 0 ? `Quotes · ${n(items.length)}` : 'Quotes'}</h1>
       {items.length === 0 ? (
-        <p className="hint">No quotes yet. Add one from a book&apos;s page, or highlight a passage while reading.</p>
+        <>
+          <Mascot />
+          <p className="hint">No quotes yet. Add one from a book&apos;s page, or highlight a passage while reading.</p>
+        </>
       ) : (
         <>
           <div className="toolbar">

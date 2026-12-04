@@ -14,7 +14,7 @@ export const workboxOptions = {
   // The shell: html, js, css, the icons, and only the Latin and Latin-ext Literata files (Cyrillic, Greek and
   // Vietnamese are fetched by a page that needs them). No source maps, no json, nothing by default.
   globPatterns: [
-    '**/*.{html,js,css,png}',
+    '**/*.{html,js,css,png,svg}',
     '**/literata-latin-wght-*.woff2',
     '**/literata-latin-ext-wght-*.woff2',
   ],

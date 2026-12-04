@@ -46,6 +46,7 @@ import { bookcasesOf } from './physical/places'
 import { FollowSuggestions, SuggestionBadge } from './community/SuggestionBadge'
 import type { CommunityNav } from './community/useCommunity'
 import { InstallHint } from './pwa/InstallHint'
+import { APP_NAME } from './appName'
 
 // The import and tidy pages (with the ZIP reader and the import code) load when first opened.
 const ImportPage = lazy(() => import('./io/ImportPage').then((m) => ({ default: m.ImportPage })))
@@ -117,7 +118,7 @@ function Shell() {
     <ToastProvider pinned={<UpdateNotice watcher={updates} store={store} publisher={publisher} />}>
       {store && (
         <header className="app-bar">
-          <span className="wordmark">MyBooks</span>
+          <span className="wordmark">{APP_NAME}</span>
           {!phone && (
             <nav aria-label="Pages">
               <Link to="/" activeOptions={{ exact: true }}>

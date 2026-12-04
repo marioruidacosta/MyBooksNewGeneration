@@ -6,6 +6,7 @@ import { storedBookcases } from '../physical/places'
 import { isZip, parseBackup, writeBackup } from './backup'
 import { GoodreadsFormatException, parseGoodreads, writeGoodreads } from './goodreads'
 import { blobBytes, stripBom } from './blobBytes'
+import { APP_FILE_PREFIX } from '../appName'
 
 /** Hands a file to the person: the browser saves it. A test brings its own. */
 export type Download = (name: string, file: Blob) => void
@@ -40,7 +41,7 @@ export function storagePhotos(owner: string, storage: CoverStorage, fetchIt: typ
 
 /** The library in Goodreads' CSV. */
 export function goodreadsExport(store: LibraryStore): { name: string; file: Blob } {
-  return { name: 'mybooks-goodreads.csv', file: new Blob([writeGoodreads(store.books())], { type: 'text/csv' }) }
+  return { name: `${APP_FILE_PREFIX}-goodreads.csv`, file: new Blob([writeGoodreads(store.books())], { type: 'text/csv' }) }
 }
 
 const PHOTO_CONCURRENCY = 4
@@ -79,7 +80,7 @@ export async function backupExport(
   )
   const d = new Date(now)
   return {
-    name: `mybooks-backup-${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.zip`,
+    name: `${APP_FILE_PREFIX}-backup-${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.zip`,
     file,
     missingPhotos,
   }

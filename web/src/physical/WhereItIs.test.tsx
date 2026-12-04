@@ -244,7 +244,7 @@ describe('where it is: paper or ebook', () => {
     show(false)
     expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
     expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
-    expect(screen.getByText('Read it in the MyBooks app on your phone')).toBeInTheDocument()
+    expect(screen.getByText('Read it in the Libravio app on your phone')).toBeInTheDocument()
     for (const name of ['Add ebook', 'Replace', 'Remove']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
   })
 

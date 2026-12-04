@@ -1,15 +1,1 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- iOS app icon: three book spines on a shelf, the same drawing as the Android adaptive icon
-     (androidApp/.../ic_launcher_foreground.xml on ic_launcher_background). Rendered to AppIcon-1024.png in CI. -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="1024" height="1024">
-  <rect x="0" y="0" width="108" height="108" fill="#F4ECDF"/>
-  <path fill="#1F5F5B" d="M33,37 L41,37 Q43,37 43,39 L43,75 L31,75 L31,39 Q31,37 33,37 Z"/>
-  <path fill="#F4ECDF" fill-opacity="0.85" d="M31,42 L43,42 L43,44.2 L31,44.2 Z M31,68 L43,68 L43,70.2 L31,70.2 Z"/>
-  <path fill="#8A5A44" d="M46.5,31 L55.5,31 Q57.5,31 57.5,33 L57.5,75 L44.5,75 L44.5,33 Q44.5,31 46.5,31 Z"/>
-  <path fill="#F4ECDF" fill-opacity="0.9" d="M48.5,38 L53.5,38 Q54.5,38 54.5,39 L54.5,46 Q54.5,47 53.5,47 L48.5,47 Q47.5,47 47.5,46 L47.5,39 Q47.5,38 48.5,38 Z"/>
-  <g transform="rotate(-14 71 75)">
-    <path fill="#C99A2E" d="M62,38 L69,38 Q71,38 71,40 L71,75 L60,75 L60,40 Q60,38 62,38 Z"/>
-    <path fill="#F4ECDF" fill-opacity="0.85" d="M60,44 L71,44 L71,46 L60,46 Z M60,66 L71,66 L71,68 L60,68 Z"/>
-  </g>
-  <path fill="#1E1B16" d="M28.5,75 L79.5,75 Q81,75 81,76.5 L81,77 Q81,78.5 79.5,78.5 L28.5,78.5 Q27,78.5 27,77 L27,76.5 Q27,75 28.5,75 Z"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512"><rect width="512" height="512" rx="0" fill="#1f5f5b"/><path d="M146 186.4L175.12 115.68L212.56 176Z" fill="#7a5c2e"/><path d="M366.48 186.4L337.36 115.68L299.92 176Z" fill="#7a5c2e"/><path d="M89.84 311.2A166.4 176.8 0 1 0 422.64 311.2A166.4 176.8 0 1 0 89.84 311.2Z" fill="#8b5a44"/><path d="M152.24 373.6A104 104 0 1 0 360.24 373.6A104 104 0 1 0 152.24 373.6Z" fill="#f4e3c8"/><path d="M133.52 257.12A60.32 60.32 0 1 0 254.16 257.12A60.32 60.32 0 1 0 133.52 257.12Z" fill="#fffaf0"/><path d="M258.32 257.12A60.32 60.32 0 1 0 378.96 257.12A60.32 60.32 0 1 0 258.32 257.12Z" fill="#fffaf0"/><path d="M133.52 257.12A60.32 60.32 0 1 0 254.16 257.12A60.32 60.32 0 1 0 133.52 257.12Z" fill="none" stroke="#1e1b16" stroke-width="11.44" stroke-linecap="round"/><path d="M258.32 257.12A60.32 60.32 0 1 0 378.96 257.12A60.32 60.32 0 1 0 258.32 257.12Z" fill="none" stroke="#1e1b16" stroke-width="11.44" stroke-linecap="round"/><path d="M252.08 257.12L260.4 257.12" fill="none" stroke="#1e1b16" stroke-width="11.44" stroke-linecap="round"/><path d="M178.24 266.48A23.92 23.92 0 1 0 226.08 266.48A23.92 23.92 0 1 0 178.24 266.48Z" fill="#1e1b16"/><path d="M303.04 266.48A23.92 23.92 0 1 0 350.88 266.48A23.92 23.92 0 1 0 303.04 266.48Z" fill="#1e1b16"/><path d="M203.2 258.16A7.28 7.28 0 1 0 217.76 258.16A7.28 7.28 0 1 0 203.2 258.16Z" fill="#ffffff"/><path d="M328 258.16A7.28 7.28 0 1 0 342.56 258.16A7.28 7.28 0 1 0 328 258.16Z" fill="#ffffff"/><path d="M237.52 313.28L274.96 313.28L256.24 344.48Z" fill="#c99a2e"/></svg>

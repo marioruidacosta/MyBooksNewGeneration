@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.home
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -125,7 +126,7 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("MyBooks", style = MaterialTheme.typography.headlineSmall) },
+                title = { Text(APP_NAME, style = MaterialTheme.typography.headlineSmall) },
                 actions = {
                     if (onOpenBookNerd != null) IconButton(onClick = onOpenBookNerd) { Icon(Icons.Filled.SmartToy, "BookNerd") }
                 },

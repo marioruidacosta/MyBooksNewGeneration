@@ -2,6 +2,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { rowKey } from './api'
 import { mergeFields } from './merge'
 import type { Book, SyncRow, SyncTable } from './model'
+import { APP_NAME } from '../appName'
 
 /** A row waiting to be pushed. Its values are the row's own, read when it is sent. */
 export type QueueEntry = { table: SyncTable; id: string }
@@ -35,8 +36,8 @@ export const LEASE_HEARTBEAT_MS = 30_000
 export const LEASE_MS = 120_000
 
 /** What the person is told when version changes of the browser database get in the way (see [LocalDb.open]). */
-export const BLOCKED_MESSAGE = 'Close your other MyBooks tabs to finish updating.'
-export const SUPERSEDED_MESSAGE = 'MyBooks was updated in another tab. Reload this page.'
+export const BLOCKED_MESSAGE = `Close your other ${APP_NAME} tabs to finish updating.`
+export const SUPERSEDED_MESSAGE = `${APP_NAME} was updated in another tab. Reload this page.`
 
 /** Called when the database version change involves other tabs. */
 export type VersionHooks = {

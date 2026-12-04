@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -118,7 +119,7 @@ fun ActivityScreen(
                             "Join the community to follow friends' reading and share yours. Your library stays on this phone.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
-                        Button(onClick = onJoin) { Text("Join the MyBooks community") }
+                        Button(onClick = onJoin) { Text("Join the $APP_NAME community") }
                     }
                 }
                 return@Column

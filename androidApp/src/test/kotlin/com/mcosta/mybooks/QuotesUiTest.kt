@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -31,6 +32,7 @@ import com.mcosta.mybooks.platform.PlatformServices
 import com.mcosta.mybooks.platform.ScanOutcome
 import com.mcosta.mybooks.ui.LocalCoverStore
 import com.mcosta.mybooks.ui.LocalPlatformServices
+import com.mcosta.mybooks.ui.components.OWL_MASCOT_TAG
 import com.mcosta.mybooks.ui.quotes.QuotesScreen
 import com.mcosta.mybooks.ui.quotes.QuotesViewModel
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
@@ -162,6 +164,13 @@ class QuotesUiTest {
         compose.onNodeWithText("Send").performClick()
         idleUntil { shared != null }
         assertEquals(1080, shared!!.width)
+    }
+
+    @Test
+    fun emptyShowsTheOwl() {
+        show()
+        idleUntil { shows("No quotes yet. Add one from a book's page, or highlight a passage while reading.") }
+        compose.onNodeWithTag(OWL_MASCOT_TAG, useUnmergedTree = true).assertExists()
     }
 
     @Test

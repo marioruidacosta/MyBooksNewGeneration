@@ -6,3 +6,4 @@ local.properties
 *.iml
 .kotlin/
 supabase/.temp/
+__pycache__/

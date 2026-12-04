@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -240,7 +241,7 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit) {
             title = { Text("Delete account?") },
             text = {
                 Text(
-                    "This deletes your MyBooks account for good: your profile, friends, shared books and the library saved " +
+                    "This deletes your $APP_NAME account for good: your profile, friends, shared books and the library saved " +
                         "in the cloud. The books on this phone stay, but they stop syncing."
                 )
             },

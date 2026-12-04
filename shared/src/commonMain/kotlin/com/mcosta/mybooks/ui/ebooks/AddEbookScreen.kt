@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.ebooks
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,7 +42,7 @@ import com.mcosta.mybooks.data.ebooks.Match
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
 
-const val ADOBE_MESSAGE = "This book is protected with Adobe DRM. Read it in Adobe Digital Editions; MyBooks can still track it."
+const val ADOBE_MESSAGE = "This book is protected with Adobe DRM. Read it in Adobe Digital Editions; $APP_NAME can still track it."
 const val PROTECTED_MESSAGE = "This file is protected and can't be opened"
 const val PAPER_MESSAGE = "This is a paper book. Adding the file makes it an ebook and takes it off its shelf."
 const val UNREADABLE_MESSAGE = "This file can't be opened as a book"

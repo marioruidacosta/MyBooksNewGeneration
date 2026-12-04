@@ -8,6 +8,7 @@ import {
 } from './model'
 import { clearPlaces } from './places'
 import { useBookcases } from './useBookcases'
+import { APP_NAME } from '../appName'
 
 const NEW_COLUMNS = 2
 const NEW_SHELVES = 4
@@ -66,7 +67,7 @@ export function BookcaseEditPage({ store, id, onDone }: { store: LibraryStore; i
     <main className="physical-page">
       <button type="button" className="quiet physical-back" onClick={onDone}>Back</button>
       <h1>{original ? 'Edit bookcase' : 'New bookcase'}</h1>
-      {readOnly && <p className="error">Made by a newer version of MyBooks. Update the app to change it.</p>}
+      {readOnly && <p className="error">Made by a newer version of {APP_NAME}. Update the app to change it.</p>}
       <div className="bookcase-form">
         <label className="field">
           <span>Name</span>

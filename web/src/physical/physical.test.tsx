@@ -192,7 +192,7 @@ describe('the bookcase editor', () => {
   it('aReadOnlyBookcaseCantBeEdited', () => {
     store.setPref(BOOKCASE_PREFIX + 'r', '{"v":2,"name":"Newer","room":"Office","columns":[{"id":"c","shelves":["s"]}]}')
     edit('r')
-    expect(screen.getByText('Made by a newer version of MyBooks. Update the app to change it.')).toBeInTheDocument()
+    expect(screen.getByText('Made by a newer version of Libravio. Update the app to change it.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save bookcase' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Delete bookcase' })).not.toBeInTheDocument()
   })

@@ -27,7 +27,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 
 **App name** (30 max)
 
-> MyBooks
+> Libravio
 
 **Short description** (80 max)
 
@@ -35,7 +35,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 
 **Full description** (4000 max)
 
-> MyBooks is a personal library for the books you read, want to read and want to buy, on paper or as ebooks. It has
+> Libravio is a personal library for the books you read, want to read and want to buy, on paper or as ebooks. It has
 > no ads and no tracking, and it works without an account.
 >
 > TRACK YOUR READING
@@ -76,7 +76,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 > • Where to buy, in Portuguese bookshops
 >
 > ON ALL YOUR DEVICES (OPTIONAL)
-> • Sign in with your email to keep your library in step with the MyBooks website, on a computer or an iPhone
+> • Sign in with your email to keep your library in step with the Libravio website, on a computer or an iPhone
 > • Share your reading with friends and see their activity, scores and reviews
 > • Everything else works without an account
 >
@@ -92,7 +92,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 
 **Nome da app**
 
-> MyBooks
+> Libravio
 
 **Descrição breve** (80 no máximo)
 
@@ -100,7 +100,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 
 **Descrição completa**
 
-> O MyBooks é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem
+> O Libravio é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem
 > anúncios nem rastreio, e funciona sem conta. A aplicação está em inglês.
 >
 > ACOMPANHE AS SUAS LEITURAS
@@ -141,7 +141,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 > • Onde comprar, em livrarias portuguesas
 >
 > EM TODOS OS SEUS DISPOSITIVOS (OPCIONAL)
-> • Entre com o seu email para manter a biblioteca igual no site do MyBooks, no computador ou num iPhone
+> • Entre com o seu email para manter a biblioteca igual no site do Libravio, no computador ou num iPhone
 > • Partilhe as suas leituras com amigos e veja a atividade, as classificações e as críticas deles
 > • Tudo o resto funciona sem conta
 >
@@ -157,6 +157,6 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 ## Other Play Console answers
 
 - Category: Books & Reference. Tags: reading, books, library.
-- Contact email: shelfiethebooklibrarymanager@gmail.com. Website: https://marioruidacosta.github.io/MyBooksNewGeneration/
+- Contact email: libravio.app@gmail.com. Website: https://marioruidacosta.github.io/MyBooksNewGeneration/
 - Privacy policy: https://marioruidacosta.github.io/MyBooksNewGeneration/privacy.html
 - Data safety and account deletion: see [../docs/play-release.md](../docs/play-release.md).

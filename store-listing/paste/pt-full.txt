@@ -1,4 +1,4 @@
-O MyBooks é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem anúncios nem rastreio, e funciona sem conta. A aplicação está em inglês.
+O Libravio é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem anúncios nem rastreio, e funciona sem conta. A aplicação está em inglês.
 
 ACOMPANHE AS SUAS LEITURAS
 • Estantes A ler, Para ler, Lidos e Para comprar, ordenadas e pesquisadas como preferir
@@ -37,7 +37,7 @@ DESCUBRA
 • Onde comprar, em livrarias portuguesas
 
 EM TODOS OS SEUS DISPOSITIVOS (OPCIONAL)
-• Entre com o seu email para manter a biblioteca igual no site do MyBooks, no computador ou num iPhone
+• Entre com o seu email para manter a biblioteca igual no site do Libravio, no computador ou num iPhone
 • Partilhe as suas leituras com amigos e veja a atividade, as classificações e as críticas deles
 • Tudo o resto funciona sem conta
 

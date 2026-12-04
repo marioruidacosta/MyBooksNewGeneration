@@ -22,8 +22,8 @@ describe('installing on a phone', () => {
       background_color: string; theme_color: string; icons: Icon[]
     }
     expect(BASE).toBe('/MyBooksNewGeneration/app/')
-    expect(m.name).toBe('MyBooks')
-    expect(m.short_name).toBe('MyBooks')
+    expect(m.name).toBe('Libravio')
+    expect(m.short_name).toBe('Libravio')
     expect(m.start_url).toBe(BASE)
     expect(m.scope).toBe(BASE)
     expect(m.display).toBe('standalone')
@@ -56,7 +56,7 @@ describe('installing on a phone', () => {
     const meta = (name: string) => new RegExp(`<meta[^>]*name="${name}"[^>]*content="([^"]*)"`).exec(html)?.[1]
     expect(meta('apple-mobile-web-app-capable')).toBe('yes')
     expect(meta('mobile-web-app-capable')).toBe('yes')
-    expect(meta('apple-mobile-web-app-title')).toBe('MyBooks')
+    expect(meta('apple-mobile-web-app-title')).toBe('Libravio')
     expect(meta('apple-mobile-web-app-status-bar-style')).toBe('black-translucent')
     expect(meta('theme-color')).toBe('#0f1c18')
     expect(/<meta[^>]*name="viewport"[^>]*content="[^"]*viewport-fit=cover/.test(html)).toBe(true)

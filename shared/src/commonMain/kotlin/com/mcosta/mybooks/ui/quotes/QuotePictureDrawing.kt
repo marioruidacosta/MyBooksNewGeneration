@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.quotes
 
+import com.mcosta.mybooks.APP_NAME
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -169,7 +170,7 @@ fun drawQuotePicture(layer: GraphicsLayer, item: QuoteItem, layout: QuotePicture
             y += authorLine
         }
 
-        val mark = measurer.line("MyBooks", style(p.MARK_SIZE, FontFamily.SansSerif, MARK, weight = FontWeight.SemiBold))
+        val mark = measurer.line(APP_NAME, style(p.MARK_SIZE, FontFamily.SansSerif, MARK, weight = FontWeight.SemiBold))
         drawText(
             mark,
             topLeft = Offset(p.WIDTH - p.MARK_INSET - mark.size.width.toFloat(), layout.height - p.MARK_INSET - mark.size.height.toFloat()),
