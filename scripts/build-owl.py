@@ -268,6 +268,8 @@ def text_outputs():
         'web/public/favicon.svg': favicon,
         'docs/favicon.svg': favicon,
         'docs/owl.svg': reading_t,
+        # Square: iOS rounds its icons itself. CI renders it to AppIcon-1024.png (rsvg-convert).
+        'iosApp/icon.svg': svg(icon_shapes, background=owl.TEAL),
         'androidApp/src/main/res/drawable/ic_launcher_foreground.xml': fg,
         'androidApp/src/main/res/drawable/ic_launcher_monochrome.xml': mono,
         'androidApp/src/main/res/drawable/ic_notification.xml': notification,
