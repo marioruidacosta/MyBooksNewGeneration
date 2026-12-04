@@ -18,8 +18,8 @@ android {
         applicationId = "com.mcosta.mybooks.ng"
         minSdk = 26
         targetSdk = 37
-        versionCode = 4
-        versionName = "2.1"
+        versionCode = 5
+        versionName = "2.2"
 
         // From local.properties, or the environment in CI.
         fun secret(name: String) = (localProperties.getProperty(name) ?: System.getenv(name) ?: "").trim()
