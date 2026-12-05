@@ -433,4 +433,21 @@ class LibrarySwitchingTest {
         assertEquals(accountA, app.active.id)
         assertIs<SyncStatus.Synced>(app.active.sync!!.status.value)
     }
+
+    @Test
+    fun aSignOutTheUserAskedForSaysSoWhileItRuns() = runTest(timeout = 30.seconds) {
+        val app = app()
+        app.signIn(b)
+        advanceUntilIdle()
+        assertFalse(app.sessions.signingOut.value)
+
+        var during = false
+        app.sessions.signOut(OnSignOut.KEEP) {
+            during = app.sessions.signingOut.value
+            social.auth.signOut()
+        }
+
+        assertTrue(during)
+        assertFalse(app.sessions.signingOut.value)
+    }
 }

@@ -24,7 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -55,11 +54,14 @@ class ReadingWidget : AppWidgetProvider() {
         private suspend fun summary(container: AppContainer): ReadingSummary = container.readingSummaries.first()
 
         /**
-         * Whether an account is signed in, once the stored session has loaded (no account, no library on the widget);
-         * false in a build without server settings, where the app can't be used either.
+         * Whether an account is signed in (no account, no library on the widget): while the session loads, whether one
+         * is kept on this phone, as the app decides; false in a build without server settings, where the app can't be
+         * used either.
          */
         private fun signedInFlow(container: AppContainer): Flow<Boolean> =
-            container.social?.auth?.session?.filter { it != SessionState.Loading }?.map { it is SessionState.SignedIn } ?: flowOf(false)
+            container.social?.auth?.session?.map {
+                it is SessionState.SignedIn || (it == SessionState.Loading && container.storedAccount() != null)
+            } ?: flowOf(false)
 
         private suspend fun signedIn(container: AppContainer): Boolean =
             withTimeoutOrNull(5_000) { signedInFlow(container).first() } ?: false

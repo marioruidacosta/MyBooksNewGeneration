@@ -5,7 +5,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.concurrent.Volatile
 
@@ -34,6 +36,14 @@ class LibrarySessions<S : LibraryHandle>(
     /** Where sign-outs run, so one finishes even if the screen that asked is closed by the switch it makes. */
     private val scope: CoroutineScope,
 ) {
+    private val _signingOut = MutableStateFlow(false)
+
+    /**
+     * True while a sign-out the user asked for runs: the session is already over, but the account's library is still
+     * active until the switch, which isn't a session that ended by itself.
+     */
+    val signingOut: StateFlow<Boolean> = _signingOut.asStateFlow()
+
     /** The library whose sync was started for the signed-in account: the only one [syncNow] starts again. */
     @Volatile
     private var started: S? = null
@@ -124,6 +134,7 @@ class LibrarySessions<S : LibraryHandle>(
         val space = libraries.active.value
         val id = space.id
         val sync = space.sync
+        _signingOut.value = true
         try {
             sync?.signOut()
             signOutOfServer()
@@ -137,6 +148,7 @@ class LibrarySessions<S : LibraryHandle>(
                 }
             }
         } finally {
+            _signingOut.value = false
             sync?.signOutFinished()
         }
     }

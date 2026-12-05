@@ -29,6 +29,8 @@ import kotlinx.coroutines.withContext
 
 data class AccountState(
     val profile: Profile? = null,
+    /** The server answered: [profile] null then means no community profile yet (it's optional), not a failure. */
+    val profileLoaded: Boolean = false,
     val blocked: List<Person> = emptyList(),
     val busy: Boolean = false,
     val message: String? = null,
@@ -112,7 +114,7 @@ class AccountViewModel(
     fun refresh() = launchAction {
         val profile = services.profiles.myProfile()
         val blocked = services.safety.blockedPeople()
-        _state.update { it.copy(profile = profile, blocked = blocked) }
+        _state.update { it.copy(profile = profile, profileLoaded = true, blocked = blocked) }
     }
 
     fun saveDisplayName(name: String) {

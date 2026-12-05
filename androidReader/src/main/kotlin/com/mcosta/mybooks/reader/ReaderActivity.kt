@@ -34,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.mcosta.mybooks.social.model.SessionState
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -136,6 +137,14 @@ class ReaderActivity : FragmentActivity(), ReaderActions {
         lifecycleScope.launch {
             library.untilLeft()
             finish()
+        }
+        // No book without an account: signed out (the session ended while reading, or the reader came back from
+        // Recents after it did), the reader closes and the app shows its sign-in screen.
+        container.social?.auth?.session?.let { session ->
+            lifecycleScope.launch {
+                session.first { it == SessionState.SignedOut }
+                finish()
+            }
         }
         enableEdgeToEdge()
         val frame = FragmentContainerView(this).apply { id = View.generateViewId() }

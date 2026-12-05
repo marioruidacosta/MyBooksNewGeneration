@@ -9,9 +9,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.covers.PhotoShrinker
 import com.mcosta.mybooks.data.db.AppDatabase
@@ -28,6 +26,7 @@ import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.ui.App
 import com.mcosta.mybooks.ui.Routes
 import com.russhwolf.settings.Settings
+import com.russhwolf.settings.SharedPreferencesSettings
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
@@ -63,6 +62,7 @@ class SignInGateUiTest {
     private fun container(
         social: SocialServices? = this.social.services,
         appSettings: Settings? = null,
+        socialSettings: Settings? = null,
         openDatabase: (LibraryId) -> AppDatabase = { id -> createAndroidDatabase(context, dbName(id)) },
     ) = AppContainer(
         openDatabase = openDatabase,
@@ -75,6 +75,7 @@ class SignInGateUiTest {
         releasesDir = files / "releases",
         socialServices = social,
         appSettings = appSettings,
+        socialSettings = socialSettings,
     ).also { runBlocking { it.start() } }
 
     private val services = PlatformServices(
@@ -113,7 +114,6 @@ class SignInGateUiTest {
         compose.setContent { App(container, services) }
 
         waitFor { signInShown() }
-        println(compose.onRoot(useUnmergedTree = true).printToString())
         assertTrue(shown("Email"))
         assertFalse(appShown())
         assertTrue(compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isEmpty())
@@ -138,7 +138,6 @@ class SignInGateUiTest {
         compose.setContent { App(container, services) }
 
         waitFor { appShown() }
-        println(compose.onRoot(useUnmergedTree = true).printToString())
         assertEquals(reader, container.libraries.active.value.id)
         assertFalse(signInShown())
     }
@@ -196,6 +195,23 @@ class SignInGateUiTest {
 
         waitFor { shown("This build has no server settings.") }
         assertFalse(appShown())
+        assertFalse(signInShown())
+    }
+
+    /** A kept session still loading (an expired token refreshing over a slow network): its library shows meanwhile. */
+    @Test
+    fun loadingWithAKeptSessionShowsTheLibrary() {
+        social.session.value = SessionState.Loading
+        val prefs = context.getSharedPreferences("$run-settings", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("library.active", reader.key)
+            .putString("session", """{"access_token":"a","refresh_token":"r","expires_in":3600,"token_type":"bearer","user":{"id":"${reader.userId}"}}""")
+            .commit()
+        val settings = SharedPreferencesSettings(prefs)
+        val container = container(appSettings = settings, socialSettings = settings)
+        compose.setContent { App(container, services) }
+
+        waitFor { appShown() }
         assertFalse(signInShown())
     }
 }

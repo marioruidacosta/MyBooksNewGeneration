@@ -34,10 +34,16 @@ class MainActivity : ComponentActivity() {
             suggestionAlerts = AndroidSuggestionAlerts(this),
             ebooks = { results -> AndroidEbookPlatform(this, results, openReader = { ReaderActivity.start(this, it) }) },
         )
-        if (savedInstanceState == null) openFrom(intent)
+        // A screen still waiting (behind sign-in, say) survives the activity being recreated meanwhile.
+        if (savedInstanceState == null) openFrom(intent) else openRoute.value = savedInstanceState.getString(WAITING_ROUTE)
         setContent {
             App(container, services, openRoute = openRoute.value, onOpened = { openRoute.value = null }, showIntro = true)
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        openRoute.value?.let { outState.putString(WAITING_ROUTE, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -67,6 +73,7 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** The screen to open (a route), set by the New in Portugal notification and the widget. */
         const val OPEN_ROUTE = "open-route"
+        private const val WAITING_ROUTE = "waiting-route"
 
         /** The routes another app's intent may open: New in Portugal, reading activity, a book, a shelf, adding an ebook. */
         internal val OPENABLE = Regex("""releases|reading-activity|activity|book/\d{1,18}|shelf/[A-Z_]{1,20}\?search=false|add-ebook/[a-z0-9]{1,20}""")

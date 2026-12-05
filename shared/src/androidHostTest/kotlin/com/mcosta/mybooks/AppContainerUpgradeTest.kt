@@ -41,6 +41,7 @@ import okio.Sink
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -174,7 +175,7 @@ class AppContainerUpgradeTest {
     }
 
     /** A start of the app, as [androidAppContainer] makes it, on [disk] and with the community's session. */
-    private suspend fun start(disk: Disk) = AppContainer(
+    private suspend fun start(disk: Disk, originalOpens: Boolean = true) = AppContainer(
         openDatabase = { id -> openLibraryDatabase(context, id) },
         deleteDatabase = { id ->
             disk.deleted += "library ${id.key}"
@@ -182,7 +183,10 @@ class AppContainerUpgradeTest {
         },
         libraryFiles = LibraryFiles(disk, filesDir),
         databaseFile = { id -> libraryDatabaseFile(context, id).toOkioPath() },
-        openDatabaseFile = { path -> openDatabaseFile(context, path.toFile()) },
+        openDatabaseFile = { path ->
+            if (!originalOpens) throw IOException("database is locked")
+            openDatabaseFile(context, path.toFile())
+        },
         httpEngine = MockEngine { respondError(HttpStatusCode.NotFound) },
         googleBooksApiKey = "",
         userAgent = "MyBooks test",
@@ -243,6 +247,29 @@ class AppContainerUpgradeTest {
 
             // No account's database was ever deleted; the no-account library goes once the upgrade has finished.
             assertEquals(listOf("library local"), disk.deleted.toList())
+        }
+    }
+
+    @Test
+    fun anUpgradeThatFailsBeforeReadingItsOwnersLeavesTheOriginalAlone() = runBlocking {
+        withTimeout(90.seconds) {
+            // Today's phone: one library, an account's, with an ebook file not moved yet.
+            val phone = openLibraryDatabase(context, LibraryId.Local)
+            phone.bookDao().insert(Book(title = "Dune").toEntity())
+            phone.syncStateDao().set("merged:acc-a", "1")
+            phone.close()
+            val ebook = filesDir / "ebooks" / "dune.epub"
+            fs.createDirectories(ebook.parent!!)
+            fs.write(ebook) { writeUtf8("epub") }
+
+            // The original can't be opened this time: the upgrade fails before it knows whose books they are.
+            val disk = Disk()
+            val c = start(disk, originalOpens = false)
+
+            // Nothing of it is taken for the no-account library's and deleted: the next start tries again.
+            assertEquals(listOf("Dune"), c.repository.observeBooks(null, "").first().map { it.title })
+            assertTrue(fs.exists(ebook))
+            assertEquals(emptyList<String>(), disk.deleted.toList())
         }
     }
 }

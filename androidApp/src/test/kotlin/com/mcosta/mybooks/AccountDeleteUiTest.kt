@@ -38,11 +38,12 @@ class AccountDeleteUiTest {
     val compose = createComposeRule()
 
     private var deletes = 0
+    private var hasProfile = true
     private val profile = Profile("u1", "ana", "Ana", avatarUrl = null, visibility = Visibility.PUBLIC)
     private val profiles = fake<ProfileService> { name ->
         when (name) {
             "deleteAccount" -> deletes++.let { }
-            "myProfile" -> profile
+            "myProfile" -> profile.takeIf { hasProfile }
             else -> throw IllegalStateException("offline")
         }
     }
@@ -75,6 +76,26 @@ class AccountDeleteUiTest {
 
         assertEquals(1, backups)
         compose.onNodeWithText("Delete account?").assertExists()
+        compose.onNodeWithText("Delete").performClick()
+        compose.waitUntil(5_000) { deletes == 1 }
+    }
+
+    /** The community profile is optional: without one, the account can still be signed out of and deleted. */
+    @Test
+    fun withoutAProfileSignOutAndDeleteStay() {
+        hasProfile = false
+        var creates = 0
+        val vm = AccountViewModel(social, services.shrinker)
+        compose.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides services) {
+                MyBooksTheme { AccountScreen(vm, onBack = {}, onCreateProfile = { creates++ }) }
+            }
+        }
+
+        compose.onNodeWithText("Create a community profile").performClick()
+        assertEquals(1, creates)
+        compose.onNodeWithText("Sign out").performScrollTo().assertExists()
+        compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performClick()
         compose.waitUntil(5_000) { deletes == 1 }
     }

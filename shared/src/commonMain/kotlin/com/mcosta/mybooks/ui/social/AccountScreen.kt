@@ -78,6 +78,8 @@ fun AccountScreen(
     onSaveBackup: (() -> Unit)? = null,
     /** What the backup said ("Library exported (N books)", or why it failed). */
     backupMessage: String? = null,
+    /** "Create a community profile", shown while there's none (the profile is optional). */
+    onCreateProfile: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -118,70 +120,77 @@ fun AccountScreen(
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             state.openFailure?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
             if (profile == null) {
-                if (!state.busy) {
+                if (state.profileLoaded) {
+                    // Signed in without a community profile: it's optional; the account's other settings are below.
+                    Text(
+                        "You haven't joined the community. A profile lets you find friends and share your reading; your library syncs either way.",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    onCreateProfile?.let { OutlinedButton(onClick = it) { Text("Create a community profile") } }
+                } else if (!state.busy) {
                     Text("Your profile couldn't be loaded.", style = MaterialTheme.typography.bodyMedium)
                     OutlinedButton(onClick = viewModel::refresh) { Text("Retry") }
                 }
-                return@Column
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                PersonAvatar(profile.avatarUrl, size = 72.dp)
-                Column {
-                    Text("@${profile.username}", style = MaterialTheme.typography.titleMedium)
-                    TextButton(onClick = {
-                        scope.launch {
-                            try {
-                                camera.takePhoto()?.let(viewModel::setAvatar)
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                snackbar.showSnackbar("Couldn't take the photo: ${e.message ?: "unknown error"}")
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    PersonAvatar(profile.avatarUrl, size = 72.dp)
+                    Column {
+                        Text("@${profile.username}", style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = {
+                            scope.launch {
+                                try {
+                                    camera.takePhoto()?.let(viewModel::setAvatar)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    snackbar.showSnackbar("Couldn't take the photo: ${e.message ?: "unknown error"}")
+                                }
                             }
-                        }
-                    }) { Text("Change photo") }
+                        }) { Text("Change photo") }
+                    }
                 }
-            }
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it.take(50) },
-                label = { Text("Name") },
-                singleLine = true,
-                trailingIcon = {
-                    if (name.trim() != profile.displayName) TextButton(onClick = { viewModel.saveDisplayName(name) }) { Text("Save") }
-                },
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Text("Who can see your reading activity", style = MaterialTheme.typography.titleSmall)
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf(Visibility.FRIENDS to "Friends only", Visibility.PUBLIC to "Everyone").forEachIndexed { i, (value, label) ->
-                    SegmentedButton(
-                        selected = profile.visibility == value,
-                        onClick = { viewModel.setVisibility(value) },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2),
-                        label = { Text(label) },
-                    )
-                }
-            }
-            Text(
-                "Anyone can find you by name or username. This setting decides who sees your shared reading activity.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Share my reading activity", style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        "Starting, finishing, rating, reviewing and progress on your books. Notes stay private.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Switch(
-                    checked = profile.shareActivity,
-                    onCheckedChange = { on -> if (on) viewModel.setShareActivity(true) else confirmStopSharing = true },
-                    enabled = !state.busy,
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(50) },
+                    label = { Text("Name") },
+                    singleLine = true,
+                    trailingIcon = {
+                        if (name.trim() != profile.displayName) TextButton(onClick = { viewModel.saveDisplayName(name) }) { Text("Save") }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
                 )
+
+                Text("Who can see your reading activity", style = MaterialTheme.typography.titleSmall)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    listOf(Visibility.FRIENDS to "Friends only", Visibility.PUBLIC to "Everyone").forEachIndexed { i, (value, label) ->
+                        SegmentedButton(
+                            selected = profile.visibility == value,
+                            onClick = { viewModel.setVisibility(value) },
+                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                Text(
+                    "Anyone can find you by name or username. This setting decides who sees your shared reading activity.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Share my reading activity", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Starting, finishing, rating, reviewing and progress on your books. Notes stay private.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = profile.shareActivity,
+                        onCheckedChange = { on -> if (on) viewModel.setShareActivity(true) else confirmStopSharing = true },
+                        enabled = !state.busy,
+                    )
+                }
             }
 
             state.sync?.takeIf { it.status != SyncStatus.Off || it.merging != null }?.let { sync ->
@@ -189,19 +198,21 @@ fun AccountScreen(
                 SyncStatusSection(sync, now, onRetry = viewModel::retrySync)
             }
 
-            HorizontalDivider()
-            Text("Blocked people", style = MaterialTheme.typography.titleSmall)
-            if (state.blocked.isEmpty()) {
-                Text("Nobody", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            state.blocked.forEach { person ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    PersonAvatar(person.avatarUrl, size = 32.dp)
-                    Text(
-                        "${person.displayName} (@${person.username})",
-                        modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
-                    )
-                    TextButton(onClick = { viewModel.unblock(person.id) }) { Text("Unblock") }
+            if (profile != null) {
+                HorizontalDivider()
+                Text("Blocked people", style = MaterialTheme.typography.titleSmall)
+                if (state.blocked.isEmpty()) {
+                    Text("Nobody", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                state.blocked.forEach { person ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        PersonAvatar(person.avatarUrl, size = 32.dp)
+                        Text(
+                            "${person.displayName} (@${person.username})",
+                            modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
+                        )
+                        TextButton(onClick = { viewModel.unblock(person.id) }) { Text("Unblock") }
+                    }
                 }
             }
 
@@ -242,7 +253,7 @@ fun AccountScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
                         "This deletes your $APP_NAME account for good: your profile, friends, shared books and the library " +
-                            "saved in the cloud. Your library on this phone is deleted too."
+                            "saved in the cloud. Your library on this phone is deleted too. The backup doesn't include ebook files."
                     )
                     if (onSaveBackup != null) {
                         OutlinedButton(onClick = onSaveBackup, modifier = Modifier.fillMaxWidth()) { Text("Save a backup first") }

@@ -32,6 +32,7 @@ import com.mcosta.mybooks.library.LibraryId
 import com.mcosta.mybooks.library.LibrarySessions
 import com.mcosta.mybooks.library.LibrarySpace
 import com.mcosta.mybooks.library.LibraryUpgrade
+import com.mcosta.mybooks.library.logLibraryError
 import com.mcosta.mybooks.library.OnSignOut
 import com.mcosta.mybooks.library.UpgradeResult
 import com.mcosta.mybooks.share.ShareExclusions
@@ -53,6 +54,7 @@ import com.mcosta.mybooks.sync.SyncStatus
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -160,6 +162,9 @@ class AppContainer(
     /** The stored session's user, read without waiting for the session to be restored. */
     private val storedUser: () -> String? = { storedSessionUserId(socialSettings) }
 
+    /** The account of the sign-in session kept on this phone, read at once (no network); null if there is none. */
+    fun storedAccount(): LibraryId.Account? = storedUser()?.let { LibraryId.Account(it) }
+
     private val bnp = BnpClient(http)
 
     private val lookup = LookupChain(
@@ -233,8 +238,18 @@ class AppContainer(
         val upgraded = upgrade?.run(signedInUser = storedUser())
         // Until then the original's accounts get no library of their own (the retry would find it in its way).
         if (upgraded is UpgradeResult.Failed) libraries.awaitUpgrade(upgraded.pending)
-        // Sign-in is required: whatever the no-account library holds goes (not while it still holds an upgrade's books).
-        libraries.emptyNoAccountLibrary()
+        // Sign-in is required: whatever the no-account library holds goes. Not after a failed upgrade: mybooks.db may
+        // still be an account's books (and its ebook files), whose owners couldn't even be read; the next start retries.
+        if (upgraded !is UpgradeResult.Failed) {
+            try {
+                libraries.emptyNoAccountLibrary()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Nothing an account owns is lost: the no-account library is tried again at the next start.
+                logLibraryError("Couldn't empty the no-account library; it is tried again at the next start", e)
+            }
+        }
         libraries.start()
         applicationScope.launch {
             try {

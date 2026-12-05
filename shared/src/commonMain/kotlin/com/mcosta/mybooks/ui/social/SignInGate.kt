@@ -29,6 +29,7 @@ import com.mcosta.mybooks.library.LibraryId
 import com.mcosta.mybooks.library.OnSignOut
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.SessionState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -44,14 +45,18 @@ fun SignInGate(container: AppContainer, content: @Composable () -> Unit) {
     val openFailed by container.libraries.openFailed.collectAsStateWithLifecycle()
     val idle = container.idleSession
     val signedOutForIdle = idle?.expired?.collectAsStateWithLifecycle()?.value == true
+    val signingOut = container.sessions?.signingOut?.collectAsStateWithLifecycle()?.value == true
+    // Read once, from this phone (no network): the account whose session is kept here.
+    val stored = remember { container.storedAccount() }
     when (val state = session) {
-        SessionState.Loading -> Paper()
+        // A kept session still loading (its token may be refreshing over a slow network): its library shows at once.
+        SessionState.Loading -> if (stored != null && active.id == stored) content() else Paper()
         SessionState.SignedOut -> GateSignIn(
             social,
             container,
             notice = when {
                 // The session ended without the user asking (rejected, revoked): the account's library waits for it.
-                active.id is LibraryId.Account -> "Sign in again to sync"
+                active.id is LibraryId.Account && !signingOut -> "Sign in again to sync"
                 signedOutForIdle -> "You were signed out after 7 days without use. Your library is safe on this phone."
                 else -> null
             },
@@ -64,7 +69,14 @@ fun SignInGate(container: AppContainer, content: @Composable () -> Unit) {
                 openFailed == account -> Message(OPEN_FAILED) {
                     OutlinedButton(onClick = {
                         container.applicationScope.launch {
-                            container.sessions?.signOut(OnSignOut.KEEP) { social.auth.signOut() } ?: social.auth.signOut()
+                            try {
+                                // endSession: offline too (the session then ends on this phone only).
+                                container.sessions?.signOut(OnSignOut.KEEP) { social.auth.endSession() } ?: social.auth.endSession()
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (_: Exception) {
+                                // Still signed in, with the same message on screen: trying again is safe.
+                            }
                         }
                     }) { Text("Sign out") }
                 }
