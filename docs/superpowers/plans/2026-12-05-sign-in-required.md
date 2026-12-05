@@ -137,10 +137,10 @@
 
 **Files:**
 - Modify: `scripts/check-public-pages.py` (flags `without an account` and `(optional)` / `optional` within the same line as `account`, case-insensitive, in the files it reads)
-- Modify: `store-listing/README.md`, `store-listing/source/*.html` if they say it, `store-listing/paste/en-full.txt`, `en-short.txt`, `pt-full.txt`, `pt-short.txt`; `docs/privacy.html`; `docs/play-release.md` (Data safety: "With an account (required)"; App access: all functionality needs sign-in, with the review mailbox's steps; quoted store texts); any other `docs/*.html` the check flags
+- Modify: `store-listing/README.md` (the source of the store texts; `store-listing/paste/*` is regenerated from it by `node store-listing/check-listing.mjs`, never edited by hand), `store-listing/source/*.html` if they say it; `docs/privacy.html`; `docs/play-release.md` (Data safety: "With an account (required)"; App access: all functionality needs sign-in, with the review mailbox's steps; quoted store texts); any other `docs/*.html` the check flags
 - Test: the check itself
 
 - [ ] **1. Failing check:** add the rule; run `python scripts/check-public-pages.py`. Expected: hits in `store-listing/paste/en-full.txt` ("works without an account", "(OPTIONAL)") and `docs/privacy.html`.
-- [ ] **2. Rewrite** each hit: the account is required and keeps the library on all devices; the Android app works offline once signed in. Portuguese texts in European Portuguese. Keep the store limits (the listing script's checks).
-- [ ] **3. Run** `python scripts/check-public-pages.py` and the store-listing length check. Expected: `PUBLIC PAGES OK`, limits OK.
+- [ ] **2. Rewrite** each hit: the account is required and keeps the library on all devices; the Android app works offline once signed in. Portuguese texts in European Portuguese. Short description 80 characters at most, full description 4000.
+- [ ] **3. Run** `node store-listing/check-listing.mjs` (Node 22 from devtools; regenerates `paste/`), then `python scripts/check-public-pages.py`. Expected: the listing script reports every field within its limit, then `PUBLIC PAGES OK`.
 - [ ] **4. Commit:** "Public texts: an account is required".
