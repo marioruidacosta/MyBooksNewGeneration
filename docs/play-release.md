@@ -89,10 +89,9 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    - **App access**: choose "All or some functionality is restricted" and add one set of instructions:
      - Username: the review mailbox's address. Password: its password.
      - Instructions to paste:
-       > The whole library works without an account. An account only adds sync with the website and the optional
-       > community. To sign in: in the app, open More › Settings › Join the Libravio community, enter the username
-       > above as the email address, open that mailbox at outlook.com with the password above, and type the 6-digit
-       > code from the Libravio email (if it isn't in the Inbox, look in Junk). The account already has a profile.
+       > All of Libravio needs an account: the app opens on its sign-in screen. Enter the username above as the email
+       > address, open that mailbox at outlook.com with the password above, and type the 6-digit code from the
+       > Libravio email (if it isn't in the Inbox, look in Junk). The account already has a community profile.
    - Ads: no ads.
    - Advertising ID: no (the app doesn't use it).
    - Content rating: fill in the questionnaire (a reading app; optional user-written reviews visible to friends).
@@ -129,19 +128,19 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
 
 Data is encrypted in transit: **yes**. Users can request deletion: **yes**, in the app and on the account-deletion page.
 
-**With an account** (optional), everything below is collected, **not shared** with third parties (Supabase hosts it
-for the app), and used for app functionality:
+**With the account** (required to use the app), everything below is collected, **not shared** with third parties
+(Supabase hosts it for the app), and used for app functionality:
 
 | Data type | Collected | Optional | Why | What it is |
 |---|---|---|---|---|
-| Personal info › Email address | yes | yes | Account management | Sign-in codes |
+| Personal info › Email address | yes | no | Account management | Sign-in codes |
 | Personal info › Name | yes | yes | App functionality, account management | Community display name; the names of people you lend books to |
-| Personal info › User IDs | yes | yes | Account management, app functionality | Account id and community username |
+| Personal info › User IDs | yes | no | Account management, app functionality | Account id and community username |
 | Photos and videos › Photos | yes | yes | App functionality | Cover photos you take; your profile photo |
-| App activity › Other user-generated content | yes | yes | App functionality | The library: books, reading status and dates, scores, progress, notes, reviews, quotes, tags, series, loans, reading challenges, bookcases and where each book is, the ebooks you added (file name, format, size, where you are in it, when you last opened it; not the file) and their bookmarks, settings; and what you share in the community: shared books, scores, reviews, suggestions to friends, reports |
+| App activity › Other user-generated content | yes | no | App functionality | The library: books, reading status and dates, scores, progress, notes, reviews, quotes, tags, series, loans, reading challenges, bookcases and where each book is, the ebooks you added (file name, format, size, where you are in it, when you last opened it; not the file) and their bookmarks, settings; and what you share in the community: shared books, scores, reviews, suggestions to friends, reports |
 | App activity › Other actions | yes | yes | App functionality | Likes, friends, friend requests, blocked people |
 
-**Without an account too**, Google's ML Kit (used by the barcode scanner and by reading text from page photos)
+**Besides the account's data**, Google's ML Kit (used by the barcode scanner and by reading text from page photos)
 sends Google diagnostics. Google's disclosure (https://developers.google.com/ml-kit/android-data-disclosure) says it
 covers device and app information, per-installation identifiers not meant to identify a user or device, performance
 and error data, encrypted in transit and not transferred to third parties. Declare it as collected, not shared:

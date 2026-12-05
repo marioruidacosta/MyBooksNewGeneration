@@ -1,4 +1,4 @@
-O Libravio é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem anúncios nem rastreio, e funciona sem conta. A aplicação está em inglês.
+O Libravio é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem anúncios nem rastreio. Entre com o seu email e a sua biblioteca fica guardada na sua conta, em todos os seus dispositivos. A aplicação está em inglês.
 
 ACOMPANHE AS SUAS LEITURAS
 • Estantes A ler, Para ler, Lidos e Para comprar, ordenadas e pesquisadas como preferir
@@ -36,9 +36,9 @@ DESCUBRA
 • Novidades em Portugal: os livros novos de cada mês, por género, autor ou editora, com uma notificação mensal quando os seus autores têm livro novo
 • Onde comprar, em livrarias portuguesas
 
-EM TODOS OS SEUS DISPOSITIVOS (OPCIONAL)
-• Entre com o seu email para manter a biblioteca igual no site do Libravio, no computador ou num iPhone
-• Partilhe as suas leituras com amigos e veja a atividade, as classificações e as críticas deles
-• Tudo o resto funciona sem conta
+EM TODOS OS SEUS DISPOSITIVOS
+• A biblioteca fica igual no site do Libravio, no computador ou num iPhone
+• Sem ligação? A aplicação continua a funcionar no telemóvel e sincroniza quando voltar a ter rede
+• Junte-se à comunidade para partilhar as suas leituras com amigos e ver a atividade, as classificações e as críticas deles
 
 A sua biblioteca entra na cópia de segurança do telemóvel, e pode exportá-la sempre que quiser.
