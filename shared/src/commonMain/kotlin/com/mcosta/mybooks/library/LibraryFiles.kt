@@ -18,7 +18,20 @@ class LibraryFiles(val fileSystem: FileSystem, val filesDir: Path) {
         is LibraryId.Account -> filesDir / "ebooks" / id.userId
     }
 
-    /** Deletes an account library's folder; the no-account library is never deleted. */
+    /**
+     * Deletes the no-account library's covers and ebook files, keeping the accounts' folders (their ebooks live inside
+     * its ebooks folder).
+     */
+    fun deleteNoAccount() {
+        fileSystem.deleteRecursively(coversDir(LibraryId.Local))
+        val ebooks = ebooksDir(LibraryId.Local)
+        if (!fileSystem.exists(ebooks)) return
+        for (path in fileSystem.list(ebooks)) {
+            if (fileSystem.metadataOrNull(path)?.isRegularFile == true) fileSystem.delete(path)
+        }
+    }
+
+    /** Deletes an account library's folder; the no-account library is never deleted ([deleteNoAccount] empties it). */
     fun deleteAll(id: LibraryId) {
         if (id is LibraryId.Account) {
             fileSystem.deleteRecursively(root(id))

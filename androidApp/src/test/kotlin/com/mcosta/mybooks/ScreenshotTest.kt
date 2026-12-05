@@ -88,8 +88,6 @@ import com.mcosta.mybooks.ui.library.LibraryScreen
 import com.mcosta.mybooks.ui.library.LibraryViewModel
 import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
-import com.mcosta.mybooks.ui.social.AddPhoneBooksCard
-import com.mcosta.mybooks.ui.social.MovingBooksCard
 import com.mcosta.mybooks.ui.social.KeepLibraryCard
 import com.mcosta.mybooks.sync.SignOutCheck
 import androidx.compose.foundation.background
@@ -611,25 +609,6 @@ class ScreenshotTest {
         for (text in listOf("Sign out?", "Cancel")) compose.onNodeWithText(text).assertExists()
     }
 
-    /** An account's first sign-in on a phone with books of its own: add them to the account? */
-    private fun addPhoneBooks(dark: Boolean) {
-        // Over a dimmed screen, as the dialog shows (Robolectric can't draw the dialog's own window).
-        shoot("add-phone-books", dark, ready = { true }) {
-            androidx.compose.foundation.layout.Box(
-                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f)).padding(40.dp),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) {
-                AddPhoneBooksCard(3, onAdd = {}, onNotNow = {})
-            }
-        }
-        for (text in listOf(
-            "Add this phone's 3 books to your account?",
-            "They'll move into your account's library and sync to your other devices.",
-            "Add them",
-            "Not now",
-        )) compose.onNodeWithText(text).assertExists()
-    }
-
     /** Quotes: every quote, newest first, on its book's cloth (for the store listing). */
     private fun quotes(dark: Boolean) {
         sampleLibrary()
@@ -739,19 +718,6 @@ class ScreenshotTest {
         }
     }
 
-    /** After "Add them": the phone's books moving into the account. */
-    private fun movingBooks(dark: Boolean) {
-        shoot("moving-books", dark, ready = { true }) {
-            androidx.compose.foundation.layout.Box(
-                androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.32f)).padding(40.dp),
-                contentAlignment = androidx.compose.ui.Alignment.Center,
-            ) {
-                MovingBooksCard()
-            }
-        }
-        compose.onNodeWithText("Moving your books…").assertExists()
-    }
-
     /** Signing out with changes the last sync couldn't send: "Remove" says what it loses. */
     private fun signOutDialogPending(dark: Boolean) {
         signOutDialog(dark, SignOutCheck(waiting = 3, unconfirmed = true), "sign-out-dialog-pending")
@@ -796,9 +762,6 @@ class ScreenshotTest {
     @Test fun signOutDialogPendingLight() = signOutDialogPending(dark = false)
     @Test fun signOutDialogPendingDark() = signOutDialogPending(dark = true)
     @Test fun signOutDialogEbooksLight() = signOutDialogEbooks(dark = false)
-    @Test fun addPhoneBooksLight() = addPhoneBooks(dark = false)
-    @Test fun addPhoneBooksDark() = addPhoneBooks(dark = true)
-    @Test fun movingBooksLight() = movingBooks(dark = false)
     @Config(qualifiers = TALL) @Test fun ebookElsewhereLight() = ebookElsewhere(dark = false)
 
     @Config(qualifiers = TALL) @Test fun quotesLight() = quotes(dark = false)

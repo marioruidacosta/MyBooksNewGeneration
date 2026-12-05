@@ -462,6 +462,25 @@ class AccountViewModelTest : MainDispatcherTest() {
         assertEquals(0L, testScheduler.currentTime)
     }
 
+    @Test
+    fun deleteAccountRemovesItsLibrary() = runTest(timeout = 30.seconds) {
+        val app = FakeLibraries(this, fake, engineJob)
+        app.start()
+        advanceUntilIdle()
+        app.signIn(ana)
+        advanceUntilIdle()
+        app.active.addBook("Mensagem")
+        val vm = AccountViewModel(fake.services, shrinker, sessions = app.sessions, libraries = app.libraries, workDispatcher = mainDispatcher)
+
+        vm.deleteAccount()
+        advanceUntilIdle()
+
+        // The account's library is deleted with it; nothing moves into the no-account library.
+        assertTrue(vm.state.value.deleted)
+        assertTrue(LibraryId.Account(ana) in app.deleted)
+        assertTrue(app.stores[LibraryId.Local]?.live().orEmpty().isEmpty())
+    }
+
     // ---- a library that can't be opened ----
 
     @Test

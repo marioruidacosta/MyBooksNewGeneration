@@ -201,14 +201,15 @@ class AppContainer(
             deleteDatabase(id)
             libraryFiles.deleteAll(id)
         },
+        deleteNoAccount = {
+            deleteDatabase(LibraryId.Local)
+            libraryFiles.deleteNoAccount()
+        },
     )
 
-    /**
-     * Switches libraries with the session (each account its own library), asking at an account's first sign-in here
-     * whether to add the phone's books to it; null without the community.
-     */
+    /** Switches libraries with the session (each account its own library); null without the community. */
     val sessions: LibrarySessions<LibrarySpace>? = social?.let {
-        LibrarySessions(libraries, it.auth.session, applicationScope) { space -> libraries.offerPhoneBooks(space) }
+        LibrarySessions(libraries, it.auth.session, applicationScope)
     }
 
     private val libraryOpened = CompletableDeferred<Unit>()
@@ -232,12 +233,12 @@ class AppContainer(
         val upgraded = upgrade?.run(signedInUser = storedUser())
         // Until then the original's accounts get no library of their own (the retry would find it in its way).
         if (upgraded is UpgradeResult.Failed) libraries.awaitUpgrade(upgraded.pending)
+        // Sign-in is required: whatever the no-account library holds goes (not while it still holds an upgrade's books).
+        libraries.emptyNoAccountLibrary()
         libraries.start()
         applicationScope.launch {
             try {
                 libraries.openActive()
-                // A deleted account's books that couldn't move into this phone's library last time.
-                libraries.retryMovesToPhone()
             } finally {
                 libraryOpened.complete(Unit)
             }

@@ -16,17 +16,13 @@ enum class OnSignOut {
 
     /** Its database and folders are deleted. */
     REMOVE,
-
-    /** Deleting the account: its books move into the no-account library, then it's deleted (kept if that fails). */
-    MOVE_TO_PHONE,
 }
 
 /**
  * Switches libraries with the session.
  * - An account signing in gets its own library on this phone (an empty one the first time), and that library syncs.
- *   Before its sync starts, [beforeSync] may wait (the first sign-in's question); that wait is cancelled as soon as the
- *   session changes (signed out, expired, another account), while the session goes on being followed.
- * - A sign-out the user asked for ([signOut]) shows the no-account library; "Remove" then deletes the account's.
+ * - A sign-out the user asked for ([signOut]) activates the empty no-account library (never shown: the app shows the
+ *   sign-in screen); "Remove" then deletes the account's.
  * - A session that ends otherwise (expired, revoked) leaves the account's library active, waiting in
  *   [com.mcosta.mybooks.sync.SyncStatus.SignInAgain] with its changes queued.
  *
@@ -37,11 +33,6 @@ class LibrarySessions<S : LibraryHandle>(
     private val session: StateFlow<SessionState>,
     /** Where sign-outs run, so one finishes even if the screen that asked is closed by the switch it makes. */
     private val scope: CoroutineScope,
-    /**
-     * Runs once an account's library is active and open, before its sync starts: the first sign-in on this phone may
-     * wait here (the offer to add the phone's books).
-     */
-    private val beforeSync: suspend (S) -> Unit = {},
 ) {
     /** The library whose sync was started for the signed-in account: the only one [syncNow] starts again. */
     @Volatile
@@ -97,7 +88,7 @@ class LibrarySessions<S : LibraryHandle>(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // Its library can't be opened: the no-account library is shown (it never syncs); nothing is deleted.
+                // Its library can't be opened: the empty no-account library stands in (it never syncs); nothing is deleted.
                 libraries.activate(LibraryId.Local)
                 return
             }
@@ -109,14 +100,7 @@ class LibrarySessions<S : LibraryHandle>(
     }
 
     private suspend fun startSync(space: S, userId: String) {
-        try {
-            beforeSync(space)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // The question couldn't be asked (a library couldn't be read): sync starts all the same; it's asked next time.
-        }
-        // While it waited, the user may have signed out, or another account signed in: then nothing starts.
+        // Meanwhile the user may have signed out, or another account signed in: then nothing starts.
         if (libraries.active.value !== space || (session.value as? SessionState.SignedIn)?.userId != userId) return
         started = space
         space.sync?.start(userId)
@@ -128,11 +112,9 @@ class LibrarySessions<S : LibraryHandle>(
 
     /**
      * Signing out, as the user asked: the account's sync stops, with its queue and sync state kept in its library;
-     * [signOutOfServer] ends the session; the no-account library is shown; then the account's library is kept, deleted
-     * (database and folders, nothing else), or, for a deleted account, has its books moved into the no-account library
-     * and is deleted ([after]). A move that fails keeps the account's library (nothing is lost; the move is retried at
-     * the next start, [Libraries.retryMovesToPhone]) and doesn't fail the sign-out. If [signOutOfServer] fails, the account stays signed in and its library active (its sync starts again
-     * with [syncNow]).
+     * [signOutOfServer] ends the session; the empty no-account library is activated; then the account's library is kept
+     * or deleted (database and folders, nothing else) ([after]). If [signOutOfServer] fails, the account stays signed in
+     * and its library active (its sync starts again with [syncNow]).
      */
     suspend fun signOut(after: OnSignOut, signOutOfServer: suspend () -> Unit) {
         scope.async { runCatching { signingOut(after, signOutOfServer) } }.await().getOrThrow()
@@ -152,13 +134,6 @@ class LibrarySessions<S : LibraryHandle>(
                 when (after) {
                     OnSignOut.KEEP -> Unit
                     OnSignOut.REMOVE -> libraries.remove(id)
-                    OnSignOut.MOVE_TO_PHONE -> try {
-                        libraries.moveToPhoneAndRemove(id)
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // Its library stays on the phone, books and all, and the move is tried again at the next start.
-                    }
                 }
             }
         } finally {

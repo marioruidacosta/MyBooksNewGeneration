@@ -44,6 +44,7 @@ class LibrariesTest {
     private val deleted = mutableListOf<LibraryId>()
     private var failing: LibraryId? = null
     private var failingOpen: LibraryId? = null
+    private var noAccountDeleted = 0
     private lateinit var libraries: Libraries<FakeSpace>
 
     private fun libraries(scope: kotlinx.coroutines.CoroutineScope) = Libraries(
@@ -55,7 +56,36 @@ class LibrariesTest {
         deviceSettings = settings,
         scope = scope,
         delete = { deleted += it },
+        deleteNoAccount = { noAccountDeleted++ },
     ).also { libraries = it }
+
+    @Test
+    fun noAccountLibraryIsEmptiedAtStart() = runTest {
+        val libraries = libraries(backgroundScope)
+        libraries.emptyNoAccountLibrary()
+        libraries.start()
+        assertEquals(1, noAccountDeleted)
+        assertTrue(deleted.isEmpty())
+    }
+
+    @Test
+    fun notEmptiedWhileAnUpgradeIsPending() = runTest {
+        val libraries = libraries(backgroundScope)
+        // mybooks.db is still u1's books, waiting for the upgrade's next try.
+        libraries.awaitUpgrade(setOf(LibraryId.Account("u1")))
+        libraries.emptyNoAccountLibrary()
+        assertEquals(0, noAccountDeleted)
+    }
+
+    @Test
+    fun leftoverMovesAreDroppedWithTheirLibraries() = runTest {
+        // An older version noted a deleted account whose books still had to move to the phone.
+        settings.values["library.pendingMove"] = "gone"
+        val libraries = libraries(backgroundScope)
+        libraries.emptyNoAccountLibrary()
+        assertEquals(listOf<LibraryId>(LibraryId.Account("gone")), deleted)
+        assertEquals("", settings.values["library.pendingMove"].orEmpty())
+    }
 
     @Test
     fun activateSwapsAndClosesTheOld() = runTest {

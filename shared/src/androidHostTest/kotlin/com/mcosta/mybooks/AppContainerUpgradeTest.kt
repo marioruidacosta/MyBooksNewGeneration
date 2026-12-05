@@ -108,6 +108,24 @@ class AppContainerUpgradeTest {
         }
     }
 
+    @Test
+    fun theNoAccountLibraryIsEmptiedAtStart() = runBlocking {
+        withTimeout(60.seconds) {
+            // A phone that was never signed in: its books and covers are in the no-account library.
+            val phone = openLibraryDatabase(context, LibraryId.Local)
+            phone.bookDao().insert(Book(title = "Dune").toEntity())
+            phone.close()
+            fs.createDirectories(filesDir / "covers")
+            fs.write(filesDir / "covers" / "c1.jpg") { writeUtf8("jpeg") }
+
+            val c = start(Disk())
+
+            assertEquals(LibraryId.Local, c.libraries.active.value.id)
+            assertEquals(emptyList<String>(), c.repository.observeBooks(null, "").first().map { it.title })
+            assertFalse(fs.exists(filesDir / "covers" / "c1.jpg"))
+        }
+    }
+
     /** The session, as far as switching libraries goes; every other community call fails as if offline. */
     private val session = MutableStateFlow<SessionState>(SessionState.Loading)
 
@@ -203,17 +221,18 @@ class AppContainerUpgradeTest {
 
             // The owner's session is restored.
             session.value = SessionState.SignedIn(owner.userId, null)
-            combine(first.libraries.active, first.libraries.openFailed, first.libraries.offer) { active, failed, offer ->
-                active.id == owner || failed != null || offer != null
+            combine(first.libraries.active, first.libraries.openFailed) { active, failed ->
+                active.id == owner || failed != null
             }.first { it }
 
             // Nothing is made for the owner: the phone's library stays, with "Couldn't open your library".
             assertEquals(LibraryId.Local, first.libraries.active.value.id)
             assertEquals(owner, first.libraries.openFailed.value)
-            assertNull(first.libraries.offer.value)
             assertFalse(ownerDb.exists())
             assertEquals(listOf("Dune", "Emma"), first.repository.observeBooks(null, "").first().map { it.title }.sorted())
             stop(first)
+            // While the upgrade waits, mybooks.db is the owner's books: the no-account library isn't emptied.
+            assertEquals(emptyList<String>(), disk.deleted.toList())
 
             // The next start, with room on the disk: the upgrade is tried again and the books are the owner's.
             disk.full = false
@@ -221,10 +240,9 @@ class AppContainerUpgradeTest {
             assertEquals(owner, next.libraries.active.value.id)
             assertEquals(listOf("Dune", "Emma"), next.repository.observeBooks(null, "").first().map { it.title }.sorted())
             next.libraries.openFailed.first { it == null }
-            assertNull(next.libraries.offer.value)
 
-            // No account's database was ever deleted.
-            assertEquals(emptyList<String>(), disk.deleted.toList())
+            // No account's database was ever deleted; the no-account library goes once the upgrade has finished.
+            assertEquals(listOf("library local"), disk.deleted.toList())
         }
     }
 }
