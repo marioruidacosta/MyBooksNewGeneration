@@ -116,7 +116,7 @@ fun ActivityScreen(
                     Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                         Text("See what your friends are reading", style = MaterialTheme.typography.titleLarge)
                         Text(
-                            "Join the community to follow friends' reading and share yours. Your library stays on this phone.",
+                            "Join the community to follow friends' reading and share yours.",
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Button(onClick = onJoin) { Text("Join the $APP_NAME community") }

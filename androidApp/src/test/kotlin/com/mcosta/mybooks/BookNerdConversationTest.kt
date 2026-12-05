@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.db.createAndroidDatabase
 import com.mcosta.mybooks.library.LibraryFiles
+import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.platform.CoverCamera
 import com.mcosta.mybooks.platform.DocumentPicker
 import com.mcosta.mybooks.platform.IsbnScanner
@@ -54,6 +55,8 @@ class BookNerdConversationTest {
         userAgent = "MyBooks test",
         releasesFileSystem = FileSystem.SYSTEM,
         releasesDir = files / "releases",
+        // The app shows only to a signed-in account.
+        socialServices = TestSocial(SessionState.SignedIn("reader", null)).services,
     ).also { runBlocking { it.start() } }
     private val services = PlatformServices(
         scanner = object : IsbnScanner { override suspend fun scan() = ScanOutcome.Cancelled },

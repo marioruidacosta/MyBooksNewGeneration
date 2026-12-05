@@ -53,8 +53,7 @@ import androidx.compose.ui.semantics.Role
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 /**
- * [accountLabel] / [onOpenAccount]: the community Account row ("Join the Libravio community" or
- * "@username"); both null when the social features aren't configured.
+ * [accountLabel] / [onOpenAccount]: the account row ("Your account"); both null when the social features aren't configured.
  */
 fun SettingsScreen(
     viewModel: SettingsViewModel,

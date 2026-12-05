@@ -44,6 +44,15 @@ android {
     } else {
         null
     }
+    // An uploadable build without the server settings would be an app nobody can sign in to (sign-in is required).
+    // Unsigned release builds (pull requests without the secrets) still build.
+    val serverSettings = listOf("SUPABASE_URL", "SUPABASE_ANON_KEY")
+        .all { !(localProperties.getProperty(it) ?: System.getenv(it)).isNullOrBlank() }
+    if (release != null && !serverSettings) {
+        tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+            doFirst { throw GradleException("SUPABASE_URL and SUPABASE_ANON_KEY must be set for a release build") }
+        }
+    }
 
     // Published as "Libravio". Debug builds are "Libravio NG", so a phone with both (a Play install and one from this
     // computer) can tell them apart.
