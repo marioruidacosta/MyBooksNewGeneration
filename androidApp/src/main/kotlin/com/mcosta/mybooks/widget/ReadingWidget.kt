@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.view.View
 import android.widget.RemoteViews
+import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.AppContainer
 import com.mcosta.mybooks.MainActivity
 import com.mcosta.mybooks.MyBooksApp
@@ -16,13 +17,20 @@ import com.mcosta.mybooks.R
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.ReadingSummary
+import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.ui.Routes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** The home-screen widget: a shelf row with the covers of the books being read, and this year's challenge. */
 class ReadingWidget : AppWidgetProvider() {
@@ -31,7 +39,7 @@ class ReadingWidget : AppWidgetProvider() {
         val container = (context.applicationContext as MyBooksApp).container
         CoroutineScope(Dispatchers.Default).launch {
             try {
-                show(context, container, summary(container))
+                show(context, container, summary(container), signedIn(container))
             } finally {
                 pending.finish()
             }
@@ -46,32 +54,52 @@ class ReadingWidget : AppWidgetProvider() {
 
         private suspend fun summary(container: AppContainer): ReadingSummary = container.readingSummaries.first()
 
-        /** Keeps the widgets up to date while the app runs: the library changes only in the app. */
+        /**
+         * Whether an account is signed in, once the stored session has loaded (no account, no library on the widget);
+         * false in a build without server settings, where the app can't be used either.
+         */
+        private fun signedInFlow(container: AppContainer): Flow<Boolean> =
+            container.social?.auth?.session?.filter { it != SessionState.Loading }?.map { it is SessionState.SignedIn } ?: flowOf(false)
+
+        private suspend fun signedIn(container: AppContainer): Boolean =
+            withTimeoutOrNull(5_000) { signedInFlow(container).first() } ?: false
+
+        /** Keeps the widgets up to date while the app runs: the library and the session change only in the app. */
         fun follow(context: Context, container: AppContainer) {
             container.applicationScope.launch {
-                container.readingSummaries
+                combine(container.readingSummaries, signedInFlow(container)) { summary, signedIn -> summary to signedIn }
                     .distinctUntilChanged()
-                    .collect { show(context, container, it) }
+                    .collect { (summary, signedIn) -> show(context, container, summary, signedIn) }
             }
         }
 
-        private suspend fun show(context: Context, container: AppContainer, summary: ReadingSummary) {
+        private suspend fun show(context: Context, container: AppContainer, summary: ReadingSummary, signedIn: Boolean) {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, ReadingWidget::class.java))
             if (ids.isEmpty()) return
             // Covers may be downloaded (once, then kept): off the main thread.
             val covers = WidgetCovers(context.cacheDir, { container.coverStore })
-            val views = withContext(Dispatchers.IO) { views(context, summary, covers::bitmapFor) }
+            val views = withContext(Dispatchers.IO) { views(context, summary, signedIn, covers::bitmapFor) }
             manager.updateAppWidget(ids, views)
         }
 
-        /** The widget for [summary]; [cover] draws a book's cover (blocking: may download it). */
+        /**
+         * The widget for [summary]; [cover] draws a book's cover (blocking: may download it). Signed out, no library
+         * shows: only "Sign in to …", and a tap opens the app's sign-in screen.
+         */
         fun views(
             context: Context,
             summary: ReadingSummary,
+            signedIn: Boolean = true,
             cover: (Book) -> Bitmap = { generatedCoverBitmap(it.title, it.authors) },
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_reading)
+            views.setOnClickPendingIntent(R.id.widget_root, open(context, null, 0))
+            if (!signedIn) {
+                views.setTextViewText(R.id.widget_label, "Sign in to $APP_NAME")
+                for (id in listOf(R.id.shelf_row, R.id.widget_empty, R.id.widget_challenge)) views.setViewVisibility(id, View.GONE)
+                return views
+            }
             val books = summary.reading
             views.setTextViewText(R.id.widget_label, if (books.size > 1) "Reading · ${books.size} books" else "Reading")
             if (books.isEmpty()) {
@@ -118,7 +146,6 @@ class ReadingWidget : AppWidgetProvider() {
                 views.setProgressBar(R.id.widget_challenge_progress, 100, challenge.percent, false)
                 views.setOnClickPendingIntent(R.id.widget_challenge, open(context, Routes.READING_ACTIVITY, 2))
             }
-            views.setOnClickPendingIntent(R.id.widget_root, open(context, null, 0))
             return views
         }
 
