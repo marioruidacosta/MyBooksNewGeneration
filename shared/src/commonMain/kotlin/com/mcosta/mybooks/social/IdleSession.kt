@@ -32,6 +32,11 @@ class IdleSession(
     private val clock: () -> Long,
     /** Waits until the active library is open: the session can't be ended before that. */
     private val whenReady: suspend () -> Unit = {},
+    /**
+     * Whether the server can be reached now. Offline the session is never ended: the sign-in screen that follows needs a
+     * network for its code, so an idle session ends at the first moment the phone is online instead.
+     */
+    private val online: () -> Boolean = { true },
     /** Ends the session on the server (or, offline, here) and hides the account's library. */
     private val end: suspend () -> Unit,
 ) {
@@ -56,6 +61,7 @@ class IdleSession(
     suspend fun endIfIdle(): Boolean = checking.withLock {
         whenReady()
         if (session.first { it != SessionState.Loading } !is SessionState.SignedIn || !isIdle()) return@withLock false
+        if (!online()) return@withLock false
         try {
             end()
         } catch (e: CancellationException) {
@@ -68,9 +74,12 @@ class IdleSession(
         true
     }
 
-    /** The app came to the front: too late ends the session, otherwise this counts as use. */
+    /**
+     * The app came to the front: too late ends the session, otherwise this counts as use. Past the limit but not ended
+     * (offline, or the sign-out failed), it doesn't count, so the next check still ends it.
+     */
     fun opened() {
-        scope.launch { if (!endIfIdle()) markUsed() }
+        scope.launch { if (!endIfIdle() && !isIdle()) markUsed() }
     }
 
     /** The app went to the back. Past the limit this must not count, or coming back would look recent. */

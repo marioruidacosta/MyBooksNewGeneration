@@ -1,6 +1,8 @@
 package com.mcosta.mybooks
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import com.mcosta.mybooks.library.LibraryFiles
 import com.mcosta.mybooks.library.deleteLibraryDatabase
 import com.mcosta.mybooks.library.libraryDatabaseFile
@@ -36,8 +38,16 @@ fun androidAppContainer(context: Context, googleBooksApiKey: String, appVersion:
     // Session in the app's own preferences (the library default needs an androidx-startup hook).
     socialSettings = SharedPreferencesSettings(context.getSharedPreferences("mybooks_community", Context.MODE_PRIVATE)),
     appSettings = SharedPreferencesSettings(context.getSharedPreferences("mybooks", Context.MODE_PRIVATE)),
+    isOnline = { isOnline(context) },
 ).also {
     // Everything after needs the library open. The first start of this version upgrades today's library first (on IO);
     // after that, the library opens without waiting (Room opens the file lazily).
     runBlocking { it.start() }
+}
+
+/** A network that reaches the internet (checked by Android), right now. */
+private fun isOnline(context: Context): Boolean {
+    val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 }

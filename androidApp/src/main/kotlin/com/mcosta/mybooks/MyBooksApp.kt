@@ -44,7 +44,7 @@ class MyBooksApp : Application(), ContainerOwner {
             scope.launch { alerts.accountEnded.collect { BookSuggestionWorker.clearNotification(this@MyBooksApp) } }
         }
         ReadingWidget.follow(this, container)
-        // The active library's sync retries as soon as the network is back (whichever library is active then).
-        if (container.social != null) followConnectivity(this) { container.sync?.connectivityRestored() }
+        // The network is back: the active library's sync retries, and a session left idle while offline ends.
+        if (container.social != null) followConnectivity(this) { container.connectivityRestored() }
     }
 }

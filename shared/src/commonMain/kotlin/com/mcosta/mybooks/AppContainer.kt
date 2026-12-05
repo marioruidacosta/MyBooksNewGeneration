@@ -96,6 +96,8 @@ class AppContainer(
     releasesDir: Path,
     /** The community services to use instead of building them from [socialConfig] (tests). */
     socialServices: SocialServices? = null,
+    /** Whether the server can be reached now; the idle sign-out waits for it. */
+    isOnline: () -> Boolean = { true },
 ) {
     /** The phone's file system (where ebooks and incoming files live). */
     val fileSystem: FileSystem = releasesFileSystem
@@ -213,7 +215,7 @@ class AppContainer(
 
     /** Ends this device's session after 7 days without use (its library stays for the next sign-in); null without the community. */
     val idleSession: IdleSession? = social?.let { services ->
-        IdleSession(preferences, services.auth.session, applicationScope, clock, whenReady = { libraryOpened.await() }) {
+        IdleSession(preferences, services.auth.session, applicationScope, clock, whenReady = { libraryOpened.await() }, online = isOnline) {
             sessions?.signOut(OnSignOut.KEEP) { services.auth.endSession() }
         }
     }
@@ -317,6 +319,12 @@ class AppContainer(
      */
     suspend fun syncNow() {
         sessions?.syncNow()
+    }
+
+    /** The network is back: the active library's sync retries now, and a session left idle while offline ends now. */
+    fun connectivityRestored() {
+        sync?.connectivityRestored()
+        idleSession?.let { idle -> applicationScope.launch { idle.endIfIdle() } }
     }
 }
 

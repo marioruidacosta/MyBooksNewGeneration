@@ -20,7 +20,9 @@ class IdleSessionTest {
     private val session = MutableStateFlow<SessionState>(SessionState.SignedIn("u1", "ana@test.local"))
     private var ended = 0
 
-    private fun TestScope.idle(whenReady: suspend () -> Unit = {}) = IdleSession(prefs, session, backgroundScope, { now }, whenReady) {
+    private var online = true
+
+    private fun TestScope.idle(whenReady: suspend () -> Unit = {}) = IdleSession(prefs, session, backgroundScope, { now }, whenReady, online = { online }) {
         ended++
         session.value = SessionState.SignedOut
     }
@@ -40,6 +42,32 @@ class IdleSessionTest {
         assertFalse(idle.endIfIdle())
         assertEquals(0, ended)
         assertFalse(idle.expired.value)
+    }
+
+    @Test
+    fun idleOfflineWaitsForTheConnection() = runTest {
+        val idle = idle()
+        usedAgo(8 * day, idle)
+        online = false
+        assertFalse(idle.endIfIdle())
+        assertEquals(0, ended)
+        // Opening the app offline doesn't count as use either: the sign-out still happens once online.
+        idle.opened()
+        runCurrent()
+        online = true
+        assertTrue(idle.endIfIdle())
+    }
+
+    @Test
+    fun idleEndsOnceOnline() = runTest {
+        val idle = idle()
+        usedAgo(8 * day, idle)
+        online = false
+        assertFalse(idle.endIfIdle())
+        online = true
+        assertTrue(idle.endIfIdle())
+        assertEquals(1, ended)
+        assertTrue(idle.expired.value)
     }
 
     @Test
