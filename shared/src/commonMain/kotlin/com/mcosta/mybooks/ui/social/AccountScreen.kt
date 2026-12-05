@@ -71,7 +71,14 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit) {
+fun AccountScreen(
+    viewModel: AccountViewModel,
+    onBack: () -> Unit,
+    /** "Save a backup first" in the delete confirmation (the Settings backup); null hides it. */
+    onSaveBackup: (() -> Unit)? = null,
+    /** What the backup said ("Library exported (N books)", or why it failed). */
+    backupMessage: String? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -232,10 +239,16 @@ fun AccountScreen(viewModel: AccountViewModel, onBack: () -> Unit) {
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete account?") },
             text = {
-                Text(
-                    "This deletes your $APP_NAME account for good: your profile, friends, shared books and the library saved " +
-                        "in the cloud. The books on this phone stay, but they stop syncing."
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(
+                        "This deletes your $APP_NAME account for good: your profile, friends, shared books and the library " +
+                            "saved in the cloud. Your library on this phone is deleted too."
+                    )
+                    if (onSaveBackup != null) {
+                        OutlinedButton(onClick = onSaveBackup, modifier = Modifier.fillMaxWidth()) { Text("Save a backup first") }
+                        backupMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
             },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; viewModel.deleteAccount() }) {

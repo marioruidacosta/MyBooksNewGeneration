@@ -19,7 +19,7 @@ import java.lang.reflect.Proxy
 class TestSocial(initial: SessionState = SessionState.SignedOut) {
     val session = MutableStateFlow(initial)
 
-    private val auth = object : AuthService {
+    val auth: AuthService = object : AuthService {
         override val session = this@TestSocial.session
         override suspend fun sendCode(email: String) = Unit
         override suspend fun verifyCode(email: String, code: String) = Unit

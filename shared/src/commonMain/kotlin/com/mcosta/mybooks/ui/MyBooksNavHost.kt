@@ -750,7 +750,13 @@ fun MyBooksNavHost(
                     )
                 }
                 screen(Routes.ACCOUNT) {
-                    AccountRoute(social, container.sharingStatus, onBack = { nav.popBackStack() }, sync = container.sync, sessions = container.sessions, libraries = container.libraries, idle = container.idleSession)
+                    // The same backup as Settings → Export, offered before deleting the account (and its library here).
+                    val backup = viewModel { SettingsViewModel(container.repository, services.documents) }
+                    val backupMessage by backup.message.collectAsStateWithLifecycle()
+                    AccountRoute(
+                        social, container.sharingStatus, onBack = { nav.popBackStack() }, sync = container.sync, sessions = container.sessions,
+                        libraries = container.libraries, idle = container.idleSession, onSaveBackup = backup::export, backupMessage = backupMessage,
+                    )
                 }
             }
             screen(Routes.EDIT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->

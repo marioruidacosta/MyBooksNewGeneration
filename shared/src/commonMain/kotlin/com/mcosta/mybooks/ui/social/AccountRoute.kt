@@ -23,13 +23,21 @@ fun AccountRoute(
     sessions: LibrarySessions<*>? = null,
     libraries: Libraries<*>? = null,
     idle: IdleSession? = null,
+    /** Saves the library's backup file (offered before deleting the account). */
+    onSaveBackup: (() -> Unit)? = null,
+    backupMessage: String? = null,
 ) {
     val signIn = viewModel { SignInViewModel(services.auth, services.profiles, onProfileCreated = { sharing?.refresh() }, beforeVerify = { idle?.signingIn() }) }
     val state by signIn.state.collectAsStateWithLifecycle()
     val syncStatus = sync?.status?.collectAsStateWithLifecycle()?.value
     if (state.step == SignInStep.DONE) {
         val shrinker = LocalPlatformServices.current.shrinker
-        AccountScreen(viewModel { AccountViewModel(services, shrinker, sharing, sync = sync, sessions = sessions, libraries = libraries) }, onBack = onBack)
+        AccountScreen(
+            viewModel { AccountViewModel(services, shrinker, sharing, sync = sync, sessions = sessions, libraries = libraries) },
+            onBack = onBack,
+            onSaveBackup = onSaveBackup,
+            backupMessage = backupMessage,
+        )
     } else {
         // The session expired: the library keeps its changes until the user signs in again.
         SignInScreen(signIn, onBack = onBack, onDone = {}, notice = if (syncStatus == SyncStatus.SignInAgain) "Sign in again to sync" else null)
