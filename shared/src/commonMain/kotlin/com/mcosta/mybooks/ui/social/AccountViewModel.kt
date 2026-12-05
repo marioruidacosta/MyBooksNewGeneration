@@ -3,9 +3,7 @@ package com.mcosta.mybooks.ui.social
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.covers.PhotoShrinker
-import com.mcosta.mybooks.library.AddBooksOffer
 import com.mcosta.mybooks.library.Libraries
-import com.mcosta.mybooks.library.LibraryId
 import com.mcosta.mybooks.library.LibrarySessions
 import com.mcosta.mybooks.library.OnSignOut
 import com.mcosta.mybooks.share.SharingStatus
@@ -31,6 +29,8 @@ import kotlinx.coroutines.withContext
 
 data class AccountState(
     val profile: Profile? = null,
+    /** The server answered: [profile] null then means no community profile yet (it's optional), not a failure. */
+    val profileLoaded: Boolean = false,
     val blocked: List<Person> = emptyList(),
     val busy: Boolean = false,
     val message: String? = null,
@@ -46,27 +46,9 @@ data class AccountState(
     val signOutCheck: SignOutCheck = SignOutCheck(),
     /** Where library sync stands; null where sync isn't set up. */
     val sync: SyncInfo? = null,
-    /**
-     * The first sign-in's "Add this phone's N books to your account?", while it waits for an answer. The app asks it
-     * over any screen; here it only hides "Add this phone's books".
-     */
-    val offer: AddBooksOffer? = null,
-    /** Live books in the phone's own (no-account) library: "Add this phone's books" shows while there are any. */
-    val phoneBooks: Int = 0,
-    /** "Add this phone's books" was tapped: the same question, asked from here. */
-    val askAddPhoneBooks: Boolean = false,
-    /** The phone's books are moving into the account's library. */
-    val addingPhoneBooks: Boolean = false,
-    /** The account's library couldn't be opened: the phone's own is shown meanwhile, and nothing was deleted. */
+    /** The account's library couldn't be opened; nothing was deleted. */
     val openFailure: String? = null,
-) {
-    /** "Add this phone's books" asked from here: the question to show (N), or null. */
-    val addPhoneBooksQuestion: Int?
-        get() = phoneBooks.takeIf { askAddPhoneBooks && it > 0 && offer == null && !addingPhoneBooks }
-
-    /** Settings → Account's "Add this phone's books": the phone has books of its own, and no question is open. */
-    val canAddPhoneBooks: Boolean get() = phoneBooks > 0 && offer == null && !addingPhoneBooks
-}
+)
 
 /** The "Library sync" line in Settings → Account. */
 data class SyncInfo(
@@ -106,7 +88,7 @@ class AccountViewModel(
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
     /** Switches libraries on sign-out; null in tests without libraries (signing out then only ends the session). */
     private val sessions: LibrarySessions<*>? = null,
-    /** The phone's libraries, for moving the phone's books into the account's; null in tests without libraries. */
+    /** The phone's libraries, for the account library's open failure; null in tests without libraries. */
     private val libraries: Libraries<*>? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(AccountState())
@@ -120,64 +102,19 @@ class AccountViewModel(
             }
         }
         if (libraries != null) {
-            viewModelScope.launch { libraries.offer.collect { offer -> _state.update { it.copy(offer = offer) } } }
             viewModelScope.launch {
                 libraries.openFailed.collect { failed ->
                     _state.update { it.copy(openFailure = failed?.let { OPEN_FAILED }) }
                 }
             }
-            countPhoneBooks()
         }
         refresh()
     }
 
-    /** The account whose library this screen shows: the phone's books only ever move into it. */
-    private val account: LibraryId.Account? = libraries?.active?.value?.id as? LibraryId.Account
-
-    private fun countPhoneBooks() {
-        val libraries = libraries ?: return
-        viewModelScope.launch {
-            val count = try {
-                libraries.phoneBooks()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                0
-            }
-            _state.update { it.copy(phoneBooks = count) }
-        }
-    }
-
-    /** "Add this phone's books" in Settings → Account: asks first, as at the first sign-in. */
-    fun askAddPhoneBooks() = _state.update { it.copy(askAddPhoneBooks = true) }
-
-    /** "Add them": the phone's books move into the account's library, and sync to its other devices. */
-    fun addPhoneBooks() {
-        val libraries = libraries ?: return
-        if (_state.value.addingPhoneBooks) return
-        _state.update { it.copy(askAddPhoneBooks = false, addingPhoneBooks = true, message = null) }
-        viewModelScope.launch {
-            try {
-                libraries.addPhoneBooks(account ?: return@launch)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Nothing is lost: what didn't move is still on the phone, and it can be tried again.
-                _state.update { it.copy(message = "Couldn't add this phone's books. Try again.") }
-            } finally {
-                _state.update { it.copy(addingPhoneBooks = false) }
-            }
-            countPhoneBooks()
-        }
-    }
-
-    /** "Not now" to the question asked from here: the phone's books stay where they are. */
-    fun notNow() = _state.update { it.copy(askAddPhoneBooks = false) }
-
     fun refresh() = launchAction {
         val profile = services.profiles.myProfile()
         val blocked = services.safety.blockedPeople()
-        _state.update { it.copy(profile = profile, blocked = blocked) }
+        _state.update { it.copy(profile = profile, profileLoaded = true, blocked = blocked) }
     }
 
     fun saveDisplayName(name: String) {
@@ -270,12 +207,9 @@ class AccountViewModel(
         _state.update { it.copy(askKeepLibrary = false, preparingSignOut = false) }
     }
 
-    /**
-     * Deletes the community account. The phone then shows its own library, with the account's books moved into it (the
-     * account's library is removed; it stays if they can't be moved).
-     */
+    /** Deletes the account, and its library on this phone; the app then shows the sign-in screen. */
     fun deleteAccount() = launchAction {
-        leave(OnSignOut.MOVE_TO_PHONE) { services.profiles.deleteAccount() }
+        leave(OnSignOut.REMOVE) { services.profiles.deleteAccount() }
         _state.update { AccountState(deleted = true) }
     }
 

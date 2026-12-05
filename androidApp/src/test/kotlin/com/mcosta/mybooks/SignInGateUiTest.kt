@@ -1,0 +1,217 @@
+package com.mcosta.mybooks
+
+import android.content.Context
+import android.os.Looper
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import com.mcosta.mybooks.data.covers.PhotoShrinker
+import com.mcosta.mybooks.data.db.AppDatabase
+import com.mcosta.mybooks.data.db.createAndroidDatabase
+import com.mcosta.mybooks.library.LibraryFiles
+import com.mcosta.mybooks.library.LibraryId
+import com.mcosta.mybooks.platform.CoverCamera
+import com.mcosta.mybooks.platform.DocumentPicker
+import com.mcosta.mybooks.platform.IsbnScanner
+import com.mcosta.mybooks.platform.PlatformServices
+import com.mcosta.mybooks.platform.ScanOutcome
+import com.mcosta.mybooks.social.SocialServices
+import com.mcosta.mybooks.social.model.SessionState
+import com.mcosta.mybooks.ui.App
+import com.mcosta.mybooks.ui.Routes
+import com.russhwolf.settings.Settings
+import com.russhwolf.settings.SharedPreferencesSettings
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respondError
+import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.runBlocking
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+/** Nothing of the app shows without a signed-in account: the sign-in screen stands in front of it. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class SignInGateUiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val run = "gate-${System.nanoTime()}"
+    private val files = context.filesDir.toOkioPath() / run
+    private fun dbName(id: LibraryId) = "$run-${id.key}.db"
+    private val reader = LibraryId.Account("u1")
+    private val social = TestSocial()
+
+    private fun container(
+        social: SocialServices? = this.social.services,
+        appSettings: Settings? = null,
+        socialSettings: Settings? = null,
+        openDatabase: (LibraryId) -> AppDatabase = { id -> createAndroidDatabase(context, dbName(id)) },
+    ) = AppContainer(
+        openDatabase = openDatabase,
+        deleteDatabase = { id -> context.deleteDatabase(dbName(id)) },
+        libraryFiles = LibraryFiles(FileSystem.SYSTEM, files),
+        httpEngine = MockEngine { respondError(HttpStatusCode.NotFound) },
+        googleBooksApiKey = "",
+        userAgent = "MyBooks test",
+        releasesFileSystem = FileSystem.SYSTEM,
+        releasesDir = files / "releases",
+        socialServices = social,
+        appSettings = appSettings,
+        socialSettings = socialSettings,
+    ).also { runBlocking { it.start() } }
+
+    private val services = PlatformServices(
+        scanner = object : IsbnScanner { override suspend fun scan() = ScanOutcome.Cancelled },
+        camera = object : CoverCamera { override suspend fun takePhoto(): ByteArray? = null },
+        shrinker = object : PhotoShrinker { override fun shrink(photo: ByteArray, maxSide: Int) = photo },
+        documents = object : DocumentPicker {
+            override suspend fun save(suggestedName: String, mime: String, bytes: ByteArray) = false
+            override suspend fun open(mimeTypes: List<String>): ByteArray? = null
+        },
+    )
+
+    @After
+    fun tearDown() {
+        for (id in listOf(LibraryId.Local, reader)) context.deleteDatabase(dbName(id))
+        FileSystem.SYSTEM.deleteRecursively(files)
+        context.deleteSharedPreferences("$run-settings")
+    }
+
+    private fun idle() = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+
+    private fun waitFor(condition: () -> Boolean) = compose.waitUntil(10_000) { idle(); condition() }
+
+    private fun shown(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    /** The app itself: its bottom bar's "Home" tab, or BookNerd on Home. */
+    private fun appShown() =
+        compose.onAllNodesWithText("Home").fetchSemanticsNodes().isNotEmpty() ||
+            compose.onAllNodesWithContentDescription("BookNerd").fetchSemanticsNodes().isNotEmpty()
+
+    private fun signInShown() = shown("Email me a code")
+
+    @Test
+    fun signedOutShowsOnlySignIn() {
+        val container = container()
+        compose.setContent { App(container, services) }
+
+        waitFor { signInShown() }
+        assertTrue(shown("Email"))
+        assertFalse(appShown())
+        assertTrue(compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun loadingShowsNeither() {
+        social.session.value = SessionState.Loading
+        val container = container()
+        compose.setContent { App(container, services) }
+
+        repeat(10) { idle() }
+        compose.waitForIdle()
+        assertFalse(signInShown())
+        assertFalse(appShown())
+    }
+
+    @Test
+    fun signedInShowsTheLibrary() {
+        social.session.value = SessionState.SignedIn(reader.userId, null)
+        val container = container()
+        compose.setContent { App(container, services) }
+
+        waitFor { appShown() }
+        assertEquals(reader, container.libraries.active.value.id)
+        assertFalse(signInShown())
+    }
+
+    @Test
+    fun anOpenedScreenWaitsForSignIn() {
+        val container = container()
+        var opened = 0
+        var route by mutableStateOf<String?>(Routes.SETTINGS)
+        compose.setContent { App(container, services, openRoute = route, onOpened = { opened++; route = null }) }
+        waitFor { signInShown() }
+        repeat(10) { idle() }
+        assertEquals(0, opened)
+
+        social.session.value = SessionState.SignedIn(reader.userId, null)
+
+        waitFor { shown("Your account") }
+        assertEquals(1, opened)
+    }
+
+    @Test
+    fun sessionRejectedShowsSignInAgain() {
+        social.session.value = SessionState.SignedIn(reader.userId, null)
+        val container = container()
+        compose.setContent { App(container, services) }
+        waitFor { appShown() }
+
+        // The server rejected the session: the account's library stays, its changes queued.
+        social.session.value = SessionState.SignedOut
+
+        waitFor { signInShown() }
+        assertTrue(shown("Sign in again to sync"))
+        assertFalse(appShown())
+        assertEquals(reader, container.libraries.active.value.id)
+    }
+
+    @Test
+    fun aLibraryThatCantOpenIsExplained() {
+        social.session.value = SessionState.SignedIn(reader.userId, null)
+        val container = container(openDatabase = { id ->
+            if (id == reader) throw IllegalStateException("unreadable") else createAndroidDatabase(context, dbName(id))
+        })
+        compose.setContent { App(container, services) }
+
+        waitFor { shown("Couldn't open your library. Try signing in again.") }
+        assertFalse(appShown())
+        compose.onNodeWithText("Sign out").performClick()
+        waitFor { signInShown() }
+    }
+
+    @Test
+    fun noServerSettingsBlocksTheApp() {
+        val container = container(social = null)
+        compose.setContent { App(container, services) }
+
+        waitFor { shown("This build has no server settings.") }
+        assertFalse(appShown())
+        assertFalse(signInShown())
+    }
+
+    /** A kept session still loading (an expired token refreshing over a slow network): its library shows meanwhile. */
+    @Test
+    fun loadingWithAKeptSessionShowsTheLibrary() {
+        social.session.value = SessionState.Loading
+        val prefs = context.getSharedPreferences("$run-settings", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("library.active", reader.key)
+            .putString("session", """{"access_token":"a","refresh_token":"r","expires_in":3600,"token_type":"bearer","user":{"id":"${reader.userId}"}}""")
+            .commit()
+        val settings = SharedPreferencesSettings(prefs)
+        val container = container(appSettings = settings, socialSettings = settings)
+        compose.setContent { App(container, services) }
+
+        waitFor { appShown() }
+        assertFalse(signInShown())
+    }
+}

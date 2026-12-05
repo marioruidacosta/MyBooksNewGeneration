@@ -36,7 +36,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 **Full description** (4000 max)
 
 > Libravio is a personal library for the books you read, want to read and want to buy, on paper or as ebooks. It has
-> no ads and no tracking, and it works without an account.
+> no ads and no tracking. Sign in with your email and your library is kept in your account, on all your devices.
 >
 > TRACK YOUR READING
 > • Shelves for Reading, To read, Read and To buy, sorted and searched the way you like
@@ -75,10 +75,10 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 >   authors have something new
 > • Where to buy, in Portuguese bookshops
 >
-> ON ALL YOUR DEVICES (OPTIONAL)
-> • Sign in with your email to keep your library in step with the Libravio website, on a computer or an iPhone
-> • Share your reading with friends and see their activity, scores and reviews
-> • Everything else works without an account
+> ON ALL YOUR DEVICES
+> • Your library stays in step with the Libravio website, on a computer or an iPhone
+> • No connection? The app keeps working on your phone and syncs when you're back online
+> • Join the community to share your reading with friends and see their activity, scores and reviews
 >
 > Your library is included in your phone's backup, and you can export it whenever you like.
 
@@ -86,7 +86,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 
 > First public release: shelves, reading progress and challenges, barcode scanning (one book or many), an ebook
 > reader with highlights and read aloud, all your quotes shared as pictures, your physical library, statistics, year
-> in review, a home-screen widget, New in Portugal, and an optional account to sync with the website and an iPhone.
+> in review, a home-screen widget, New in Portugal, and your account to sync with the website and an iPhone.
 
 ## Português (pt-PT)
 
@@ -101,7 +101,8 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 **Descrição completa**
 
 > O Libravio é uma biblioteca pessoal para os livros que lê, quer ler e quer comprar, em papel ou em ebook. Não tem
-> anúncios nem rastreio, e funciona sem conta. A aplicação está em inglês.
+> anúncios nem rastreio. Entre com o seu email e a sua biblioteca fica guardada na sua conta, em todos os seus
+> dispositivos. A aplicação está em inglês.
 >
 > ACOMPANHE AS SUAS LEITURAS
 > • Estantes A ler, Para ler, Lidos e Para comprar, ordenadas e pesquisadas como preferir
@@ -140,10 +141,11 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 >   quando os seus autores têm livro novo
 > • Onde comprar, em livrarias portuguesas
 >
-> EM TODOS OS SEUS DISPOSITIVOS (OPCIONAL)
-> • Entre com o seu email para manter a biblioteca igual no site do Libravio, no computador ou num iPhone
-> • Partilhe as suas leituras com amigos e veja a atividade, as classificações e as críticas deles
-> • Tudo o resto funciona sem conta
+> EM TODOS OS SEUS DISPOSITIVOS
+> • A biblioteca fica igual no site do Libravio, no computador ou num iPhone
+> • Sem ligação? A aplicação continua a funcionar no telemóvel e sincroniza quando voltar a ter rede
+> • Junte-se à comunidade para partilhar as suas leituras com amigos e ver a atividade, as classificações e as
+>   críticas deles
 >
 > A sua biblioteca entra na cópia de segurança do telemóvel, e pode exportá-la sempre que quiser.
 
@@ -151,8 +153,8 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 
 > Primeira versão pública: estantes, progresso e desafios de leitura, leitura de códigos de barras (um livro ou
 > vários), leitor de ebooks com sublinhados e leitura em voz alta, todas as suas citações partilhadas como imagem, a
-> sua biblioteca física, estatísticas, resumo do ano, widget, Novidades em Portugal e uma conta opcional para
-> sincronizar com o site e um iPhone.
+> sua biblioteca física, estatísticas, resumo do ano, widget, Novidades em Portugal e a sua conta para sincronizar com
+> o site e um iPhone.
 
 ## Other Play Console answers
 

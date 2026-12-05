@@ -50,6 +50,8 @@ private val container: AppContainer by lazy {
         userAgent = "MyBooks/${infoString("CFBundleShortVersionString")} (iOS; personal library app)",
         socialConfig = SocialConfig(infoString("SupabaseUrl").trim(), infoString("SupabaseAnonKey").trim()),
         appSettings = NSUserDefaultsSettings(NSUserDefaults.standardUserDefaults),
+        // No reachability check in this shell: the idle sign-out must never end a session offline, so it never does.
+        isOnline = { false },
     ).also {
         // Everything after needs the library open. The first start of this version upgrades today's library first (on
         // IO; the session is stored where it can't be read at once here, so of several owners the last recorded wins).

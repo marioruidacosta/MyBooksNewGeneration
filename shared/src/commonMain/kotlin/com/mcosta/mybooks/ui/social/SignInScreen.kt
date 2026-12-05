@@ -38,7 +38,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun SignInScreen(
     viewModel: SignInViewModel,
-    onBack: () -> Unit,
+    /** Null in front of the app (no way past signing in; Back leaves the app). */
+    onBack: (() -> Unit)?,
     onDone: () -> Unit,
     /** Shown above the form ("Sign in again to sync"); null for none. */
     notice: String? = null,
@@ -49,8 +50,10 @@ fun SignInScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("$APP_NAME community") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                title = { Text(APP_NAME) },
+                navigationIcon = {
+                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                },
             )
         },
     ) { padding ->
@@ -72,7 +75,7 @@ fun SignInScreen(
                 SignInStep.EMAIL -> {
                     OwlMascot(Modifier.align(Alignment.CenterHorizontally))
                     Text(
-                        "Join the community to find friends and follow what they read. Your library stays on this phone.",
+                        "Sign in with your email to use $APP_NAME. Your library is kept in your account and on this phone, so it works offline too.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     OutlinedTextField(

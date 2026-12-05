@@ -9,9 +9,7 @@ import com.mcosta.mybooks.data.FakeShareStateDao
 import com.mcosta.mybooks.data.FakeSyncQueueDao
 import com.mcosta.mybooks.data.FakeSyncStateDao
 import com.mcosta.mybooks.data.Preferences
-import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.BookEntity
-import com.mcosta.mybooks.data.ebooks.EbookFiles
 import com.mcosta.mybooks.data.db.toBook
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.sharingFor
@@ -87,11 +85,6 @@ class FakeLibrarySpace(
     override val sync: LibrarySync? = syncFor(id, social, store.db, recorder, scope, clock, sharing?.tracker, null, null)
 
     private val books = SyncingBookDao(store.books, recorder)
-
-    override val contents = LibraryContents(
-        store.db, recorder, CoverStore(files.fileSystem, files.coversDir(id)), EbookFiles(files.fileSystem, files.ebooksDir(id)),
-        files.fileSystem,
-    )
 
     var opened = false
         private set
@@ -169,22 +162,9 @@ class FakeLibraries(
             files.deleteAll(id)
             deleted += id
         },
-        // Files are copied on the test's scheduler too, so waiting for it waits for a whole move.
-        transfer = LibraryTransfer(io = dispatcher),
     )
 
-    /**
-     * What runs between a library opening and its sync starting: nothing here unless a test asks for the app's own
-     * first sign-in offer ([offers]).
-     */
-    var beforeSync: suspend (FakeLibrarySpace) -> Unit = {}
-
-    /** As the app does: an account's first sign-in asks to add the phone's books ([Libraries.offerPhoneBooks]). */
-    fun offers() {
-        beforeSync = { libraries.offerPhoneBooks(it) }
-    }
-
-    val sessions = LibrarySessions(libraries, social.auth.session, scope) { beforeSync(it) }
+    val sessions = LibrarySessions(libraries, social.auth.session, scope)
 
     val active: FakeLibrarySpace get() = libraries.active.value
 
@@ -193,7 +173,6 @@ class FakeLibraries(
         libraries.start()
         scope.launch {
             libraries.openActive()
-            libraries.retryMovesToPhone()
             sessions.follow()
         }
     }

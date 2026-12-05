@@ -1,5 +1,6 @@
 """Checks what the public sees (the website's pages, the Play listing) before it is published:
-no personal or old address, no placeholder left to fill in, and the app's current name on the pages.
+no personal or old address, no placeholder left to fill in, the app's current name on the pages, and no promise of
+use without an account (one is required).
 
     python scripts/check-public-pages.py
 
@@ -15,6 +16,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 FORBIDDEN = ('mario.rui.dacosta', 'APP_EMAIL_HERE', 'shelfiethebooklibrarymanager')
 # The app is Libravio on the website's pages: "MyBooks" may only stay in the site's address and the Android app id.
 OLD_NAME = re.compile(r'MyBooks(?!NewGeneration)')
+# The Android app requires an account (like the website): no text may promise use without one, or call it optional.
+NO_ACCOUNT = (re.compile(r'without an account|no account (needed|required)|sem (uma )?conta', re.I),
+              re.compile(r'\baccount\b.*\boptional\b|\boptional\b.*\baccount\b|\bconta\b.*\bopcional\b|\bopcional\b.*\bconta\b', re.I))
 # docs/ is the website (GitHub Pages); docs/superpowers holds design notes, not pages. The site's 404 page comes from
 # .github/pages; store-listing/paste holds the text pasted into Play.
 FILES = sorted([*ROOT.glob('docs/*.html'), *ROOT.glob('docs/*.md'), *ROOT.glob('store-listing/**/*.md'),
@@ -33,6 +37,8 @@ def main() -> int:
                     hits.append(f'{path.relative_to(ROOT).as_posix()}:{number}: {word}')
             if path in NAMED_PAGES and OLD_NAME.search(line):
                 hits.append(f'{path.relative_to(ROOT).as_posix()}:{number}: MyBooks')
+            if any(rule.search(line) for rule in NO_ACCOUNT):
+                hits.append(f'{path.relative_to(ROOT).as_posix()}:{number}: account not required')
     for hit in hits:
         print(hit)
     if hits:

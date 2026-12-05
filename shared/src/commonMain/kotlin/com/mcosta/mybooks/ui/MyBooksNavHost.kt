@@ -51,7 +51,6 @@ import com.mcosta.mybooks.ui.releases.ReleasesViewModel
 import com.mcosta.mybooks.ui.releases.ReleaseView
 import io.ktor.http.encodeURLPathPart
 import com.mcosta.mybooks.ui.social.AccountRoute
-import com.mcosta.mybooks.ui.social.SessionExpiredDialog
 import com.mcosta.mybooks.sync.SyncStatus
 import com.mcosta.mybooks.ui.social.ActivityScreen
 import com.mcosta.mybooks.ui.social.ActivityViewModel
@@ -213,8 +212,6 @@ fun MyBooksNavHost(
     container: AppContainer,
     openRoute: String? = null,
     onOpened: () -> Unit = {},
-    /** The route shown now (a destination pattern), each time it changes. */
-    onRouteShown: (String?) -> Unit = {},
 ) {
     val social = container.social
     val sharing = container.sharingStatus?.state?.collectAsStateWithLifecycle()?.value ?: SharingState()
@@ -222,18 +219,6 @@ fun MyBooksNavHost(
     val syncOn = (container.sync?.status?.collectAsStateWithLifecycle()?.value ?: SyncStatus.Off) != SyncStatus.Off
     val syncRefresh: (suspend () -> Unit)? = if (syncOn) container::syncNow else null
     val nav = rememberNavController()
-    container.idleSession?.let { idle ->
-        val signedOutForIdle by idle.expired.collectAsStateWithLifecycle()
-        if (signedOutForIdle) {
-            SessionExpiredDialog(
-                onSignIn = {
-                    idle.dismissExpired()
-                    nav.navigate(Routes.ACCOUNT) { launchSingleTop = true }
-                },
-                onLater = idle::dismissExpired,
-            )
-        }
-    }
     // Once the graph is set (on the first composition it may not be yet): the start screen is then on the stack.
     LaunchedEffect(openRoute) {
         if (openRoute != null) {
@@ -301,7 +286,6 @@ fun MyBooksNavHost(
     }
     val current by nav.currentBackStackEntryAsState()
     val route = current?.destination?.route
-    LaunchedEffect(route) { onRouteShown(route) }
     val tabs = bottomTabs(community = social != null)
     Scaffold(
         bottomBar = {
@@ -727,13 +711,10 @@ fun MyBooksNavHost(
                 )
             }
             screen(Routes.SETTINGS) {
-                val session = social?.auth?.session?.collectAsStateWithLifecycle()?.value
                 SettingsScreen(
                     viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts) },
                     onBack = { nav.popBackStack() },
-                    accountLabel = social?.let {
-                        if (session is SessionState.SignedIn) "Your community account" else "Join the $APP_NAME community"
-                    },
+                    accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                 )
             }
@@ -769,7 +750,13 @@ fun MyBooksNavHost(
                     )
                 }
                 screen(Routes.ACCOUNT) {
-                    AccountRoute(social, container.sharingStatus, onBack = { nav.popBackStack() }, sync = container.sync, sessions = container.sessions, libraries = container.libraries, idle = container.idleSession)
+                    // The same backup as Settings → Export, offered before deleting the account (and its library here).
+                    val backup = viewModel { SettingsViewModel(container.repository, services.documents) }
+                    val backupMessage by backup.message.collectAsStateWithLifecycle()
+                    AccountRoute(
+                        social, container.sharingStatus, onBack = { nav.popBackStack() }, sync = container.sync, sessions = container.sessions,
+                        libraries = container.libraries, idle = container.idleSession, onSaveBackup = backup::export, backupMessage = backupMessage,
+                    )
                 }
             }
             screen(Routes.EDIT, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->

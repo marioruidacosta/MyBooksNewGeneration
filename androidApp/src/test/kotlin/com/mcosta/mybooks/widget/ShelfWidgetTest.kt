@@ -7,9 +7,11 @@ import android.widget.FrameLayout
 import android.graphics.Color
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
+import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.MainActivity
 import com.mcosta.mybooks.R
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ChallengeProgress
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.ReadingSummary
 import com.mcosta.mybooks.ui.Routes
@@ -108,5 +110,21 @@ class ShelfWidgetTest {
         val view = widget(emptyList())
         assertEquals(true, view.visible(R.id.widget_empty))
         assertEquals(false, view.visible(R.id.shelf_row))
+    }
+
+    /** Signed out, the widget shows no library: only "Sign in to …", and a tap opens the app (its sign-in screen). */
+    @Test
+    fun signedOutShowsSignIn() {
+        val summary = ReadingSummary(reading(2), ChallengeProgress(year = 2026, goal = 12, read = 3))
+        val view = ReadingWidget.views(context, summary, signedIn = false) { generatedCoverBitmap(it.title, it.authors) }
+            .apply(context, FrameLayout(context))
+
+        assertEquals("Sign in to $APP_NAME", view.findViewById<TextView>(R.id.widget_label).text.toString())
+        assertEquals(false, view.visible(R.id.shelf_row))
+        assertEquals(false, view.visible(R.id.widget_empty))
+        assertEquals(false, view.visible(R.id.widget_challenge))
+        view.findViewById<View>(R.id.widget_root).performClick()
+        val started = shadowOf(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>()).nextStartedActivity
+        assertEquals(null, started.getStringExtra(MainActivity.OPEN_ROUTE))
     }
 }

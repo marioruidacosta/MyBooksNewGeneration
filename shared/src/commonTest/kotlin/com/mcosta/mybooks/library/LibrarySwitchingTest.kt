@@ -395,51 +395,6 @@ class LibrarySwitchingTest {
     // ---- review fixes, round 1 ----
 
     @Test
-    fun signOutDuringTheHoldNeverStartsTheHeldSync() = runTest(timeout = 30.seconds) {
-        val app = app()
-        val hold = CompletableDeferred<Unit>()
-        app.beforeSync = { hold.await() }
-        app.signIn(b)
-        advanceUntilIdle()
-        val held = app.active
-        assertEquals(accountB, held.id)
-
-        // Signed out while the first sign-in waits (Task 5's question still open).
-        app.signOut(keep = true)
-        advanceUntilIdle()
-        hold.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(LibraryId.Local, app.active.id)
-        assertEquals(SyncStatus.Off, held.sync!!.status.value)
-        assertTrue(social.sync.calls.isEmpty())
-    }
-
-    @Test
-    fun anotherSignInDuringTheHoldNeverStartsTheHeldSync() = runTest(timeout = 30.seconds) {
-        val app = app()
-        val hold = CompletableDeferred<Unit>()
-        app.beforeSync = { if (it.id == accountB) hold.await() }
-        app.signIn(b)
-        advanceUntilIdle()
-        val held = app.active
-        held.addBook("Os Maias")
-
-        // B's session expires while it waits, and A signs in.
-        social.auth.signOut()
-        app.signIn(a)
-        hold.complete(Unit)
-        advanceUntilIdle()
-
-        assertEquals(accountA, app.active.id)
-        assertEquals(SyncStatus.Off, held.sync!!.status.value)
-        assertIs<SyncStatus.Synced>(app.active.sync!!.status.value)
-        // B's book went nowhere: not into A's cloud (A's session), nor B's.
-        assertEquals(emptySet(), cloudTitles(a))
-        assertEquals(emptySet(), cloudTitles(b))
-    }
-
-    @Test
     fun anotherAccountsSignInStopsTheOldSyncAtOnce() = runTest(timeout = 30.seconds) {
         val app = app()
         app.signIn(b)
@@ -464,11 +419,11 @@ class LibrarySwitchingTest {
     @Test
     fun aFailingSessionEventDoesNotStopFollowingTheSession() = runTest(timeout = 30.seconds) {
         val app = app()
-        var failures = 1
-        app.beforeSync = { if (failures-- > 0) error("offer failed") }
+        // B's library can't be opened: following the session must go on.
+        app.failing = accountB
         app.signIn(b)
         advanceUntilIdle()
-        assertEquals(accountB, app.active.id)
+        assertEquals(accountB, app.libraries.openFailed.value)
 
         app.signOut(keep = true)
         advanceUntilIdle()
@@ -477,5 +432,22 @@ class LibrarySwitchingTest {
 
         assertEquals(accountA, app.active.id)
         assertIs<SyncStatus.Synced>(app.active.sync!!.status.value)
+    }
+
+    @Test
+    fun aSignOutTheUserAskedForSaysSoWhileItRuns() = runTest(timeout = 30.seconds) {
+        val app = app()
+        app.signIn(b)
+        advanceUntilIdle()
+        assertFalse(app.sessions.signingOut.value)
+
+        var during = false
+        app.sessions.signOut(OnSignOut.KEEP) {
+            during = app.sessions.signingOut.value
+            social.auth.signOut()
+        }
+
+        assertTrue(during)
+        assertFalse(app.sessions.signingOut.value)
     }
 }

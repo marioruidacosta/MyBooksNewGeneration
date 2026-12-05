@@ -32,6 +32,7 @@ import com.mcosta.mybooks.library.LibraryId
 import com.mcosta.mybooks.library.LibrarySessions
 import com.mcosta.mybooks.library.LibrarySpace
 import com.mcosta.mybooks.library.LibraryUpgrade
+import com.mcosta.mybooks.library.logLibraryError
 import com.mcosta.mybooks.library.OnSignOut
 import com.mcosta.mybooks.library.UpgradeResult
 import com.mcosta.mybooks.share.ShareExclusions
@@ -53,6 +54,7 @@ import com.mcosta.mybooks.sync.SyncStatus
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Clock
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,6 +98,8 @@ class AppContainer(
     releasesDir: Path,
     /** The community services to use instead of building them from [socialConfig] (tests). */
     socialServices: SocialServices? = null,
+    /** Whether the server can be reached now; the idle sign-out waits for it. */
+    isOnline: () -> Boolean = { true },
 ) {
     /** The phone's file system (where ebooks and incoming files live). */
     val fileSystem: FileSystem = releasesFileSystem
@@ -158,6 +162,9 @@ class AppContainer(
     /** The stored session's user, read without waiting for the session to be restored. */
     private val storedUser: () -> String? = { storedSessionUserId(socialSettings) }
 
+    /** The account of the sign-in session kept on this phone, read at once (no network); null if there is none. */
+    fun storedAccount(): LibraryId.Account? = storedUser()?.let { LibraryId.Account(it) }
+
     private val bnp = BnpClient(http)
 
     private val lookup = LookupChain(
@@ -199,21 +206,22 @@ class AppContainer(
             deleteDatabase(id)
             libraryFiles.deleteAll(id)
         },
+        deleteNoAccount = {
+            deleteDatabase(LibraryId.Local)
+            libraryFiles.deleteNoAccount()
+        },
     )
 
-    /**
-     * Switches libraries with the session (each account its own library), asking at an account's first sign-in here
-     * whether to add the phone's books to it; null without the community.
-     */
+    /** Switches libraries with the session (each account its own library); null without the community. */
     val sessions: LibrarySessions<LibrarySpace>? = social?.let {
-        LibrarySessions(libraries, it.auth.session, applicationScope) { space -> libraries.offerPhoneBooks(space) }
+        LibrarySessions(libraries, it.auth.session, applicationScope)
     }
 
     private val libraryOpened = CompletableDeferred<Unit>()
 
     /** Ends this device's session after 7 days without use (its library stays for the next sign-in); null without the community. */
     val idleSession: IdleSession? = social?.let { services ->
-        IdleSession(preferences, services.auth.session, applicationScope, clock, whenReady = { libraryOpened.await() }) {
+        IdleSession(preferences, services.auth.session, applicationScope, clock, whenReady = { libraryOpened.await() }, online = isOnline) {
             sessions?.signOut(OnSignOut.KEEP) { services.auth.endSession() }
         }
     }
@@ -230,12 +238,22 @@ class AppContainer(
         val upgraded = upgrade?.run(signedInUser = storedUser())
         // Until then the original's accounts get no library of their own (the retry would find it in its way).
         if (upgraded is UpgradeResult.Failed) libraries.awaitUpgrade(upgraded.pending)
+        // Sign-in is required: whatever the no-account library holds goes. Not after a failed upgrade: mybooks.db may
+        // still be an account's books (and its ebook files), whose owners couldn't even be read; the next start retries.
+        if (upgraded !is UpgradeResult.Failed) {
+            try {
+                libraries.emptyNoAccountLibrary()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Nothing an account owns is lost: the no-account library is tried again at the next start.
+                logLibraryError("Couldn't empty the no-account library; it is tried again at the next start", e)
+            }
+        }
         libraries.start()
         applicationScope.launch {
             try {
                 libraries.openActive()
-                // A deleted account's books that couldn't move into this phone's library last time.
-                libraries.retryMovesToPhone()
             } finally {
                 libraryOpened.complete(Unit)
             }
@@ -317,6 +335,12 @@ class AppContainer(
      */
     suspend fun syncNow() {
         sessions?.syncNow()
+    }
+
+    /** The network is back: the active library's sync retries now, and a session left idle while offline ends now. */
+    fun connectivityRestored() {
+        sync?.connectivityRestored()
+        idleSession?.let { idle -> applicationScope.launch { idle.endIfIdle() } }
     }
 }
 

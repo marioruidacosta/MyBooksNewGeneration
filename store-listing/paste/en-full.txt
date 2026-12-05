@@ -1,4 +1,4 @@
-Libravio is a personal library for the books you read, want to read and want to buy, on paper or as ebooks. It has no ads and no tracking, and it works without an account.
+Libravio is a personal library for the books you read, want to read and want to buy, on paper or as ebooks. It has no ads and no tracking. Sign in with your email and your library is kept in your account, on all your devices.
 
 TRACK YOUR READING
 • Shelves for Reading, To read, Read and To buy, sorted and searched the way you like
@@ -36,9 +36,9 @@ DISCOVER
 • New in Portugal: each month's new books, by genre, author or publisher, with a monthly notification when your authors have something new
 • Where to buy, in Portuguese bookshops
 
-ON ALL YOUR DEVICES (OPTIONAL)
-• Sign in with your email to keep your library in step with the Libravio website, on a computer or an iPhone
-• Share your reading with friends and see their activity, scores and reviews
-• Everything else works without an account
+ON ALL YOUR DEVICES
+• Your library stays in step with the Libravio website, on a computer or an iPhone
+• No connection? The app keeps working on your phone and syncs when you're back online
+• Join the community to share your reading with friends and see their activity, scores and reviews
 
 Your library is included in your phone's backup, and you can export it whenever you like.

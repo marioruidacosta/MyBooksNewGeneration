@@ -22,9 +22,8 @@ fun openDatabaseFile(path: String): AppDatabase {
     return createDatabase(Room.databaseBuilder<AppDatabase>(name = path), BundledSQLiteDriver())
 }
 
-/** Deletes an account library's database files (db, -wal, -shm); the no-account library is never deleted. */
+/** Deletes a library's database files (db, -wal, -shm). */
 fun deleteLibraryDatabase(documents: String, id: LibraryId) {
-    if (id !is LibraryId.Account) return
     val path = libraryDatabasePath(documents, id)
     for (suffix in listOf("", "-wal", "-shm")) FileSystem.SYSTEM.delete((path + suffix).toPath())
 }

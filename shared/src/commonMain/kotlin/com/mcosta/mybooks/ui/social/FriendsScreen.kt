@@ -92,7 +92,7 @@ fun FriendsScreen(
                     Text("Read together", style = MaterialTheme.typography.titleLarge)
                     Text(
                         if (state.needsProfile) "Choose a username to finish setting up your community profile."
-                        else "Join the $APP_NAME community to find friends and follow what they read. Your library stays on this phone.",
+                        else "Join the $APP_NAME community to find friends and follow what they read.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Button(onClick = onSignIn) { Text(if (state.needsProfile) "Finish setting up" else "Sign in or join") }

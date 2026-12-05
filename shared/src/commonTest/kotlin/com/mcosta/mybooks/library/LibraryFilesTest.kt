@@ -5,6 +5,7 @@ import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LibraryFilesTest {
@@ -24,6 +25,20 @@ class LibraryFilesTest {
         assertEquals(filesDir / "libraries" / "u1" / "covers", files.coversDir(id))
         // Ebooks stay outside the backed-up libraries folder (backup quota).
         assertEquals(filesDir / "ebooks" / "u1", files.ebooksDir(id))
+    }
+
+    @Test
+    fun deleteNoAccountKeepsTheAccounts() {
+        for (file in listOf("covers/c.jpg", "ebooks/b.epub", "ebooks/u1/x.epub", "libraries/u1/covers/y.jpg")) {
+            val path = filesDir / file
+            fs.createDirectories(path.parent!!)
+            fs.write(path) { writeUtf8("x") }
+        }
+        files.deleteNoAccount()
+        assertFalse(fs.exists(filesDir / "covers" / "c.jpg"))
+        assertFalse(fs.exists(filesDir / "ebooks" / "b.epub"))
+        assertTrue(fs.exists(filesDir / "ebooks" / "u1" / "x.epub"))
+        assertTrue(fs.exists(filesDir / "libraries" / "u1" / "covers" / "y.jpg"))
     }
 
     @Test

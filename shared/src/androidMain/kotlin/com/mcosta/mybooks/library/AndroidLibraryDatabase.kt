@@ -31,9 +31,8 @@ fun openDatabaseFile(context: Context, file: File): AppDatabase {
     )
 }
 
-/** Deletes an account library's database files (db, -wal, -shm); the no-account library is never deleted. */
+/** Deletes a library's database files (db, -wal, -shm). */
 fun deleteLibraryDatabase(context: Context, id: LibraryId) {
-    if (id !is LibraryId.Account) return
     val file = libraryDatabaseFile(context, id)
     for (suffix in listOf("", "-wal", "-shm", "-journal")) File(file.path + suffix).delete()
 }
