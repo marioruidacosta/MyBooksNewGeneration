@@ -30,6 +30,8 @@ import com.russhwolf.settings.SharedPreferencesSettings
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import okio.FileSystem
 import okio.Path.Companion.toOkioPath
@@ -58,6 +60,7 @@ class SignInGateUiTest {
     private fun dbName(id: LibraryId) = "$run-${id.key}.db"
     private val reader = LibraryId.Account("u1")
     private val social = TestSocial()
+    private val containers = mutableListOf<AppContainer>()
 
     private fun container(
         social: SocialServices? = this.social.services,
@@ -76,7 +79,7 @@ class SignInGateUiTest {
         socialServices = social,
         appSettings = appSettings,
         socialSettings = socialSettings,
-    ).also { runBlocking { it.start() } }
+    ).also { containers += it; runBlocking { it.start() } }
 
     private val services = PlatformServices(
         scanner = object : IsbnScanner { override suspend fun scan() = ScanOutcome.Cancelled },
@@ -90,6 +93,8 @@ class SignInGateUiTest {
 
     @After
     fun tearDown() {
+        // Background work (opening the library, keeping covers) must stop before its database file goes.
+        runBlocking { containers.forEach { it.applicationScope.coroutineContext.job.cancelAndJoin() } }
         for (id in listOf(LibraryId.Local, reader)) context.deleteDatabase(dbName(id))
         FileSystem.SYSTEM.deleteRecursively(files)
         context.deleteSharedPreferences("$run-settings")
