@@ -7,3 +7,6 @@ local.properties
 .kotlin/
 supabase/.temp/
 __pycache__/
+
+# Downloaded quote sources (scripts/check-quotes.py)
+scripts/.quote-cache/
