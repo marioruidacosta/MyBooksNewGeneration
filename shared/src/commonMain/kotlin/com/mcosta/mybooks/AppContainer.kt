@@ -145,6 +145,9 @@ class AppContainer(
 
     val preferences: Preferences? = appSettings?.let(::SettingsPreferences)
 
+    /** The writer's quote after the intro, and its author's portrait (looked up for next time). */
+    val startQuotes = com.mcosta.mybooks.quotes.StartQuotes(preferences, com.mcosta.mybooks.quotes.QuotePortraits(http, preferences))
+
     /** The background check for books friends suggested; null without the community. */
     val suggestionAlerts: com.mcosta.mybooks.social.SuggestionAlerts? =
         social?.let { com.mcosta.mybooks.social.SuggestionAlerts(it, preferences) }
