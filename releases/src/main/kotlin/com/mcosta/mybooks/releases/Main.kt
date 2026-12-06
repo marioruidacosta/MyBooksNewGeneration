@@ -16,4 +16,8 @@ fun main(args: Array<String>) {
     val today = options["--today"]?.let(LocalDate::parse) ?: LocalDate.now(ZoneOffset.UTC)
     val summary = ReleasesJob(HttpOaiSource(), DataStore(Path.of(dataDir)), today, Instant.now()).run()
     println("Harvested ${summary.pages} page(s) in ${summary.windows} window(s); ${summary.newBooks} new book(s).")
+    // Covers never fail the run: a cover not fetched tonight is asked for again tomorrow.
+    val covers = runCatching { CoverStep(DataStore(Path.of(dataDir)), ::httpDownload).run() }
+    covers.onSuccess { println("Covers: ${it.fetched} fetched, ${it.failed} failed, ${it.deleted} deleted.") }
+    covers.onFailure { System.err.println("Covers step failed: $it") }
 }
