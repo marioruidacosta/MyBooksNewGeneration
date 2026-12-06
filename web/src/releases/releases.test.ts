@@ -93,6 +93,12 @@ describe('what the library has', () => {
     expect(like(b('4', { title: 'CIES 40 anos', authors: ['org. Renato Carmo, Susana da Cruz, Zé'] }))?.id).toBe('c')
   })
 
+  // December 2026 lists "Noites brancas" by "Dostoievski"; the library has it by "Fyodor Dostoevsky".
+  it('isAlikeByALoneSurname', () => {
+    const like = alike([mine({ id: 'n', title: 'Noites Brancas', authors: 'Fyodor Dostoevsky, Nina Guerra' })])
+    expect(like(b('1', { title: 'Noites brancas', authors: ['Dostoievski'] }))?.id).toBe('n')
+  })
+
   it('isNeverAlikeByTheTitleAlone', () => {
     expect(alike([mine({ title: 'Poemas', authors: '' })])(b('1', { title: 'Poemas', authors: [] }))).toBeUndefined()
   })
@@ -102,6 +108,11 @@ describe('for you', () => {
   it('byFirstAuthorsYouHaveInEitherNameOrder', () => {
     const library = [mine({ authors: 'Saramago José, Outra Pessoa' })]
     expect(ids(forYou([b('1'), b('2', { authors: ['Outra Pessoa'] }), b('3', { authors: ['Alguém', 'José Saramago'] }), b('4', { authors: [] })], library))).toBe('1')
+  })
+
+  it('byALoneSurnameOfAnAuthorYouHave', () => {
+    const library = [mine({ title: 'O Jogador', authors: 'Fyodor Dostoevsky, Nina Guerra' })]
+    expect(ids(forYou([b('1', { authors: ['Dostoievski'] }), b('2', { authors: ['Guerra'] })], library))).toBe('1')
   })
 
   it('fromPublishersOfThreeOrMoreOfYourBooks', () => {

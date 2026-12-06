@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Book } from '../sync/model'
-import { authorKey, catalogTitleKey, findInLibrary, searchKey } from './keys'
+import { authorKey, catalogTitleKey, findInLibrary, libraryAuthors, searchKey } from './keys'
 
 const book = (over: Partial<Book>): Book => ({
   id: 'x', isbn: null, title: '', authors: '', publisher: null, publishedYear: null, pageCount: null,
@@ -18,6 +18,37 @@ describe('keys', () => {
     expect(authorKey('Saramago, José')).toBe('jose saramago')
     expect(catalogTitleKey('Os Maias: episódios da vida romântica')).toBe(catalogTitleKey('Os Maias'))
     expect(catalogTitleKey('Ensaio sobre a Cegueira: romance')).toBe(catalogTitleKey('Ensaio Sobre a Cegueira'))
+  })
+})
+
+describe('authors', () => {
+  // Catalogues write Russian names in Portuguese, French or English transliteration: the same writer each time.
+  it('authorKeyAbsorbsTransliterations', () => {
+    expect(authorKey('Fiódor Dostoiévski')).toBe(authorKey('Fyodor Dostoevsky'))
+    expect(authorKey('Fyodor Dostoyevsky')).toBe(authorKey('Fyodor Dostoevsky'))
+    expect(authorKey('Lev Tolstói')).toBe(authorKey('Lev Tolstoy'))
+    expect(authorKey('Anton Tchékhov')).toBe(authorKey('Anton Chekhov'))
+    expect(authorKey('Ivan Turguéniev')).toBe(authorKey('Ivan Turgenev'))
+    expect(authorKey('Aleksandr Soljenítsin')).toBe(authorKey('Aleksandr Solzhenitsyn'))
+    expect(authorKey('Afonso Cruz')).not.toBe(authorKey('Mafalda Ivo Cruz'))
+  })
+
+  const spelling = libraryAuthors([
+    book({ authors: 'Fyodor Dostoevsky, Nina Guerra, Filipe Guerra' }),
+    book({ authors: 'Afonso Cruz' }),
+    book({ authors: 'Mafalda Ivo Cruz' }),
+    book({ authors: 'Han Kang' }),
+  ])
+
+  it('aLoneSurnameIsTheLibrarysOneAuthorWithIt', () => {
+    expect(spelling('Dostoievski')).toBe('Fyodor Dostoevsky')
+    expect(spelling('Cruz')).toBe('Cruz')
+    expect(spelling('Guerra')).toBe('Guerra')
+  })
+
+  it('theLibrarysSpellingOtherwiseTheNameAsItIs', () => {
+    expect(spelling('Kang Han')).toBe('Han Kang')
+    expect(spelling('Lídia Jorge')).toBe('Lídia Jorge')
   })
 })
 

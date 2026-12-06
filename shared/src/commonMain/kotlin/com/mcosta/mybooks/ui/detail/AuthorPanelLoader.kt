@@ -3,6 +3,7 @@ package com.mcosta.mybooks.ui.detail
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.authors.AuthorInfoSource
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.LibraryAuthors
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.authorKey
 import com.mcosta.mybooks.domain.searchKey
@@ -24,13 +25,15 @@ internal class AuthorPanelLoader(private val repo: BookRepository, private val a
     suspend fun load(authorsText: String, isThisBook: (Book) -> Boolean) {
         if (started) return
         started = true
-        val name = authorsText.substringBefore(',').trim()
-        if (name.isEmpty()) {
+        val listed = authorsText.substringBefore(',').trim()
+        if (listed.isEmpty()) {
             _panel.value = AuthorPanel(name = "", loading = false)
             return
         }
+        val library = repo.observeBooks(null, "").first()
+        val name = LibraryAuthors(library).spelling(listed)
         val key = authorKey(name)
-        val theirs = repo.observeBooks(null, "").first()
+        val theirs = library
             .filter { !isThisBook(it) && authorKey(it.authors.substringBefore(',').trim()) == key }
             .sortedWith(compareBy({ it.status != ReadingStatus.READ }, { searchKey(it.title) }))
         _panel.value = AuthorPanel(name, otherBooks = theirs, loading = authors != null)

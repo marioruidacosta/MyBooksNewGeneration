@@ -2,6 +2,7 @@ package com.mcosta.mybooks.ui.releases
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.releases.MonthBooks
 import com.mcosta.mybooks.data.releases.ReleaseBook
@@ -32,8 +33,13 @@ data class GenreBooksState(
     val missing: List<String> = emptyList(),
     /** How the books are sorted (within each month): one choice for every New in Portugal list. */
     val sort: SortChoice = SortChoice(),
+    /** The library's ISBNs: a book with one of them is marked as yours. */
+    val owned: Set<String> = emptySet(),
 ) {
     val books: List<ReleaseBook> get() = groups.flatMap { it.books }
+
+    /** The library has this very book (the same ISBN; another edition is said on the book's page). */
+    fun has(book: ReleaseBook): Boolean = book.isbn in owned
 }
 
 /** One month's (or, with a null [month], every month's) new books of one genre, author or publisher. */
@@ -43,6 +49,8 @@ class ReleaseGenreViewModel(
     private val filter: ReleaseFilter,
     /** Remembers the sort between launches; null keeps it for this session only. */
     private val prefs: Preferences? = null,
+    /** The library, to mark the books you have; null marks none. */
+    library: BookRepository? = null,
 ) : ViewModel() {
     constructor(repo: ReleasesRepository, month: String, genre: ReleaseGenre) : this(repo, month, ReleaseFilter.Genre(genre))
 
@@ -54,6 +62,13 @@ class ReleaseGenreViewModel(
 
     init {
         retry()
+        if (library != null) {
+            viewModelScope.launch {
+                library.observeBooks(null, "").collect { books ->
+                    _state.update { s -> s.copy(owned = books.mapNotNullTo(mutableSetOf()) { it.isbn?.takeIf(String::isNotBlank) }) }
+                }
+            }
+        }
     }
 
     fun retry() {

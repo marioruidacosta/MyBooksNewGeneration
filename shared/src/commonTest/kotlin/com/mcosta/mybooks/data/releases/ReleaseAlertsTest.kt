@@ -56,6 +56,17 @@ class ReleaseAlertsTest {
         assertEquals(listOf("Han Kang"), alert.authors)
     }
 
+    /** December 2026 lists "Noites brancas" by "Dostoievski"; the library has another edition, by "Fyodor Dostoevsky". */
+    @Test
+    fun aLoneSurnameIsYourAuthorAndAnotherEditionIsOneYouHave() {
+        val noites = ReleaseBook(id = "1", isbn = "9789720058447", title = "Noites brancas", authors = listOf("Dostoievski"))
+        val sonho = ReleaseBook(id = "2", isbn = "9789720058448", title = "O sonho de um homem ridículo", authors = listOf("Dostoievski"))
+        val mine = listOf(Book(title = "Noites Brancas", isbn = "9789723706369", authors = "Fyodor Dostoevsky, Nina Guerra, Filipe Guerra"))
+        val alert = releaseAlert("2026-12", listOf(noites, sonho), mine)!!
+        assertEquals(listOf("O sonho de um homem ridículo"), alert.byAuthors.map { it.title })
+        assertEquals(listOf("Fyodor Dostoevsky"), alert.authors)
+    }
+
     @Test
     fun aBookYouHaveIsNotAnnouncedAndNothingForYouIsNoAlert() {
         val bernhard = listOf(Book(title = "Extinção", authors = "Thomas Bernhard"), Book(title = "A casa de cal", authors = "Thomas Bernhard"))

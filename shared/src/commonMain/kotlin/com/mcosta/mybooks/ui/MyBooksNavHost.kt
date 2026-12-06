@@ -572,7 +572,7 @@ fun MyBooksNavHost(
                 val month = entry.savedStateHandle.get<String>("month")!!.takeUnless { it == Routes.ALL_MONTHS }
                 val genre = ReleaseGenre.of(entry.savedStateHandle.get<String>("genre")!!)
                 ReleaseGenreScreen(
-                    viewModel = viewModel { ReleaseGenreViewModel(container.releases, month, ReleaseFilter.Genre(genre), container.preferences) },
+                    viewModel = viewModel { ReleaseGenreViewModel(container.releases, month, ReleaseFilter.Genre(genre), container.preferences, container.repository) },
                     title = genre.label,
                     month = month,
                     onBack = { nav.popBackStack() },
@@ -593,7 +593,7 @@ fun MyBooksNavHost(
                         else -> "Publisher not stated"
                     }
                     ReleaseGenreScreen(
-                        viewModel = viewModel { ReleaseGenreViewModel(container.releases, month, filter, container.preferences) },
+                        viewModel = viewModel { ReleaseGenreViewModel(container.releases, month, filter, container.preferences, container.repository) },
                         title = title,
                         month = month,
                         onBack = { nav.popBackStack() },

@@ -25,6 +25,11 @@ describe('the author’s other books', () => {
     expect(otherBooksBy(release, library).map((b) => b.title)).toEqual(['Beta', 'Gama', 'Zeta', 'Alfa'])
   })
 
+  it('aLoneSurnameIsTheLibrarysAuthor', () => {
+    const library = [book('O Jogador', { authors: 'Fyodor Dostoevsky, Nina Guerra' }), book('Flores', { authors: 'Afonso Cruz' })]
+    expect(otherBooksBy({ ...release, title: 'Noites brancas', authors: ['Dostoievski'] }, library).map((b) => b.title)).toEqual(['O Jogador'])
+  })
+
   it('leavesThisBookOut', () => {
     const library = [
       book('same isbn', { isbn: '9789720000009', title: 'Outra edição' }),

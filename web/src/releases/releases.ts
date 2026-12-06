@@ -1,5 +1,5 @@
 import type { Book } from '../sync/model'
-import { authorKey, catalogTitleKey, firstAuthorKey, searchKey } from '../text/keys'
+import { authorKey, catalogTitleKey, firstAuthor, firstAuthorKey, libraryAuthors, searchKey } from '../text/keys'
 import { GENRES, type Genre, type ReleaseBook } from './releasesClient'
 
 // The rules of New in Portugal, with the app's results (`ReleaseSort`, `ReleaseGroups`, `releaseAlert`).
@@ -77,15 +77,19 @@ export function owned(library: Book[]): (b: ReleaseBook) => Book | undefined {
   return (b) => byIsbn.get(b.isbn)
 }
 
-/** A book of the library with a new book's title (before any subtitle) and first author: another edition or volume of it. */
+/**
+ * A book of the library with a new book's title (before any subtitle) and first author (a lone surname being the
+ * library's one author with it): another edition or volume of it.
+ */
 export function alike(library: Book[]): (b: ReleaseBook) => Book | undefined {
+  const spelling = libraryAuthors(library)
   const byKey = new Map<string, Book>()
   for (const book of library) {
     const key = bookKey(book.title, firstAuthorKey(book.authors))
     if (key !== null && !byKey.has(key)) byKey.set(key, book)
   }
   return (b) => {
-    const key = bookKey(b.title, firstAuthorKey(b.authors.join(', ')))
+    const key = bookKey(b.title, authorKey(spelling(firstAuthor(b.authors.join(', ')))))
     return key === null ? undefined : byKey.get(key)
   }
 }
@@ -97,6 +101,7 @@ const FAVOURITE = 3
 export function forYou(books: ReleaseBook[], library: Book[]): ReleaseBook[] {
   const has = owned(library)
   const like = alike(library)
+  const spelling = libraryAuthors(library)
   const authors = new Set(library.map((m) => firstAuthorKey(m.authors)).filter((k) => k !== ''))
   const publishers = new Map<string, number>()
   for (const m of library) {
@@ -105,7 +110,7 @@ export function forYou(books: ReleaseBook[], library: Book[]): ReleaseBook[] {
   }
   return books.filter((b) => {
     const name = publisherName(b)
-    const wanted = authors.has(authorKey(b.authors[0] ?? '')) || (name !== null && (publishers.get(searchKey(name)) ?? 0) >= FAVOURITE)
+    const wanted = authors.has(authorKey(spelling((b.authors[0] ?? '').trim()))) || (name !== null && (publishers.get(searchKey(name)) ?? 0) >= FAVOURITE)
     return wanted && has(b) === undefined && like(b) === undefined
   })
 }
