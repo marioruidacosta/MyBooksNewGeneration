@@ -5,8 +5,7 @@ import { pickStartQuote } from '../quotes/startQuote'
 import { prefersReducedMotion } from '../ui/motion'
 import { LaunchIntro } from './LaunchIntro'
 
-/** How long the quote stays, and its fade (the intro's). */
-const SHOW_MS = 1800
+/** The quote's fade when it leaves (the intro's). */
 const FADE_MS = 350
 
 type Props = {
@@ -15,7 +14,7 @@ type Props = {
   reducedMotion?: boolean
   /** Looks the portrait up for next time; the browser's `fetch` when left out. */
   fetchImpl?: PortraitFetch
-  /** Behind the intro: shown, but its time starts when this turns false. */
+  /** Behind the intro: shown, but a tap or a key reaches it only when this turns false. */
   held?: boolean
   /** Told once, when the quote has gone. */
   onDone?: () => void
@@ -23,7 +22,7 @@ type Props = {
 
 /**
  * A writer's quote after the intro: the text, "— Author" and the work, over the author's portrait when it is already
- * on this device. It stays 1.8 s and fades into the app; a tap or a key skips it. It never waits for the network: a
+ * on this device. It stays until a tap or a key, then fades into the app. It never waits for the network: a
  * portrait not saved yet is looked up after it shows, for the next time that author comes up.
  */
 export function StartQuote({ quote, reducedMotion = prefersReducedMotion(), fetchImpl, held = false, onDone }: Props) {
@@ -43,15 +42,13 @@ export function StartQuote({ quote, reducedMotion = prefersReducedMotion(), fetc
   }, [q.wiki, fetchImpl])
 
   useEffect(() => {
-    if (held || phase === 'gone') return
+    if (phase !== 'leaving') return
     const t = setTimeout(() => {
-      if (phase === 'leaving' || reducedMotion) {
-        setPhase('gone')
-        onDone?.()
-      } else setPhase('leaving')
-    }, phase === 'showing' ? SHOW_MS : FADE_MS)
+      setPhase('gone')
+      onDone?.()
+    }, FADE_MS)
     return () => clearTimeout(t)
-  }, [held, phase, reducedMotion, onDone])
+  }, [phase, onDone])
 
   useEffect(() => {
     if (held || phase !== 'showing') return
@@ -85,6 +82,7 @@ export function StartQuote({ quote, reducedMotion = prefersReducedMotion(), fetc
           <span>{`— ${q.author}`}</span> <cite>{q.work}</cite>
         </figcaption>
       </figure>
+      <p className="start-quote__hint">Tap to continue</p>
     </div>
   )
 }

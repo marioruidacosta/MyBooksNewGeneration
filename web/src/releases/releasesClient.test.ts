@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { GENRES, listCover, monthLabel, RELEASES_BASE, ReleasesClient, type ReleaseBook } from './releasesClient'
+import { GENRES, listCover, monthLabel, nationalLibraryCover, RELEASES_BASE, ReleasesClient, type ReleaseBook } from './releasesClient'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const book = (over: Record<string, unknown> = {}) => ({
@@ -127,5 +127,14 @@ describe('a book in the list', () => {
   it('aBookWithoutTheLibrarysCoverUsesOpenLibraryByIsbn', () => {
     expect(listCover(b)).toBe('https://covers.openlibrary.org/b/isbn/9789720000000-M.jpg?default=false')
     expect(listCover({ ...b, cover: 'https://x/c.jpg' })).toBe('https://x/c.jpg')
+  })
+
+  it('theLibrarysCoverComesThroughTheImageProxyOverHttp', () => {
+    // The Library serves its images over http only (its https times out): Safari can't show them on an https page.
+    const bn = 'https://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?skey=&doc=2239644&img=218062&save=true'
+    const via = 'https://wsrv.nl/?url=' + encodeURIComponent('http://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?skey=&doc=2239644&img=218062&save=true')
+    expect(listCover({ ...b, cover: bn })).toBe(`${via}&w=240`)
+    expect(nationalLibraryCover(bn, 480)).toBe(`${via}&w=480`)
+    expect(nationalLibraryCover('https://x/c.jpg', 480)).toBe('https://x/c.jpg')
   })
 })

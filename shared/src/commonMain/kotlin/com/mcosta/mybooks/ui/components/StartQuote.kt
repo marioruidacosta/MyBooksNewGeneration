@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -41,19 +42,17 @@ import coil3.compose.AsyncImage
 import com.mcosta.mybooks.quotes.BookQuote
 import com.mcosta.mybooks.quotes.StartQuotes
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 const val START_QUOTE_TAG = "start-quote"
 
-/** How long the quote stays, and its fade (the intro's). */
-private const val SHOW_MS = 1_800L
+/** The quote's fade when it leaves (the intro's). */
 private const val FADE_MS = 350
 
 /**
  * A writer's quote after the intro: the text, "— Author" and the work in italics, over the author's portrait when it
- * is already saved ([portraitUrl]). It stays 1.8 s, then fades and calls [onDone]; a tap skips it; with animations off
- * it just goes. While [held] (under the intro) its time doesn't run.
+ * is already saved ([portraitUrl]). It stays until a tap ("Tap to continue"), then fades and calls [onDone]; with
+ * animations off it just goes. While [held] (under the intro) a tap doesn't reach it.
  */
 @Composable
 fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, held: Boolean = false, onDone: () -> Unit) {
@@ -69,11 +68,6 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
             }
         }
     }
-    LaunchedEffect(held) {
-        if (held) return@LaunchedEffect
-        delay(SHOW_MS)
-        leave()
-    }
     val colors = introColors()
     Box(
         Modifier.fillMaxSize()
@@ -81,7 +75,7 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
             .background(colors.background)
             .pointerInput(held) { detectTapGestures { if (!held) leave() } }
             // The tap, for TalkBack too.
-            .semantics { onClick(label = "Skip") { if (!held) leave(); true } }
+            .semantics { onClick(label = "Continue") { if (!held) leave(); true } }
             .testTag(START_QUOTE_TAG),
         contentAlignment = Alignment.Center,
     ) {
@@ -99,7 +93,7 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
         }
         Column(
             // Scrolls when a long quote doesn't fit (large text on a small phone).
-            Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
+            Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 72.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(
@@ -114,6 +108,12 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
                 Text(quote.work, color = colors.word.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
             }
         }
+        Text(
+            "Tap to continue",
+            color = colors.word.copy(alpha = 0.6f),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
+        )
     }
 }
 

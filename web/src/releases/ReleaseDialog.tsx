@@ -8,7 +8,7 @@ import type { Book } from '../sync/model'
 import { KEPT_SINCE_CHANGED, ReleaseActions, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
 import { publisherName, storeLinks } from './releases'
-import { openLibraryCover, type ReleaseBook } from './releasesClient'
+import { nationalLibraryCover, openLibraryCover, type ReleaseBook } from './releasesClient'
 
 type Added = { status: AddStatus; undo: () => boolean }
 
@@ -50,7 +50,7 @@ export function ReleaseDialog({ book, owned, alike, lookup, onAdd, onOpen, libra
     }
   }, [lookup, book.isbn])
 
-  const cover = book.cover ?? (found?.coverUrl?.startsWith('https://') ? found.coverUrl : openLibraryCover(book.isbn))
+  const cover = book.cover !== null ? nationalLibraryCover(book.cover, 480) : (found?.coverUrl?.startsWith('https://') ? found.coverUrl : openLibraryCover(book.isbn))
   const published = [book.place, book.year].filter(Boolean).join(' · ')
   // Android's details panel: label and value, only what is known.
   const details: [string, string][] = [

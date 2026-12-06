@@ -32,10 +32,11 @@ const icons = {
       <path d="M17.5 14.4c1.9.7 3.1 2.4 3.5 5.1" />
     </>,
   ),
-  challenges: svg(
+  // A seal with "!", as Android's New books tab.
+  newBooks: svg(
     <>
-      <path d="M6 21V4" />
-      <path d="M6 4.5c3.5-1.8 6 1.6 12 0v9c-6 1.6-8.5-1.8-12 0" />
+      <path d="m12 2.8 2.3 1.7 2.8-.2.9 2.7 2.3 1.6-.9 2.7.9 2.7-2.3 1.6-.9 2.7-2.8-.2-2.3 1.7-2.3-1.7-2.8.2-.9-2.7-2.3-1.6.9-2.7-.9-2.7 2.3-1.6.9-2.7 2.8.2Z" />
+      <path d="M12 8v4.5M12 15.6v.1" />
     </>,
   ),
   more: svg(
@@ -48,11 +49,12 @@ const icons = {
 }
 
 /** The pages under More: the bar holds the four used most. */
-const MORE_PATHS = ['/year', '/physical', '/news', '/releases', '/import', '/tidy', '/quotes']
+const MORE_PATHS = ['/year', '/physical', '/news', '/import', '/tidy', '/quotes']
 
 /**
  * The phone's main navigation, fixed at the bottom where a thumb reaches (the installed app has no browser Back button):
- * Library, Add, Community, Challenges, and More for the year, news, New in Portugal, Import, Tidy up, Quotes, the theme and signing out.
+ * Library, Add, New books (New in Portugal), Community, and More for the physical library, news, the year, Quotes, Import,
+ * Tidy up, the theme and signing out. Challenges are reached from the Library's reading activity.
  */
 export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
   const [open, setOpen] = useState(false)
@@ -144,9 +146,6 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
             <Link to="/physical" onClick={() => choose('/physical')}>
               Physical library
             </Link>
-            <Link to="/releases" onClick={() => choose('/releases')}>
-              New in Portugal
-            </Link>
             <Link to="/news" onClick={() => choose('/news')}>
               Book news
             </Link>
@@ -181,14 +180,14 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
           {icons.add}
           <span>Add</span>
         </Link>
+        <Link to="/releases">
+          {icons.newBooks}
+          <span>New books</span>
+        </Link>
         <Link to="/community">
           {icons.community}
           <span>Community</span>
           <SuggestionBadge />
-        </Link>
-        <Link to="/challenges">
-          {icons.challenges}
-          <span>Challenges</span>
         </Link>
         <button
           ref={moreRef}

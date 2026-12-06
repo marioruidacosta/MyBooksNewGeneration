@@ -18,18 +18,19 @@ const after = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 const screenOf = (container: HTMLElement) => container.querySelector('.start-quote')
 
 describe('StartQuote', () => {
-  it('showsTheQuoteThenLeaves', () => {
+  it('staysUntilTapped', () => {
     const onDone = vi.fn()
     const { container } = render(<StartQuote quote={quote} reducedMotion={false} fetchImpl={noPortrait()} onDone={onDone} />)
     expect(screen.getByRole('blockquote')).toHaveTextContent('Call me Ishmael.')
     expect(screen.getByRole('blockquote')).toHaveAttribute('lang', 'en')
     expect(screen.getByText('— Herman Melville')).toBeInTheDocument()
     expect(container.querySelector('cite')).toHaveTextContent('Moby-Dick')
-    after(1799)
+    expect(screen.getByText('Tap to continue')).toBeInTheDocument()
+    after(60_000)
     expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
-    after(1)
-    expect(screenOf(container)).toHaveClass('start-quote--leaving')
     expect(onDone).not.toHaveBeenCalled()
+    fireEvent.click(screenOf(container)!)
+    expect(screenOf(container)).toHaveClass('start-quote--leaving')
     after(350)
     expect(container).toBeEmptyDOMElement()
     expect(onDone).toHaveBeenCalledTimes(1)
@@ -49,12 +50,12 @@ describe('StartQuote', () => {
     expect(screenOf(again.container)).toHaveClass('start-quote--leaving')
   })
 
-  it('withReducedMotionItShowsThenGoesWithoutAFade', () => {
+  it('withReducedMotionATapGoesWithoutAFade', () => {
     const onDone = vi.fn()
     const { container } = render(<StartQuote quote={quote} reducedMotion fetchImpl={noPortrait()} onDone={onDone} />)
-    after(1799)
-    expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
-    after(1)
+    after(60_000)
+    expect(screenOf(container)).toBeInTheDocument()
+    fireEvent.click(screenOf(container)!)
     expect(container).toBeEmptyDOMElement()
     expect(onDone).toHaveBeenCalledTimes(1)
   })
@@ -83,7 +84,7 @@ describe('StartQuote', () => {
 })
 
 describe('Opening', () => {
-  it('theQuoteWaitsBehindTheIntroThenHasItsTime', () => {
+  it('theQuoteWaitsBehindTheIntroThenForATap', () => {
     const { container } = render(<Opening reducedMotion={false} fetchImpl={noPortrait()} />)
     // Underneath from the start, so the intro's fade shows the quote, not the page.
     expect(container.querySelector('.launch-intro')).toBeInTheDocument()
@@ -94,23 +95,21 @@ describe('Opening', () => {
     expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
     after(350)
     expect(container.querySelector('.launch-intro')).toBeNull()
-    after(1799)
+    after(60_000)
     expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
-    after(1)
+    fireEvent.keyDown(window, { key: 'Enter' })
     expect(screenOf(container)).toHaveClass('start-quote--leaving')
     after(350)
     expect(container).toBeEmptyDOMElement()
   })
 
-  it('aRerenderDoesNotRestartTheQuotesTime', () => {
+  it('aRerenderDoesNotRestartTheIntro', () => {
     const fetchImpl = noPortrait()
     const { container, rerender } = render(<Opening reducedMotion={false} fetchImpl={fetchImpl} />)
-    fireEvent.keyDown(window, { key: 'Enter' })
-    after(350)
     after(1000)
     rerender(<Opening reducedMotion={false} fetchImpl={fetchImpl} />)
-    after(800)
-    expect(screenOf(container)).toHaveClass('start-quote--leaving')
+    after(500)
+    expect(container.querySelector('.launch-intro')).toHaveClass('launch-intro--leaving')
   })
 
   it('worksWhenStorageThrows', () => {
@@ -121,6 +120,8 @@ describe('Opening', () => {
       expect(screen.getByRole('blockquote')).toBeInTheDocument()
       // In steps: each phase's timer is set once the last one's change has rendered.
       for (let i = 0; i < 20; i++) after(500)
+      fireEvent.click(screenOf(container)!)
+      after(350)
       expect(container).toBeEmptyDOMElement()
     } finally {
       get.mockRestore()

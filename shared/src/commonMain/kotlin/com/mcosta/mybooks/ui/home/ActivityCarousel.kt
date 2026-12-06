@@ -38,7 +38,7 @@ import com.mcosta.mybooks.ui.activity.countText
 import com.mcosta.mybooks.ui.activity.text
 import com.mcosta.mybooks.ui.components.animatedProgress
 
-/** "Your reading activity": every challenge, one card at a time; the next one peeks in from the side. */
+/** "Your reading activity": every challenge, one card at a time, each the whole width; swipe between them. */
 @Composable
 internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (cards.isEmpty()) return
@@ -61,8 +61,10 @@ internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: () -> Unit, mo
         )
         HorizontalPager(
             pager,
-            contentPadding = PaddingValues(start = 16.dp, end = if (cards.size > 1) 48.dp else 16.dp),
-            pageSpacing = 8.dp,
+            // The whole width, as the rest of Home: the dots say there are more.
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            // As wide as the margin, so the next card starts at the screen edge (none of it shows).
+            pageSpacing = 16.dp,
             verticalAlignment = Alignment.Top,
             modifier = Modifier.testTag("activityPager"),
         ) { page -> ChallengeCard(cards[page], onClick) }

@@ -192,6 +192,8 @@ class HomeAndMoreUiTest {
         homeWithGoals(2026 to 30, 2025 to 20)
         compose.onNodeWithText("2026 Reading Challenge").assertExists()
         compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 1 of 2")
+        // The card takes the whole width: the next one doesn't peek in.
+        compose.onNodeWithText("2025 Reading Challenge").assertDoesNotExist()
         compose.onNodeWithTag("activityPager").performTouchInput { swipeLeft() }
         compose.waitForIdle()
         compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 2 of 2")
