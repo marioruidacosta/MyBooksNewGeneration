@@ -154,11 +154,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 
 /* Opening the app: the owl appears, the name rises in beside it, then a shelf line draws under them. Their resting
  * state is the visible one, so with animations off (reduced motion) it all simply shows. */
-.launch-intro {
+.launch-intro, .start-quote {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
   background: var(--paper); cursor: pointer; transition: opacity 350ms ease;
 }
-.launch-intro--leaving { opacity: 0; pointer-events: none; }
+.launch-intro--leaving, .start-quote--leaving { opacity: 0; pointer-events: none; }
 .launch-intro__inner { display: grid; gap: 0.625rem; }
 .launch-intro__word { font-size: clamp(2.75rem, 11vw, 4.75rem); line-height: 1.1; }
 .launch-intro__row { display: flex; align-items: center; gap: 0.1em; font-size: clamp(2.75rem, 11vw, 4.75rem); }
@@ -938,6 +938,28 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 }
 [data-theme='night'] .quote-day blockquote { color: #f3dca6; opacity: 0.62; text-shadow: 0 0 26px rgb(255 196 110 / 0.3); }
 [data-theme='night'] .quote-day figcaption { color: var(--ink-soft); }
+
+/* The quote at start: under the intro until it fades, then on its own; the portrait, when saved, behind the words. */
+.start-quote { z-index: 99; padding: 2rem 1.5rem; }
+.start-quote__inner { position: relative; isolation: isolate; display: grid; gap: 1rem; max-width: 34rem; margin: 0; }
+.start-quote blockquote {
+  margin: 0; font: italic 400 clamp(1.25rem, 4.6vw, 1.75rem)/1.45 var(--serif); white-space: pre-line;
+  color: var(--ink); text-wrap: balance;
+}
+.start-quote figcaption { font: 400 0.9375rem/1.4 var(--sans); color: var(--ink-soft); }
+.start-quote__portrait {
+  position: absolute; top: 50%; left: 50%; z-index: -1; height: 24rem; width: auto; max-width: 90vw;
+  transform: translate(-50%, -50%); object-fit: cover; opacity: 0.3; animation: start-portrait 600ms ease-out backwards;
+  filter: grayscale(1) sepia(0.55) contrast(1.05); mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(ellipse 55% 55% at 50% 45%, #000 30%, transparent 100%);
+  mask-image: radial-gradient(ellipse 55% 55% at 50% 45%, #000 30%, transparent 100%);
+}
+@keyframes start-portrait {
+  from { opacity: 0; }
+}
+[data-theme='night'] .start-quote__portrait {
+  filter: grayscale(1) sepia(0.7) saturate(1.4) brightness(0.95); mix-blend-mode: luminosity; opacity: 0.3;
+}
 
 /* Library: the empty right-hand side of the band that holds the header and the shelf, and no further. */
 @media (min-width: 52rem) {

@@ -46,6 +46,11 @@ function writeCache(wiki: string, url: string | null, now: number) {
   }
 }
 
+/** The portrait already remembered on this device, without asking anyone; null when none is (or a miss is). */
+export function cachedPortrait(wiki: string, now: number = Date.now()): string | null {
+  return readCache(wiki, now) ?? null
+}
+
 /** Remembers that this portrait's picture would not load, so it is not asked for again until the miss expires (a day). */
 export function missPortrait(wiki: string, now: number = Date.now()): void {
   writeCache(wiki, null, now)

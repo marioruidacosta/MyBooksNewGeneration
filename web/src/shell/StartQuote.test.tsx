@@ -1,0 +1,104 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { cachedPortrait, type PortraitFetch } from '../quotes/daily'
+import type { BookQuote } from '../quotes/quotes'
+import { Opening, StartQuote } from './StartQuote'
+
+const quote: BookQuote = { text: 'Call me Ishmael.', author: 'Herman Melville', work: 'Moby-Dick', lang: 'en', wiki: 'en:Herman_Melville' }
+const PORTRAIT = 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ab/500px-Melville.jpg'
+const noPortrait = () => vi.fn<PortraitFetch>().mockResolvedValue({ ok: false, json: async () => null })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  window.localStorage.clear()
+})
+afterEach(() => vi.useRealTimers())
+
+const after = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+const screenOf = (container: HTMLElement) => container.querySelector('.start-quote')
+
+describe('StartQuote', () => {
+  it('showsTheQuoteThenLeaves', () => {
+    const onDone = vi.fn()
+    const { container } = render(<StartQuote quote={quote} reducedMotion={false} fetchImpl={noPortrait()} onDone={onDone} />)
+    expect(screen.getByRole('blockquote')).toHaveTextContent('Call me Ishmael.')
+    expect(screen.getByRole('blockquote')).toHaveAttribute('lang', 'en')
+    expect(screen.getByText('— Herman Melville')).toBeInTheDocument()
+    expect(container.querySelector('cite')).toHaveTextContent('Moby-Dick')
+    after(1799)
+    expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
+    after(1)
+    expect(screenOf(container)).toHaveClass('start-quote--leaving')
+    expect(onDone).not.toHaveBeenCalled()
+    after(350)
+    expect(container).toBeEmptyDOMElement()
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('aTapOrKeySkips', () => {
+    const onDone = vi.fn()
+    const { container } = render(<StartQuote quote={quote} reducedMotion={false} fetchImpl={noPortrait()} onDone={onDone} />)
+    fireEvent.click(screenOf(container)!)
+    expect(screenOf(container)).toHaveClass('start-quote--leaving')
+    after(350)
+    expect(container).toBeEmptyDOMElement()
+    expect(onDone).toHaveBeenCalledTimes(1)
+
+    const again = render(<StartQuote quote={quote} reducedMotion={false} fetchImpl={noPortrait()} />)
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(screenOf(again.container)).toHaveClass('start-quote--leaving')
+  })
+
+  it('withReducedMotionItShowsThenGoesWithoutAFade', () => {
+    const onDone = vi.fn()
+    const { container } = render(<StartQuote quote={quote} reducedMotion fetchImpl={noPortrait()} onDone={onDone} />)
+    after(1799)
+    expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
+    after(1)
+    expect(container).toBeEmptyDOMElement()
+    expect(onDone).toHaveBeenCalledTimes(1)
+  })
+
+  it('showsTheCachedPortraitOnly', async () => {
+    window.localStorage.setItem('mybooks.portrait.v2.en:Herman_Melville', JSON.stringify({ url: PORTRAIT, at: Date.now() }))
+    const cachedFetch = noPortrait()
+    const { container } = render(<StartQuote quote={quote} reducedMotion={false} fetchImpl={cachedFetch} />)
+    expect(container.querySelector('img')).toHaveAttribute('src', PORTRAIT)
+    expect(cachedFetch).not.toHaveBeenCalled()
+    cleanup()
+
+    window.localStorage.clear()
+    const fetchImpl = vi.fn<PortraitFetch>().mockResolvedValue({
+      ok: true,
+      json: async () => ({ thumbnail: { source: PORTRAIT.replace('/500px-', '/330px-') } }),
+    })
+    const view = render(<StartQuote quote={quote} reducedMotion={false} fetchImpl={fetchImpl} />)
+    // Shown at once without it; the lookup runs after, for the next time this author comes up.
+    expect(view.container.querySelector('img')).toBeNull()
+    expect(fetchImpl).toHaveBeenCalledTimes(1)
+    await act(async () => {})
+    expect(cachedPortrait('en:Herman_Melville')).toBe(PORTRAIT)
+    expect(view.container.querySelector('img')).toBeNull()
+  })
+})
+
+describe('Opening', () => {
+  it('theQuoteWaitsBehindTheIntroThenHasItsTime', () => {
+    const { container } = render(<Opening reducedMotion={false} fetchImpl={noPortrait()} />)
+    // Underneath from the start, so the intro's fade shows the quote, not the page.
+    expect(container.querySelector('.launch-intro')).toBeInTheDocument()
+    expect(screen.getByRole('blockquote')).toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Enter' })
+    expect(container.querySelector('.launch-intro')).toHaveClass('launch-intro--leaving')
+    // One key skips the intro only.
+    expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
+    after(350)
+    expect(container.querySelector('.launch-intro')).toBeNull()
+    after(1799)
+    expect(screenOf(container)).not.toHaveClass('start-quote--leaving')
+    after(1)
+    expect(screenOf(container)).toHaveClass('start-quote--leaving')
+    after(350)
+    expect(container).toBeEmptyDOMElement()
+  })
+})
