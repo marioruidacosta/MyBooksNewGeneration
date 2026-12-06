@@ -197,6 +197,7 @@ class AppContainer(
         preferences = preferences,
         clock = clock,
         editions = bnp::lookupEdition,
+        coverDownload = { url -> com.mcosta.mybooks.data.covers.downloadImage(http, url) },
     )
 
     /** The libraries on this phone; one is open at a time. */
@@ -262,6 +263,8 @@ class AppContainer(
             }
             // Beside [follow], which must not wait for it. Any start counts: background work starts the app too.
             idleSession?.let { idle -> applicationScope.launch { idle.endIfIdle() } }
+            // National Library and New books cover links become own photos, a few per start.
+            applicationScope.launch { space.repository.keepCovers() }
             sessions?.follow()
         }
     }

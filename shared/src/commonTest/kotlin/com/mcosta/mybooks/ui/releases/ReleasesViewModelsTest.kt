@@ -195,10 +195,11 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
     }
 
     @Test
-    fun coverFallsBackToOpenLibrary() = runTest {
+    fun noPublishedCoverIsNoGuess() = runTest {
         releases.books("2026-10")
         val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
-        assertEquals("https://covers.openlibrary.org/b/isbn/9789895682799-M.jpg?default=false", vm.state.value.coverUrl)
+        // No Open Library guess: the lookup sources may still find one, else the title cover shows.
+        assertEquals(null, vm.state.value.coverUrl)
     }
 
     @Test

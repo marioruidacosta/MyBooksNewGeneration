@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.library
 
+import com.mcosta.mybooks.data.covers.CoverKeeper
 import com.mcosta.mybooks.challenges.DatedChallenges
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
@@ -77,6 +78,8 @@ class DeviceServices(
     val clock: () -> Long,
     /** A book's edition and translators from the National Library, for [EditionFill]; null leaves them unfilled. */
     val editions: (suspend (isbn: String) -> BnpEdition?)? = null,
+    /** Downloads an image (a cover kept as a photo); null keeps unreliable cover links as they are. */
+    val coverDownload: (suspend (url: String) -> ByteArray?)? = null,
 )
 
 /**
@@ -186,6 +189,8 @@ class LibrarySpace(
         ebooks = SyncingEbookDao(database.ebookDao(), database.bookDao(), syncRecorder),
         bookmarks = SyncingBookmarkDao(database.bookmarkDao(), syncRecorder),
         ebookFiles = ebookFiles,
+        coverKeeper = device.coverDownload?.let { CoverKeeper(it, coverStore) },
+        keeperScope = writes,
     )
 
     /** The monthly notification of New in Portugal books by this library's authors and publishers (on/off per device). */
