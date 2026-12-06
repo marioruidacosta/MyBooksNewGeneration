@@ -16,6 +16,7 @@ import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.IsbnQuery
+import com.mcosta.mybooks.domain.LibraryAuthors
 import com.mcosta.mybooks.domain.authorKey
 import com.mcosta.mybooks.domain.combineMedium
 import com.mcosta.mybooks.domain.isbnQuery
@@ -116,6 +117,8 @@ class BookRepository(
 
     suspend fun bookCount(): Int = dao.getAll().size
 
+    suspend fun allBooks(): List<Book> = dao.getAll().map { it.toBook() }
+
     suspend fun findByIsbn(isbn: String): Book? =
         Isbn.normalize(isbn)?.let { dao.findByIsbn(it)?.toBook() }
 
@@ -166,10 +169,13 @@ class BookRepository(
         val names = authors.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         if (names.isEmpty()) return authors
         val known = mutableMapOf<String, String>()
-        for (book in dao.getAll()) {
+        val library = dao.getAll().map { it.toBook() }
+        for (book in library) {
             for (name in book.authors.split(',').map { it.trim() }.filter { it.isNotEmpty() }) known.getOrPut(authorKey(name)) { name }
         }
-        val spelled = names.map { known[authorKey(it)] ?: it }
+        // The first is the author: a lone surname ("Dostoievski") is the library's one author with it.
+        val libraryAuthors = LibraryAuthors(library)
+        val spelled = names.mapIndexed { i, name -> known[authorKey(name)] ?: if (i == 0) libraryAuthors.spelling(name) else name }
         return if (spelled == names) authors else spelled.joinToString(", ")
     }
 

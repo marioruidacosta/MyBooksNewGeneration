@@ -231,6 +231,7 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
                   </button>
                   {b.authors.length > 0 && <span className="release__line">{b.authors.join(', ')}</span>}
                   {publisherName(b) && <span className="hint release__line">{publisherName(b)}</span>}
+                  {has(b) && <span className="release__line release__have">In your library</span>}
                 </div>
               </li>
             )

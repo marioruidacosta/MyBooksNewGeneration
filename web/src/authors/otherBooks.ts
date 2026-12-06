@@ -1,6 +1,6 @@
 import type { ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
-import { authorKey, catalogTitleKey, firstAuthorKey, searchKey } from '../text/keys'
+import { authorKey, catalogTitleKey, firstAuthorKey, libraryAuthors, searchKey } from '../text/keys'
 
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
@@ -11,7 +11,7 @@ const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 export function otherBooksBy(book: ReleaseBook, library: Book[]): Book[] {
   const name = book.authors[0]?.trim() ?? ''
   if (name === '') return []
-  const key = authorKey(name)
+  const key = authorKey(libraryAuthors(library)(name))
   const title = catalogTitleKey(book.title)
   return library
     .filter((b) => b.isbn !== book.isbn && catalogTitleKey(b.title) !== title && firstAuthorKey(b.authors) === key)

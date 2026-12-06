@@ -159,6 +159,47 @@ describe("a new book's details", () => {
     expect(within(dialog).queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   }, T)
 
+  it('theListMarksTheBooksYouHave', async () => {
+    createBook(store, found({ isbn: A.isbn, title: 'Zebra', authors: ['José Saramago'] }), { status: 'READ' })
+    createBook(store, found({ isbn: '9789720009999', title: 'Amor', authors: ['Luís'] }), { status: 'READ' })
+    const { opener } = await open('Zebra')
+    await userEvent.setup().keyboard('{Escape}')
+    const rows = screen.getAllByRole('listitem').filter((li) => li.classList.contains('release'))
+    const zebra = rows.find((r) => r.textContent?.includes('Zebra'))
+    const amor = rows.find((r) => r.textContent?.includes('Amor'))
+    expect(zebra).toHaveTextContent('In your library')
+    // Another edition is said on the book's page, not in the list.
+    expect(amor).not.toHaveTextContent('In your library')
+    expect(opener).toBeInTheDocument()
+  }, T)
+
+  it('theSameBookOffersNothingToAddOrBuy', async () => {
+    createBook(store, found({ isbn: A.isbn, title: 'Zebra', authors: ['José Saramago'] }), { status: 'READ' })
+    const { dialog } = await open('Zebra')
+    expect(dialog).toHaveTextContent('Already in your library')
+    expect(within(dialog).queryByRole('button', { name: 'To read' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: 'To buy' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('heading', { name: 'Where to buy' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('link', { name: 'Bertrand' })).not.toBeInTheDocument()
+  }, T)
+
+  it('theSameBookInToBuyStillShowsTheShops', async () => {
+    createBook(store, found({ isbn: A.isbn, title: 'Zebra', authors: ['José Saramago'] }), { status: 'WISHLIST' })
+    const { dialog } = await open('Zebra')
+    expect(within(dialog).getByRole('heading', { name: 'Where to buy' })).toBeInTheDocument()
+  }, T)
+
+  // "Para onde vão os guarda-chuvas" in December 2026: a new edition of a book you have.
+  it('anotherEditionSaysYouHaveItAndIsStillOffered', async () => {
+    createBook(store, found({ isbn: '9789720009999', title: 'Zebra', authors: ['José Saramago'] }), { status: 'READ' })
+    const { dialog } = await open('Zebra')
+    expect(dialog).toHaveTextContent('You have this book in another edition · Read')
+    expect(dialog).not.toHaveTextContent('Already in your library')
+    expect(within(dialog).getByRole('button', { name: 'To read' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'To buy' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('heading', { name: 'Where to buy' })).toBeInTheDocument()
+  }, T)
+
   it('linksToTheShopsAndTheNationalLibrary', async () => {
     const { dialog } = await open('Zebra')
     expect(within(dialog).getByText('Where to buy')).toBeInTheDocument()

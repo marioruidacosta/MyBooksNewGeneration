@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.data.authors
 
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.LibraryAuthors
 import com.mcosta.mybooks.domain.authorKey
 import com.mcosta.mybooks.domain.searchKey
 
@@ -24,12 +25,18 @@ class CatalogBooks {
 /** "Ensaio sobre a Cegueira: romance" and "Ensaio Sobre a Cegueira" are the same book. */
 fun catalogTitleKey(title: String): String = searchKey(title.substringBefore(':').trim())
 
-/** The library's copy of a catalogue book: same ISBN, or the same title (before any subtitle) by the same first author. */
-fun findInLibrary(book: AuthorBook, library: List<Book>): Book? {
-    val author = authorKey(book.authors.substringBefore(',').trim())
-    val title = catalogTitleKey(book.title)
-    return library.firstOrNull { book.isbn != null && it.isbn == book.isbn }
-        ?: library.firstOrNull { catalogTitleKey(it.title) == title && authorKey(it.authors.substringBefore(',').trim()) == author }
+/**
+ * The library's copy of a catalogue book: same ISBN, or the same title (before any subtitle) by the same first author
+ * (a lone surname being the library's one author with it, see [LibraryAuthors]).
+ */
+fun findInLibrary(book: AuthorBook, library: List<Book>): Book? =
+    library.firstOrNull { book.isbn != null && it.isbn == book.isbn } ?: sameTitleInLibrary(book.title, book.authors, library)
+
+/** The library's book with [title] (before any subtitle) by the first of [authors]: the same book, or another edition. */
+fun sameTitleInLibrary(title: String, authors: String, library: List<Book>): Book? {
+    val author = authorKey(LibraryAuthors(library).spelling(authors.substringBefore(',').trim()))
+    val key = catalogTitleKey(title)
+    return library.firstOrNull { catalogTitleKey(it.title) == key && authorKey(it.authors.substringBefore(',').trim()) == author }
 }
 
 /**
@@ -38,6 +45,7 @@ fun findInLibrary(book: AuthorBook, library: List<Book>): Book? {
  */
 class LibraryIndex(library: List<Book>) {
     private val isbns = library.mapNotNull { it.isbn }.toSet()
+    private val authors = LibraryAuthors(library)
     private val titles = library.map { key(it.title, it.authors) }.toSet()
 
     /** Same ISBN, or the same title (before any subtitle) by the same first author, as [findInLibrary]. */
@@ -46,5 +54,6 @@ class LibraryIndex(library: List<Book>) {
 
     fun contains(book: AuthorBook): Boolean = contains(book.isbn, book.title, book.authors)
 
-    private fun key(title: String, authors: String) = catalogTitleKey(title) + "|" + authorKey(authors.substringBefore(',').trim())
+    private fun key(title: String, authors: String) =
+        catalogTitleKey(title) + "|" + authorKey(this.authors.spelling(authors.substringBefore(',').trim()))
 }

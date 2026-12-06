@@ -39,6 +39,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.detail.BookHeader
 import kotlinx.coroutines.launch
 
@@ -88,18 +89,26 @@ fun ReleaseBookScreen(
                 if (state.inLibrary) {
                     Text("Already in your library", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 } else {
+                    state.otherEdition?.let {
+                        Text(
+                            "You have this book in another edition · ${it.label()}",
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = { viewModel.addToLibrary(ReadingStatus.TO_READ) }) { Text("To read") }
                         OutlinedButton(onClick = { viewModel.addToLibrary(ReadingStatus.WISHLIST) }) { Text("To buy") }
                     }
                 }
 
-                HorizontalDivider()
-                Text("Where to buy", style = MaterialTheme.typography.titleSmall)
-                state.stores.forEach { store ->
-                    OutlinedButton(onClick = { if (!uri.tryOpen(store.url)) cantOpen() }, modifier = Modifier.fillMaxWidth()) {
-                        Text(store.name, modifier = Modifier.weight(1f))
-                        Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
+                if (state.showStores) {
+                    HorizontalDivider()
+                    Text("Where to buy", style = MaterialTheme.typography.titleSmall)
+                    state.stores.forEach { store ->
+                        OutlinedButton(onClick = { if (!uri.tryOpen(store.url)) cantOpen() }, modifier = Modifier.fillMaxWidth()) {
+                            Text(store.name, modifier = Modifier.weight(1f))
+                            Icon(Icons.AutoMirrored.Filled.OpenInNew, null)
+                        }
                     }
                 }
                 book.link?.let { link ->

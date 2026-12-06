@@ -46,6 +46,14 @@ class BookRepositoryTest {
         assertEquals("Han Kang, Luísa Benvinda Álvares", get(id).authors)
     }
 
+    /** The National Library lists "Dostoievski" alone; the library's only writer with that surname is Fyodor Dostoevsky. */
+    @Test
+    fun aLoneSurnameTakesTheLibrarysName() = runTest {
+        saveOk(Book(title = "O Jogador", authors = "Fyodor Dostoevsky, Nina Guerra"))
+        val id = saveOk(Book(title = "Noites brancas", authors = "Dostoievski, Larissa Shotropa"))
+        assertEquals("Fyodor Dostoevsky, Larissa Shotropa", get(id).authors)
+    }
+
     @Test
     fun editingABookKeepsTheAuthorsAsTyped() = runTest {
         saveOk(Book(title = "Lições de Grego", authors = "Han Kang"))

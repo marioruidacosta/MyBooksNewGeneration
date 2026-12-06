@@ -2,6 +2,7 @@ package com.mcosta.mybooks.ui.releases
 
 import com.mcosta.mybooks.MainDispatcherTest
 import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.data.FakeBookDao
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
@@ -130,6 +131,19 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         assertEquals(2, vm.state.value.books.size)
     }
 
+    /** The list marks the books you have (the same ISBN; another edition is marked on the book's page), as they change. */
+    @Test
+    fun theListKnowsWhichBooksYouHave() = runTest {
+        library.save(Book(title = "A casa de cal", isbn = "9789895682799"))
+        library.save(Book(title = "A Frágil Luz do Mundo", authors = "x", isbn = "9789720000000"))
+        val vm = ReleaseGenreViewModel(releases, "2026-10", ReleaseFilter.Genre(ReleaseGenre.NOVEL), library = library).loaded()
+        advanceUntilIdle()
+        assertEquals(setOf("9789895682799"), vm.state.value.books.filter { vm.state.value.has(it) }.map { it.isbn }.toSet())
+        library.save(Book(title = "Outro", isbn = vm.state.value.books[1].isbn))
+        advanceUntilIdle()
+        assertEquals(2, vm.state.value.books.count { vm.state.value.has(it) })
+    }
+
     @Test
     fun genreListsOnlyThatGenreSorted() = runTest {
         val vm = ReleaseGenreViewModel(releases, "2026-10", ReleaseGenre.NOVEL).loaded()
@@ -220,6 +234,49 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         releases.books("2026-10")
         val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
         assertTrue(vm.state.value.inLibrary)
+    }
+
+    /**
+     * A new edition (another ISBN) of a book in the library, like "Para onde vão os guarda-chuvas" in December 2026:
+     * the page says you have it, and still offers this edition and the shops.
+     */
+    @Test
+    fun anotherEditionOfABookYouHaveSaysSoAndIsStillOffered() = runTest {
+        assertTrue(library.save(Book(title = "A Casa de Cal", authors = "Thomas Bernhard", isbn = "9789896721978", status = ReadingStatus.READ)) is SaveResult.Saved)
+        releases.books("2026-10")
+        val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
+        assertFalse(vm.state.value.inLibrary)
+        assertEquals(ReadingStatus.READ, vm.state.value.otherEdition)
+        assertTrue(vm.state.value.showStores)
+    }
+
+    /** The very book (same ISBN) needs no shops, unless it is in To buy. */
+    @Test
+    fun theSameBookHasNoShopsUnlessItIsToBuy() = runTest {
+        val id = (library.save(Book(title = "A casa de cal", isbn = "9789895682799", status = ReadingStatus.READ)) as SaveResult.Saved).id
+        releases.books("2026-10")
+        assertFalse(ReleaseBookViewModel(releases, library, "2026-10", "2293200").state.value.showStores)
+        library.setStatus(id, ReadingStatus.WISHLIST)
+        assertTrue(ReleaseBookViewModel(releases, library, "2026-10", "2293200").state.value.showStores)
+    }
+
+    /** "Dostoievski" alone is the library's Fyodor Dostoevsky: the panel lists their books and looks up that name. */
+    @Test
+    fun aLoneSurnameOpensTheLibrarysAuthor() = runTest {
+        files["2026-12.json"] = """{"version":1,"month":"2026-12","updated":"x","books":[
+            {"id":"9","isbn":"9789720058447","title":"Noites brancas","authors":["Dostoievski"],"year":2026,"genre":"novel"}]}"""
+        library.save(Book(title = "O Jogador", authors = "Fyodor Dostoevsky, Nina Guerra", status = ReadingStatus.READ))
+        library.save(Book(title = "Noites Brancas", authors = "Fyodor Dostoevsky", isbn = "9789723706369", status = ReadingStatus.TO_READ))
+        releases.books("2026-12")
+        val asked = mutableListOf<String>()
+        val vm = ReleaseBookViewModel(releases, library, "2026-12", "9", authors = { asked += it; null })
+        assertEquals(ReadingStatus.TO_READ, vm.state.value.otherEdition)
+        vm.loadAuthor()
+        advanceUntilIdle()
+        val panel = vm.author.value!!
+        assertEquals("Fyodor Dostoevsky", panel.name)
+        assertEquals(listOf("O Jogador"), panel.otherBooks.map { it.title })
+        assertEquals(listOf("Fyodor Dostoevsky"), asked)
     }
 
     @Test

@@ -125,7 +125,7 @@ fun ReleaseGenreScreen(
                                 }
                             }
                             items(group.books, key = { "${group.month}/${it.id}" }) { book ->
-                                BookRow(book, onClick = { onOpenBook(group.month, book.id) })
+                                BookRow(book, yours = state.has(book), onClick = { onOpenBook(group.month, book.id) })
                                 HorizontalDivider()
                             }
                         }
@@ -137,7 +137,7 @@ fun ReleaseGenreScreen(
 }
 
 @Composable
-private fun BookRow(book: ReleaseBook, onClick: () -> Unit) {
+private fun BookRow(book: ReleaseBook, yours: Boolean, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         BookCover(book.listCover, Modifier.width(48.dp).height(72.dp), title = book.title, authors = book.authors.joinToString(", "), shareKey = "release-${book.id}")
         Spacer(Modifier.width(12.dp))
@@ -149,6 +149,7 @@ private fun BookRow(book: ReleaseBook, onClick: () -> Unit) {
             book.publisher?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
+            if (yours) Text("In your library", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
     }
 }

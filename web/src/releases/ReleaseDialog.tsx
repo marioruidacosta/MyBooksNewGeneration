@@ -4,6 +4,7 @@ import { AuthorPanel } from '../authors/AuthorPanel'
 import { otherBooksBy } from '../authors/otherBooks'
 import type { AuthorSource } from '../authors/wikipediaAuthors'
 import { Dialog } from '../community/ui'
+import { libraryAuthors } from '../text/keys'
 import type { Book } from '../sync/model'
 import { KEPT_SINCE_CHANGED, ReleaseActions, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
@@ -103,19 +104,24 @@ export function ReleaseDialog({ book, owned, alike, lookup, onAdd, onOpen, libra
           </dl>
         </div>
       </div>
-      <AuthorPanel name={book.authors[0] ?? ''} source={authors} others={otherBooksBy(book, library)} onOpen={onOpen} />
+      <AuthorPanel name={libraryAuthors(library)(book.authors[0] ?? '')} source={authors} others={otherBooksBy(book, library)} onOpen={onOpen} />
       {found?.description && <p className="release-description">{found.description}</p>}
       <h3 className="release-shops__title">Add to my books</h3>
       <ReleaseActions owned={owned} alike={alike} onAdd={add} onOpen={onOpen} onUndo={added ? takeOut : undefined} />
       <p className="hint release-stays" role="status">{stays ? KEPT_SINCE_CHANGED : ''}</p>
-      <h3 className="release-shops__title">Where to buy</h3>
-      <ul className="release-shops">
-        {storeLinks(book.isbn).map((s) => (
-          <li key={s.name}>
-            <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>
-          </li>
-        ))}
-      </ul>
+      {/* The very book needs no shops, unless it is in To buy. */}
+      {(!owned || owned.status === 'WISHLIST') && (
+        <>
+          <h3 className="release-shops__title">Where to buy</h3>
+          <ul className="release-shops">
+            {storeLinks(book.isbn).map((s) => (
+              <li key={s.name}>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {book.link && (
         <p className="release-shops">
           <a href={book.link} target="_blank" rel="noopener noreferrer">View at the National Library</a>
