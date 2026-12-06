@@ -9,6 +9,7 @@ import { rowKey, type SyncApi } from '../sync/api'
 import { LibraryStore } from '../sync/store'
 import { ToastProvider } from '../ui/Toast'
 import { ReleasesClient, type ReleaseBook } from './releasesClient'
+import type { AuthorSource } from '../authors/wikipediaAuthors'
 import { ReleasesPage } from './ReleasesPage'
 
 const api: SyncApi = {
@@ -39,7 +40,9 @@ afterEach(async () => {
   await store.close()
 })
 
-async function open(title: string, lookupIsbn: Lookup['lookupIsbn'] = async () => null) {
+const noAuthor: AuthorSource = { author: async () => null }
+
+async function open(title: string, lookupIsbn: Lookup['lookupIsbn'] = async () => null, authors: AuthorSource = noAuthor) {
   const client = new ReleasesClient(() => Promise.reject(new Error('not in tests')))
   vi.spyOn(client, 'months').mockResolvedValue([{ month: '2026-11', complete: true, total: 2 }])
   vi.spyOn(client, 'books').mockResolvedValue([A, B])
@@ -47,7 +50,7 @@ async function open(title: string, lookupIsbn: Lookup['lookupIsbn'] = async () =
   const lookup: Lookup = { lookupIsbn, searchTitle: async () => [] }
   render(
     <ToastProvider>
-      <ReleasesPage store={store} client={client} lookup={lookup} onOpen={onOpen} />
+      <ReleasesPage store={store} client={client} lookup={lookup} onOpen={onOpen} authors={authors} />
     </ToastProvider>,
   )
   const opener = await screen.findByRole('button', { name: title })
@@ -58,9 +61,11 @@ async function open(title: string, lookupIsbn: Lookup['lookupIsbn'] = async () =
 describe("a new book's details", () => {
   it('showsWhatTheListSays', async () => {
     const { dialog } = await open('Zebra')
-    for (const text of ['José Saramago, Ana Beta', 'Caminho', 'Lisboa · 2026', 'Translated by Rui Tradutor', 'ISBN 9789720000001']) {
-      expect(within(dialog).getByText(text)).toBeInTheDocument()
-    }
+    expect(within(dialog).getByText('José Saramago, Ana Beta')).toBeInTheDocument()
+    // The details as Android lists them: a label, then its value.
+    const details = within(dialog).getByLabelText('Details')
+    expect([...details.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['Publisher', 'Published', 'Translated by', 'ISBN'])
+    expect([...details.querySelectorAll('dd')].map((d) => d.textContent)).toEqual(['Caminho', 'Lisboa · 2026', 'Rui Tradutor', '9789720000001'])
     expect(within(dialog).getByRole('img', { name: 'Cover of Zebra' })).toHaveAttribute('src', 'https://c/a.jpg')
   }, T)
 
@@ -82,7 +87,8 @@ describe("a new book's details", () => {
   it('anUnsafeCoverIsNotShown', async () => {
     const { dialog } = await open('Amor', async () => found({ description: 'Told.', coverUrl: 'http://g/cover.jpg' }))
     await within(dialog).findByText('Told.')
-    expect(dialog.querySelector('img')).toBeNull()
+    // Not the http address: Open Library's by ISBN instead, as in the list.
+    expect(dialog.querySelector('img')?.getAttribute('src')).toBe('https://covers.openlibrary.org/b/isbn/9789720000002-M.jpg?default=false')
   }, T)
 
   it('aFailedLookupShowsTheRest', async () => {
@@ -90,7 +96,7 @@ describe("a new book's details", () => {
       throw new Error('offline')
     })
     await act(async () => new Promise((r) => setTimeout(r, 10)))
-    expect(within(dialog).getByText('ISBN 9789720000002')).toBeInTheDocument()
+    expect(within(dialog).getByText('9789720000002')).toBeInTheDocument()
     expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument()
   }, T)
 
@@ -189,5 +195,50 @@ describe("a new book's details", () => {
     await act(async () => go(found({ description: 'late' })))
     expect(screen.queryByText('late')).not.toBeInTheDocument()
     expect(error).not.toHaveBeenCalled()
+  }, T)
+  it('readsLikeAndroid', async () => {
+    const saramago = { name: 'José Saramago', description: 'escritor português', extract: 'Nobel de 1998.', photoUrl: 'https://p/s.jpg', pageUrl: 'https://pt.m.wikipedia.org/wiki/S' }
+    const { dialog } = await open('Zebra', async () => found({ description: 'Uma história.' }), { author: async () => saramago })
+    await within(dialog).findByText('Nobel de 1998.')
+    const order = ['José Saramago, Ana Beta', 'Details', 'escritor português', 'Uma história.', 'Add to my books', 'Where to buy', 'View at the National Library']
+    const nodes = [
+      within(dialog).getByText('José Saramago, Ana Beta'), within(dialog).getByLabelText('Details'),
+      within(dialog).getByText('escritor português'), await within(dialog).findByText('Uma história.'),
+      within(dialog).getByRole('heading', { name: 'Add to my books' }), within(dialog).getByRole('heading', { name: 'Where to buy' }),
+      within(dialog).getByRole('link', { name: 'View at the National Library' }),
+    ]
+    for (let i = 1; i < nodes.length; i++) {
+      expect(nodes[i - 1].compareDocumentPosition(nodes[i]) & Node.DOCUMENT_POSITION_FOLLOWING, `${order[i - 1]} before ${order[i]}`).toBeTruthy()
+    }
+    expect(within(dialog).getByRole('link', { name: 'Wikipedia' })).toHaveAttribute('href', 'https://pt.m.wikipedia.org/wiki/S')
+    expect(within(dialog).getByRole('button', { name: 'To read' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: 'To buy' })).toBeInTheDocument()
+  }, T)
+
+  it('authorPanelListsTheirBooksInYourLibrary', async () => {
+    const add = (title: string, status: 'READ' | 'TO_READ', rating: number | null = null) => {
+      const id = createBook(store, { isbn: null, title, authors: ['José Saramago'], publisher: null, year: null, pages: null, coverUrl: null, description: null }, { status })
+      if (rating !== null) store.edit('books', id, { rating })
+      return id
+    }
+    const read = add('Ensaio sobre a Cegueira', 'READ', 4)
+    add('Memorial do Convento', 'TO_READ')
+    const { user, dialog } = await open('Zebra')
+    expect(within(dialog).getByText('In your library · 2 other books')).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /Ensaio sobre a Cegueira/ })).toHaveTextContent('★★★★')
+    expect(within(dialog).getByRole('button', { name: /Memorial do Convento/ })).toHaveTextContent('To read')
+    await user.click(within(dialog).getByRole('button', { name: /Ensaio sobre a Cegueira/ }))
+    expect(onOpen).toHaveBeenCalledWith(read)
+  }, T)
+
+  it('anAuthorWithNothingElseHereSaysSo', async () => {
+    const { dialog } = await open('Amor')
+    expect(within(dialog).getByText('No other books by them in your library')).toBeInTheDocument()
+  }, T)
+
+  it('oneOtherBookIsOneBook', async () => {
+    createBook(store, { isbn: null, title: 'Outro', authors: ['Luís'], publisher: null, year: null, pages: null, coverUrl: null, description: null }, { status: 'TO_READ' })
+    const { dialog } = await open('Amor')
+    expect(within(dialog).getByText('In your library · 1 other book')).toBeInTheDocument()
   }, T)
 })

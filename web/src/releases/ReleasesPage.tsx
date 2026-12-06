@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { defaultLookup, type Lookup } from '../add/lookup'
 import { STATUS_LABELS } from '../library/filters'
 import type { LibraryStore } from '../sync/store'
+import { wikipediaAuthors, type AuthorSource } from '../authors/wikipediaAuthors'
 import { useToast } from '../ui/toastContext'
 import { addRelease } from './addRelease'
 import { loadKeptReleases, saveKeptReleases, type KeptReleases } from './keptReleases'
@@ -18,6 +19,8 @@ type Props = {
   lookup?: Lookup
   /** Opens a book of the library. */
   onOpen: (id: string) => void
+  /** Who an author is (Wikipedia); the app's own unless a test brings its own. */
+  authors?: AuthorSource
 }
 
 /** How many books show at first, and how many each "Show more" adds. */
@@ -31,7 +34,7 @@ const SORTS: { id: ReleaseSort; label: string }[] = [
 const countText = (n: number): string => `${n.toLocaleString('en')} ${n === 1 ? 'book' : 'books'}`
 
 /** Each month's new books in Portugal, from the National Library: found, read about, and added to the library. */
-export function ReleasesPage({ store, client = releasesClient(), lookup = defaultLookup, onOpen }: Props) {
+export function ReleasesPage({ store, client = releasesClient(), lookup = defaultLookup, onOpen, authors = wikipediaAuthors }: Props) {
   const library = useSyncExternalStore(store.subscribe, () => store.books())
   const toast = useToast()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -254,6 +257,8 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
           lookup={lookup}
           onAdd={(status) => add(details, status)}
           onOpen={onOpen}
+          library={library}
+          authors={authors}
           onClose={(left) => {
             setDetails(null)
             if (left) sayAdded(left.status, left.undo)
