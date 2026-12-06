@@ -239,6 +239,43 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
     }
 
     @Test
+    fun afterAddTheLookupFillsOnlyWhatIsEmpty() = runTest {
+        // As the web's addRelease: the listing is saved, then the lookup fills the empty fields (never an overwrite).
+        val published = "https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg"
+        files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[
+            {"id":"7","isbn":"9789895682799","title":"Com capa","authors":["Ana"],"year":2026,"genre":"novel","cover":"$published"}]}"""
+        releases.books("2026-11")
+        val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
+        lookup = LookupResult.Found(
+            Book(
+                title = "Outro título", authors = "Outra", coverUrl = "https://books.google.com/c.jpg", description = "Um romance.",
+                pageCount = 200, edition = "2.ª edição", translator = "Rui",
+            )
+        )
+        vm.addToLibrary(ReadingStatus.TO_READ)
+        val saved = assertNotNull(dao.getAll().singleOrNull())
+        assertEquals("Com capa", saved.title)
+        assertEquals("Ana", saved.authors)
+        assertEquals(published, saved.coverUrl)
+        assertEquals("Um romance.", saved.description)
+        assertEquals(200, saved.pageCount)
+        assertEquals("2.ª edição", saved.edition)
+        assertEquals("Rui", saved.translator)
+    }
+
+    @Test
+    fun aLookupValueOverTheServersLimitIsNotFilled() = runTest {
+        // As the web (sync/limits.ts): the server refuses a book with a cover address over 500 characters.
+        releases.books("2026-10")
+        val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
+        lookup = LookupResult.Found(Book(title = "A casa de cal", coverUrl = "https://books.google.com/" + "c".repeat(500), description = "Um romance."))
+        vm.addToLibrary(ReadingStatus.TO_READ)
+        val saved = assertNotNull(dao.getAll().singleOrNull())
+        assertEquals(null, saved.coverUrl)
+        assertEquals("Um romance.", saved.description)
+    }
+
+    @Test
     fun addToLibrarySavesToBuy() = runTest {
         lookup = LookupResult.Found(Book(title = "A casa de cal", coverUrl = "https://books.google.com/c.jpg"))
         releases.books("2026-10")
