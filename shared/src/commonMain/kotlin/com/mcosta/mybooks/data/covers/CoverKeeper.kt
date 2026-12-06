@@ -18,8 +18,10 @@ private const val RELEASE_COVERS = "https://marioruidacosta.github.io/MyBooks/re
  * A cover link that may stop working: the National Library's image server (its https address fails) or a New books
  * cover (deleted after seven months). Such covers are kept as the book's own photo.
  */
-fun isUnreliableCover(url: String?): Boolean =
-    url != null && (url.startsWith(RELEASE_COVERS) || url.substringAfter("://", "").substringBefore('/').substringBefore(':') == BN_HOST)
+fun isUnreliableCover(url: String?): Boolean = url != null && (url.startsWith(RELEASE_COVERS) || isNationalLibraryImage(url))
+
+/** An image on the National Library's image server. */
+fun isNationalLibraryImage(url: String): Boolean = url.substringAfter("://", "").substringBefore('/').substringBefore(':') == BN_HOST
 
 /** Where to download [url] from: the Library's images through the wsrv.nl proxy (the Library answers only over http). */
 fun keeperDownloadUrl(url: String): String = if (url.startsWith(RELEASE_COVERS)) url else wsrvImage(url, 1000) + "&output=jpg"

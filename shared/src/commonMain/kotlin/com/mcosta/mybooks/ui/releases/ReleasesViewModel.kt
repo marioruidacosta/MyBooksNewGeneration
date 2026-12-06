@@ -68,7 +68,8 @@ class ReleasesViewModel(private val repo: ReleasesRepository) : ViewModel() {
         _state.update { it.copy(loading = true, error = null, notPublished = false) }
         viewModelScope.launch {
             try {
-                val cached = repo.months()
+                // Opening New books (or Retry): what the nightly job published since shows now.
+                val cached = repo.months(fresh = true)
                 _state.update { s ->
                     val selected = cached.value.firstOrNull { it.month == s.selected?.month } ?: cached.value.firstOrNull()
                     s.copy(months = cached.value, selected = selected, savedAt = cached.savedAt.takeIf { cached.offline })

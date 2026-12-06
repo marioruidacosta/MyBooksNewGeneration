@@ -76,12 +76,13 @@ describe("a new book's details", () => {
     expect(within(dialog).queryByRole('link', { name: 'View at the National Library' })).not.toBeInTheDocument()
   }, T)
 
-  it('aSourceAddsTheDescriptionAndTheCover', async () => {
+  it('aSourceAddsTheDescriptionNotTheCover', async () => {
     const lookupIsbn = vi.fn(async () => found({ description: 'A <b>bold</b> tale.', coverUrl: 'https://g/cover.jpg' }))
     const { dialog } = await open('Amor', lookupIsbn)
     expect(await within(dialog).findByText('A <b>bold</b> tale.')).toBeInTheDocument()
     expect(lookupIsbn).toHaveBeenCalledWith('9789720000002')
-    expect(within(dialog).getByRole('img', { name: 'Cover of Amor' })).toHaveAttribute('src', 'https://g/cover.jpg')
+    // The cover the list shows (none here: the title cover), as on Android; a source's cover is only saved on Add.
+    expect(dialog.querySelector('img')).toBeNull()
   }, T)
 
   it('anUnsafeCoverIsNotShown', async () => {

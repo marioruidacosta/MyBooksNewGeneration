@@ -73,7 +73,7 @@ class ReleaseBookViewModel(
                 it.copy(
                     book = book,
                     loaded = true,
-                    coverUrl = book.coverAt(480),
+                    coverUrl = book.shownCover,
                     stores = storeLinks(book.isbn),
                     inLibrary = shelf.contains(book.isbn, book.title, book.authors.joinToString(", ")),
                 )
@@ -83,10 +83,8 @@ class ReleaseBookViewModel(
             _state.update { it.copy(own = own, otherEdition = other) }
             val found = (lookupRepo.lookup(book.isbn) as? LookupResult.Found)?.book ?: return@launch
             lookedUpCover = found.coverUrl
-            // The published cover first: the lookup's may be the Library's broken address.
-            _state.update {
-                it.copy(coverUrl = it.coverUrl ?: found.coverUrl, description = found.description?.takeIf(String::isNotBlank))
-            }
+            // The cover stays the list's (as on the web); the lookup's is only saved on Add, when the list has none.
+            _state.update { it.copy(description = found.description?.takeIf(String::isNotBlank)) }
         }
     }
 

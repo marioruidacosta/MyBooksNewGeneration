@@ -82,7 +82,7 @@ fun OutsideResults(
                 onRetry = { onRetry(OutsideSection.RELEASES) },
                 key = { "release:${it.book.id}" },
             ) { hit ->
-                ResultRow(hit.book.listCover, hit.book.title, hit.book.authors.joinToString(", "), monthLabel(hit.month, hit.complete), owned = state.owns(hit)) {
+                ResultRow(hit.book.shownCover, hit.book.title, hit.book.authors.joinToString(", "), monthLabel(hit.month, hit.complete), owned = state.owns(hit)) {
                     onOpenRelease(hit.month, hit.book.id)
                 }
             }

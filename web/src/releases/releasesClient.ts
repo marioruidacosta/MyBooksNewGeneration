@@ -106,13 +106,13 @@ export function nationalLibraryCover(url: string, width: number): string {
   return `https://wsrv.nl/?url=${encodeURIComponent(u.href)}&w=${String(width)}`
 }
 
-/** The cover to show for a new book: the one the releases job published, else none (the title cover; as on Android). */
-export const listCover = (b: ReleaseBook): string | null => coverAt(b, 240)
-
-/** The published cover, else (not published yet) the Library's through the image proxy, [width] wide; else none. */
-export const coverAt = (b: ReleaseBook, width: number): string | null => {
+/**
+ * The cover shown, in the list and on the book's page alike (one address: the image loads once): the published cover,
+ * else the Library's; a Library address goes through the image proxy, 480 pixels wide. As Android's `shownCover`.
+ */
+export const shownCover = (b: ReleaseBook): string | null => {
   const c = b.cover ?? b.bnCover ?? null
-  return c ? nationalLibraryCover(c, width) : null
+  return c ? nationalLibraryCover(c, 480) : null
 }
 
 /** A list that hasn't answered by then counts as failed. */
@@ -126,6 +126,8 @@ const browserFetch: Fetcher = (url) => fetch(url)
  */
 export class ReleasesClient {
   private readonly files = new Map<string, Promise<unknown>>()
+  /** The months still being added to, from the last index read. */
+  private inProgress: string[] = []
 
   constructor(private readonly fetcher: Fetcher = browserFetch) {}
 
@@ -133,14 +135,24 @@ export class ReleasesClient {
   months(): Promise<ReleaseMonth[]> {
     return this.once('index', (file) => {
       if (!Array.isArray(file.months)) throw new Error('not a list of months')
-      return (file.months as unknown[])
+      const months = (file.months as unknown[])
         .flatMap((m): ReleaseMonth[] =>
           isObject(m) && typeof m.month === 'string' && MONTH.test(m.month) && typeof m.total === 'number' && m.total > 0
             ? [{ month: m.month, complete: m.complete !== false, total: m.total }]
             : [],
         )
         .sort((a, b) => (a.month < b.month ? 1 : -1))
+      this.inProgress = months.filter((m) => !m.complete).map((m) => m.month)
+      return months
     })
+  }
+
+  /**
+   * Opening New books: the index and the month in progress are asked for again at their next use (what the nightly job
+   * published since shows); past months stay. As Android's `ReleasesRepository.months(fresh = true)`.
+   */
+  refresh(): void {
+    for (const name of ['index', ...this.inProgress]) this.files.delete(name)
   }
 
   /** A month's books. */

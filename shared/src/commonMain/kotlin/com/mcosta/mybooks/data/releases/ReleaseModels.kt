@@ -1,6 +1,6 @@
 package com.mcosta.mybooks.data.releases
 
-import com.mcosta.mybooks.data.covers.isUnreliableCover
+import com.mcosta.mybooks.data.covers.isNationalLibraryImage
 import com.mcosta.mybooks.data.covers.wsrvImage
 import kotlinx.datetime.LocalDate
 import io.ktor.http.encodeURLParameter
@@ -67,11 +67,11 @@ data class ReleaseBook(
 ) {
     val genreType: ReleaseGenre get() = ReleaseGenre.of(genre)
 
-    /** The cover to show in lists. */
-    val listCover: String? get() = coverAt(240)
-
-    /** The published cover, else (not published yet) the Library's through the image proxy, [width] wide; else none. */
-    fun coverAt(width: Int): String? = cover ?: bnCover?.takeIf { isUnreliableCover(it) }?.let { wsrvImage(it, width) }
+    /**
+     * The cover shown, in lists and on the book's page alike (one address: the image loads once): the published cover,
+     * else the Library's; a Library address goes through the image proxy, 480 pixels wide. As the web's `shownCover`.
+     */
+    val shownCover: String? get() = (cover ?: bnCover)?.let { if (isNationalLibraryImage(it)) wsrvImage(it, 480) else it }
 }
 
 data class StoreLink(val name: String, val url: String)
