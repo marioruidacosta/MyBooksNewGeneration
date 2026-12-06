@@ -514,6 +514,7 @@ class ScreenshotTest {
         for (text in listOf("Ana Silva read it", "is reading it · 40%", "wants to read it")) compose.onNodeWithText(text, substring = true).assertExists()
     }
 
+    /** Settings → Account's sync line: synced; offline with changes waiting, covers full and changes set aside; failed. */
     private fun accountSync(dark: Boolean) {
         val now = 1_000_000_000L
         shoot("account-sync", dark, ready = { true }) {

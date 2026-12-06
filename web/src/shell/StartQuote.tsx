@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { cachedPortrait, missPortrait, portraitUrl, type PortraitFetch } from '../quotes/daily'
 import type { BookQuote } from '../quotes/quotes'
 import { pickStartQuote } from '../quotes/startQuote'
@@ -93,10 +93,13 @@ export function StartQuote({ quote, reducedMotion = prefersReducedMotion(), fetc
 export function Opening({ reducedMotion, fetchImpl }: { reducedMotion?: boolean; fetchImpl?: PortraitFetch }) {
   const [introGone, setIntroGone] = useState(false)
   const [quoteGone, setQuoteGone] = useState(false)
+  // Kept the same across renders: both are timer effects' dependencies, and a new one would restart the timer.
+  const onQuoteDone = useCallback(() => setQuoteGone(true), [])
+  const onIntroGone = useCallback(() => setIntroGone(true), [])
   return (
     <>
-      {!quoteGone && <StartQuote reducedMotion={reducedMotion} fetchImpl={fetchImpl} held={!introGone} onDone={() => setQuoteGone(true)} />}
-      {!introGone && <LaunchIntro reducedMotion={reducedMotion} onGone={() => setIntroGone(true)} />}
+      {!quoteGone && <StartQuote reducedMotion={reducedMotion} fetchImpl={fetchImpl} held={!introGone} onDone={onQuoteDone} />}
+      {!introGone && <LaunchIntro reducedMotion={reducedMotion} onGone={onIntroGone} />}
     </>
   )
 }

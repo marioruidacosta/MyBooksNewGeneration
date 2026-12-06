@@ -17,6 +17,11 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,6 +43,15 @@ import com.mcosta.mybooks.ui.components.animatedProgress
 internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (cards.isEmpty()) return
     val pager = rememberPagerState { cards.size }
+    // When a card comes or goes (a goal set, a challenge synced in), the one being looked at stays in view.
+    val ids = cards.map { it.id() }
+    var shownIds by remember { mutableStateOf(ids) }
+    LaunchedEffect(ids) {
+        if (ids != shownIds) {
+            pager.scrollToPage(pageAfter(shownIds, pager.currentPage, ids))
+            shownIds = ids
+        }
+    }
     Column(modifier.fillMaxWidth()) {
         Text(
             "Your reading activity",
@@ -66,6 +80,17 @@ internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: () -> Unit, mo
         }
     }
 }
+
+/** Which card this is, whatever its progress: this year's invitation and its challenge are the same card. */
+private fun ActivityCard.id(): String = when (this) {
+    is ActivityCard.Invite -> "year-$year"
+    is ActivityCard.Year -> "year-${challenge.progress.year}"
+    is ActivityCard.Dated -> "dated-${progress.challenge.id}"
+}
+
+/** The page that shows, in the cards [now], the card that was at [page] in [before]; the nearest one left if it's gone. */
+internal fun pageAfter(before: List<String>, page: Int, now: List<String>): Int =
+    before.getOrNull(page)?.let(now::indexOf)?.takeIf { it >= 0 } ?: page.coerceAtMost(now.lastIndex).coerceAtLeast(0)
 
 /** One challenge, as Home's card always showed this year's; or the invitation to set this year's goal. */
 @Composable

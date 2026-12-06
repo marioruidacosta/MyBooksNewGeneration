@@ -1,5 +1,6 @@
 package com.mcosta.mybooks
 
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -91,6 +92,8 @@ class LaunchIntroUiTest {
     fun aTapSkipsTheQuote() {
         open(show = true)
         compose.mainClock.advanceTimeBy(2_000)
+        // TalkBack can skip it too.
+        compose.onNodeWithTag(START_QUOTE_TAG).assertHasClickAction()
         compose.onNodeWithTag(START_QUOTE_TAG).performClick()
         compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithTag(START_QUOTE_TAG).assertDoesNotExist()

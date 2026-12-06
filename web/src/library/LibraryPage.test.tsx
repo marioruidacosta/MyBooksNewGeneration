@@ -65,12 +65,12 @@ async function open(books: Book[]) {
   return store
 }
 
-function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void } = {}) {
+function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void; onOpenChallenges?: () => void } = {}) {
   const onAdd = extra.onAdd ?? vi.fn()
   const onOpen = extra.onOpen ?? vi.fn()
   const page = () => (
     <ToastProvider>
-      <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} />
+      <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={extra.onOpenChallenges} />
     </ToastProvider>
   )
   const view = render(page())
@@ -584,6 +584,18 @@ describe('LibraryPage', () => {
     } finally {
       Element.prototype.scrollBy = had
     }
+  }, T)
+
+  it('aChallengeTitleOpensChallengesWithoutReloading', async () => {
+    const store = await open([])
+    store.edit('challenges', '2026', { goal: 10 })
+    const onOpenChallenges = vi.fn()
+    show(store, { onOpenChallenges })
+    const link = screen.getByRole('link', { name: '2026 Reading Challenge' })
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
+    link.dispatchEvent(click)
+    expect(onOpenChallenges).toHaveBeenCalledTimes(1)
+    expect(click.defaultPrevented).toBe(true)
   }, T)
 
   it('oneChallengeShowsNoDots', async () => {

@@ -101,4 +101,30 @@ describe('Opening', () => {
     after(350)
     expect(container).toBeEmptyDOMElement()
   })
+
+  it('aRerenderDoesNotRestartTheQuotesTime', () => {
+    const fetchImpl = noPortrait()
+    const { container, rerender } = render(<Opening reducedMotion={false} fetchImpl={fetchImpl} />)
+    fireEvent.keyDown(window, { key: 'Enter' })
+    after(350)
+    after(1000)
+    rerender(<Opening reducedMotion={false} fetchImpl={fetchImpl} />)
+    after(800)
+    expect(screenOf(container)).toHaveClass('start-quote--leaving')
+  })
+
+  it('worksWhenStorageThrows', () => {
+    const get = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+    try {
+      const { container } = render(<Opening reducedMotion={false} fetchImpl={noPortrait()} />)
+      expect(screen.getByRole('blockquote')).toBeInTheDocument()
+      // In steps: each phase's timer is set once the last one's change has rendered.
+      for (let i = 0; i < 20; i++) after(500)
+      expect(container).toBeEmptyDOMElement()
+    } finally {
+      get.mockRestore()
+      set.mockRestore()
+    }
+  })
 })

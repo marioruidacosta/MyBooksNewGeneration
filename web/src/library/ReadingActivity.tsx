@@ -60,19 +60,33 @@ function Progress({ label, progress, line }: { label: string; progress: Challeng
   )
 }
 
-const challengesHref = () => `${import.meta.env.BASE_URL}challenges`
+/** A link to the Challenges page; a plain click goes there in the app, without reloading it. */
+function ChallengesLink({ onOpen, children }: { onOpen?: () => void; children: string }) {
+  return (
+    <a
+      href={`${import.meta.env.BASE_URL}challenges`}
+      onClick={(e) => {
+        if (!onOpen || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+        e.preventDefault()
+        onOpen()
+      }}
+    >
+      {children}
+    </a>
+  )
+}
 
 /**
  * A year's challenge, or the invitation to set this year's. This year's keeps its goal editor in the same place
  * whether a goal is set or not, so setting one doesn't take the focus away.
  */
-function YearCard({ store, year, progress, today, editable }: {
-  store: LibraryStore; year: number; progress: ChallengeProgress | null; today: Date; editable: boolean
+function YearCard({ store, year, progress, today, editable, onOpenChallenges }: {
+  store: LibraryStore; year: number; progress: ChallengeProgress | null; today: Date; editable: boolean; onOpenChallenges?: () => void
 }) {
   return (
     <article className="goal-panel">
       <h3 className="goal-title">
-        {progress ? <a href={challengesHref()}>{`${String(year)} Reading Challenge`}</a> : `Set your ${String(year)} reading goal`}
+        {progress ? <ChallengesLink onOpen={onOpenChallenges}>{`${String(year)} Reading Challenge`}</ChallengesLink> : `Set your ${String(year)} reading goal`}
       </h3>
       {progress ? (
         <Progress label={`${String(year)} goal`} progress={progress} line={paceText(pace(progress, today))} />
@@ -84,18 +98,20 @@ function YearCard({ store, year, progress, today, editable }: {
   )
 }
 
-function Card({ store, card, today }: { store: LibraryStore; card: ActivityCard; today: Date }) {
+function Card({ store, card, today, onOpenChallenges }: {
+  store: LibraryStore; card: ActivityCard; today: Date; onOpenChallenges?: () => void
+}) {
   const thisYear = today.getFullYear()
-  if (card.kind === 'invite') return <YearCard store={store} year={card.year} progress={null} today={today} editable />
+  if (card.kind === 'invite') return <YearCard store={store} year={card.year} progress={null} today={today} editable onOpenChallenges={onOpenChallenges} />
   if (card.kind === 'year') {
     const { year } = card.progress
-    return <YearCard store={store} year={year} progress={card.progress} today={today} editable={year === thisYear} />
+    return <YearCard store={store} year={year} progress={card.progress} today={today} editable={year === thisYear} onOpenChallenges={onOpenChallenges} />
   }
   const { challenge: c, read } = card
   return (
     <article className="goal-panel">
       <h3 className="goal-title">
-        <a href={challengesHref()}>{c.name}</a>
+        <ChallengesLink onOpen={onOpenChallenges}>{c.name}</ChallengesLink>
       </h3>
       <Progress
         label={c.name}
@@ -110,7 +126,7 @@ const cardKey = (card: ActivityCard) =>
   card.kind === 'invite' ? `year-${String(card.year)}` : card.kind === 'year' ? `year-${String(card.progress.year)}` : `dated-${card.challenge.id}`
 
 /** Every reading challenge, one card at a time, as the app's "Your reading activity": slide or step between them. */
-export function ReadingActivity({ store, today }: { store: LibraryStore; today: Date }) {
+export function ReadingActivity({ store, today, onOpenChallenges }: { store: LibraryStore; today: Date; onOpenChallenges?: () => void }) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   // goals() is a new list each time, the challenges with dates are synced preferences: compared by their contents.
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
@@ -152,7 +168,7 @@ export function ReadingActivity({ store, today }: { store: LibraryStore; today: 
       <ul ref={track} className={many ? 'activity__track activity__track--many' : 'activity__track'} onScroll={onScroll}>
         {cards.map((card) => (
           <li key={cardKey(card)}>
-            <Card store={store} card={card} today={today} />
+            <Card store={store} card={card} today={today} onOpenChallenges={onOpenChallenges} />
           </li>
         ))}
       </ul>

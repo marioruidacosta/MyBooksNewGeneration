@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +31,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.intl.LocaleList
@@ -76,6 +80,8 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
             .graphicsLayer { alpha = shown.value }
             .background(colors.background)
             .pointerInput(held) { detectTapGestures { if (!held) leave() } }
+            // The tap, for TalkBack too.
+            .semantics { onClick(label = "Skip") { if (!held) leave(); true } }
             .testTag(START_QUOTE_TAG),
         contentAlignment = Alignment.Center,
     ) {
@@ -92,7 +98,8 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
             )
         }
         Column(
-            Modifier.widthIn(max = 480.dp).padding(horizontal = 32.dp),
+            // Scrolls when a long quote doesn't fit (large text on a small phone).
+            Modifier.widthIn(max = 480.dp).verticalScroll(rememberScrollState()).padding(horizontal = 32.dp, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Text(

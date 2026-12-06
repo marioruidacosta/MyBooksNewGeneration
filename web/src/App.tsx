@@ -159,7 +159,8 @@ function LibraryRoute() {
   const navigate = useNavigate()
   const onAdd = useCallback(() => void navigate({ to: '/add' }), [navigate])
   const onOpen = useCallback((id: string) => void navigate({ to: '/book/$id', params: { id } }), [navigate])
-  return <LibraryPage store={store} onAdd={onAdd} onOpen={onOpen} />
+  const onOpenChallenges = useCallback(() => void navigate({ to: '/challenges' }), [navigate])
+  return <LibraryPage store={store} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={onOpenChallenges} />
 }
 
 function AddRoute() {

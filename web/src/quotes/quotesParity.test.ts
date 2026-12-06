@@ -8,7 +8,8 @@ const KOTLIN = join(__dirname, '../../../shared/src/commonMain/kotlin/com/mcosta
 /** A Kotlin string literal's text: \n, \", \\ and \$ as the characters they stand for. */
 const unescape = (s: string) => s.replace(/\\(.)/g, (_, c: string) => (c === 'n' ? '\n' : c))
 
-const FIELD = String.raw`"((?:[^"\\]|\\.)*)"`
+// A raw $ isn't text in Kotlin (it starts a template), so only \$ is read as one.
+const FIELD = String.raw`"((?:[^"\\$]|\\.)*)"`
 const LINE = new RegExp(
   String.raw`^\s*BookQuote\(text = ${FIELD}, author = ${FIELD}, work = ${FIELD}, lang = ${FIELD}, wiki = ${FIELD}\),$`,
 )
@@ -34,6 +35,12 @@ describe('the quotes in both apps', () => {
   it('parserKeepsEscapes', () => {
     const line = String.raw`    BookQuote(text = "Say \"hi\"\nfor \$5 \\ more", author = "A", work = "W", lang = "en", wiki = "en:A"),`
     expect(parse(line)).toEqual([{ text: 'Say "hi"\nfor $5 \\ more', author: 'A', work: 'W', lang: 'en', wiki: 'en:A' }])
+  })
+
+  it('parserRefusesAnUnescapedDollar', () => {
+    // Kotlin would read $name as a template, not as the text: such a line must not pass as parsed.
+    const line = String.raw`    BookQuote(text = "Pay $price now", author = "A", work = "W", lang = "en", wiki = "en:A"),`
+    expect(parse(line)).toEqual([])
   })
 
   it('aboutAHundred', () => {

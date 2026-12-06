@@ -40,7 +40,7 @@ export function AuthorPanel({ name, source, others, onOpen }: Props) {
   return (
     <section className="author-panel" aria-label="About the author">
       <div className="author-panel__head">
-        {info?.photoUrl && <img className="author-panel__photo" src={info.photoUrl} alt={info.name} referrerPolicy="no-referrer" />}
+        {info?.photoUrl && <img className="author-panel__photo" src={info.photoUrl} alt="" referrerPolicy="no-referrer" />}
         <div className="author-panel__name">
           <strong>{info?.name ?? name}</strong>
           {info?.description && <span className="hint">{info.description}</span>}

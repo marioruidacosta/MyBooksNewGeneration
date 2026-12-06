@@ -110,7 +110,7 @@ dependencies {
     testImplementation(libs.okio)
     testImplementation(libs.kotlinx.datetime)
     testImplementation(libs.room.runtime)
-    // A whole-app test (BookNerdConversationTest) answers every request offline.
+    // Whole-app and screen tests answer their requests offline (library switch, news, sign-in, screenshots).
     testImplementation(libs.ktor.client.mock)
     // Whole-app tests that start on the library active at the last launch (the app's settings).
     testImplementation(libs.multiplatform.settings)

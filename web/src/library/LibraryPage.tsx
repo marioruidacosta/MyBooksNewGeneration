@@ -82,12 +82,14 @@ export type LibraryPageProps = {
   store: LibraryStore
   onAdd: () => void
   onOpen: (id: string) => void
+  /** Opens the Challenges page from a challenge's title; a plain link when left out. */
+  onOpenChallenges?: () => void
   /** The day the challenges are measured on; today when left out. */
   today?: Date
 }
 
 /** Every book in a table: sort, search, filter, choose several and change them together. */
-export function LibraryPage({ store, onAdd, onOpen, today }: LibraryPageProps) {
+export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today }: LibraryPageProps) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const firstVisitOffline = useSyncExternalStore(store.subscribe, () => store.firstVisitOffline)
   // Newest first until a column is chosen.
@@ -269,9 +271,7 @@ export function LibraryPage({ store, onAdd, onOpen, today }: LibraryPageProps) {
     <main className="library-page">
       <div className="library-band">
       <h1 className="visually-hidden">Library</h1>
-      <header className="library-head">
-        <ReadingActivity store={store} today={today ?? new Date()} />
-      </header>
+      <ReadingActivity store={store} today={today ?? new Date()} onOpenChallenges={onOpenChallenges} />
 
       <ReadingShelf
         books={books}
