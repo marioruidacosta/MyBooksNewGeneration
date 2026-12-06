@@ -45,6 +45,7 @@ import { shelfIds } from './physical/model'
 import { bookcasesOf } from './physical/places'
 import { FollowSuggestions, SuggestionBadge } from './community/SuggestionBadge'
 import type { CommunityNav } from './community/useCommunity'
+import type { ChallengeFocus } from './year/activityCards'
 import { InstallHint } from './pwa/InstallHint'
 import { APP_NAME } from './appName'
 
@@ -159,7 +160,7 @@ function LibraryRoute() {
   const navigate = useNavigate()
   const onAdd = useCallback(() => void navigate({ to: '/add' }), [navigate])
   const onOpen = useCallback((id: string) => void navigate({ to: '/book/$id', params: { id } }), [navigate])
-  const onOpenChallenges = useCallback(() => void navigate({ to: '/challenges' }), [navigate])
+  const onOpenChallenges = useCallback((focus?: ChallengeFocus) => void navigate({ to: '/challenges', search: focus ?? {} }), [navigate])
   return <LibraryPage store={store} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={onOpenChallenges} />
 }
 
@@ -270,11 +271,15 @@ function YearRoute() {
 function ChallengesRoute() {
   const store = useStore()
   const navigate = useNavigate()
+  const search = challengesRoute.useSearch()
   return (
     <PageBoundary>
       <Suspense fallback={loadingPage}>
         <ChallengesPage
+          // A new focus is a new page (its dialogs closed).
+          key={JSON.stringify(search)}
           store={store}
+          focus={'challenge' in search || 'year' in search ? (search as ChallengeFocus) : undefined}
           onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
           onOpenYear={(year) => void navigate({ to: '/year', search: { year } })}
         />
@@ -553,6 +558,12 @@ const challengesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/challenges',
   beforeLoad: requireSession,
+  // The challenge to open on: ?year=2025 or ?challenge=<id>; neither is today's.
+  validateSearch: (search: Record<string, unknown>): { year?: number; challenge?: string } => {
+    if (typeof search.challenge === 'string' && search.challenge !== '') return { challenge: search.challenge }
+    const year = Number(search.year)
+    return Number.isInteger(year) && year >= 1900 && year <= 9999 ? { year } : {}
+  },
   component: ChallengesRoute,
 })
 

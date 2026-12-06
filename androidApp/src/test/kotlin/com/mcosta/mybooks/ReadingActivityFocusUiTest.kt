@@ -1,0 +1,113 @@
+package com.mcosta.mybooks
+
+import android.content.Context
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onNodeWithText
+import androidx.test.core.app.ApplicationProvider
+import com.mcosta.mybooks.challenges.DatedChallenges
+import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.ChallengeRepository
+import com.mcosta.mybooks.data.Preferences
+import com.mcosta.mybooks.data.covers.CoverStore
+import com.mcosta.mybooks.data.db.createAndroidDatabase
+import com.mcosta.mybooks.data.lookup.BookLookupService
+import com.mcosta.mybooks.data.lookup.LookupResult
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.DatedChallenge
+import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.ui.LocalCoverStore
+import com.mcosta.mybooks.ui.activity.ActivityFocus
+import com.mcosta.mybooks.ui.activity.ReadingActivityScreen
+import com.mcosta.mybooks.ui.activity.ReadingActivityViewModel
+import com.mcosta.mybooks.ui.theme.MyBooksTheme
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.time.Duration
+
+/** A challenge tapped on Home opens the reading activity on that challenge. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class ReadingActivityFocusUiTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val dbName = "activity-focus-${System.nanoTime()}.db"
+    private val db = createAndroidDatabase(context, dbName)
+    private val utc = TimeZone.UTC
+
+    @After
+    fun tearDown() {
+        db.close()
+        context.deleteDatabase(dbName)
+    }
+
+    private fun show(focus: ActivityFocus, setUp: suspend (BookRepository, ChallengeRepository, DatedChallenges) -> Unit) {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val challenges = ChallengeRepository(db.challengeDao())
+        val values = mutableMapOf<String, String>()
+        val prefs = object : Preferences {
+            override fun get(key: String) = values[key]
+            override fun set(key: String, value: String) { values[key] = value }
+        }
+        val dated = DatedChallenges(prefs, { values.keys }, {})
+        runBlocking { setUp(repo, challenges, dated) }
+        val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate(2026, 11, 3) }, timeZone = utc, dated = dated, focus = focus)
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme { ReadingActivityScreen(vm, onBack = {}, onOpenBook = {}, onOpenYear = {}) }
+            }
+        }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+        compose.waitForIdle()
+    }
+
+    private suspend fun BookRepository.read(title: String, date: String) {
+        save(Book(title = title, status = ReadingStatus.READ, dateRead = LocalDate.parse(date).atStartOfDayIn(utc).toEpochMilliseconds()))
+    }
+
+    @Test
+    fun aPastYearShowsItsChallengeAndBooks() {
+        show(ActivityFocus.Year(2025)) { repo, challenges, _ ->
+            repo.read("Old", "2025-06-01")
+            repo.read("New", "2026-10-01")
+            challenges.setGoal(2025, 10)
+        }
+        compose.onNodeWithText("2025 Reading Challenge").assertExists()
+        compose.onNodeWithText("1 of 10 books").assertExists()
+        // Below the statistics, off screen at first.
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Read in 2025 · 1"))
+        compose.onNodeWithText("Read in 2025 · 1").assertExists()
+    }
+
+    @Test
+    fun aChallengeWithDatesShowsItsOwnView() {
+        show(ActivityFocus.Dated("a")) { repo, _, dated ->
+            repo.read("Oct", "2026-10-20")
+            repo.read("Sep", "2026-09-30")
+            dated.save(DatedChallenge("a", "Autumn", 4, LocalDate.parse("2026-10-01"), LocalDate.parse("2026-11-30")))
+        }
+        compose.onNodeWithText("Autumn").assertExists()
+        compose.onNodeWithText("1 of 4 books").assertExists()
+        compose.onNodeWithText("Read in this challenge · 1").assertExists()
+        compose.onNodeWithText("Read in 2026", substring = true).assertDoesNotExist()
+    }
+}

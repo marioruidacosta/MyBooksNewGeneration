@@ -6,7 +6,7 @@ import type { SyncApi } from '../sync/api'
 import { rowKey } from '../sync/api'
 import type { Book } from '../sync/model'
 import { LibraryStore } from '../sync/store'
-import { ChallengesPage } from './ChallengesPage'
+import { ChallengesPage, type ChallengeFocus } from './ChallengesPage'
 import { CHALLENGE_PREFIX } from './datedChallenge'
 
 const api: SyncApi = {
@@ -37,8 +37,8 @@ afterEach(async () => {
   await store.close()
 })
 
-const show = (onOpen = vi.fn(), onOpenYear = vi.fn()) => {
-  render(<ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenYear={onOpenYear} />)
+const show = (onOpen = vi.fn(), onOpenYear = vi.fn(), focus?: ChallengeFocus) => {
+  render(<ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenYear={onOpenYear} focus={focus} />)
   return { onOpen, onOpenYear }
 }
 
@@ -187,6 +187,42 @@ describe('reading challenges', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
     expect(store.pref(CHALLENGE_PREFIX + 'c1')).toBeNull()
     expect(screen.queryByText(/^Winter ·/)).not.toBeInTheDocument()
+  })
+
+  it('aYearsChallengeOpensOnThatYear', () => {
+    store.create(book('old', { dateRead: day(2025, 6, 1) }))
+    store.create(book('new', { dateRead: day(2026, 10, 1) }))
+    store.edit('challenges', '2026', { goal: 30 })
+    store.edit('challenges', '2025', { goal: 10 })
+    show(vi.fn(), vi.fn(), { year: 2025 })
+    expect(screen.getByRole('heading', { name: '2025 Reading Challenge' })).toBeInTheDocument()
+    expect(screen.getByText('1 of 10 books')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Read in 2025 · 1' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'old' })).toBeInTheDocument()
+    // The other challenges below, this year's among them.
+    expect(screen.getByRole('button', { name: '2026 · 1 of 30 books' })).toBeInTheDocument()
+  })
+
+  it('aChallengeWithDatesOpensOnItsBooks', () => {
+    store.create(book('in', { dateRead: day(2026, 10, 20) }))
+    store.create(book('before', { dateRead: day(2026, 9, 30) }))
+    store.setPref(CHALLENGE_PREFIX + 'a', JSON.stringify({ name: 'Autumn', goal: 4, start: '2026-10-01', end: '2026-11-30' }))
+    store.setPref(CHALLENGE_PREFIX + 's', JSON.stringify({ name: 'Summer', goal: 2, start: '2026-06-01', end: '2026-09-30' }))
+    show(vi.fn(), vi.fn(), { challenge: 'a' })
+    expect(screen.getByRole('heading', { name: 'Autumn' })).toBeInTheDocument()
+    expect(screen.getByText('1 of 4 books')).toBeInTheDocument()
+    expect(screen.getByText('1 Oct – 30 Nov 2026 · 1 book behind schedule')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Read in this challenge · 1' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'in' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'before' })).not.toBeInTheDocument()
+    // Only the others in the list.
+    expect(screen.getByText('Summer · 1 of 2 books')).toBeInTheDocument()
+    expect(screen.queryByText('Autumn · 1 of 4 books')).not.toBeInTheDocument()
+  })
+
+  it('aChallengeThatIsGoneOpensTodays', () => {
+    show(vi.fn(), vi.fn(), { challenge: 'gone' })
+    expect(screen.getByRole('heading', { name: '2026 Reading Challenge' })).toBeInTheDocument()
   })
 
   it('aGoalOfZeroCountsAsNoGoal', () => {

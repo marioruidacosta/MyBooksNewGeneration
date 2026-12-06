@@ -573,6 +573,9 @@ describe('LibraryPage', () => {
         '2026 Reading Challenge', 'Autumn', '2025 Reading Challenge',
       ])
       expect(within(cards[0]).getByRole('link', { name: '2026 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges`)
+      // The others open on their own challenge.
+      expect(within(cards[1]).getByRole('link', { name: 'Autumn' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?challenge=c1`)
+      expect(within(cards[2]).getByRole('link', { name: '2025 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?year=2025`)
       expect(within(cards[0]).getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(10)
       expect(within(cards[1]).getByText('1 of 4 books')).toBeInTheDocument()
       expect(within(cards[1]).getByText('1 Oct – 31 Dec 2026 · On track')).toBeInTheDocument()
@@ -594,7 +597,7 @@ describe('LibraryPage', () => {
     const link = screen.getByRole('link', { name: '2026 Reading Challenge' })
     const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
     link.dispatchEvent(click)
-    expect(onOpenChallenges).toHaveBeenCalledTimes(1)
+    expect(onOpenChallenges).toHaveBeenCalledWith(undefined)
     expect(click.defaultPrevented).toBe(true)
   }, T)
 

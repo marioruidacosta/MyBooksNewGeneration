@@ -64,7 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.ui.activity.ActivityFocus
 import com.mcosta.mybooks.ui.activity.countText
+import com.mcosta.mybooks.ui.activity.focus
 import com.mcosta.mybooks.ui.activity.text
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.SyncRefreshBox
@@ -90,7 +92,8 @@ fun HomeScreen(
     onOpenBook: (Long) -> Unit,
     /** A shelf's list ([ReadingStatus] null is All books). */
     onOpenShelf: (ReadingStatus?) -> Unit,
-    onOpenReadingActivity: () -> Unit,
+    /** The reading activity, on a card's challenge (null: today's). */
+    onOpenReadingActivity: (ActivityFocus?) -> Unit,
     /** Search, from the top bar; null hides it. */
     onOpenSearch: (() -> Unit)? = null,
     /** "Suggested for you" (state from [com.mcosta.mybooks.ui.suggestions.SuggestionsViewModel]). */
@@ -178,7 +181,7 @@ fun HomeScreen(
                     item(key = "openFailure") { OpenFailureBanner(openFailure, onOpenAccount) }
                 }
                 item {
-                    ActivityCarousel(state.cards, onClick = onOpenReadingActivity, modifier = Modifier.padding(top = 16.dp))
+                    ActivityCarousel(state.cards, onClick = { onOpenReadingActivity(it.focus(state.year)) }, modifier = Modifier.padding(top = 16.dp))
                 }
                 item {
                     if (state.reading.isEmpty()) {

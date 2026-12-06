@@ -7,6 +7,9 @@ import {
   CHALLENGE_PREFIX, datedPace, datedPaceText, datedProblem, datesText, parseDatedChallenge, readBetween, storedDatedChallenge,
   type DatedChallenge,
 } from './datedChallenge'
+import type { ChallengeFocus } from './activityCards'
+
+export type { ChallengeFocus }
 
 type Props = {
   store: LibraryStore
@@ -15,6 +18,8 @@ type Props = {
   onOpen: (id: string) => void
   /** Opens a year's books and figures. */
   onOpenYear: (year: number) => void
+  /** The challenge to open on (a card tapped in the Library); today's when left out or no longer there. */
+  focus?: ChallengeFocus
 }
 
 /** What the goal dialog is doing: a new challenge asks for the year too. */
@@ -137,7 +142,7 @@ function GoalDialog({
 }
 
 /** Yearly reading challenges and the books read toward them, as in the app's "Your reading activity". */
-export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenYear }: Props) {
+export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenYear, focus }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   // goals() is a new list each time: compared by its contents.
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
@@ -164,11 +169,16 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
   const base = import.meta.env.BASE_URL
 
   const progressOf = (year: number, goal: number): ChallengeProgress => ({ year, goal, read: readIn(books, year).length })
-  const goalNow = goals.find((g) => g.year === thisYear)
-  const current = goalNow ? progressOf(thisYear, goalNow.goal) : null
-  const others = goals.filter((g) => g.year !== thisYear).sort((a, b) => b.year - a.year).map((g) => progressOf(g.year, g.goal))
-  const readNow = readIn(books, thisYear)
+  // A challenge no longer there (removed, here or on another device) opens today's.
+  const focused = focus && 'challenge' in focus ? (dated.find((c) => c.id === focus.challenge) ?? null) : null
+  const shownYear = focus && 'year' in focus ? focus.year : thisYear
+  const goalNow = goals.find((g) => g.year === shownYear)
+  const current = goalNow ? progressOf(shownYear, goalNow.goal) : null
+  const others = goals.filter((g) => g.year !== shownYear).sort((a, b) => b.year - a.year).map((g) => progressOf(g.year, g.goal))
+  const listed = dated.filter((c) => c !== focused)
+  const readNow = focused ? readBetween(books, focused) : readIn(books, shownYear)
   const undated = readWithoutDate(books).length
+  const focusedRead = focused ? { year: 0, goal: focused.goal, read: readNow.length } : null
 
   const save = (year: number, goal: number) => {
     store.edit('challenges', String(year), { goal })
@@ -183,15 +193,38 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
     <main className="challenges-page">
       <h1>Reading challenges</h1>
 
+      {focused && focusedRead ? (
+        <section className="challenge-card" aria-labelledby="challenge-now">
+          <h2 id="challenge-now">{focused.name}</h2>
+          <p className="challenge-card__count">{countText(focusedRead)}</p>
+          <div
+            className="goal-bar challenge-card__bar"
+            role="progressbar"
+            aria-label={`${focused.name} progress`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent(focusedRead)}
+          >
+            <span style={{ width: `${percent(focusedRead)}%` }} />
+          </div>
+          <p className="challenge-card__pace">
+            <span>{datesText(focused)} · {datedPaceText(focused, datedPace(focused, focusedRead.read, date))}</span>
+            <span>{percent(focusedRead)}%</span>
+          </p>
+          <button type="button" aria-label={`Edit ${focused.name}`} onClick={() => setEditingDates(focused)}>
+            Edit challenge
+          </button>
+        </section>
+      ) : (
       <section className="challenge-card" aria-labelledby="challenge-now">
-        <h2 id="challenge-now">{thisYear} Reading Challenge</h2>
+        <h2 id="challenge-now">{shownYear} Reading Challenge</h2>
         {current ? (
           <>
             <p className="challenge-card__count">{countText(current)}</p>
             <div
               className="goal-bar challenge-card__bar"
               role="progressbar"
-              aria-label={`${thisYear} challenge progress`}
+              aria-label={`${shownYear} challenge progress`}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent(current)}
@@ -202,26 +235,29 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
               <span>{paceText(pace(current, date))}</span>
               <span>{percent(current)}%</span>
             </p>
-            <button type="button" aria-label={`Edit ${thisYear} goal`} onClick={() => setEditing({ year: thisYear, goal: current.goal, isNew: false })}>
+            <button type="button" aria-label={`Edit ${shownYear} goal`} onClick={() => setEditing({ year: shownYear, goal: current.goal, isNew: false })}>
               Edit goal
             </button>
           </>
         ) : (
           <>
-            <p>How many books do you want to read this year?</p>
-            <button type="button" className="primary" onClick={() => setEditing({ year: thisYear, goal: null, isNew: false })}>
-              Set {thisYear} goal
+            <p>{shownYear === thisYear ? 'How many books do you want to read this year?' : `How many books do you want to read in ${String(shownYear)}?`}</p>
+            <button type="button" className="primary" onClick={() => setEditing({ year: shownYear, goal: null, isNew: false })}>
+              Set {shownYear} goal
             </button>
           </>
         )}
       </section>
+      )}
 
       <section aria-labelledby="challenge-books">
-        <h2 id="challenge-books">Read in {thisYear} · {readNow.length}</h2>
+        <h2 id="challenge-books">{focused ? 'Read in this challenge' : `Read in ${String(shownYear)}`} · {readNow.length}</h2>
         {readNow.length === 0 ? (
-          <p className="community-note">No books finished this year yet.</p>
+          <p className="community-note">
+            {focused ? 'No books finished between these dates yet.' : shownYear === thisYear ? 'No books finished this year yet.' : `No books finished in ${String(shownYear)}.`}
+          </p>
         ) : (
-          <ul className="year-covers" aria-label={`Books read in ${thisYear}`}>
+          <ul className="year-covers" aria-label={focused ? `Books read in ${focused.name}` : `Books read in ${String(shownYear)}`}>
             {readNow.map((b) => (
               <li key={b.id}>
                 <a
@@ -240,7 +276,7 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
             ))}
           </ul>
         )}
-        {undated > 0 && (
+        {undated > 0 && !focused && (
           <p className="community-note">
             {undated === 1 ? '1 read book has no finish date' : `${undated} read books have no finish date`}, so{' '}
             {undated === 1 ? 'it counts' : 'they count'} toward no year.
@@ -250,11 +286,11 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
 
       <section aria-labelledby="challenge-others">
         <h2 id="challenge-others">Challenges</h2>
-        {others.length === 0 && dated.length === 0 ? (
+        {others.length === 0 && listed.length === 0 ? (
           <p className="community-note">Your other years' challenges will be listed here.</p>
         ) : (
           <ul className="challenge-list">
-            {dated.map((c) => {
+            {listed.map((c) => {
               const read = readBetween(books, c).length
               return (
                 <li key={c.id}>

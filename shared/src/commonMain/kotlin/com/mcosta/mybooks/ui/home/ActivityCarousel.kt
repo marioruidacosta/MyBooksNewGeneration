@@ -40,7 +40,7 @@ import com.mcosta.mybooks.ui.components.animatedProgress
 
 /** "Your reading activity": every challenge, one card at a time, each the whole width; swipe between them. */
 @Composable
-internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: (ActivityCard) -> Unit, modifier: Modifier = Modifier) {
     if (cards.isEmpty()) return
     val pager = rememberPagerState { cards.size }
     // When a card comes or goes (a goal set, a challenge synced in), the one being looked at stays in view.
@@ -67,7 +67,7 @@ internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: () -> Unit, mo
             pageSpacing = 16.dp,
             verticalAlignment = Alignment.Top,
             modifier = Modifier.testTag("activityPager"),
-        ) { page -> ChallengeCard(cards[page], onClick) }
+        ) { page -> ChallengeCard(cards[page]) { onClick(cards[page]) } }
         if (cards.size > 1) {
             Row(
                 Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp).testTag("activityDots")

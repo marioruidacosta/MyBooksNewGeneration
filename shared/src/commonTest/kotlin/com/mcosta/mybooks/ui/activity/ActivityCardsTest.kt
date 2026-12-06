@@ -54,4 +54,16 @@ class ActivityCardsTest {
             activityCards(today, null, emptyList(), listOf(ended, endsToday)),
         )
     }
+
+    @Test
+    fun aCardOpensItsOwnChallengeAndTheFocusSurvivesTheRoute() {
+        val autumn = DatedChallenge("a b", "Autumn", 4, LocalDate.parse("2026-10-01"), LocalDate.parse("2026-11-30"))
+        assertEquals(null, ActivityCard.Invite(2026).focus(2026))
+        assertEquals(null, ActivityCard.Year(YearChallenge(ChallengeProgress(2026, 30, 1), Pace.Behind(24))).focus(2026))
+        assertEquals(ActivityFocus.Year(2025), ActivityCard.Year(YearChallenge(ChallengeProgress(2025, 1, 1), Pace.Complete)).focus(2026))
+        assertEquals(ActivityFocus.Dated("a b"), ActivityCard.Dated(DatedProgress(autumn, 0, Pace.Upcoming)).focus(2026))
+        for (f in listOf(ActivityFocus.Year(2025), ActivityFocus.Dated("a b"))) assertEquals(f, ActivityFocus.of(f.key()))
+        assertEquals(null, ActivityFocus.of(null))
+        assertEquals(null, ActivityFocus.of("year:soon"))
+    }
 }
