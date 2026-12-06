@@ -9,7 +9,6 @@ import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.releases.NameCount
 import com.mcosta.mybooks.data.releases.ReleaseFilter
 import com.mcosta.mybooks.data.releases.ReleaseGenre
-import com.mcosta.mybooks.data.releases.openLibraryCover
 import com.mcosta.mybooks.data.releases.ReleasesClient
 import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.data.authors.AuthorInfo
@@ -296,7 +295,8 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
         assertEquals("https://rnod.bnportugal.gov.pt/ImagesBN/x.jpg", vm.state.value.coverUrl)
         assertEquals("https://rnod.bnportugal.gov.pt/ImagesBN/x.jpg", releases.books("2026-11").value.single().listCover)
-        assertEquals(openLibraryCover("9789895682799"), releases.books("2026-10").value.first().listCover)
+        // No cover published: none (the title cover shows), not an Open Library guess.
+        assertEquals(null, releases.books("2026-10").value.first().listCover)
     }
 
     @Test

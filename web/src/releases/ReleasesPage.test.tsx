@@ -384,10 +384,10 @@ describe('New in Portugal', () => {
 
   it('aRowShowsCoverTitleAuthorPublisherOnly', async () => {
     const user = userEvent.setup()
-    render(page(fakeClient({ books: async () => [book('c', { title: 'Mar', authors: ['Ana Beta'], publisher: 'Antígona', cover: null, isbn: '9789720000001' })] })))
+    render(page(fakeClient({ books: async () => [book('c', { title: 'Mar', authors: ['Ana Beta'], publisher: 'Antígona', cover: 'https://marioruidacosta.github.io/MyBooks/releases/covers/c.jpg', isbn: '9789720000001' })] })))
     await ready()
     const r = row('Mar')
-    expect(r.querySelector('img')?.getAttribute('src')).toBe('https://covers.openlibrary.org/b/isbn/9789720000001-M.jpg?default=false')
+    expect(r.querySelector('img')?.getAttribute('src')).toBe('https://marioruidacosta.github.io/MyBooks/releases/covers/c.jpg')
     expect(within(r).getByText('Ana Beta')).toBeInTheDocument()
     expect(within(r).getByText('Antígona')).toBeInTheDocument()
     expect(within(r).queryByRole('button', { name: 'To read' })).not.toBeInTheDocument()
@@ -403,10 +403,10 @@ describe('New in Portugal', () => {
     const img = row('Zebra').querySelector('img') as HTMLImageElement
     expect(img.getAttribute('loading')).toBe('lazy')
     expect(img.getAttribute('referrerpolicy')).toBe('no-referrer')
-    // Open Library is asked by ISBN; when it has none (404), the title cover shows.
-    const fallback = row('Sem capa').querySelector('img') as HTMLImageElement
-    expect(fallback.getAttribute('src')).toContain('covers.openlibrary.org/b/isbn/isbn-b-M.jpg')
-    fireEvent.error(fallback)
+    // A published cover that fails to load gives way to the title cover; none at all shows it at once.
+    fireEvent.error(img)
+    expect(row('Zebra').querySelector('.generated-cover')).not.toBeNull()
+    expect(row('Sem capa').querySelector('img')).toBeNull()
     expect(row('Sem capa').querySelector('.generated-cover')).not.toBeNull()
   }, T)
 })
