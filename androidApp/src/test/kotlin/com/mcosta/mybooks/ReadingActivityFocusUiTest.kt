@@ -1,5 +1,7 @@
 package com.mcosta.mybooks
 
+import org.junit.Assert.assertEquals
+import androidx.compose.ui.test.performClick
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.hasScrollAction
@@ -58,6 +60,8 @@ class ReadingActivityFocusUiTest {
         context.deleteDatabase(dbName)
     }
 
+    private val opened = mutableListOf<ActivityFocus>()
+
     private fun show(focus: ActivityFocus, setUp: suspend (BookRepository, ChallengeRepository, DatedChallenges) -> Unit) {
         val repo = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
@@ -73,7 +77,7 @@ class ReadingActivityFocusUiTest {
         val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate(2026, 11, 3) }, timeZone = utc, dated = dated, focus = focus)
         compose.setContent {
             CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
-                MyBooksTheme { ReadingActivityScreen(vm, onBack = {}, onOpenBook = {}, onOpenYear = {}) }
+                MyBooksTheme { ReadingActivityScreen(vm, onBack = {}, onOpenBook = {}, onOpenYear = {}, onOpenChallenge = { opened += it }) }
             }
         }
         compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
@@ -109,5 +113,26 @@ class ReadingActivityFocusUiTest {
         compose.onNodeWithText("1 of 4 books").assertExists()
         compose.onNodeWithText("Read in this challenge · 1").assertExists()
         compose.onNodeWithText("Read in 2026", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun everyOtherChallengeOpensItsOwnPage() {
+        show(ActivityFocus.Dated("a")) { _, challenges, dated ->
+            dated.save(DatedChallenge("a", "Xmas Break", 4, LocalDate.parse("2026-12-20"), LocalDate.parse("2027-01-06")))
+            dated.save(DatedChallenge("s", "Summer", 2, LocalDate.parse("2026-06-01"), LocalDate.parse("2026-09-30")))
+            challenges.setGoal(2026, 10)
+            challenges.setGoal(2027, 30)
+        }
+        // A challenge with dates has no year statistics.
+        compose.onNodeWithText("Statistics").assertDoesNotExist()
+        compose.onNodeWithText("in review", substring = true).assertDoesNotExist()
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("2026 · 0 of 10 books"))
+        compose.onNodeWithText("2026 · 0 of 10 books").performClick()
+        list.performScrollToNode(hasText("2027 · 0 of 30 books"))
+        compose.onNodeWithText("2027 · 0 of 30 books").performClick()
+        list.performScrollToNode(hasText("Summer · 0 of 2 books"))
+        compose.onNodeWithText("Summer · 0 of 2 books").performClick()
+        assertEquals(listOf(ActivityFocus.Year(2026), ActivityFocus.Year(2027), ActivityFocus.Dated("s")), opened)
     }
 }

@@ -282,7 +282,7 @@ function ChallengesRoute() {
           store={store}
           focus={'challenge' in search || 'year' in search ? (search as ChallengeFocus) : undefined}
           onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
-          onOpenYear={(year) => void navigate({ to: '/year', search: { year } })}
+          onOpenChallenge={(focus) => void navigate({ to: '/challenges', search: focus })}
         />
       </Suspense>
     </PageBoundary>

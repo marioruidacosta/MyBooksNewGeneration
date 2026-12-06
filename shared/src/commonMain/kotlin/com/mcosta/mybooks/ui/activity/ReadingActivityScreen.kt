@@ -89,6 +89,8 @@ fun ReadingActivityScreen(
     onOpenYear: (Int?) -> Unit,
     /** The year in review of a year with books read. */
     onOpenReview: (Int) -> Unit = {},
+    /** Another challenge's page, from the Challenges list. */
+    onOpenChallenge: (ActivityFocus) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<GoalEdit?>(null) }
@@ -168,7 +170,10 @@ fun ReadingActivityScreen(
             if (state.others.isEmpty() && state.dated.isEmpty()) item { Hint("Your other years' challenges will be listed here.") }
             items(state.dated, key = { "dated:" + it.challenge.id }) { progress ->
                 val c = progress.challenge
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpenChallenge(ActivityFocus.Dated(c.id)) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     Column(Modifier.weight(1f)) {
                         Text("${c.name} · ${ChallengeProgress(0, c.goal, progress.read).countText()}", style = MaterialTheme.typography.titleSmall)
                         Text(
@@ -183,7 +188,7 @@ fun ReadingActivityScreen(
             }
             items(state.others, key = { it.progress.year }) { challenge ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { onOpenYear(challenge.progress.year) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                    Modifier.fillMaxWidth().clickable { onOpenChallenge(ActivityFocus.Year(challenge.progress.year)) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {

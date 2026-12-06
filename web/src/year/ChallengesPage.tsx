@@ -16,8 +16,8 @@ type Props = {
   /** What day it is. */
   today?: () => Date
   onOpen: (id: string) => void
-  /** Opens a year's books and figures. */
-  onOpenYear: (year: number) => void
+  /** Opens another challenge's page (from the Challenges list). */
+  onOpenChallenge: (focus: ChallengeFocus) => void
   /** The challenge to open on (a card tapped in the Library); today's when left out or no longer there. */
   focus?: ChallengeFocus
 }
@@ -142,7 +142,7 @@ function GoalDialog({
 }
 
 /** Yearly reading challenges and the books read toward them, as in the app's "Your reading activity". */
-export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenYear, focus }: Props) {
+export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenChallenge, focus }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   // goals() is a new list each time: compared by its contents.
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
@@ -174,7 +174,8 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
   const shownYear = focus && 'year' in focus ? focus.year : thisYear
   const goalNow = goals.find((g) => g.year === shownYear)
   const current = goalNow ? progressOf(shownYear, goalNow.goal) : null
-  const others = goals.filter((g) => g.year !== shownYear).sort((a, b) => b.year - a.year).map((g) => progressOf(g.year, g.goal))
+  // On a challenge with dates no year is the one shown: every year's challenge is another one.
+  const others = goals.filter((g) => focused !== null || g.year !== shownYear).sort((a, b) => b.year - a.year).map((g) => progressOf(g.year, g.goal))
   const listed = dated.filter((c) => c !== focused)
   const readNow = focused ? readBetween(books, focused) : readIn(books, shownYear)
   const undated = readWithoutDate(books).length
@@ -295,7 +296,9 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
               return (
                 <li key={c.id}>
                   <span className="challenge-list__text">
-                    <span className="challenge-list__name">{c.name} · {countText({ year: 0, goal: c.goal, read })}</span>
+                    <button type="button" className="challenge-list__open" onClick={() => onOpenChallenge({ challenge: c.id })}>
+                      {c.name} · {countText({ year: 0, goal: c.goal, read })}
+                    </button>
                     <span className="challenge-list__pace">{datesText(c)} · {datedPaceText(c, datedPace(c, read, date))}</span>
                   </span>
                   <button type="button" className="quiet" aria-label={`Edit ${c.name}`} onClick={() => setEditingDates(c)}>
@@ -307,7 +310,7 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
             {others.map((c) => (
               <li key={c.year}>
                 <span className="challenge-list__text">
-                  <button type="button" className="challenge-list__open" onClick={() => onOpenYear(c.year)}>
+                  <button type="button" className="challenge-list__open" onClick={() => onOpenChallenge({ year: c.year })}>
                     {c.year} · {countText(c)}
                   </button>
                   <span className="challenge-list__pace">{paceText(pace(c, date))}</span>

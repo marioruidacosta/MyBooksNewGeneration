@@ -37,9 +37,9 @@ afterEach(async () => {
   await store.close()
 })
 
-const show = (onOpen = vi.fn(), onOpenYear = vi.fn(), focus?: ChallengeFocus) => {
-  render(<ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenYear={onOpenYear} focus={focus} />)
-  return { onOpen, onOpenYear }
+const show = (onOpen = vi.fn(), onOpenChallenge = vi.fn(), focus?: ChallengeFocus) => {
+  render(<ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenChallenge={onOpenChallenge} focus={focus} />)
+  return { onOpen, onOpenChallenge }
 }
 
 describe('reading challenges', () => {
@@ -112,10 +112,25 @@ describe('reading challenges', () => {
     const user = userEvent.setup()
     store.create(book('past', { dateRead: day(2025, 5, 1) }))
     store.edit('challenges', '2025', { goal: 2 })
-    const { onOpenYear } = show()
+    const { onOpenChallenge } = show()
     expect(screen.getByText('Ended 1 book short')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '2025 · 1 of 2 books' }))
-    expect(onOpenYear).toHaveBeenCalledWith(2025)
+    // That challenge's own page, not the year in books.
+    expect(onOpenChallenge).toHaveBeenCalledWith({ year: 2025 })
+  })
+
+  it('onAChallengeWithDatesEveryOtherChallengeIsListedAndOpens', async () => {
+    const user = userEvent.setup()
+    store.setPref(`${CHALLENGE_PREFIX}x`, JSON.stringify({ name: 'Xmas Break', goal: 4, start: '2026-12-20', end: '2027-01-06' }))
+    store.setPref(`${CHALLENGE_PREFIX}s`, JSON.stringify({ name: 'Summer', goal: 2, start: '2026-06-01', end: '2026-09-30' }))
+    store.edit('challenges', '2026', { goal: 10 })
+    store.edit('challenges', '2027', { goal: 30 })
+    const { onOpenChallenge } = show(vi.fn(), vi.fn(), { challenge: 'x' })
+    // This year's challenge too: on a challenge with dates no year is the one shown.
+    await user.click(screen.getByRole('button', { name: /^2026 · / }))
+    await user.click(screen.getByRole('button', { name: /^2027 · / }))
+    await user.click(screen.getByRole('button', { name: /^Summer · / }))
+    expect(onOpenChallenge.mock.calls).toEqual([[{ year: 2026 }], [{ year: 2027 }], [{ challenge: 's' }]])
   })
 
   it('theBooksReadThisYearOpen', async () => {

@@ -176,6 +176,8 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         val summer = DatedChallenge("s", "Summer", 2, LocalDate.parse("2026-06-01"), LocalDate.parse("2026-09-30"))
         dated.save(autumn)
         dated.save(summer)
+        challenges.setGoal(2026, 10)
+        challenges.setGoal(2027, 30)
         val vm = ReadingActivityViewModel(
             repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, dated = dated, focus = ActivityFocus.Dated("a"),
         )
@@ -184,6 +186,9 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         assertEquals(DatedProgress(autumn, 1, Pace.Behind(1)), s.focusedDated)
         assertEquals(listOf("Oct"), s.readInChallenge.map { it.title })
         assertEquals(listOf("Summer"), s.dated.map { it.challenge.name })
+        // Every year's challenge is another one here, this year's too; and no year statistics.
+        assertEquals(setOf(2026, 2027), s.others.map { it.progress.year }.toSet())
+        assertNull(s.stats)
         // Gone (removed on another device): the reading activity as usual.
         dated.remove("a")
         assertNull(vm.state.value.focusedDated)
