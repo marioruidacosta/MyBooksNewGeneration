@@ -618,6 +618,13 @@ fun MyBooksNavHost(
                     onOpenNews = { nav.navigate(Routes.NEWS) },
                     onOpenQuotes = { nav.navigate(Routes.QUOTES) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                    signOut = social?.let { s ->
+                        {
+                            com.mcosta.mybooks.ui.social.SignOutRow(
+                                viewModel { com.mcosta.mybooks.ui.social.SignOutViewModel(s, container.sync, container.sessions) },
+                            )
+                        }
+                    },
                 )
             }
             screen(Routes.QUOTES) {

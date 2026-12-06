@@ -80,9 +80,9 @@ class AccountDeleteUiTest {
         compose.waitUntil(5_000) { deletes == 1 }
     }
 
-    /** The community profile is optional: without one, the account can still be signed out of and deleted. */
+    /** The community profile is optional: without one, the account can still be deleted (signing out is in More). */
     @Test
-    fun withoutAProfileSignOutAndDeleteStay() {
+    fun withoutAProfileDeleteStaysAndSignOutIsInMore() {
         hasProfile = false
         var creates = 0
         val vm = AccountViewModel(social, services.shrinker)
@@ -94,7 +94,7 @@ class AccountDeleteUiTest {
 
         compose.onNodeWithText("Create a community profile").performClick()
         assertEquals(1, creates)
-        compose.onNodeWithText("Sign out").performScrollTo().assertExists()
+        compose.onNodeWithText("Sign out").assertDoesNotExist()
         compose.onNodeWithText("Delete account").performScrollTo().performClick()
         compose.onNodeWithText("Delete").performClick()
         compose.waitUntil(5_000) { deletes == 1 }

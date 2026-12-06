@@ -83,7 +83,7 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (accountLabel != null && onOpenAccount != null) {
-                Text("Community", style = MaterialTheme.typography.titleMedium)
+                Text("Account", style = MaterialTheme.typography.titleMedium)
                 OutlinedButton(onClick = onOpenAccount, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Person, null)
                     Text("  $accountLabel")

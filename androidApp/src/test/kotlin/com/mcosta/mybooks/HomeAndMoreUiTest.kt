@@ -122,11 +122,45 @@ class HomeAndMoreUiTest {
     fun moreOpensBookNewsAndSettings() {
         val opened = mutableListOf<String>()
         compose.setContent {
-            MyBooksTheme { MoreScreen(onOpenPhysical = {}, onOpenNews = { opened += "news" }, onOpenQuotes = { opened += "quotes" }, onOpenSettings = { opened += "settings" }) }
+            MyBooksTheme { MoreScreen(onOpenPhysical = {}, onOpenNews = { opened += "news" }, onOpenQuotes = { opened += "quotes" }, onOpenSettings = { opened += "settings" }, signOut = null) }
         }
         compose.onNodeWithText("Book news").performClick()
         compose.onNodeWithText("Quotes").performClick()
         compose.onNodeWithText("Settings").performClick()
         assertEquals(listOf("news", "quotes", "settings"), opened)
+    }
+
+    @Test
+    fun moreSignsOutLast() {
+        val social = TestSocial(com.mcosta.mybooks.social.model.SessionState.SignedIn("u1", null))
+        val vm = com.mcosta.mybooks.ui.social.SignOutViewModel(social.services)
+        compose.setContent {
+            MyBooksTheme {
+                MoreScreen(onOpenPhysical = {}, onOpenNews = {}, onOpenQuotes = {}, onOpenSettings = {}, signOut = { com.mcosta.mybooks.ui.social.SignOutRow(vm) })
+            }
+        }
+        val settings = compose.onNodeWithText("Settings").getUnclippedBoundsInRoot().top
+        val signOut = compose.onNodeWithText("Sign out").getUnclippedBoundsInRoot().top
+        assertTrue("Settings at $settings, Sign out at $signOut", settings < signOut)
+        compose.onNodeWithText("Leave this account on this phone").assertExists()
+        compose.onNodeWithText("Sign out").performClick()
+        compose.waitUntil(5_000) { social.session.value == com.mcosta.mybooks.social.model.SessionState.SignedOut }
+    }
+
+    @Test
+    fun settingsCallsTheAccountSectionAccount() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val documents = object : com.mcosta.mybooks.platform.DocumentPicker {
+            override suspend fun save(suggestedName: String, mime: String, bytes: ByteArray) = false
+            override suspend fun open(mimeTypes: List<String>): ByteArray? = null
+        }
+        val vm = com.mcosta.mybooks.ui.settings.SettingsViewModel(repo, documents)
+        compose.setContent {
+            MyBooksTheme { com.mcosta.mybooks.ui.settings.SettingsScreen(vm, onBack = null, accountLabel = "Your account", onOpenAccount = {}) }
+        }
+        compose.onNodeWithText("Account").assertExists()
+        compose.onNodeWithText("Community").assertDoesNotExist()
     }
 }

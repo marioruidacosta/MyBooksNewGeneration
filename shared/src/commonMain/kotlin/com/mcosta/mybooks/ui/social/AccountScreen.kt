@@ -99,8 +99,8 @@ fun AccountScreen(
     LaunchedEffect(state.message) {
         state.message?.let { snackbar.showSnackbar(it); viewModel.dismissMessage() }
     }
-    LaunchedEffect(state.deleted, state.signedOut) {
-        if (state.deleted || state.signedOut) onBack()
+    LaunchedEffect(state.deleted) {
+        if (state.deleted) onBack()
     }
 
     Scaffold(
@@ -217,23 +217,12 @@ fun AccountScreen(
             }
 
             HorizontalDivider()
-            OutlinedButton(onClick = { viewModel.signOut() }, enabled = !state.preparingSignOut, modifier = Modifier.fillMaxWidth()) {
-                Text(if (state.preparingSignOut) "Syncing before signing out…" else "Sign out")
-            }
             TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
                 Text("Delete account", color = MaterialTheme.colorScheme.error)
             }
         }
     }
 
-    if (state.askKeepLibrary) {
-        KeepLibraryDialog(
-            state.signOutCheck,
-            onKeep = { viewModel.signOut(keepLibrary = true) },
-            onRemove = { viewModel.signOut(keepLibrary = false) },
-            onDismiss = viewModel::cancelSignOut,
-        )
-    }
     if (confirmStopSharing) {
         AlertDialog(
             onDismissRequest = { confirmStopSharing = false },
