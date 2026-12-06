@@ -153,16 +153,22 @@ Below the cards, a dot per card shows where you are (hidden when there is only o
 
 ### 7. About 100 quotes (both apps)
 
-- Today's 31 stay unchanged. About 69 are added, roughly half from Portuguese-language writers (Portugal and Brazil:
+- Of today's 31, the 5 that fail the rule below are removed: Pessoa's *Mensagem* (1934), Álvaro de Campos'
+  *Tabacaria* (1933), Florbela Espanca's *Charneca em Flor* (1931), Saint-Exupéry's *Le Petit Prince* (1943) and
+  Kafka's letter to Oskar Pollak (first published 1958). The other 26 stay unchanged. About 74 are added, roughly half from Portuguese-language writers (Portugal and Brazil:
   e.g. Eça de Queirós, Camilo Castelo Branco, Cesário Verde, Antero de Quental, Almeida Garrett, Machado de Assis, more
   Pessoa and his heteronyms) and half from English-language classics, with a few French, Spanish or Russian lines in
   their original language or a long-standing public-domain translation, as the current list does.
-- **Rule for every new line (owner, 2026-12-06: the EU/Portuguese rule):** the author, and the translator when a
-  translation is used, died before 1956 (more than 70 years ago); the text is copied word for word from the work. The
-  US rule (published before 1931) is not applied; the 31 existing quotes all stay.
+- **Rule for every line (owner, 2026-12-06: the US rule):** the work, and the translation when one is used, was first
+  published before 1931 (public domain in the US, where the webapp is hosted). Call: the author, and the translator,
+  also died before 1956, so every line is free in Portugal too. The text is copied word for word from the work. A poem
+  counts by its own first publication (e.g. a Pessoa poem printed in *Orpheu*, 1915, or *Athena*, 1924–25, qualifies;
+  one first printed after his death does not).
 - **Verification:** a script (`scripts/check-quotes.py`, run by hand, not in CI because it needs the network) reads
   each new quote with the address of its source text (Project Gutenberg plain text or Wikisource), downloads it, and
-  checks the quote appears in it after normalising whitespace, line breaks and typographic quotes/apostrophes. It also
+  checks the quote appears in it after normalising whitespace, line breaks and typographic quotes/apostrophes. Each
+  source entry also records the first-publication year and where that year comes from (e.g. the Wikipedia or
+  Wikisource page), and the script rejects any year after 1930 and any death year after 1955. It also
   checks each `wiki` article exists and has a lead image (Wikipedia page-summary API). A line that fails is fixed from
   the source or dropped; nothing goes in from memory alone. The sources live next to the script, one per new quote, so
   the check can be rerun.
