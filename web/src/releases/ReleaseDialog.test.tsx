@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBook } from '../add/addBook'
@@ -121,8 +121,9 @@ describe("a new book's details", () => {
   it('ctrlZThereUndoesWhatWasAddedThere', async () => {
     const { user } = await open('Zebra')
     await user.keyboard('{Escape}')
-    const row = screen.getByRole('button', { name: 'Amor' }).closest('li') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'To read' }))
+    await user.click(screen.getByRole('button', { name: 'Amor' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'To read' }))
+    await user.keyboard('{Escape}')
     await user.click(screen.getByRole('button', { name: 'Zebra' }))
     const dialog = screen.getByRole('dialog')
     await user.click(within(dialog).getByRole('button', { name: 'To read' }))
@@ -188,13 +189,5 @@ describe("a new book's details", () => {
     await act(async () => go(found({ description: 'late' })))
     expect(screen.queryByText('late')).not.toBeInTheDocument()
     expect(error).not.toHaveBeenCalled()
-  }, T)
-
-  it('addingFromARowKeepsThePlace', async () => {
-    const { user } = await open('Zebra')
-    await user.keyboard('{Escape}')
-    const row = screen.getByRole('button', { name: 'Amor' }).closest('li') as HTMLElement
-    fireEvent.click(within(row).getByRole('button', { name: 'To read' }))
-    expect(within(row).getByRole('button', { name: 'Open' })).toHaveFocus()
   }, T)
 })

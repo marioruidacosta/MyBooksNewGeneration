@@ -1049,7 +1049,9 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .release__text .hint { margin: 0; }
 .release__open, .release__open:hover:not(:disabled) { min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; color: inherit; font: inherit; text-align: left; text-transform: none; letter-spacing: normal; transform: none; }
 /* The cover is part of the title's button. */
-.release__open::after { content: ''; position: absolute; left: 0; top: 1rem; width: 4.5rem; height: 6.75rem; }
+.release__open::after { content: ''; position: absolute; inset: 0; }
+.release__open strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.release__line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .release__open:hover strong { text-decoration: underline; }
 .release-details { display: flex; gap: 1rem; margin-bottom: 0.75rem; }
 .release__cover--large { width: 7rem; height: 10.5rem; }
