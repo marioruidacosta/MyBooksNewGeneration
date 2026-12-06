@@ -48,6 +48,7 @@ import type { CommunityNav } from './community/useCommunity'
 import type { ChallengeFocus } from './year/activityCards'
 import { InstallHint } from './pwa/InstallHint'
 import { APP_NAME } from './appName'
+import { keepCovers } from './covers/keepCovers'
 
 // The import and tidy pages (with the ZIP reader and the import code) load when first opened.
 const ImportPage = lazy(() => import('./io/ImportPage').then((m) => ({ default: m.ImportPage })))
@@ -749,6 +750,14 @@ export function App({ createApi = (owner) => createSupabaseSyncApi(supabase, own
   useWarnBeforeClosing(store, publisher)
   // Whose cover photos to show, and where they are kept.
   const covers = useMemo(() => (userId ? { owner: userId, storage: supabase.storage } : null), [userId])
+  // National Library and New books cover links become own photos (as on Android): at start, then for books added since.
+  useEffect(() => {
+    if (!store || !covers) return
+    const tried = new Set<string>()
+    const run = () => void keepCovers(store, covers.owner, covers.storage, { tried })
+    run()
+    return store.onLocalChange(run)
+  }, [store, covers])
 
   if (loading) return <p className="loading">Loading…</p>
   if (session && !store) {
