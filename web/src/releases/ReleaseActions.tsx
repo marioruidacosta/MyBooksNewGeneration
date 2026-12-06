@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { STATUS_LABELS } from '../library/filters'
 import type { Book } from '../sync/model'
 
 export type AddStatus = 'TO_READ' | 'WISHLIST'
@@ -37,15 +36,19 @@ export function ReleaseActions({ owned, alike, describedBy, onAdd, onOpen, onUnd
   const known = owned ?? alike
   return (
     <div className="release__actions" ref={box}>
-      {known && <span>{owned ? 'Already in your library' : `You have this book in another edition · ${STATUS_LABELS[known.status]}`}</span>}
+      {known && (
+        <p className="release__known">
+          <span>{owned ? 'Already in your library' : 'You have this book in another edition'}</span>
+          <button type="button" aria-describedby={describedBy} onClick={() => onOpen(known.id)}>Open</button>
+          {owned && onUndo && <button type="button" onClick={() => press(onUndo)}>Undo</button>}
+        </p>
+      )}
       {!owned && (
-        <>
+        <p className="release__add">
           <button type="button" className="primary" aria-describedby={describedBy} onClick={() => press(() => onAdd('TO_READ'))}>To read</button>
           <button type="button" aria-describedby={describedBy} onClick={() => press(() => onAdd('WISHLIST'))}>To buy</button>
-        </>
+        </p>
       )}
-      {known && <button type="button" aria-describedby={describedBy} onClick={() => onOpen(known.id)}>Open</button>}
-      {owned && onUndo && <button type="button" onClick={() => press(onUndo)}>Undo</button>}
     </div>
   )
 }

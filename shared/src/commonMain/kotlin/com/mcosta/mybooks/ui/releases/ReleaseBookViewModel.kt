@@ -30,15 +30,15 @@ data class ReleaseBookState(
     val description: String? = null,
     /** The library has this very book (the same ISBN). */
     val inLibrary: Boolean = false,
-    /** Where the library keeps this very book, when known. */
-    val ownStatus: ReadingStatus? = null,
-    /** Where the library keeps another edition of it (the same title and author), when it hasn't this one. */
-    val otherEdition: ReadingStatus? = null,
+    /** The library's copy of this very book, to open; null until known. */
+    val own: Book? = null,
+    /** The library's other edition of it (the same title and author), when it hasn't this one. */
+    val otherEdition: Book? = null,
     val message: String? = null,
     val stores: List<StoreLink> = emptyList(),
 ) {
     /** "Where to buy": not for a book you have, unless it is in To buy. */
-    val showStores: Boolean get() = !inLibrary || ownStatus == ReadingStatus.WISHLIST
+    val showStores: Boolean get() = !inLibrary || own?.status == ReadingStatus.WISHLIST
 }
 
 /** A new book: details, cover and description from the lookup sources, Add to my books and Where to buy. */
@@ -80,7 +80,7 @@ class ReleaseBookViewModel(
             }
             val own = book.isbn.takeIf(String::isNotBlank)?.let { lookupRepo.findByIsbn(it) }
             val other = if (own == null) sameTitleInLibrary(book.title, book.authors.joinToString(", "), lookupRepo.allBooks()) else null
-            _state.update { it.copy(ownStatus = own?.status, otherEdition = other?.status) }
+            _state.update { it.copy(own = own, otherEdition = other) }
             val found = (lookupRepo.lookup(book.isbn) as? LookupResult.Found)?.book ?: return@launch
             lookedUpCover = found.coverUrl
             _state.update {
@@ -98,11 +98,13 @@ class ReleaseBookViewModel(
                     publisher = book.publisher, publishedYear = book.year, coverUrl = lookedUpCover, status = status,
                 )
             )
+            // The copy just added (or found), for Open.
+            val own = if (added != LibraryShelf.Added.FAILED) lookupRepo.findByIsbn(book.isbn) else null
             _state.update {
                 it.copy(
                     message = LibraryShelf.message(added, status) ?: it.message,
                     inLibrary = it.inLibrary || added != LibraryShelf.Added.FAILED,
-                    ownStatus = if (added == LibraryShelf.Added.ADDED) status else it.ownStatus,
+                    own = own ?: it.own,
                 )
             }
         }
