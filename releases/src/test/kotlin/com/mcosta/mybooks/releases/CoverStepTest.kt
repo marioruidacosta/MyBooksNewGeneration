@@ -107,6 +107,16 @@ class CoverStepTest {
     }
 
     @Test
+    fun aSlowLibraryStopsAtTheTimeBudget() {
+        month(book("1"), book("2"), book("3"))
+        var now = 0L
+        // Each download takes 10 minutes: the budget (25) leaves room for three attempts, so book 1 only.
+        val summary = CoverStep(store, { now += 600_000; null }, limit = 1000, pause = {}, budgetMillis = 25 * 60_000, clock = { now }).run()
+        assertEquals(1, summary.failed)
+        assertEquals(3, store.month("2026-12")!!.books.size)
+    }
+
+    @Test
     fun aBookWithoutAnyCoverIsLeftAlone() {
         month(book("7", bnCover = null))
         val asked = mutableListOf<String>()

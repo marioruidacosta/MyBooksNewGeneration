@@ -32,12 +32,16 @@ class CoverStep(
     private val limit: Int = 1000,
     /** Between downloads, to go easy on the Library. */
     private val pause: () -> Unit = { Thread.sleep(1000) },
+    /** No new cover is started after this long: the workflow's job stops at 60 minutes, harvest included. */
+    private val budgetMillis: Long = 25 * 60_000L,
+    private val clock: () -> Long = System::currentTimeMillis,
 ) {
     data class CoverSummary(val fetched: Int, val failed: Int, val deleted: Int)
 
     fun run(): CoverSummary {
         var fetched = 0
         var failed = 0
+        val started = clock()
         val listed = mutableSetOf<String>()
         for (month in store.months()) {
             val file = store.month(month) ?: continue
@@ -46,7 +50,7 @@ class CoverStep(
                 // Files written before the cover step kept the Library's address in `cover`.
                 val source = book.bnCover ?: book.cover?.takeIf { "/ImagesBN/" in it }
                 val path = store.coverPath(book.id)
-                if (!path.exists() && source != null && fetched + failed < limit) {
+                if (!path.exists() && source != null && fetched + failed < limit && clock() - started < budgetMillis) {
                     if (fetched + failed > 0) pause()
                     val jpeg = fetch(source)?.let(::scaledJpeg)
                     if (jpeg != null) {
