@@ -6,12 +6,12 @@ import kotlin.test.assertEquals
 class BottomTabsTest {
     @Test
     fun theBarEndsWithMore() {
-        assertEquals(listOf("Home", "Search", "New books", "Community", "More"), bottomTabs(community = true).map { it.label })
+        assertEquals(listOf("Home", "New books", "Community", "More"), bottomTabs(community = true).map { it.label })
     }
 
     @Test
     fun withoutTheCommunityItsTabIsGone() {
-        assertEquals(listOf("Home", "Search", "New books", "More"), bottomTabs(community = false).map { it.label })
+        assertEquals(listOf("Home", "New books", "More"), bottomTabs(community = false).map { it.label })
     }
 
     @Test

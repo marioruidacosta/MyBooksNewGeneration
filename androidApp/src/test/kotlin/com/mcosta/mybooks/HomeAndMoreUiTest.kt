@@ -97,6 +97,28 @@ class HomeAndMoreUiTest {
     }
 
     @Test
+    fun homeSearchIconOpensSearchAndThereIsNoBot() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        var searches = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(
+                        vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {},
+                        onOpenSearch = { searches++ },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("BookNerd").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Search").performClick()
+        assertEquals(1, searches)
+    }
+
+    @Test
     fun moreOpensBookNewsAndSettings() {
         val opened = mutableListOf<String>()
         compose.setContent {

@@ -101,10 +101,10 @@ class SignInGateUiTest {
 
     private fun shown(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
 
-    /** The app itself: its bottom bar's "Home" tab, or BookNerd on Home. */
+    /** The app itself: its bottom bar's "Home" tab, or Search on Home. */
     private fun appShown() =
         compose.onAllNodesWithText("Home").fetchSemanticsNodes().isNotEmpty() ||
-            compose.onAllNodesWithContentDescription("BookNerd").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithContentDescription("Search").fetchSemanticsNodes().isNotEmpty()
 
     private fun signInShown() = shown("Email me a code")
 

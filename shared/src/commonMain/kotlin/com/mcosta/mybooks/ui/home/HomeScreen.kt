@@ -20,7 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.SmartToy
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QrCodeScanner
@@ -91,8 +91,8 @@ fun HomeScreen(
     /** A shelf's list ([ReadingStatus] null is All books). */
     onOpenShelf: (ReadingStatus?) -> Unit,
     onOpenReadingActivity: () -> Unit,
-    /** BookNerd, the book bot (top bar); null hides it. */
-    onOpenBookNerd: (() -> Unit)? = null,
+    /** Search, from the top bar; null hides it. */
+    onOpenSearch: (() -> Unit)? = null,
     /** "Suggested for you" (state from [com.mcosta.mybooks.ui.suggestions.SuggestionsViewModel]). */
     suggestions: SuggestionsState = SuggestionsState(loading = false),
     onOpenSuggestion: (Suggestion) -> Unit = {},
@@ -128,7 +128,7 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text(APP_NAME, style = MaterialTheme.typography.headlineSmall) },
                 actions = {
-                    if (onOpenBookNerd != null) IconButton(onClick = onOpenBookNerd) { Icon(Icons.Filled.SmartToy, "BookNerd") }
+                    if (onOpenSearch != null) IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, "Search") }
                 },
             )
         },
