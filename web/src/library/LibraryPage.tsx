@@ -9,8 +9,6 @@ import { FinishDialog } from '../book/FinishDialog'
 import { atTheEnd, progressChange } from '../book/progress'
 import { statusChange } from '../book/status'
 import { bookToFields } from '../sync/codec'
-import type { PortraitFetch } from '../quotes/daily'
-import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 import { STATUSES, type Book, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { useToast } from '../ui/toastContext'
@@ -23,7 +21,7 @@ import {
   type LibraryView,
 } from './columns'
 import {
-  allTags, countByStatus, matches, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
+  allTags, matches, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
 } from './filters'
 import { loadKept, saveKept } from './keptFilters'
 
@@ -160,15 +158,12 @@ export type LibraryPageProps = {
   year?: number
   onAdd: () => void
   onOpen: (id: string) => void
-  /** The day whose quote shows, and what brings its portrait; today and the browser's fetch when left out. */
-  quoteDay?: Date
-  quoteFetch?: PortraitFetch
   /** The day the challenge's pace is measured on; today when left out. */
   today?: Date
 }
 
 /** Every book in a table: sort, search, filter, choose several and change them together. */
-export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onOpen, quoteDay, quoteFetch, today }: LibraryPageProps) {
+export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onOpen, today }: LibraryPageProps) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const firstVisitOffline = useSyncExternalStore(store.subscribe, () => store.firstVisitOffline)
   // Newest first until a column is chosen.
@@ -243,7 +238,6 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
   // Only books you can see are changed.
   const selected = table.getFilteredSelectedRowModel().rows.map((r) => r.original)
   const tags = useMemo(() => allTags(books), [books])
-  const counts = useMemo(() => countByStatus(books), [books])
   const readThisYear = useMemo(
     () => books.filter((b) => b.status === 'READ' && b.dateRead !== null && new Date(b.dateRead).getFullYear() === year).length,
     [books, year],
@@ -354,22 +348,10 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
   return (
     <main className="library-page">
       <div className="library-band">
+      <h1 className="visually-hidden">Library</h1>
       <header className="library-head">
-        <div className="library-title">
-          <h1>Library</h1>
-          <p className="counts" aria-label="Counts">
-            {plural(books.length, 'book')}:{' '}
-            {STATUSES.map((s, i) => (
-              <span key={s}>
-                {counts[s]} {STATUS_LABELS[s].toLowerCase()}
-                {i < STATUSES.length - 1 ? ', ' : ''}
-              </span>
-            ))}
-          </p>
-        </div>
         <GoalPanel store={store} year={year} read={readThisYear} today={today ?? new Date()} />
       </header>
-      <QuoteOfTheDay place="library" now={quoteDay} fetchImpl={quoteFetch} />
 
       <ReadingShelf
         books={books}

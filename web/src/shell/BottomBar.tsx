@@ -141,26 +141,26 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
             onClick={(e) => e.stopPropagation()}
             onKeyDown={keepTabInside}
           >
-            <Link to="/year" onClick={() => choose('/year')}>
-              Year in books
-            </Link>
             <Link to="/physical" onClick={() => choose('/physical')}>
               Physical library
+            </Link>
+            <Link to="/releases" onClick={() => choose('/releases')}>
+              New in Portugal
             </Link>
             <Link to="/news" onClick={() => choose('/news')}>
               Book news
             </Link>
-            <Link to="/releases" onClick={() => choose('/releases')}>
-              New in Portugal
+            <Link to="/year" onClick={() => choose('/year')}>
+              Year in books
+            </Link>
+            <Link to="/quotes" onClick={() => choose('/quotes')}>
+              Quotes
             </Link>
             <Link to="/import" onClick={() => choose('/import')}>
               Import
             </Link>
             <Link to="/tidy" onClick={() => choose('/tidy')}>
               Tidy up
-            </Link>
-            <Link to="/quotes" onClick={() => choose('/quotes')}>
-              Quotes
             </Link>
             <div className="more-sheet__row">
               <span>Theme</span>

@@ -10,7 +10,6 @@ import { LibraryStore } from '../sync/store'
 import { CoverContext } from '../covers/storage'
 import { ToastProvider } from '../ui/Toast'
 import { COLUMN_STORAGE_KEY, VIEW_STORAGE_KEY } from './columns'
-import { quoteOfTheDay } from '../quotes/daily'
 import { clearMedia, setPhone } from '../test-media'
 import { LibraryPage } from './LibraryPage'
 
@@ -283,16 +282,13 @@ describe('LibraryPage', () => {
     expect(screen.queryByRole('region', { name: 'Reading now' })).not.toBeInTheDocument()
   }, T)
 
-  it('countsTheBooksByStatus', async () => {
-    const store = await open([
-      book('a', { status: 'READING' }), book('b', { status: 'READ' }), book('c', { status: 'READ' }),
-    ])
+  it('theHeaderIsGone', async () => {
+    const store = await open([book('a', { status: 'READING' }), book('b', { status: 'READ' })])
     show(store)
-    const counts = screen.getByLabelText('Counts')
-    expect(counts).toHaveTextContent('3 books')
-    expect(counts).toHaveTextContent('1 reading')
-    expect(counts).toHaveTextContent('2 read')
-    expect(counts).toHaveTextContent('0 to buy')
+    // The page keeps its name for screen readers only; no counts line, no quote.
+    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toHaveClass('visually-hidden')
+    expect(screen.queryByLabelText('Counts')).not.toBeInTheDocument()
+    expect(screen.queryByRole('blockquote')).not.toBeInTheDocument()
   }, T)
 
   it('bulkSetStatusEditsEachSelectedBook', async () => {
@@ -1119,23 +1115,4 @@ describe('LibraryPage', () => {
     expect(order()).toEqual(['Bravo', 'Alpha', 'Charlie'])
   }, T)
 
-  it('theLibraryShowsTheQuoteOfTheDay', async () => {
-    const store = await open([book('1')])
-    const day = new Date(2026, 10, 16, 12)
-    const quote = quoteOfTheDay(day)
-    const fetchImpl = vi.fn().mockRejectedValue(new Error('offline'))
-    render(
-      <ToastProvider>
-        <LibraryPage store={store} year={2026} onAdd={vi.fn()} onOpen={vi.fn()} quoteDay={day} quoteFetch={fetchImpl} />
-      </ToastProvider>,
-    )
-    expect(screen.getByRole('blockquote')).toHaveAttribute('lang', quote.lang)
-    expect(screen.getByRole('link', { name: quote.author })).toBeInTheDocument()
-    // It lives in the band of the header and the shelf, which holds it in; not a layer over the whole page.
-    const band = screen.getByRole('blockquote').closest('.library-band')
-    expect(band).not.toBeNull()
-    expect(band).toContainElement(screen.getByRole('heading', { name: 'Library' }))
-    expect(band).not.toContainElement(screen.getByRole('searchbox', { name: 'Search' }))
-    await waitFor(() => expect(fetchImpl).toHaveBeenCalled())
-  }, T)
 })
