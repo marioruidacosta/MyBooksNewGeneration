@@ -7,6 +7,10 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.BookRepository
@@ -162,5 +166,42 @@ class HomeAndMoreUiTest {
         }
         compose.onNodeWithText("Account").assertExists()
         compose.onNodeWithText("Community").assertDoesNotExist()
+    }
+
+    private fun homeWithGoals(vararg goals: Pair<Int, Int>): HomeViewModel {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val challenges = ChallengeRepository(db.challengeDao())
+        runBlocking { for ((year, goal) in goals) challenges.setGoal(year, goal) }
+        val vm = HomeViewModel(repo, challenges, today = { kotlinx.datetime.LocalDate(2026, 12, 6) })
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+                }
+            }
+        }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+        compose.waitForIdle()
+        return vm
+    }
+
+    @Test
+    fun readingActivitySwipesBetweenChallenges() {
+        homeWithGoals(2026 to 30, 2025 to 20)
+        compose.onNodeWithText("2026 Reading Challenge").assertExists()
+        compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 1 of 2")
+        compose.onNodeWithTag("activityPager").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 2 of 2")
+        compose.onNodeWithText("2025 Reading Challenge").assertExists()
+    }
+
+    @Test
+    fun oneChallengeShowsNoDots() {
+        homeWithGoals(2026 to 30)
+        compose.onNodeWithText("2026 Reading Challenge").assertExists()
+        compose.onNodeWithTag("activityDots").assertDoesNotExist()
     }
 }

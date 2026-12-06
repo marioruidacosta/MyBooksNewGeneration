@@ -178,7 +178,7 @@ fun HomeScreen(
                     item(key = "openFailure") { OpenFailureBanner(openFailure, onOpenAccount) }
                 }
                 item {
-                    ChallengeCard(state, onClick = onOpenReadingActivity, modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+                    ActivityCarousel(state.cards, onClick = onOpenReadingActivity, modifier = Modifier.padding(top = 16.dp))
                 }
                 item {
                     if (state.reading.isEmpty()) {
@@ -315,34 +315,6 @@ private fun ProgressSheet(book: Book, error: String?, onSave: (input: String, by
             }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Button(onClick = { onSave(input, byPages) }, enabled = input.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Save") }
-        }
-    }
-}
-
-/** This year's challenge, or an invitation to set one. */
-@Composable
-private fun ChallengeCard(state: HomeState, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    ElevatedCard(onClick = onClick, modifier = modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Your reading activity", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            val challenge = state.challenge
-            if (challenge == null) {
-                Text("Set your ${state.year} reading goal", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "Choose how many books you want to read this year and follow your progress.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            } else {
-                Text("${challenge.year} Reading Challenge", style = MaterialTheme.typography.titleMedium)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(challenge.countText(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                    Text("${challenge.percent}%", style = MaterialTheme.typography.bodyMedium)
-                }
-                val shown = animatedProgress(challenge.percent / 100f)
-                LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth())
-                state.pace?.let { Text(it.text(), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
         }
     }
 }

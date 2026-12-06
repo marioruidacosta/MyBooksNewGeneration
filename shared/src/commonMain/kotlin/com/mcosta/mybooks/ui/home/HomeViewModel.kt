@@ -5,17 +5,18 @@ import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.ChallengeRepository
 import com.mcosta.mybooks.domain.Book
-import com.mcosta.mybooks.domain.ChallengeProgress
-import com.mcosta.mybooks.domain.Pace
+import com.mcosta.mybooks.challenges.DatedChallenges
+import com.mcosta.mybooks.ui.activity.ActivityCard
+import com.mcosta.mybooks.ui.activity.activityCards
+import com.mcosta.mybooks.ui.activity.datedProgress
+import com.mcosta.mybooks.ui.activity.yearChallenge
 import com.mcosta.mybooks.domain.ReadingStatus
-import com.mcosta.mybooks.domain.pace
 import com.mcosta.mybooks.domain.hasTag
 import com.mcosta.mybooks.data.PinnedTags
 import kotlinx.coroutines.flow.flowOf
 import com.mcosta.mybooks.ui.components.CoverRef
 import com.mcosta.mybooks.ui.detail.ProgressInput
 import com.mcosta.mybooks.ui.detail.parseProgress
-import com.mcosta.mybooks.domain.readIn
 import com.mcosta.mybooks.ui.today as currentDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -43,9 +44,8 @@ data class HomeState(
     /** To read, To buy, Read, then All books. */
     val shelves: List<Shelf> = emptyList(),
     val year: Int = 0,
-    /** This year's challenge, or null when it has no goal. */
-    val challenge: ChallengeProgress? = null,
-    val pace: Pace? = null,
+    /** "Your reading activity": every challenge, in order (see [activityCards]). */
+    val cards: List<ActivityCard> = emptyList(),
     /** Tags pinned to the home screen, in the order pinned. */
     val tags: List<BookGroup> = emptyList(),
     /** Books lent to someone; null when every book is at home. */
@@ -58,13 +58,17 @@ class HomeViewModel(
     challenges: ChallengeRepository,
     /** Tags pinned to the home screen; null shows none. */
     pinnedTags: PinnedTags? = null,
+    /** The library's challenges with dates; null where there are none (no library open). */
+    dated: DatedChallenges? = null,
     today: () -> LocalDate = { currentDate() },
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
 ) : ViewModel() {
-    val state: StateFlow<HomeState> = combine(repo.observeBooks(null, ""), challenges.observe(), pinnedTags?.tags ?: flowOf(emptyList())) { books, goals, pins ->
+    val state: StateFlow<HomeState> = combine(
+        repo.observeBooks(null, ""), challenges.observe(), pinnedTags?.tags ?: flowOf(emptyList()), dated?.challenges ?: flowOf(emptyList()),
+    ) { books, goals, pins, withDates ->
         val date = today()
-        val goal = goals.firstOrNull { it.year == date.year }
-        val progress = goal?.let { ChallengeProgress(it.year, it.goal, books.readIn(it.year, timeZone).size) }
+        val current = goals.firstOrNull { it.year == date.year }?.let { yearChallenge(books, it.year, it.goal, date, timeZone) }
+        val others = goals.filter { it.year != date.year }.map { yearChallenge(books, it.year, it.goal, date, timeZone) }
         HomeState(
             loaded = true,
             reading = books.filter { it.status == ReadingStatus.READING }
@@ -78,8 +82,7 @@ class HomeViewModel(
                 )
             },
             year = date.year,
-            challenge = progress,
-            pace = progress?.pace(date),
+            cards = activityCards(date, current, others, withDates.map { datedProgress(books, it, date, timeZone) }),
             tags = pins.map { tag -> group(tag, books.filter { it.hasTag(tag) }) },
             lent = books.filter { it.lentTo != null }.takeIf { it.isNotEmpty() }?.let { group("Lent out", it) },
         )

@@ -12,6 +12,8 @@ import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ChallengeProgress
 import com.mcosta.mybooks.domain.Pace
+import com.mcosta.mybooks.ui.activity.ActivityCard
+import com.mcosta.mybooks.ui.activity.YearChallenge
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.components.CoverRef
 import kotlinx.coroutines.launch
@@ -69,11 +71,13 @@ class HomeViewModelTest : MainDispatcherTest() {
         repo.importJson(BackupSerializer.encode(listOf(Book(title = "C", status = ReadingStatus.READ)), 0))
         val vm = vm()
         backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
-        assertNull(vm.state.value.challenge)
+        assertEquals(listOf<ActivityCard>(ActivityCard.Invite(2026)), vm.state.value.cards)
         assertEquals(2026, vm.state.value.year)
         challenges.setGoal(2026, 30)
-        assertEquals(ChallengeProgress(2026, 30, 1), vm.state.value.challenge)
-        assertEquals(Pace.Behind(24), vm.state.value.pace)
+        assertEquals(
+            ActivityCard.Year(YearChallenge(ChallengeProgress(2026, 30, 1), Pace.Behind(24))),
+            vm.state.value.cards.first(),
+        )
     }
 
     @Test

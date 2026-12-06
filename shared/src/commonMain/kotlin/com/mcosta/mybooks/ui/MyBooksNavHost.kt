@@ -328,7 +328,7 @@ fun MyBooksNavHost(
                 // The account's library couldn't be opened: the phone's is shown, and Home says so (as Account does).
                 val openFailed by container.libraries.openFailed.collectAsStateWithLifecycle()
                 HomeScreen(
-                    viewModel = viewModel { HomeViewModel(container.repository, container.challenges, pinnedTags = container.pinnedTags) },
+                    viewModel = viewModel { HomeViewModel(container.repository, container.challenges, pinnedTags = container.pinnedTags, dated = container.datedChallenges) },
                     snackbarHostState = snackbar,
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenShelf = { nav.navigate(Routes.shelf(it)) },
