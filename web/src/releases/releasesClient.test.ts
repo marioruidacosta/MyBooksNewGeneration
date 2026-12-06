@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { GENRES, monthLabel, RELEASES_BASE, ReleasesClient } from './releasesClient'
+import { GENRES, listCover, monthLabel, RELEASES_BASE, ReleasesClient, type ReleaseBook } from './releasesClient'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const book = (over: Record<string, unknown> = {}) => ({
@@ -116,5 +116,16 @@ describe('a list that never answers', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+})
+
+describe('a book in the list', () => {
+  const b: ReleaseBook = {
+    id: '1', isbn: '9789720000000', title: 'T', authors: [], translators: [], publisher: null, place: null, year: null,
+    genre: 'novel', link: null, cover: null,
+  }
+  it('aBookWithoutTheLibrarysCoverUsesOpenLibraryByIsbn', () => {
+    expect(listCover(b)).toBe('https://covers.openlibrary.org/b/isbn/9789720000000-M.jpg?default=false')
+    expect(listCover({ ...b, cover: 'https://x/c.jpg' })).toBe('https://x/c.jpg')
   })
 })

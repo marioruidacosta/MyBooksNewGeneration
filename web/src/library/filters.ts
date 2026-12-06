@@ -1,5 +1,5 @@
 import { searchKey } from '../text/keys'
-import { STATUSES, type Book, type Status } from '../sync/model'
+import { type Book, type Status } from '../sync/model'
 
 /** The app's words for the statuses. */
 export const STATUS_LABELS: Record<Status, string> = {
@@ -37,12 +37,6 @@ export function allTags(books: Book[]): string[] {
   const tags = new Set<string>()
   for (const b of books) b.tags.forEach((t) => tags.add(t))
   return [...tags].sort((a, b) => searchKey(a).localeCompare(searchKey(b)) || a.localeCompare(b))
-}
-
-export function countByStatus(books: Book[]): Record<Status, number> {
-  const counts = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<Status, number>
-  for (const b of books) counts[b.status]++
-  return counts
 }
 
 export const plural = (n: number, one: string, many: string = `${one}s`) => `${n} ${n === 1 ? one : many}`

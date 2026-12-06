@@ -18,7 +18,6 @@ import com.mcosta.mybooks.sync.SyncStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,14 +35,6 @@ data class AccountState(
     val message: String? = null,
     /** True once the community account was deleted; the screen then closes. */
     val deleted: Boolean = false,
-    /** True after signing out; the screen then closes. */
-    val signedOut: Boolean = false,
-    /** "Sign out" was tapped while the library syncs: a last sync runs before asking about the library. */
-    val preparingSignOut: Boolean = false,
-    /** "Sign out" was tapped while the library syncs: ask whether to keep a copy of it on this phone. */
-    val askKeepLibrary: Boolean = false,
-    /** With [askKeepLibrary]: what "Remove" would lose. */
-    val signOutCheck: SignOutCheck = SignOutCheck(),
     /** Where library sync stands; null where sync isn't set up. */
     val sync: SyncInfo? = null,
     /** The account's library couldn't be opened; nothing was deleted. */
@@ -83,10 +74,10 @@ class AccountViewModel(
     private val shrinker: PhotoShrinker,
     /** Activity sharing; null in tests that don't involve it (the switch then talks to the server only). */
     private val sharing: SharingStatus? = null,
-    /** Cloud sync of the library; null where it isn't set up (sign out then never asks about the library). */
+    /** Cloud sync of the library; null where it isn't set up. */
     private val sync: LibrarySync? = null,
     private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    /** Switches libraries on sign-out; null in tests without libraries (signing out then only ends the session). */
+    /** Switches libraries when the account is deleted; null in tests without libraries. */
     private val sessions: LibrarySessions<*>? = null,
     /** The phone's libraries, for the account library's open failure; null in tests without libraries. */
     private val libraries: Libraries<*>? = null,
@@ -149,79 +140,16 @@ class AccountViewModel(
         _state.update { s -> s.copy(blocked = s.blocked.filterNot { it.id == userId }) }
     }
 
-    private var preparing: Job? = null
-
-    /**
-     * "Sign out" tapped: while the library syncs, a last sync first (20 s at most), then ask whether to keep the
-     * library, saying what "Remove" would lose ([signOut] with the answer).
-     */
-    fun signOut() {
-        val syncing = sync != null && sync.status.value != SyncStatus.Off
-        if (syncing) {
-            if (preparing?.isActive == true) return
-            preparing = viewModelScope.launch {
-                _state.update { it.copy(preparingSignOut = true, message = null) }
-                try {
-                    val check = try {
-                        sync.prepareSignOut()
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (_: Exception) {
-                        // Nothing could be checked: warn rather than reassure.
-                        SignOutCheck(unconfirmed = true)
-                    }
-                    _state.update { it.copy(askKeepLibrary = true, signOutCheck = check) }
-                } finally {
-                    _state.update { it.copy(preparingSignOut = false) }
-                }
-            }
-            return
-        }
-        launchAction {
-            // Nothing to lose by keeping it: the account's library stays on the phone, and the phone shows its own.
-            leave(OnSignOut.KEEP) { services.auth.signOut() }
-            _state.update { AccountState(signedOut = true) }
-        }
-    }
-
-    /**
-     * The answer to the sign-out dialog (keep the library on this device, or remove it): the phone then shows its own library, and "Remove"
-     * deletes the account's.
-     */
-    fun signOut(keepLibrary: Boolean) = launchAction {
-        preparing?.cancel()
-        _state.update { it.copy(askKeepLibrary = false) }
-        leave(if (keepLibrary) OnSignOut.KEEP else OnSignOut.REMOVE) { services.auth.signOut() }
-        _state.update { AccountState(signedOut = true) }
-    }
-
     /** "Retry" after "Couldn't sync": tries again now instead of waiting. */
     fun retrySync() {
         val sync = sync ?: return
         viewModelScope.launch { sync.refresh() }
     }
 
-    /** The sign-out dialog was dismissed: still signed in. */
-    fun cancelSignOut() {
-        preparing?.cancel()
-        _state.update { it.copy(askKeepLibrary = false, preparingSignOut = false) }
-    }
-
     /** Deletes the account, and its library on this phone; the app then shows the sign-in screen. */
     fun deleteAccount() = launchAction {
-        leave(OnSignOut.REMOVE) { services.profiles.deleteAccount() }
+        leaveAccount(sessions, sync, OnSignOut.REMOVE) { services.profiles.deleteAccount() }
         _state.update { AccountState(deleted = true) }
-    }
-
-    /** Ends the session with [signOutOfServer], through [sessions] (which switches libraries) where there is one. */
-    private suspend fun leave(after: OnSignOut, signOutOfServer: suspend () -> Unit) {
-        if (sessions != null) return sessions.signOut(after, signOutOfServer)
-        sync?.signOut()
-        try {
-            signOutOfServer()
-        } finally {
-            sync?.signOutFinished()
-        }
     }
 
     fun dismissMessage() = _state.update { it.copy(message = null) }

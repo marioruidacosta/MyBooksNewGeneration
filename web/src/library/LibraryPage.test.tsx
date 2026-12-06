@@ -10,9 +10,9 @@ import { LibraryStore } from '../sync/store'
 import { CoverContext } from '../covers/storage'
 import { ToastProvider } from '../ui/Toast'
 import { COLUMN_STORAGE_KEY, VIEW_STORAGE_KEY } from './columns'
-import { quoteOfTheDay } from '../quotes/daily'
 import { clearMedia, setPhone } from '../test-media'
 import { LibraryPage } from './LibraryPage'
+import { CHALLENGE_PREFIX } from '../year/datedChallenge'
 
 const T = 10_000
 
@@ -65,12 +65,12 @@ async function open(books: Book[]) {
   return store
 }
 
-function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void } = {}) {
+function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void; onOpenChallenges?: () => void } = {}) {
   const onAdd = extra.onAdd ?? vi.fn()
   const onOpen = extra.onOpen ?? vi.fn()
   const page = () => (
     <ToastProvider>
-      <LibraryPage store={store} year={2026} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} />
+      <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={extra.onOpenChallenges} />
     </ToastProvider>
   )
   const view = render(page())
@@ -283,16 +283,13 @@ describe('LibraryPage', () => {
     expect(screen.queryByRole('region', { name: 'Reading now' })).not.toBeInTheDocument()
   }, T)
 
-  it('countsTheBooksByStatus', async () => {
-    const store = await open([
-      book('a', { status: 'READING' }), book('b', { status: 'READ' }), book('c', { status: 'READ' }),
-    ])
+  it('theHeaderIsGone', async () => {
+    const store = await open([book('a', { status: 'READING' }), book('b', { status: 'READ' })])
     show(store)
-    const counts = screen.getByLabelText('Counts')
-    expect(counts).toHaveTextContent('3 books')
-    expect(counts).toHaveTextContent('1 reading')
-    expect(counts).toHaveTextContent('2 read')
-    expect(counts).toHaveTextContent('0 to buy')
+    // The page keeps its name for screen readers only; no counts line, no quote.
+    expect(screen.getByRole('heading', { level: 1, name: 'Library' })).toHaveClass('visually-hidden')
+    expect(screen.queryByLabelText('Counts')).not.toBeInTheDocument()
+    expect(screen.queryByRole('blockquote')).not.toBeInTheDocument()
   }, T)
 
   it('bulkSetStatusEditsEachSelectedBook', async () => {
@@ -559,6 +556,57 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(30)
   }, T)
 
+  it('readingActivityShowsEveryChallenge', async () => {
+    const store = await open([book('a', { status: 'READ', dateRead: new Date(2026, 9, 10).getTime() })])
+    store.edit('challenges', '2026', { goal: 10 })
+    store.edit('challenges', '2025', { goal: 5 })
+    store.setPref(CHALLENGE_PREFIX + 'c1', JSON.stringify({ name: 'Autumn', goal: 4, start: '2026-10-01', end: '2026-12-31' }))
+    const scrollBy = vi.fn()
+    const had = Element.prototype.scrollBy
+    Element.prototype.scrollBy = scrollBy
+    try {
+      const user = userEvent.setup({ delay: null })
+      show(store)
+      const activity = screen.getByRole('region', { name: 'Your reading activity' })
+      const cards = within(activity).getAllByRole('listitem')
+      expect(cards.map((c) => within(c).getByRole('heading').textContent)).toEqual([
+        '2026 Reading Challenge', 'Autumn', '2025 Reading Challenge',
+      ])
+      expect(within(cards[0]).getByRole('link', { name: '2026 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges`)
+      expect(within(cards[0]).getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(10)
+      expect(within(cards[1]).getByText('1 of 4 books')).toBeInTheDocument()
+      expect(within(cards[1]).getByText('1 Oct – 31 Dec 2026 · On track')).toBeInTheDocument()
+      expect(within(cards[2]).getByText('Ended 5 books short')).toBeInTheDocument()
+      expect(within(cards[2]).queryByRole('spinbutton')).not.toBeInTheDocument()
+      expect(screen.getByTestId('activity-dots')).toHaveAccessibleName('Challenge 1 of 3')
+      await user.click(within(activity).getByRole('button', { name: 'Next' }))
+      expect(scrollBy).toHaveBeenCalledTimes(1)
+    } finally {
+      Element.prototype.scrollBy = had
+    }
+  }, T)
+
+  it('aChallengeTitleOpensChallengesWithoutReloading', async () => {
+    const store = await open([])
+    store.edit('challenges', '2026', { goal: 10 })
+    const onOpenChallenges = vi.fn()
+    show(store, { onOpenChallenges })
+    const link = screen.getByRole('link', { name: '2026 Reading Challenge' })
+    const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 })
+    link.dispatchEvent(click)
+    expect(onOpenChallenges).toHaveBeenCalledTimes(1)
+    expect(click.defaultPrevented).toBe(true)
+  }, T)
+
+  it('oneChallengeShowsNoDots', async () => {
+    const store = await open([])
+    show(store)
+    const activity = screen.getByRole('region', { name: 'Your reading activity' })
+    expect(within(activity).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByTestId('activity-dots')).not.toBeInTheDocument()
+    expect(within(activity).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+  }, T)
+
   it('keysFocusSearchAddABookAndOpenOne', async () => {
     const store = await open([book('a', { title: 'Alpha' })])
     const user = userEvent.setup({ delay: null })
@@ -628,7 +676,7 @@ describe('LibraryPage', () => {
     const covers = { owner: 'u-batch', storage: { from: () => ({ upload: vi.fn(), createSignedUrls }) } }
     render(
       <CoverContext.Provider value={covers}>
-        <LibraryPage store={store} year={2026} onAdd={vi.fn()} onOpen={vi.fn()} />
+        <LibraryPage store={store} onAdd={vi.fn()} onOpen={vi.fn()} />
       </CoverContext.Provider>,
     )
     await waitFor(() => expect(document.querySelectorAll('img[src^="https://signed.example/"]')).toHaveLength(3))
@@ -1119,23 +1167,4 @@ describe('LibraryPage', () => {
     expect(order()).toEqual(['Bravo', 'Alpha', 'Charlie'])
   }, T)
 
-  it('theLibraryShowsTheQuoteOfTheDay', async () => {
-    const store = await open([book('1')])
-    const day = new Date(2026, 10, 16, 12)
-    const quote = quoteOfTheDay(day)
-    const fetchImpl = vi.fn().mockRejectedValue(new Error('offline'))
-    render(
-      <ToastProvider>
-        <LibraryPage store={store} year={2026} onAdd={vi.fn()} onOpen={vi.fn()} quoteDay={day} quoteFetch={fetchImpl} />
-      </ToastProvider>,
-    )
-    expect(screen.getByRole('blockquote')).toHaveAttribute('lang', quote.lang)
-    expect(screen.getByRole('link', { name: quote.author })).toBeInTheDocument()
-    // It lives in the band of the header and the shelf, which holds it in; not a layer over the whole page.
-    const band = screen.getByRole('blockquote').closest('.library-band')
-    expect(band).not.toBeNull()
-    expect(band).toContainElement(screen.getByRole('heading', { name: 'Library' }))
-    expect(band).not.toContainElement(screen.getByRole('searchbox', { name: 'Search' }))
-    await waitFor(() => expect(fetchImpl).toHaveBeenCalled())
-  }, T)
 })

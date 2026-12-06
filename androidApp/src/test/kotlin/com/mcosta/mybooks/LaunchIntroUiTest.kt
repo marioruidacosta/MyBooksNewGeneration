@@ -1,17 +1,26 @@
 package com.mcosta.mybooks
 
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import com.mcosta.mybooks.quotes.QUOTES
+import com.mcosta.mybooks.quotes.StartQuotes
 import com.mcosta.mybooks.ui.components.LAUNCH_INTRO_TAG
 import com.mcosta.mybooks.ui.components.LaunchIntro
+import com.mcosta.mybooks.ui.components.Opening
+import com.mcosta.mybooks.ui.components.START_QUOTE_TAG
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -24,6 +33,19 @@ class LaunchIntroUiTest {
     private fun show(reduceMotion: Boolean) {
         compose.mainClock.autoAdvance = false
         compose.setContent { MyBooksTheme { LaunchIntro(reduceMotion) { done++ } } }
+    }
+
+    /** Draws the first quote. */
+    private val first = object : Random() {
+        override fun nextBits(bitCount: Int) = 0
+    }
+
+    private fun open(show: Boolean) {
+        compose.mainClock.autoAdvance = false
+        val quotes = StartQuotes(null, portraits = null, random = first)
+        compose.setContent {
+            MyBooksTheme { Opening(show, quotes, reduceMotion = false, scope = CoroutineScope(Dispatchers.Unconfined)) { done++ } }
+        }
     }
 
     @Test
@@ -50,5 +72,40 @@ class LaunchIntroUiTest {
         show(reduceMotion = true)
         compose.mainClock.advanceTimeBy(1_000)
         assertEquals(1, done)
+    }
+
+    @Test
+    fun theQuoteFollowsTheIntro() {
+        open(show = true)
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onNodeWithTag(LAUNCH_INTRO_TAG).assertDoesNotExist()
+        compose.onNodeWithText("— ${QUOTES[0].author}").assertExists()
+        compose.onNodeWithText(QUOTES[0].work).assertExists()
+        assertEquals(0, done)
+        // 1.8 s from the end of the intro, then the fade.
+        compose.mainClock.advanceTimeBy(2_300)
+        compose.onNodeWithTag(START_QUOTE_TAG).assertDoesNotExist()
+        assertEquals(1, done)
+    }
+
+    @Test
+    fun aTapSkipsTheQuote() {
+        open(show = true)
+        compose.mainClock.advanceTimeBy(2_000)
+        // TalkBack can skip it too.
+        compose.onNodeWithTag(START_QUOTE_TAG).assertHasClickAction()
+        compose.onNodeWithTag(START_QUOTE_TAG).performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithTag(START_QUOTE_TAG).assertDoesNotExist()
+        assertEquals(1, done)
+    }
+
+    @Test
+    fun noQuoteWithoutTheIntro() {
+        open(show = false)
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithTag(LAUNCH_INTRO_TAG).assertDoesNotExist()
+        compose.onNodeWithTag(START_QUOTE_TAG).assertDoesNotExist()
+        assertEquals(0, done)
     }
 }

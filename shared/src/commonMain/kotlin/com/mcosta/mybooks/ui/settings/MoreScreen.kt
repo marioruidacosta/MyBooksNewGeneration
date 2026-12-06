@@ -23,7 +23,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 /** The bottom bar's last tab: what doesn't need a tab of its own. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MoreScreen(onOpenPhysical: () -> Unit, onOpenNews: () -> Unit, onOpenQuotes: () -> Unit, onOpenSettings: () -> Unit) {
+fun MoreScreen(
+    onOpenPhysical: () -> Unit,
+    onOpenNews: () -> Unit,
+    onOpenQuotes: () -> Unit,
+    onOpenSettings: () -> Unit,
+    /** The "Sign out" row, last; null where there is no account (no server settings). */
+    signOut: (@Composable () -> Unit)?,
+) {
     Scaffold(topBar = { TopAppBar(title = { Text("More") }) }) { padding ->
         Column(Modifier.padding(padding)) {
             MoreRow(Icons.AutoMirrored.Filled.MenuBook, "Physical library", "Your bookcases, and where each book is", onOpenPhysical)
@@ -33,6 +40,10 @@ fun MoreScreen(onOpenPhysical: () -> Unit, onOpenNews: () -> Unit, onOpenQuotes:
             MoreRow(Icons.Filled.FormatQuote, "Quotes", "Every quote you've saved", onOpenQuotes)
             HorizontalDivider()
             MoreRow(Icons.Filled.Settings, "Settings", "Account, appearance, notifications and backup", onOpenSettings)
+            if (signOut != null) {
+                HorizontalDivider()
+                signOut()
+            }
         }
     }
 }

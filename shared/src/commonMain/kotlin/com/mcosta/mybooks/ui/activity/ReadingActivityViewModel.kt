@@ -3,7 +3,6 @@ package com.mcosta.mybooks.ui.activity
 import kotlin.uuid.Uuid
 import kotlin.uuid.ExperimentalUuidApi
 import kotlinx.coroutines.flow.flowOf
-import com.mcosta.mybooks.domain.readBetween
 import com.mcosta.mybooks.domain.datedProblem
 import com.mcosta.mybooks.domain.DatedChallenge
 import com.mcosta.mybooks.challenges.DatedChallenges
@@ -15,7 +14,6 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ChallengeProgress
 import com.mcosta.mybooks.domain.MAX_GOAL
 import com.mcosta.mybooks.domain.Pace
-import com.mcosta.mybooks.domain.pace
 import com.mcosta.mybooks.domain.readIn
 import com.mcosta.mybooks.domain.readWithoutDate
 import com.mcosta.mybooks.domain.YearStats
@@ -73,20 +71,14 @@ class ReadingActivityViewModel(
         repo.observeBooks(null, ""), challenges.observe(), statsYear, dated?.challenges ?: flowOf(emptyList()),
     ) { books, goals, chosen, withDates ->
         val date = today()
-        fun challenge(year: Int, goal: Int): YearChallenge {
-            val progress = ChallengeProgress(year, goal, books.readIn(year, timeZone).size)
-            return YearChallenge(progress, progress.pace(date))
-        }
+        fun challenge(year: Int, goal: Int): YearChallenge = yearChallenge(books, year, goal, date, timeZone)
         ReadingActivityState(
             loaded = true,
             year = date.year,
             current = goals.firstOrNull { it.year == date.year }?.let { challenge(it.year, it.goal) },
             readThisYear = books.readIn(date.year, timeZone),
             others = goals.filter { it.year != date.year }.map { challenge(it.year, it.goal) },
-            dated = withDates.map { c ->
-                val read = books.readBetween(c, timeZone).size
-                DatedProgress(c, read, c.pace(read, date))
-            },
+            dated = withDates.map { c -> datedProgress(books, c, date, timeZone) },
             withoutDate = books.readWithoutDate().size,
             statsYears = statsYears(books, date.year, timeZone),
             stats = readingStats(books, chosen ?: date.year, timeZone),

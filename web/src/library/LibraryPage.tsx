@@ -9,21 +9,19 @@ import { FinishDialog } from '../book/FinishDialog'
 import { atTheEnd, progressChange } from '../book/progress'
 import { statusChange } from '../book/status'
 import { bookToFields } from '../sync/codec'
-import type { PortraitFetch } from '../quotes/daily'
-import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 import { STATUSES, type Book, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { useToast } from '../ui/toastContext'
 import { BulkBar, type BulkActions } from './BulkBar'
-import { challengePercent, countText, pace, paceText } from './challenge'
 import { CoverGrid } from './CoverGrid'
+import { ReadingActivity } from './ReadingActivity'
 import { ReadingShelf } from './ReadingShelf'
 import {
   COLUMN_LABELS, COLUMN_STORAGE_KEY, DEFAULT_VISIBILITY, makeColumns, VIEW_STORAGE_KEY, type CellActions, type ColumnId,
   type LibraryView,
 } from './columns'
 import {
-  allTags, countByStatus, matches, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
+  allTags, matches, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
 } from './filters'
 import { loadKept, saveKept } from './keptFilters'
 
@@ -80,95 +78,18 @@ function isTyping(target: EventTarget | null): boolean {
   return target.tagName === 'INPUT' && !['checkbox', 'radio', 'button'].includes((target as HTMLInputElement).type)
 }
 
-function GoalEditor({ store, year }: { store: LibraryStore; year: number }) {
-  const goal = useSyncExternalStore(store.subscribe, () => store.goal(year))
-  const [draft, setDraft] = useState<string | null>(null)
-
-  const commit = () => {
-    if (draft === null) return
-    setDraft(null)
-    const n = Number(draft)
-    // An empty or odd value goes back to the saved one.
-    if (draft.trim() === '' || !Number.isInteger(n) || n < 0 || n === goal) return
-    store.edit('challenges', String(year), { goal: n })
-  }
-
-  return (
-    <label className="goal">
-      <span>Goal</span>
-      <input
-        type="number"
-        min={0}
-        aria-label={`${year} goal`}
-        value={draft ?? (goal === null ? '' : String(goal))}
-        onChange={(e) => setDraft(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') commit()
-          else if (e.key === 'Escape') setDraft(null)
-        }}
-      />
-    </label>
-  )
-}
-
-/** How far the year's reading is towards its goal; nothing when there's no goal. */
-function GoalBar({ store, year, read }: { store: LibraryStore; year: number; read: number }) {
-  const goal = useSyncExternalStore(store.subscribe, () => store.goal(year))
-  if (goal === null || goal <= 0) return null
-  return (
-    <span
-      className="goal-bar"
-      role="progressbar"
-      aria-label={`${year} goal progress`}
-      aria-valuemin={0}
-      aria-valuemax={goal}
-      aria-valuenow={Math.min(read, goal)}
-    >
-      <span style={{ width: `${Math.min(100, (read / goal) * 100)}%` }} />
-    </span>
-  )
-}
-
-/** The year's reading challenge as the app shows it: "22 of 25 books", the per cent, the bar and the pace. */
-function GoalPanel({ store, year, read, today }: { store: LibraryStore; year: number; read: number; today: Date }) {
-  const goal = useSyncExternalStore(store.subscribe, () => store.goal(year))
-  const set = goal !== null && goal > 0
-  return (
-    <section className="goal-panel" aria-label="Reading challenge">
-      <h2 className="goal-title">{set ? `${String(year)} Reading Challenge` : `Set your ${String(year)} reading goal`}</h2>
-      {set ? (
-        <>
-          <p className="goal-count">
-            <span>{countText(read, goal)}</span>
-            <span>{challengePercent(read, goal)}%</span>
-          </p>
-          <GoalBar store={store} year={year} read={read} />
-          <p className="goal-pace">{paceText(pace(year, goal, read, today))}</p>
-        </>
-      ) : (
-        <p className="goal-pace">Choose how many books you want to read this year and follow your progress.</p>
-      )}
-      <GoalEditor store={store} year={year} />
-    </section>
-  )
-}
-
 export type LibraryPageProps = {
   store: LibraryStore
-  /** The year whose goal is shown; this year when left out. */
-  year?: number
   onAdd: () => void
   onOpen: (id: string) => void
-  /** The day whose quote shows, and what brings its portrait; today and the browser's fetch when left out. */
-  quoteDay?: Date
-  quoteFetch?: PortraitFetch
-  /** The day the challenge's pace is measured on; today when left out. */
+  /** Opens the Challenges page from a challenge's title; a plain link when left out. */
+  onOpenChallenges?: () => void
+  /** The day the challenges are measured on; today when left out. */
   today?: Date
 }
 
 /** Every book in a table: sort, search, filter, choose several and change them together. */
-export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onOpen, quoteDay, quoteFetch, today }: LibraryPageProps) {
+export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today }: LibraryPageProps) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const firstVisitOffline = useSyncExternalStore(store.subscribe, () => store.firstVisitOffline)
   // Newest first until a column is chosen.
@@ -243,11 +164,6 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
   // Only books you can see are changed.
   const selected = table.getFilteredSelectedRowModel().rows.map((r) => r.original)
   const tags = useMemo(() => allTags(books), [books])
-  const counts = useMemo(() => countByStatus(books), [books])
-  const readThisYear = useMemo(
-    () => books.filter((b) => b.status === 'READ' && b.dateRead !== null && new Date(b.dateRead).getFullYear() === year).length,
-    [books, year],
-  )
 
   const remove = useCallback(() => {
     if (selected.length === 0) return
@@ -354,22 +270,8 @@ export function LibraryPage({ store, year = new Date().getFullYear(), onAdd, onO
   return (
     <main className="library-page">
       <div className="library-band">
-      <header className="library-head">
-        <div className="library-title">
-          <h1>Library</h1>
-          <p className="counts" aria-label="Counts">
-            {plural(books.length, 'book')}:{' '}
-            {STATUSES.map((s, i) => (
-              <span key={s}>
-                {counts[s]} {STATUS_LABELS[s].toLowerCase()}
-                {i < STATUSES.length - 1 ? ', ' : ''}
-              </span>
-            ))}
-          </p>
-        </div>
-        <GoalPanel store={store} year={year} read={readThisYear} today={today ?? new Date()} />
-      </header>
-      <QuoteOfTheDay place="library" now={quoteDay} fetchImpl={quoteFetch} />
+      <h1 className="visually-hidden">Library</h1>
+      <ReadingActivity store={store} today={today ?? new Date()} onOpenChallenges={onOpenChallenges} />
 
       <ReadingShelf
         books={books}

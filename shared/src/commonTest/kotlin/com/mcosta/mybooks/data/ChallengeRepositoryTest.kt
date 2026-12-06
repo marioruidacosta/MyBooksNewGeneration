@@ -1,11 +1,13 @@
 package com.mcosta.mybooks.data
 
 import com.mcosta.mybooks.data.backup.BackupSerializer
+import com.mcosta.mybooks.data.db.ChallengeEntity
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.Challenge
 import com.mcosta.mybooks.domain.ReadingStatus
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,10 +15,19 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 
 class ChallengeRepositoryTest {
-    private val challenges = ChallengeRepository(FakeChallengeDao())
+    private val dao = FakeChallengeDao()
+    private val challenges = ChallengeRepository(dao)
     private val repo = BookRepository(FakeBookDao(), object : BookLookupService {
         override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
     }, clock = { 1000L }, challenges = challenges)
+
+    /** A goal of 0 (the webapp's "no goal", synced as it is) is no challenge, as on the web. */
+    @Test
+    fun aGoalOfZeroIsNoGoal() = runTest {
+        challenges.setGoal(2026, 30)
+        dao.upsert(ChallengeEntity(2025, 0))
+        assertEquals(listOf(Challenge(2026, 30)), challenges.observe().first())
+    }
 
     @Test
     fun oneGoalPerYearNewestFirst() = runTest {

@@ -67,10 +67,14 @@ private const val FADE_MS = 350
  * website's Night green, or on its paper in light mode. The launch screen before it has the same background
  * (launch_background in the Android app's resources), so starting the app doesn't flash.
  */
-private class IntroColors(val background: Color, val word: Color, val shelf: Color)
+internal class IntroColors(val background: Color, val word: Color, val shelf: Color)
 
 private val NIGHT = IntroColors(Color(0xFF0F1C18), Color(0xFFF3DCA6), Color(0xFFD9A54A))
 private val DAY = IntroColors(Color(0xFFFBF7F0), Color(0xFF6E5414), Color(0xFFA07C1C))
+
+/** The intro's colours for the system's light or dark mode; the quote after it uses them too. */
+@Composable
+internal fun introColors(): IntroColors = if (isSystemInDarkTheme()) NIGHT else DAY
 
 /**
  * Opening the app, as on the website: the owl appears, the name rises in beside it, a shelf line draws under them,
@@ -113,7 +117,7 @@ fun LaunchIntro(reduceMotion: Boolean, onDone: () -> Unit) {
         }
         leave()
     }
-    val colors = if (isSystemInDarkTheme()) NIGHT else DAY
+    val colors = introColors()
     Box(
         Modifier.fillMaxSize()
             .graphicsLayer { alpha = shown.value }

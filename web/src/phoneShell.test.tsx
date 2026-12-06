@@ -70,6 +70,23 @@ describe('the phone layout', () => {
     expect(h.signOut).toHaveBeenCalled()
   })
 
+  it('moreListsItsPagesInOrder', async () => {
+    setPhone(true)
+    const user = userEvent.setup({ delay: null })
+    render(<App createApi={() => api} />)
+    const bar = await screen.findByRole('navigation', { name: 'Main' })
+    await user.click(within(bar).getByRole('button', { name: 'More' }))
+    const menu = screen.getByRole('dialog', { name: 'More' })
+    expect(within(menu).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
+      'Physical library', 'New in Portugal', 'Book news', 'Year in books', 'Quotes', 'Import', 'Tidy up',
+    ])
+    // Then the theme, then signing out, last.
+    const theme = within(menu).getByText('Theme')
+    const signOut = within(menu).getByRole('button', { name: 'Sign out' })
+    expect(within(menu).getByRole('link', { name: 'Tidy up' }).compareDocumentPosition(theme) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(theme.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('theMoreMenuClosesOnEscapeAndWhenAPageIsChosen', async () => {
     setPhone(true)
     const user = userEvent.setup({ delay: null })
@@ -96,13 +113,13 @@ describe('the phone layout', () => {
 
     await user.click(more)
     const menu = screen.getByRole('dialog', { name: 'More' })
-    expect(within(menu).getByRole('link', { name: 'Year in books' })).toHaveFocus()
+    expect(within(menu).getByRole('link', { name: 'Physical library' })).toHaveFocus()
 
     // Tab never leaves the sheet: from the last item it wraps to the first, and back.
     await user.tab({ shift: true })
     expect(within(menu).getByRole('button', { name: 'Sign out' })).toHaveFocus()
     await user.tab()
-    expect(within(menu).getByRole('link', { name: 'Year in books' })).toHaveFocus()
+    expect(within(menu).getByRole('link', { name: 'Physical library' })).toHaveFocus()
 
     // Escape, and a tap outside, return focus to More.
     await user.keyboard('{Escape}')

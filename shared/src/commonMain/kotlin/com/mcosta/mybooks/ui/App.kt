@@ -2,7 +2,7 @@ package com.mcosta.mybooks.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import com.mcosta.mybooks.ui.components.LaunchIntro
+import com.mcosta.mybooks.ui.components.Opening
 import com.mcosta.mybooks.ui.components.LaunchIntroShown
 import com.mcosta.mybooks.ui.components.LocalReduceMotion
 import com.mcosta.mybooks.ui.components.rememberReduceMotion
@@ -73,11 +73,12 @@ fun App(
         }
         // Over everything, once per start of the app: turning the phone or coming back from the background doesn't
         // show it again.
-        var intro by remember { mutableStateOf(showIntro && !LaunchIntroShown.value) }
-        if (intro) {
-            LaunchIntro(rememberReduceMotion()) {
+        // The intro, then a writer's quote; the intro counts as shown once the quote has gone.
+        var opening by remember { mutableStateOf(showIntro && !LaunchIntroShown.value) }
+        if (opening) {
+            Opening(show = true, container.startQuotes, rememberReduceMotion(), container.applicationScope) {
                 LaunchIntroShown.value = true
-                intro = false
+                opening = false
             }
         }
     }

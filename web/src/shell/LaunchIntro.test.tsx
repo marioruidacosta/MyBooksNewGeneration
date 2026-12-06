@@ -39,6 +39,15 @@ describe('LaunchIntro', () => {
     expect(again.container.querySelector('.launch-intro')).toHaveClass('launch-intro--leaving')
   })
 
+  it('callsOnGoneWhenFinished', () => {
+    const onGone = vi.fn()
+    render(<LaunchIntro reducedMotion={false} onGone={onGone} />)
+    after(1500)
+    expect(onGone).not.toHaveBeenCalled()
+    after(350)
+    expect(onGone).toHaveBeenCalledTimes(1)
+  })
+
   it('withReducedMotionItIsBrief', () => {
     const { container } = render(<LaunchIntro reducedMotion />)
     after(500)

@@ -81,11 +81,11 @@ class SyncWiringTest : MainDispatcherTest() {
     }
 
     @Test
-    fun signOutFromTheAccountScreenShowsThePhoneLibrary() = runTest(timeout = 30.seconds) {
+    fun signOutFromMoreShowsThePhoneLibrary() = runTest(timeout = 30.seconds) {
         val app = FakeLibraries(this, fake, engineJob).also { it.start() }
         app.signIn(ana)
         advanceUntilIdle()
-        val vm = AccountViewModel(fake.services, shrinker, sync = app.active.sync, workDispatcher = mainDispatcher, sessions = app.sessions)
+        val vm = com.mcosta.mybooks.ui.social.SignOutViewModel(fake.services, sync = app.active.sync, sessions = app.sessions)
 
         vm.signOut()
         advanceUntilIdle()

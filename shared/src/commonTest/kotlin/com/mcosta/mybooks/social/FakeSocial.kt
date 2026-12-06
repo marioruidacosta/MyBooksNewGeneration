@@ -6,7 +6,6 @@ import com.mcosta.mybooks.social.model.BookReview
 import com.mcosta.mybooks.social.model.BookScore
 import com.mcosta.mybooks.social.model.CommunitySuggestion
 import com.mcosta.mybooks.social.model.FriendReading
-import com.mcosta.mybooks.social.model.SuggestedReader
 import com.mcosta.mybooks.social.model.FriendWithBook
 import com.mcosta.mybooks.social.model.FEED_PAGE_SIZE
 import com.mcosta.mybooks.social.model.FeedBook
@@ -63,12 +62,6 @@ class FakeSocial {
     /** friendsWithBook() answers by ISBN; [failWithBook] makes it fail. */
     var withBook = mapOf<String, List<FriendWithBook>>()
     var failWithBook = false
-    /** suggestedReaders() answers; [failSuggested] makes it fail. */
-    var suggested = emptyList<SuggestedReader>()
-    var failSuggested = false
-    var suggestedCalls = 0
-    /** When set, suggestedReaders() waits for it before answering. */
-    var suggestedGate: kotlinx.coroutines.CompletableDeferred<Unit>? = null
     /** Book suggestions waiting for each person; [failSuggestions] makes the calls fail. */
     val suggestionsFor = mutableMapOf<String, MutableList<com.mcosta.mybooks.social.model.BookSuggestion>>()
     var failSuggestions = false
@@ -271,13 +264,6 @@ class FakeSocial {
         }
         override suspend fun cancelRequest(userId: String) { check(); pending -= (me() to userId) }
         override suspend fun removeFriend(userId: String) { check(); friendsSet -= setOf(me(), userId) }
-        override suspend fun suggestedReaders(): List<SuggestedReader> {
-            check()
-            suggestedCalls++
-            suggestedGate?.await()
-            if (failSuggested) throw SocialException(SocialException.Kind.OFFLINE, "offline")
-            return suggested
-        }
     }
 
     val safetyService = object : SafetyService {

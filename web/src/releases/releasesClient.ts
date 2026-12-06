@@ -92,6 +92,12 @@ function toBook(v: unknown): ReleaseBook | null {
   }
 }
 
+/** Open Library's cover for an ISBN; `default=false` makes a book without one a 404 (the title cover then shows). */
+export const openLibraryCover = (isbn: string): string => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`
+
+/** The cover to show for a new book: the National Library's, else Open Library's by ISBN (as on Android). */
+export const listCover = (b: ReleaseBook): string => b.cover ?? openLibraryCover(b.isbn)
+
 /** A list that hasn't answered by then counts as failed. */
 const TIMEOUT_MS = 30_000
 

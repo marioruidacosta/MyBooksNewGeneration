@@ -74,7 +74,8 @@ describe('New in Portugal', () => {
     expect(within(screen.getByLabelText('Month')).getAllByRole('option').map((o) => o.textContent)).toEqual(['November 2026', 'October 2026', 'September 2026'])
     expect(titles()).toEqual(['Amor', 'Mar', 'Zebra'])
     expect(screen.getByText('3 books')).toBeInTheDocument()
-    expect(row('Zebra')).toHaveTextContent('José Saramago · Caminho')
+    expect(within(row('Zebra')).getByText('José Saramago')).toBeInTheDocument()
+    expect(within(row('Zebra')).getByText('Caminho')).toBeInTheDocument()
     expect(client.books).toHaveBeenCalledTimes(1)
   }, T)
 
@@ -132,7 +133,9 @@ describe('New in Portugal', () => {
     expect(chip).toHaveAttribute('aria-pressed', 'true')
     expect(titles()).toEqual(['Zebra'])
     // Added from there, it stays to be seen.
-    await user.click(within(row('Zebra')).getByRole('button', { name: 'To read' }))
+    await user.click(within(row('Zebra')).getByRole('button', { name: 'Zebra' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'To read' }))
+    await user.keyboard('{Escape}')
     expect(titles()).toEqual(['Zebra'])
     await user.click(screen.getByRole('button', { name: /For you/ }))
     expect(titles()).toHaveLength(3)
@@ -271,37 +274,6 @@ describe('New in Portugal', () => {
     await waitFor(() => expect(titles()).toEqual(['Crime']))
   }, T)
 
-  it('anotherVolumeIsAHintAndCanBeAdded', async () => {
-    const user = userEvent.setup()
-    const volumes = [book('v1', { title: 'Naruto' }), book('v2', { title: 'Naruto' })]
-    render(page(fakeClient({ books: async () => volumes })))
-    await ready()
-    await user.click(within(rows()[0]).getByRole('button', { name: 'To read' }))
-    expect(rows()[0]).toHaveTextContent('In your library · To read')
-    expect(rows()[1]).toHaveTextContent('You have this title · To read')
-    await user.click(within(rows()[1]).getByRole('button', { name: 'To read' }))
-    expect(store.books()).toHaveLength(2)
-    expect(rows()[1]).toHaveTextContent('In your library · To read')
-  }, T)
-
-  it('undoThatCantSaysSo', async () => {
-    const user = userEvent.setup()
-    render(page())
-    await ready()
-    await user.click(within(row('Mar')).getByRole('button', { name: 'To read' }))
-    act(() => store.edit('books', store.books()[0].id, { rating: 4 }))
-    await user.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(screen.getByText('It was changed since, so it stays in your library.')).toBeInTheDocument()
-    expect(store.books()).toHaveLength(1)
-  }, T)
-
-  it('eachRowsButtonsNameTheirBook', async () => {
-    render(page())
-    await ready()
-    expect(within(row('Mar')).getByRole('button', { name: 'To read' })).toHaveAccessibleDescription('Mar')
-    expect(within(row('Mar')).getByRole('button', { name: 'To buy' })).toHaveAccessibleDescription('Mar')
-  }, T)
-
   it('theLastShowMoreMovesToTheNewRows', async () => {
     const many = Array.from({ length: 50 }, (_, i) => book(String(i).padStart(4, '0')))
     render(page(fakeClient({ books: async () => many })))
@@ -339,8 +311,8 @@ describe('New in Portugal', () => {
   it('catalogueMarksInAPublisherAreNotShown', async () => {
     render(page(fakeClient({ books: async () => [book('a', { title: 'Sem', publisher: 's.n.]' }), book('b', { title: 'Com', publisher: '[Caminho]' })] })))
     await ready()
-    expect(row('Sem').querySelector('.hint')?.textContent).toBe('Autor Um')
-    expect(row('Com').querySelector('.hint')?.textContent).toBe('Autor Um · Caminho')
+    expect(row('Sem').querySelector('.hint')).toBeNull()
+    expect(row('Com').querySelector('.hint')?.textContent).toBe('Caminho')
   }, T)
 
   it('aListWithNoMonthsSaysSo', async () => {
@@ -384,32 +356,6 @@ describe('New in Portugal', () => {
     expect(error).not.toHaveBeenCalled()
   }, T)
 
-  it('aBookIsAddedWithUndo', async () => {
-    const user = userEvent.setup()
-    render(page())
-    await ready()
-    await user.click(within(row('Mar')).getByRole('button', { name: 'To buy' }))
-    expect(store.books()).toMatchObject([{ title: 'Mar', status: 'WISHLIST' }])
-    expect(row('Mar')).toHaveTextContent('In your library · To buy')
-    expect(within(row('Mar')).queryByRole('button', { name: 'To read' })).not.toBeInTheDocument()
-    expect(screen.getByText('Added to To buy.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(store.books()).toEqual([])
-    expect(within(row('Mar')).getByRole('button', { name: 'To read' })).toBeInTheDocument()
-    await user.click(within(row('Mar')).getByRole('button', { name: 'To read' }))
-    await user.click(within(row('Mar')).getByRole('button', { name: 'Open' }))
-    expect(onOpen).toHaveBeenCalledWith(store.books()[0].id)
-  }, T)
-
-  it('whatYouHaveSaysSo', async () => {
-    const id = createBook(store, { isbn: 'isbn-a', title: 'x', authors: ['y'], publisher: null, year: null, pages: null, coverUrl: null, description: null }, { status: 'READ' })
-    render(page())
-    await ready()
-    expect(row('Zebra')).toHaveTextContent('In your library · Read')
-    await userEvent.click(within(row('Zebra')).getByRole('button', { name: 'Open' }))
-    expect(onOpen).toHaveBeenCalledWith(id)
-  }, T)
-
   it('theChoicesAreThereAfterAnotherPage', async () => {
     const user = userEvent.setup()
     const first = render(page())
@@ -436,15 +382,31 @@ describe('New in Portugal', () => {
     expect(loadKeptReleases('u2')).toEqual(NO_KEPT)
   }, T)
 
-  it('coversAreLazyAndDoNotSayWhereTheyAreShown', async () => {
+  it('aRowShowsCoverTitleAuthorPublisherOnly', async () => {
+    const user = userEvent.setup()
+    render(page(fakeClient({ books: async () => [book('c', { title: 'Mar', authors: ['Ana Beta'], publisher: 'Antígona', cover: null, isbn: '9789720000001' })] })))
+    await ready()
+    const r = row('Mar')
+    expect(r.querySelector('img')?.getAttribute('src')).toBe('https://covers.openlibrary.org/b/isbn/9789720000001-M.jpg?default=false')
+    expect(within(r).getByText('Ana Beta')).toBeInTheDocument()
+    expect(within(r).getByText('Antígona')).toBeInTheDocument()
+    expect(within(r).queryByRole('button', { name: 'To read' })).not.toBeInTheDocument()
+    expect(within(r).queryByRole('button', { name: 'To buy' })).not.toBeInTheDocument()
+    // The whole row opens the book.
+    await user.click(within(r).getByRole('button', { name: /Mar/ }))
+    expect(screen.getByRole('dialog', { name: 'Mar' })).toBeInTheDocument()
+  }, T)
+
+  it('coversAreLazyAndAMissingOneShowsTheTitleCover', async () => {
     render(page(fakeClient({ books: async () => [book('a', { title: 'Zebra' }), book('b', { title: 'Sem capa', cover: null })] })))
     await ready()
     const img = row('Zebra').querySelector('img') as HTMLImageElement
     expect(img.getAttribute('loading')).toBe('lazy')
     expect(img.getAttribute('referrerpolicy')).toBe('no-referrer')
-    expect(row('Sem capa').querySelector('img')).toBeNull()
+    // Open Library is asked by ISBN; when it has none (404), the title cover shows.
+    const fallback = row('Sem capa').querySelector('img') as HTMLImageElement
+    expect(fallback.getAttribute('src')).toContain('covers.openlibrary.org/b/isbn/isbn-b-M.jpg')
+    fireEvent.error(fallback)
     expect(row('Sem capa').querySelector('.generated-cover')).not.toBeNull()
-    fireEvent.error(img)
-    expect(row('Zebra').querySelector('.generated-cover')).not.toBeNull()
   }, T)
 })

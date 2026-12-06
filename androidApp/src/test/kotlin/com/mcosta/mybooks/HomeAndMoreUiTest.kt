@@ -7,6 +7,10 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.BookRepository
@@ -97,14 +101,107 @@ class HomeAndMoreUiTest {
     }
 
     @Test
+    fun homeSearchIconOpensSearchAndThereIsNoBot() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        var searches = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(
+                        vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {},
+                        onOpenSearch = { searches++ },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithContentDescription("BookNerd").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Search").performClick()
+        assertEquals(1, searches)
+    }
+
+    @Test
     fun moreOpensBookNewsAndSettings() {
         val opened = mutableListOf<String>()
         compose.setContent {
-            MyBooksTheme { MoreScreen(onOpenPhysical = {}, onOpenNews = { opened += "news" }, onOpenQuotes = { opened += "quotes" }, onOpenSettings = { opened += "settings" }) }
+            MyBooksTheme { MoreScreen(onOpenPhysical = {}, onOpenNews = { opened += "news" }, onOpenQuotes = { opened += "quotes" }, onOpenSettings = { opened += "settings" }, signOut = null) }
         }
         compose.onNodeWithText("Book news").performClick()
         compose.onNodeWithText("Quotes").performClick()
         compose.onNodeWithText("Settings").performClick()
         assertEquals(listOf("news", "quotes", "settings"), opened)
+    }
+
+    @Test
+    fun moreSignsOutLast() {
+        val social = TestSocial(com.mcosta.mybooks.social.model.SessionState.SignedIn("u1", null))
+        val vm = com.mcosta.mybooks.ui.social.SignOutViewModel(social.services)
+        compose.setContent {
+            MyBooksTheme {
+                MoreScreen(onOpenPhysical = {}, onOpenNews = {}, onOpenQuotes = {}, onOpenSettings = {}, signOut = { com.mcosta.mybooks.ui.social.SignOutRow(vm) })
+            }
+        }
+        val settings = compose.onNodeWithText("Settings").getUnclippedBoundsInRoot().top
+        val signOut = compose.onNodeWithText("Sign out").getUnclippedBoundsInRoot().top
+        assertTrue("Settings at $settings, Sign out at $signOut", settings < signOut)
+        compose.onNodeWithText("Leave this account on this phone").assertExists()
+        compose.onNodeWithText("Sign out").performClick()
+        compose.waitUntil(5_000) { social.session.value == com.mcosta.mybooks.social.model.SessionState.SignedOut }
+    }
+
+    @Test
+    fun settingsCallsTheAccountSectionAccount() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val documents = object : com.mcosta.mybooks.platform.DocumentPicker {
+            override suspend fun save(suggestedName: String, mime: String, bytes: ByteArray) = false
+            override suspend fun open(mimeTypes: List<String>): ByteArray? = null
+        }
+        val vm = com.mcosta.mybooks.ui.settings.SettingsViewModel(repo, documents)
+        compose.setContent {
+            MyBooksTheme { com.mcosta.mybooks.ui.settings.SettingsScreen(vm, onBack = null, accountLabel = "Your account", onOpenAccount = {}) }
+        }
+        compose.onNodeWithText("Account").assertExists()
+        compose.onNodeWithText("Community").assertDoesNotExist()
+    }
+
+    private fun homeWithGoals(vararg goals: Pair<Int, Int>): HomeViewModel {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val challenges = ChallengeRepository(db.challengeDao())
+        runBlocking { for ((year, goal) in goals) challenges.setGoal(year, goal) }
+        val vm = HomeViewModel(repo, challenges, today = { kotlinx.datetime.LocalDate(2026, 12, 6) })
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+                }
+            }
+        }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+        compose.waitForIdle()
+        return vm
+    }
+
+    @Test
+    fun readingActivitySwipesBetweenChallenges() {
+        homeWithGoals(2026 to 30, 2025 to 20)
+        compose.onNodeWithText("2026 Reading Challenge").assertExists()
+        compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 1 of 2")
+        compose.onNodeWithTag("activityPager").performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 2 of 2")
+        compose.onNodeWithText("2025 Reading Challenge").assertExists()
+    }
+
+    @Test
+    fun oneChallengeShowsNoDots() {
+        homeWithGoals(2026 to 30)
+        compose.onNodeWithText("2026 Reading Challenge").assertExists()
+        compose.onNodeWithTag("activityDots").assertDoesNotExist()
     }
 }

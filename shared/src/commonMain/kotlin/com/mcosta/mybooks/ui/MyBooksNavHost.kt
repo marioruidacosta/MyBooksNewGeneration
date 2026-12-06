@@ -9,7 +9,6 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -143,7 +142,6 @@ object Routes {
     /** A catalogue book (from "More by …"); {key} finds it in [com.mcosta.mybooks.AppContainer.catalogBooks]. */
     const val CATALOG_BOOK = "catalog/{key}"
     const val SUGGESTIONS = "suggestions"
-    const val BOOKNERD = "booknerd"
     /** The books read in {year}, or "undated" for read books without a read date. */
     const val READ_YEAR = "reading-activity/{year}"
     /** A year of reading as a shareable review. */
@@ -252,14 +250,6 @@ fun MyBooksNavHost(
 
     val celebrations = viewModel { CelebrationViewModel(container.repository, container.challenges, container.events) }
     val celebration by celebrations.celebration.collectAsStateWithLifecycle()
-    // BookNerd's conversation lasts while the app is open: its view model belongs to the activity, not the screen.
-    val bookNerd = viewModel {
-        com.mcosta.mybooks.ui.booknerd.BookNerdViewModel(
-            { container.suggestions.suggestions().without(container.hiddenSuggestions.keys.value) },
-            social,
-            container.repository,
-        )
-    }
     /** A suggestion opens as a New in Portugal book or a catalogue book. */
     val openSuggestion: (Suggestion) -> Unit = { s ->
         val release = s.release
@@ -338,11 +328,11 @@ fun MyBooksNavHost(
                 // The account's library couldn't be opened: the phone's is shown, and Home says so (as Account does).
                 val openFailed by container.libraries.openFailed.collectAsStateWithLifecycle()
                 HomeScreen(
-                    viewModel = viewModel { HomeViewModel(container.repository, container.challenges, pinnedTags = container.pinnedTags) },
+                    viewModel = viewModel { HomeViewModel(container.repository, container.challenges, pinnedTags = container.pinnedTags, dated = container.datedChallenges) },
                     snackbarHostState = snackbar,
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenShelf = { nav.navigate(Routes.shelf(it)) },
-                    onOpenBookNerd = { nav.navigate(Routes.BOOKNERD) },
+                    onOpenSearch = { nav.navigate(Routes.SEARCH) },
                     onOpenReadingActivity = { nav.navigate(Routes.READING_ACTIVITY) },
                     suggestions = suggestions,
                     onOpenSuggestion = openSuggestion,
@@ -454,7 +444,7 @@ fun MyBooksNavHost(
                 LibraryScreen(
                     viewModel = viewModel { LibraryViewModel(container.repository, container.preferences, section = null, appScope = container.writes) },
                     title = "Search",
-                    onBack = null,
+                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     focusSearch = true,
                     outside = viewModel {
@@ -463,14 +453,6 @@ fun MyBooksNavHost(
                     onOpenRelease = { month, id -> nav.navigate(Routes.releaseBook(month, id)) },
                     onOpenCatalogBook = { nav.navigate("catalog/${container.catalogBooks.put(it)}") },
                     onAddYourself = { nav.navigate(Routes.add(it)) },
-                )
-            }
-            screen(Routes.BOOKNERD) {
-                com.mcosta.mybooks.ui.booknerd.BookNerdScreen(
-                    viewModel = bookNerd,
-                    onBack = { nav.popBackStack() },
-                    onOpenProfile = { nav.navigate(Routes.profile(it)) },
-                    onJoin = { nav.navigate(Routes.ACCOUNT) },
                 )
             }
             screen(Routes.SUGGESTIONS) {
@@ -636,6 +618,13 @@ fun MyBooksNavHost(
                     onOpenNews = { nav.navigate(Routes.NEWS) },
                     onOpenQuotes = { nav.navigate(Routes.QUOTES) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                    signOut = social?.let { s ->
+                        {
+                            com.mcosta.mybooks.ui.social.SignOutRow(
+                                viewModel { com.mcosta.mybooks.ui.social.SignOutViewModel(s, container.sync, container.sessions) },
+                            )
+                        }
+                    },
                 )
             }
             screen(Routes.QUOTES) {
@@ -787,10 +776,9 @@ fun MyBooksNavHost(
 /** A main screen in the bottom bar. */
 internal data class BottomTab(val route: String, val label: String, val icon: ImageVector)
 
-/** Home, Search, New in Portugal, Community (when the community is set up) and More (Book news, Settings). */
+/** Home, New in Portugal, Community (when the community is set up) and More (Book news, Settings). */
 internal fun bottomTabs(community: Boolean) = listOfNotNull(
     BottomTab(Routes.LIBRARY, "Home", Icons.Filled.Home),
-    BottomTab(Routes.SEARCH, "Search", Icons.Filled.Search),
     BottomTab(Routes.RELEASES, "New books", Icons.Filled.NewReleases),
     BottomTab(Routes.ACTIVITY, "Community", Icons.Filled.Groups).takeIf { community },
     BottomTab(Routes.MORE, "More", Icons.Filled.MoreHoriz),

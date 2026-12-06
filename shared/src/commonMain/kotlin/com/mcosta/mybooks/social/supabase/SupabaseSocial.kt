@@ -16,7 +16,6 @@ import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.CommunitySuggestion
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FriendReading
-import com.mcosta.mybooks.social.model.SuggestedReader
 import com.mcosta.mybooks.social.model.FriendWithBook
 import com.mcosta.mybooks.social.model.FeedCursor
 import com.mcosta.mybooks.social.model.FeedPage
@@ -369,10 +368,6 @@ internal class SupabaseSocial(
                 }
             }
             Unit
-        }
-
-        override suspend fun suggestedReaders(): List<SuggestedReader> = call {
-            client.postgrest.rpc("suggested_readers").decodeList<SuggestedReaderRow>().map { it.toReader(::avatarUrl) }
         }
     }
 

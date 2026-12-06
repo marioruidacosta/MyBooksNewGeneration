@@ -2,14 +2,15 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { defaultLookup, type Lookup } from '../add/lookup'
 import { STATUS_LABELS } from '../library/filters'
 import type { LibraryStore } from '../sync/store'
+import { wikipediaAuthors, type AuthorSource } from '../authors/wikipediaAuthors'
 import { useToast } from '../ui/toastContext'
 import { addRelease } from './addRelease'
 import { loadKeptReleases, saveKeptReleases, type KeptReleases } from './keptReleases'
-import { KEPT_SINCE_CHANGED, ReleaseActions, type AddStatus } from './ReleaseActions'
+import { KEPT_SINCE_CHANGED, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
 import { ReleaseDialog } from './ReleaseDialog'
 import { alike, forYou, genreCounts, owned, publisherName, searcher, sorted, type ReleaseSort } from './releases'
-import { GENRES, monthLabel, releasesClient, type Genre, type ReleaseBook, type ReleaseMonth, type ReleasesClient } from './releasesClient'
+import { GENRES, listCover, monthLabel, releasesClient, type Genre, type ReleaseBook, type ReleaseMonth, type ReleasesClient } from './releasesClient'
 
 type Props = {
   store: LibraryStore
@@ -18,6 +19,8 @@ type Props = {
   lookup?: Lookup
   /** Opens a book of the library. */
   onOpen: (id: string) => void
+  /** Who an author is (Wikipedia); the app's own unless a test brings its own. */
+  authors?: AuthorSource
 }
 
 /** How many books show at first, and how many each "Show more" adds. */
@@ -31,7 +34,7 @@ const SORTS: { id: ReleaseSort; label: string }[] = [
 const countText = (n: number): string => `${n.toLocaleString('en')} ${n === 1 ? 'book' : 'books'}`
 
 /** Each month's new books in Portugal, from the National Library: found, read about, and added to the library. */
-export function ReleasesPage({ store, client = releasesClient(), lookup = defaultLookup, onOpen }: Props) {
+export function ReleasesPage({ store, client = releasesClient(), lookup = defaultLookup, onOpen, authors = wikipediaAuthors }: Props) {
   const library = useSyncExternalStore(store.subscribe, () => store.books())
   const toast = useToast()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -133,10 +136,6 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
         if (!undo()) toast.show(KEPT_SINCE_CHANGED)
       },
     })
-  const addFromRow = (b: ReleaseBook, status: AddStatus) => {
-    const undo = add(b, status)
-    if (undo) sayAdded(status, undo)
-  }
   const retry = () => {
     // The button goes: the focus stays on the page.
     heading.current?.focus()
@@ -220,19 +219,18 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
       {(monthsFailed || missing.length > 0) && <button type="button" onClick={retry}>Retry</button>}
       {ready && (
         <ul className="release-list" ref={list}>
-          {found.slice(0, limit).map((b, i) => {
-            const title = `release-title-${String(i)}`
+          {found.slice(0, limit).map((b) => {
             return (
               <li key={b.id} className="release">
                 <span aria-hidden="true">
-                  <ReleaseCover book={b} />
+                  <ReleaseCover book={{ ...b, cover: listCover(b) }} />
                 </span>
                 <div className="release__text">
                   <button type="button" className="release__open" onClick={() => setDetails(b)}>
-                    <strong id={title}>{b.title}</strong>
+                    <strong>{b.title}</strong>
                   </button>
-                  <span className="hint">{[b.authors.join(', '), publisherName(b)].filter(Boolean).join(' · ')}</span>
-                  <ReleaseActions owned={has(b)} alike={like(b)} describedBy={title} onAdd={(status) => addFromRow(b, status)} onOpen={onOpen} />
+                  {b.authors.length > 0 && <span className="release__line">{b.authors.join(', ')}</span>}
+                  {publisherName(b) && <span className="hint release__line">{publisherName(b)}</span>}
                 </div>
               </li>
             )
@@ -259,6 +257,8 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
           lookup={lookup}
           onAdd={(status) => add(details, status)}
           onOpen={onOpen}
+          library={library}
+          authors={authors}
           onClose={(left) => {
             setDetails(null)
             if (left) sayAdded(left.status, left.undo)

@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Found, Lookup } from '../add/lookup'
+import { AuthorPanel } from '../authors/AuthorPanel'
+import { otherBooksBy } from '../authors/otherBooks'
+import type { AuthorSource } from '../authors/wikipediaAuthors'
 import { Dialog } from '../community/ui'
 import type { Book } from '../sync/model'
 import { KEPT_SINCE_CHANGED, ReleaseActions, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
 import { publisherName, storeLinks } from './releases'
-import type { ReleaseBook } from './releasesClient'
+import { openLibraryCover, type ReleaseBook } from './releasesClient'
 
 type Added = { status: AddStatus; undo: () => boolean }
 
@@ -19,12 +22,16 @@ type Props = {
   /** Adds it; what takes it back out (and answers whether it did), or null when nothing was added. */
   onAdd: (status: AddStatus) => (() => boolean) | null
   onOpen: (id: string) => void
+  /** The library, for the author's other books in it. */
+  library: Book[]
+  /** Who the author is (Wikipedia). */
+  authors: AuthorSource
   /** With what was added here and can still be undone. */
   onClose: (left: Added | null) => void
 }
 
 /** A new book's details, with what another source knows about it: its description, and a cover where the list has none. */
-export function ReleaseDialog({ book, owned, alike, lookup, onAdd, onOpen, onClose }: Props) {
+export function ReleaseDialog({ book, owned, alike, lookup, onAdd, onOpen, library, authors, onClose }: Props) {
   const [found, setFound] = useState<Found | null>(null)
   // Its own Undo: the message at the foot of the page is behind the dialog.
   const [added, setAdded] = useState<Added | null>(null)
@@ -43,8 +50,15 @@ export function ReleaseDialog({ book, owned, alike, lookup, onAdd, onOpen, onClo
     }
   }, [lookup, book.isbn])
 
-  const cover = book.cover ?? (found?.coverUrl?.startsWith('https://') ? found.coverUrl : null)
+  const cover = book.cover ?? (found?.coverUrl?.startsWith('https://') ? found.coverUrl : openLibraryCover(book.isbn))
   const published = [book.place, book.year].filter(Boolean).join(' · ')
+  // Android's details panel: label and value, only what is known.
+  const details: [string, string][] = [
+    ...(publisherName(book) ? [['Publisher', publisherName(book) as string] as [string, string]] : []),
+    ...(published ? [['Published', published] as [string, string]] : []),
+    ...(book.translators.length > 0 ? [['Translated by', book.translators.join(', ')] as [string, string]] : []),
+    ['ISBN', book.isbn],
+  ]
   const add = (status: AddStatus) => {
     const undo = onAdd(status)
     setAdded(undo && { status, undo })
@@ -79,15 +93,21 @@ export function ReleaseDialog({ book, owned, alike, lookup, onAdd, onOpen, onClo
         <ReleaseCover book={{ ...book, cover }} className="release__cover--large" />
         <div className="release__text">
           {book.authors.length > 0 && <span>{book.authors.join(', ')}</span>}
-          {publisherName(book) && <span>{publisherName(book)}</span>}
-          {published && <span>{published}</span>}
-          {book.translators.length > 0 && <span>{`Translated by ${book.translators.join(', ')}`}</span>}
-          <span className="hint">{`ISBN ${book.isbn}`}</span>
+          <dl className="release-facts" aria-label="Details">
+            {details.map(([label, value]) => (
+              <div key={label}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </div>
+      <AuthorPanel name={book.authors[0] ?? ''} source={authors} others={otherBooksBy(book, library)} onOpen={onOpen} />
+      {found?.description && <p className="release-description">{found.description}</p>}
+      <h3 className="release-shops__title">Add to my books</h3>
       <ReleaseActions owned={owned} alike={alike} onAdd={add} onOpen={onOpen} onUndo={added ? takeOut : undefined} />
       <p className="hint release-stays" role="status">{stays ? KEPT_SINCE_CHANGED : ''}</p>
-      {found?.description && <p className="release-description">{found.description}</p>}
       <h3 className="release-shops__title">Where to buy</h3>
       <ul className="release-shops">
         {storeLinks(book.isbn).map((s) => (
