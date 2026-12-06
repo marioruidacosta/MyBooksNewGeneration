@@ -65,12 +65,12 @@ async function open(books: Book[]) {
   return store
 }
 
-function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void; onOpenChallenges?: () => void } = {}) {
+function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void; onOpenChallenges?: () => void; quote?: boolean } = {}) {
   const onAdd = extra.onAdd ?? vi.fn()
   const onOpen = extra.onOpen ?? vi.fn()
   const page = () => (
     <ToastProvider>
-      <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={extra.onOpenChallenges} />
+      <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={extra.onOpenChallenges} quote={extra.quote} />
     </ToastProvider>
   )
   const view = render(page())
@@ -152,6 +152,25 @@ describe('the filters last', () => {
 })
 
 describe('LibraryPage', () => {
+  it('inABrowserTabTheQuoteSitsBesideTheReadingActivity', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })))
+    try {
+      const store = await open([])
+      show(store, { quote: true })
+      const band = document.querySelector('.library-band') as HTMLElement
+      expect(band.querySelector('.activity')).not.toBeNull()
+      expect(band.querySelector('figure.quote-day--library')).not.toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('theInstalledAppHasNoQuoteOnTheLibrary', async () => {
+    const store = await open([])
+    show(store)
+    expect(document.querySelector('.quote-day')).toBeNull()
+  })
+
   it('searchIgnoresAccents', async () => {
     const store = await open([
       book('1', { title: 'Ensaio sobre a Cegueira', authors: 'José Saramago', isbn: '9789722015981' }),

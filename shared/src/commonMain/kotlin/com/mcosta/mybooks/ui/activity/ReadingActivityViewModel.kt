@@ -88,13 +88,15 @@ class ReadingActivityViewModel(
             year = year,
             current = goals.firstOrNull { it.year == year }?.let { challenge(it.year, it.goal) },
             readThisYear = books.readIn(year, timeZone),
-            others = goals.filter { it.year != year }.map { challenge(it.year, it.goal) },
+            // On a challenge with dates no year is the one shown: every year's challenge is another one.
+            others = goals.filter { focusedDated != null || it.year != year }.map { challenge(it.year, it.goal) },
             dated = withDates.filter { it != focusedDated }.map { c -> datedProgress(books, c, date, timeZone) },
             focusedDated = focusedDated?.let { datedProgress(books, it, date, timeZone) },
             readInChallenge = focusedDated?.let { books.readBetween(it, timeZone) }.orEmpty(),
             withoutDate = books.readWithoutDate().size,
             statsYears = statsYears(books, date.year, timeZone),
-            stats = readingStats(books, chosen ?: year, timeZone),
+            // Year statistics belong to a year's challenge, not to one with dates.
+            stats = if (focusedDated != null) null else readingStats(books, chosen ?: year, timeZone),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReadingActivityState())
 

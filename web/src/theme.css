@@ -964,6 +964,19 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   filter: grayscale(1) sepia(0.7) saturate(1.4) brightness(0.95); mix-blend-mode: luminosity; opacity: 0.3;
 }
 
+/* Library, in a browser tab: the reading activity on the left, the quote on the right, behind nothing it could cover. */
+@media (min-width: 64rem) {
+  .library-band:has(.quote-day--library) { min-height: 17rem; }
+  .quote-day--library { position: absolute; top: 0; right: 1rem; width: 34rem; height: 100%; z-index: -1; display: flex; flex-direction: column; justify-content: center; padding-right: 1rem; }
+  .quote-day--library .quote-day__portrait { right: -1rem; }
+  .quote-day--library blockquote, .quote-day--library figcaption { max-width: 20rem; }
+}
+@media (max-width: 63.99rem) {
+  .quote-day--library { margin: 0.75rem 0 0; }
+  .quote-day--library blockquote { font-size: 1rem; }
+  .quote-day--library figcaption { margin-top: 0.25rem; }
+}
+
 /* Sign in: a backdrop beside the form, only where it can't reach it (the form is 26rem, centred). */
 @media (min-width: 70rem) {
   .quote-day--sign-in { position: fixed; top: 5rem; right: 0; bottom: 0; width: calc(50vw - 15rem); z-index: -1; display: flex; flex-direction: column; justify-content: center; padding: 0 3rem 0 1rem; }

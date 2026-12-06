@@ -481,6 +481,7 @@ fun MyBooksNavHost(
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenYear = { nav.navigate(Routes.readYear(it)) },
                     onOpenReview = { nav.navigate(Routes.yearReview(it)) },
+                    onOpenChallenge = { nav.navigate(Routes.readingActivity(it)) },
                 )
             }
             screen(Routes.YEAR_REVIEW, arguments = listOf(navArgument("year") { type = NavType.IntType })) { entry ->
