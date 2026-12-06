@@ -217,8 +217,9 @@ main.library-page { max-width: 90rem; }
 
 /* "Your reading activity": every challenge, one card at a time, sliding as the app's pager does. */
 .activity { width: min(100%, 24rem); }
-.activity__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
-.activity__head h2 { margin: 0; color: var(--ink-soft); font-family: var(--sans); font-size: 0.875rem; font-weight: 600; }
+.activity__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.75rem; }
+/* As "Reading now" (.shelf h2). */
+.activity__head h2 { margin: 0; font-size: 1.125rem; }
 .activity__nav { display: flex; gap: 0.25rem; }
 .activity__nav button { min-width: 2.25rem; padding: 0.125rem 0.5rem; font-size: 1.125rem; line-height: 1; }
 .activity__track {
@@ -937,13 +938,18 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 [data-theme='night'] .quote-day figcaption { color: var(--ink-soft); }
 
 /* The quote at start: under the intro until it fades, then on its own; the portrait, when saved, behind the words. */
-.start-quote { z-index: 99; padding: 2rem 1.5rem; }
+/* Room under the quote for the hint; a long quote on a small screen scrolls. */
+.start-quote { z-index: 99; padding: 2rem 1.5rem 4.5rem; overflow-y: auto; }
 .start-quote__inner { position: relative; isolation: isolate; display: grid; gap: 1rem; max-width: 34rem; margin: 0; }
 .start-quote blockquote {
   margin: 0; font: italic 400 clamp(1.25rem, 4.6vw, 1.75rem)/1.45 var(--serif); white-space: pre-line;
   color: var(--ink); text-wrap: balance;
 }
 .start-quote figcaption { font: 400 0.9375rem/1.4 var(--sans); color: var(--ink-soft); }
+.start-quote__hint {
+  position: absolute; left: 0; right: 0; bottom: calc(1.5rem + env(safe-area-inset-bottom)); margin: 0; text-align: center;
+  font: 400 0.8125rem/1.4 var(--sans); color: var(--ink-soft); opacity: 0.75;
+}
 .start-quote__portrait {
   position: absolute; top: 50%; left: 50%; z-index: -1; height: 24rem; width: auto; max-width: 90vw;
   transform: translate(-50%, -50%); object-fit: cover; opacity: 0.3; animation: start-portrait 600ms ease-out backwards;

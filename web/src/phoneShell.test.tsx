@@ -49,7 +49,10 @@ describe('the phone layout', () => {
     expect(href('Library')).toBe('/MyBooksNewGeneration/app/')
     expect(href('Add')).toBe('/MyBooksNewGeneration/app/add')
     expect(href('Community')).toBe('/MyBooksNewGeneration/app/community')
-    expect(href('Challenges')).toBe('/MyBooksNewGeneration/app/challenges')
+    expect(href('New books')).toBe('/MyBooksNewGeneration/app/releases')
+    // Challenges are reached from the Library's reading activity: no button of their own.
+    expect(within(bar).queryByRole('link', { name: 'Challenges' })).not.toBeInTheDocument()
+    expect(within(bar).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual(['Library', 'Add', 'New books', 'Community'])
     // The page being shown is marked, for assistive technology and for the eye.
     expect(within(bar).getByRole('link', { name: 'Library' })).toHaveAttribute('aria-current', 'page')
 
@@ -62,7 +65,6 @@ describe('the phone layout', () => {
     expect(within(menu).getByRole('link', { name: 'Year in books' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/year')
     expect(within(menu).getByRole('link', { name: 'Physical library' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/physical')
     expect(within(menu).getByRole('link', { name: 'Book news' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/news')
-    expect(within(menu).getByRole('link', { name: 'New in Portugal' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/releases')
     expect(within(menu).getByRole('link', { name: 'Import' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/import')
     expect(within(menu).getByRole('link', { name: 'Tidy up' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/tidy')
     expect(within(menu).getByLabelText('Theme')).toBeInTheDocument()
@@ -78,7 +80,7 @@ describe('the phone layout', () => {
     await user.click(within(bar).getByRole('button', { name: 'More' }))
     const menu = screen.getByRole('dialog', { name: 'More' })
     expect(within(menu).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Physical library', 'New in Portugal', 'Book news', 'Year in books', 'Quotes', 'Import', 'Tidy up',
+      'Physical library', 'Book news', 'Year in books', 'Quotes', 'Import', 'Tidy up',
     ])
     // Then the theme, then signing out, last.
     const theme = within(menu).getByText('Theme')
@@ -144,12 +146,13 @@ describe('the phone layout', () => {
     expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
   })
 
-  it('moreHoldsNewInPortugal', async () => {
+  it('newBooksHasItsOwnButton', async () => {
     setPhone(true)
     window.history.pushState({}, '', '/MyBooksNewGeneration/app/releases')
     render(<App createApi={() => api} />)
     const bar = await screen.findByRole('navigation', { name: 'Main' })
-    expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
+    expect(within(bar).getByRole('link', { name: 'New books' })).toHaveAttribute('aria-current', 'page')
+    expect(within(bar).getByRole('button', { name: 'More' })).not.toHaveAttribute('data-current')
   })
 
   it('choosingYearOrNewsFromTheSheetPutsFocusOnTheNewPage', async () => {

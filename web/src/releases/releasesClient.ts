@@ -95,8 +95,19 @@ function toBook(v: unknown): ReleaseBook | null {
 /** Open Library's cover for an ISBN; `default=false` makes a book without one a 404 (the title cover then shows). */
 export const openLibraryCover = (isbn: string): string => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`
 
+/**
+ * The National Library's cover, [width] pixels wide, through the wsrv.nl image proxy: the Library serves its images over
+ * http only (its https address times out), which Safari won't show on an https page. Other addresses are left as they are.
+ */
+export function nationalLibraryCover(url: string, width: number): string {
+  const u = new URL(url)
+  if (u.hostname !== 'rnod.bnportugal.gov.pt') return url
+  u.protocol = 'http:'
+  return `https://wsrv.nl/?url=${encodeURIComponent(u.href)}&w=${String(width)}`
+}
+
 /** The cover to show for a new book: the National Library's, else Open Library's by ISBN (as on Android). */
-export const listCover = (b: ReleaseBook): string => b.cover ?? openLibraryCover(b.isbn)
+export const listCover = (b: ReleaseBook): string => (b.cover ? nationalLibraryCover(b.cover, 240) : openLibraryCover(b.isbn))
 
 /** A list that hasn't answered by then counts as failed. */
 const TIMEOUT_MS = 30_000

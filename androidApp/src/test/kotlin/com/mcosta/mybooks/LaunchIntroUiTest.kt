@@ -75,17 +75,16 @@ class LaunchIntroUiTest {
     }
 
     @Test
-    fun theQuoteFollowsTheIntro() {
+    fun theQuoteFollowsTheIntroAndStaysUntilTapped() {
         open(show = true)
         compose.mainClock.advanceTimeBy(2_000)
         compose.onNodeWithTag(LAUNCH_INTRO_TAG).assertDoesNotExist()
         compose.onNodeWithText("— ${QUOTES[0].author}").assertExists()
         compose.onNodeWithText(QUOTES[0].work).assertExists()
+        compose.onNodeWithText("Tap to continue").assertExists()
+        compose.mainClock.advanceTimeBy(60_000)
+        compose.onNodeWithTag(START_QUOTE_TAG).assertExists()
         assertEquals(0, done)
-        // 1.8 s from the end of the intro, then the fade.
-        compose.mainClock.advanceTimeBy(2_300)
-        compose.onNodeWithTag(START_QUOTE_TAG).assertDoesNotExist()
-        assertEquals(1, done)
     }
 
     @Test
