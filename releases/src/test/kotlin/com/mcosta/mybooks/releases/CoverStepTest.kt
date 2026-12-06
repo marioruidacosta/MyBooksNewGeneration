@@ -30,7 +30,7 @@ class CoverStepTest {
     private fun month(vararg books: ReleaseBook, month: String = "2026-12") =
         store.putMonth(MonthFile(month = month, updated = "2026-12-06T03:00:00Z", books = books.toList()))
 
-    private fun step(download: (String) -> ByteArray?, limit: Int = 1000) = CoverStep(store, download, limit = limit, pause = {})
+    private fun step(download: (String) -> ByteArray?, limit: Int = 1000) = CoverStep(store, download, limit = limit, pause = {}, threads = 1)
 
     @Test
     fun downloadsScalesAndPublishes() {
@@ -97,7 +97,8 @@ class CoverStepTest {
     fun whenTheLibraryWontAnswerTheProxyIsTried() {
         month(book("7"))
         val asked = mutableListOf<String>()
-        step({ asked += it; if (it.startsWith("https://wsrv.nl/")) png(300, 450) else null }).run()
+        val summary = step({ asked += it; if (it.startsWith("https://wsrv.nl/")) png(300, 450) else null }).run()
+        assertEquals(mapOf("wsrv" to 1), summary.routes)
         assertEquals(3, asked.size)
         assertEquals(
             "https://wsrv.nl/?url=http%3A%2F%2Frnod.bnportugal.gov.pt%2FImagesBN%2Fwinlibimg.aspx%3Fskey%3D%26doc%3D1%26img%3D2%26save%3Dtrue&output=jpg",
@@ -111,9 +112,28 @@ class CoverStepTest {
         month(book("1"), book("2"), book("3"))
         var now = 0L
         // Each download takes 10 minutes: the budget (25) leaves room for three attempts, so book 1 only.
-        val summary = CoverStep(store, { now += 600_000; null }, limit = 1000, pause = {}, budgetMillis = 25 * 60_000, clock = { now }).run()
+        val summary = CoverStep(store, { now += 600_000; null }, limit = 1000, pause = {}, budgetMillis = 25 * 60_000, clock = { now }, threads = 1).run()
         assertEquals(1, summary.failed)
         assertEquals(3, store.month("2026-12")!!.books.size)
+    }
+
+    @Test
+    fun theNewestMonthComesFirst() {
+        month(book("1"), month = "2026-11")
+        month(book("2"), month = "2026-12")
+        step({ png(300, 450) }, limit = 1).run()
+        assertTrue(store.coverPath("2").exists())
+        assertFalse(store.coverPath("1").exists())
+    }
+
+    @Test
+    fun severalAtOnceStillFetchEachOnce() {
+        month(*(1..20).map { book("$it") }.toTypedArray())
+        val asked = java.util.concurrent.ConcurrentLinkedQueue<String>()
+        val summary = CoverStep(store, { asked += it; png(300, 450) }, pause = {}, threads = 4).run()
+        assertEquals(20, summary.fetched)
+        assertEquals(20, asked.size)
+        assertEquals(20, store.month("2026-12")!!.books.count { it.cover != null })
     }
 
     @Test

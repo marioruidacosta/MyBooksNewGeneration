@@ -73,7 +73,7 @@ class ReleaseBookViewModel(
                 it.copy(
                     book = book,
                     loaded = true,
-                    coverUrl = book.listCover,
+                    coverUrl = book.coverAt(480),
                     stores = storeLinks(book.isbn),
                     inLibrary = shelf.contains(book.isbn, book.title, book.authors.joinToString(", ")),
                 )
@@ -96,7 +96,7 @@ class ReleaseBookViewModel(
             val added = shelf.add(
                 Book(
                     isbn = book.isbn, title = book.title, authors = book.authors.joinToString(", "),
-                    publisher = book.publisher, publishedYear = book.year, coverUrl = book.cover ?: lookedUpCover, status = status,
+                    publisher = book.publisher, publishedYear = book.year, coverUrl = book.cover ?: book.bnCover ?: lookedUpCover, status = status,
                 )
             )
             // The copy just added (or found), for Open.

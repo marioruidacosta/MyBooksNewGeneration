@@ -210,6 +210,19 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aCoverNotPublishedYetIsTheLibrarysThroughTheProxy() = runTest {
+        files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[
+            {"id":"7","isbn":"9789895682799","title":"Com capa","year":2026,"genre":"novel","bnCover":"https://rnod.bnportugal.gov.pt/ImagesBN/w.aspx?doc=1"}]}"""
+        val via = "https://wsrv.nl/?url=http%3A%2F%2Frnod.bnportugal.gov.pt%2FImagesBN%2Fw.aspx%3Fdoc%3D1"
+        assertEquals("$via&w=240", releases.books("2026-11").value.single().listCover)
+        val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
+        assertEquals("$via&w=480", vm.state.value.coverUrl)
+        vm.addToLibrary(ReadingStatus.TO_READ)
+        // Saved as the Library's address: the cover keeper makes it the book's own photo.
+        assertEquals("https://rnod.bnportugal.gov.pt/ImagesBN/w.aspx?doc=1", assertNotNull(dao.getAll().singleOrNull()).coverUrl)
+    }
+
+    @Test
     fun thePublishedCoverStaysAndIsSaved() = runTest {
         val published = "https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg"
         files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[
