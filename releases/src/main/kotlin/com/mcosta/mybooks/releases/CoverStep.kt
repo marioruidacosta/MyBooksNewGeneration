@@ -5,6 +5,7 @@ import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.net.URI
+import java.net.URLEncoder
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
@@ -63,10 +64,12 @@ class CoverStep(
         return CoverSummary(fetched, failed, dropped.size)
     }
 
-    /** Plain http first (the Library's https address fails), then the address as given. */
+    /** Plain http first (the Library's https address fails), then the address as given, then through the wsrv.nl proxy. */
     private fun fetch(source: String): ByteArray? {
         val http = source.replaceFirst("https://", "http://")
-        return download(http) ?: if (http != source) download(source) else null
+        return download(http)
+            ?: (if (http != source) download(source) else null)
+            ?: download("https://wsrv.nl/?url=${URLEncoder.encode(http, Charsets.UTF_8)}&output=jpg")
     }
 }
 

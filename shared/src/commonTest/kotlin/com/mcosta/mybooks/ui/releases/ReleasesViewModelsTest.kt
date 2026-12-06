@@ -210,6 +210,20 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
     }
 
     @Test
+    fun thePublishedCoverStaysAndIsSaved() = runTest {
+        val published = "https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg"
+        files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[
+            {"id":"7","isbn":"9789895682799","title":"Com capa","year":2026,"genre":"novel","cover":"$published"}]}"""
+        // The lookup's cover (maybe the Library's broken address) doesn't replace the published one.
+        lookup = LookupResult.Found(Book(title = "Com capa", coverUrl = "https://rnod.bnportugal.gov.pt/ImagesBN/y.jpg"))
+        releases.books("2026-11")
+        val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
+        assertEquals(published, vm.state.value.coverUrl)
+        vm.addToLibrary(ReadingStatus.TO_READ)
+        assertEquals(published, assertNotNull(dao.getAll().singleOrNull()).coverUrl)
+    }
+
+    @Test
     fun addToLibrarySavesToBuy() = runTest {
         lookup = LookupResult.Found(Book(title = "A casa de cal", coverUrl = "https://books.google.com/c.jpg"))
         releases.books("2026-10")

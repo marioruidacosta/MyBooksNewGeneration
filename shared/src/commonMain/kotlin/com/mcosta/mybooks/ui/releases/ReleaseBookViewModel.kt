@@ -83,8 +83,9 @@ class ReleaseBookViewModel(
             _state.update { it.copy(own = own, otherEdition = other) }
             val found = (lookupRepo.lookup(book.isbn) as? LookupResult.Found)?.book ?: return@launch
             lookedUpCover = found.coverUrl
+            // The published cover first: the lookup's may be the Library's broken address.
             _state.update {
-                it.copy(coverUrl = found.coverUrl ?: it.coverUrl, description = found.description?.takeIf(String::isNotBlank))
+                it.copy(coverUrl = it.coverUrl ?: found.coverUrl, description = found.description?.takeIf(String::isNotBlank))
             }
         }
     }
@@ -95,7 +96,7 @@ class ReleaseBookViewModel(
             val added = shelf.add(
                 Book(
                     isbn = book.isbn, title = book.title, authors = book.authors.joinToString(", "),
-                    publisher = book.publisher, publishedYear = book.year, coverUrl = lookedUpCover, status = status,
+                    publisher = book.publisher, publishedYear = book.year, coverUrl = book.cover ?: lookedUpCover, status = status,
                 )
             )
             // The copy just added (or found), for Open.

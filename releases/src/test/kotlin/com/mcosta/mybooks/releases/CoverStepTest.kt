@@ -94,6 +94,19 @@ class CoverStepTest {
     }
 
     @Test
+    fun whenTheLibraryWontAnswerTheProxyIsTried() {
+        month(book("7"))
+        val asked = mutableListOf<String>()
+        step({ asked += it; if (it.startsWith("https://wsrv.nl/")) png(300, 450) else null }).run()
+        assertEquals(3, asked.size)
+        assertEquals(
+            "https://wsrv.nl/?url=http%3A%2F%2Frnod.bnportugal.gov.pt%2FImagesBN%2Fwinlibimg.aspx%3Fskey%3D%26doc%3D1%26img%3D2%26save%3Dtrue&output=jpg",
+            asked.last(),
+        )
+        assertEquals("$SITE_URL/covers/7.jpg", store.month("2026-12")!!.books.single().cover)
+    }
+
+    @Test
     fun aBookWithoutAnyCoverIsLeftAlone() {
         month(book("7", bnCover = null))
         val asked = mutableListOf<String>()

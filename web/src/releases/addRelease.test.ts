@@ -53,7 +53,8 @@ describe('adding a new book', () => {
     expect(added).toBe(true)
     expect(store.book(id)).toMatchObject({
       title: 'Mapa de vida', authors: 'LIDIA Bregieiro, Ana', isbn: '9789893805305', publisher: 'Moonlight', publishedYear: 2025, status: 'WISHLIST',
-      coverUrl: null, description: null, medium: null,
+      // The published cover; the app then keeps its own copy (covers/keepCovers).
+      coverUrl: 'https://rnod.bnportugal.gov.pt/x', description: null, medium: null,
     })
     expect(lookup.lookupIsbn).toHaveBeenCalledWith('9789893805305')
   })
@@ -79,15 +80,22 @@ describe('adding a new book', () => {
     answer(found())
     await settled()
     expect(store.book(id)).toMatchObject({
-      title: 'Mapa de vida', publisher: 'Moonlight', publishedYear: 2025, pageCount: 200, coverUrl: 'https://c/1.jpg', description: 'Sobre a vida',
+      title: 'Mapa de vida', publisher: 'Moonlight', publishedYear: 2025, pageCount: 200, coverUrl: 'https://rnod.bnportugal.gov.pt/x', description: 'Sobre a vida',
     })
+  })
+
+  it('withoutAPublishedCoverTheLookupsIsUsed', async () => {
+    const { id } = addRelease(store, { ...release, cover: null }, 'TO_READ', lookup)
+    answer(found())
+    await settled()
+    expect(store.book(id)?.coverUrl).toBe('https://c/1.jpg')
   })
 
   it('neverOverTheServersLimits', async () => {
     const { id } = add()
     answer(found({ description: 'x'.repeat(20_001), coverUrl: `https://c/${'x'.repeat(500)}`, edition: 'e'.repeat(101) }))
     await settled()
-    expect(store.book(id)).toMatchObject({ description: null, coverUrl: null, edition: null, pageCount: 200 })
+    expect(store.book(id)).toMatchObject({ description: null, coverUrl: 'https://rnod.bnportugal.gov.pt/x', edition: null, pageCount: 200 })
   })
 
   it('aLookupThatFindsNothingOrFailsChangesNothing', async () => {
@@ -100,7 +108,7 @@ describe('adding a new book', () => {
     const second = add()
     fail(new Error('offline'))
     await settled()
-    expect(store.book(second.id)).toMatchObject({ coverUrl: null })
+    expect(store.book(second.id)).toMatchObject({ coverUrl: 'https://rnod.bnportugal.gov.pt/x' })
   })
 
   it('aBookDeletedMeanwhileStaysDeleted', async () => {
