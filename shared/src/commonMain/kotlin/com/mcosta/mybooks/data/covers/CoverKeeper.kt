@@ -1,0 +1,45 @@
+package com.mcosta.mybooks.data.covers
+
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsBytes
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
+import io.ktor.http.encodeURLParameter
+import io.ktor.http.isSuccess
+import kotlin.coroutines.cancellation.CancellationException
+
+private const val BN_HOST = "rnod.bnportugal.gov.pt"
+
+/** Where the releases job publishes New books covers; a month's covers go when the month does. */
+private const val RELEASE_COVERS = "https://marioruidacosta.github.io/MyBooks/releases/covers/"
+
+/**
+ * A cover link that may stop working: the National Library's image server (its https address fails) or a New books
+ * cover (deleted after seven months). Such covers are kept as the book's own photo.
+ */
+fun isUnreliableCover(url: String?): Boolean =
+    url != null && (url.startsWith(RELEASE_COVERS) || url.substringAfter("://", "").substringBefore('/').substringBefore(':') == BN_HOST)
+
+/** Where to download [url] from: the Library's images through the wsrv.nl proxy (the Library answers only over http). */
+fun keeperDownloadUrl(url: String): String {
+    if (url.startsWith(RELEASE_COVERS)) return url
+    val http = "http://" + url.substringAfter("://")
+    return "https://wsrv.nl/?url=${http.encodeURLParameter()}&w=1000&output=jpg"
+}
+
+/** The image at [url], or null when it doesn't answer with one. */
+suspend fun downloadImage(http: HttpClient, url: String): ByteArray? = try {
+    val response = http.get(url)
+    val type = response.contentType()
+    if (response.status.isSuccess() && type != null && type.match(ContentType.Image.Any)) response.bodyAsBytes().takeIf { it.isNotEmpty() } else null
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    null
+}
+
+/** Downloads an unreliable cover and stores it as a photo; returns its `cover:` reference, or null when it failed. */
+class CoverKeeper(private val download: suspend (url: String) -> ByteArray?, private val store: CoverStore) {
+    suspend fun keep(url: String): String? = download(keeperDownloadUrl(url))?.takeIf { it.isNotEmpty() }?.let(store::save)
+}

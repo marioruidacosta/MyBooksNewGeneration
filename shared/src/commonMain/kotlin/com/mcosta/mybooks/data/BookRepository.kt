@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.data
 
+import com.mcosta.mybooks.data.covers.CoverKeeper
+import com.mcosta.mybooks.data.covers.isUnreliableCover
+import kotlin.coroutines.cancellation.CancellationException
 import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.data.backup.BackupFormatException
 import com.mcosta.mybooks.data.backup.BackupSerializer
@@ -43,6 +46,7 @@ import com.mcosta.mybooks.physical.positionBetween
 import com.mcosta.mybooks.physical.renumbered
 import com.mcosta.mybooks.share.ShareTracker
 import com.mcosta.mybooks.sync.parseTimes
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -103,7 +107,36 @@ class BookRepository(
     private val ebooks: EbookDao? = null,
     private val bookmarks: BookmarkDao? = null,
     private val ebookFiles: EbookFiles? = null,
+    /** Keeps unreliable cover links (the National Library's, New books') as own photos; null keeps the links. */
+    private val coverKeeper: CoverKeeper? = null,
+    /** Where a book just added with such a link has its cover kept; null waits for the next [keepCovers]. */
+    private val keeperScope: CoroutineScope? = null,
 ) {
+    private val keeping = Mutex()
+
+    /**
+     * Turns up to [limit] unreliable cover links into own photos, one at a time; a failed one waits for the next call.
+     * Returns how many were kept. A call while another runs does nothing.
+     */
+    suspend fun keepCovers(limit: Int = 20): Int {
+        val keeper = coverKeeper ?: return 0
+        if (!keeping.tryLock()) return 0
+        try {
+            var kept = 0
+            for (book in dao.getAll().map { it.toBook() }.filter { isUnreliableCover(it.coverUrl) }.take(limit)) {
+                val link = book.coverUrl ?: continue
+                val ref = try { keeper.keep(link) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: continue
+                // Read again: the book may have been edited meanwhile; only its cover changes.
+                val current = getBook(book.id)
+                if (current?.coverUrl == link && save(current.copy(coverUrl = ref)) is SaveResult.Saved) kept++
+                else coverStore?.delete(ref)
+            }
+            return kept
+        } finally {
+            keeping.unlock()
+        }
+    }
+
     /** The books with [status] (all for null) matching [query]: by title or author, or by ISBN when it is one. */
     fun observeBooks(status: ReadingStatus?, query: String): Flow<List<Book>> {
         val isbn = (isbnQuery(query) as? IsbnQuery.Valid)?.isbn13
@@ -148,6 +181,7 @@ class BookRepository(
             val inserted = withStatusDates(validated.copy(authors = inLibrarySpelling(validated.authors), dateAdded = clock()))
             val id = dao.insert(inserted.toEntity())
             shareTracker?.changed(null, inserted.copy(id = id))
+            if (isUnreliableCover(inserted.coverUrl)) keeperScope?.launch { keepCovers() }
             SaveResult.Saved(id)
         } else {
             val stored = dao.getById(validated.id)

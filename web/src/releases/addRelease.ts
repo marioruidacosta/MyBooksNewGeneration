@@ -19,7 +19,9 @@ export function addRelease(store: LibraryStore, b: ReleaseBook, status: 'TO_READ
   const have = owned(store.books())(b)
   if (have) return { id: have.id, added: false, undo: () => false }
   const listed: Found = {
-    isbn: b.isbn, title: b.title, authors: b.authors, publisher: publisherName(b), year: b.year, pages: null, coverUrl: null, description: null,
+    isbn: b.isbn, title: b.title, authors: b.authors, publisher: publisherName(b), year: b.year, pages: null,
+    // The published cover (kept as the book's own photo by covers/keepCovers); none: the lookup's, below.
+    coverUrl: b.cover?.startsWith('https://') ? b.cover : null, description: null,
   }
   const id = createBook(store, listed, { status })
   // What was written here: anything else in the book is the person's.

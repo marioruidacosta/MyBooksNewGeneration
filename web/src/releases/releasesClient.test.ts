@@ -124,9 +124,11 @@ describe('a book in the list', () => {
     id: '1', isbn: '9789720000000', title: 'T', authors: [], translators: [], publisher: null, place: null, year: null,
     genre: 'novel', link: null, cover: null,
   }
-  it('aBookWithoutTheLibrarysCoverUsesOpenLibraryByIsbn', () => {
-    expect(listCover(b)).toBe('https://covers.openlibrary.org/b/isbn/9789720000000-M.jpg?default=false')
-    expect(listCover({ ...b, cover: 'https://x/c.jpg' })).toBe('https://x/c.jpg')
+  it('listCoverIsThePublishedCoverOrNone', () => {
+    // No Open Library guess: it has almost none of these books. The title cover shows instead.
+    expect(listCover(b)).toBeNull()
+    const published = 'https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg'
+    expect(listCover({ ...b, cover: published })).toBe(published)
   })
 
   it('theLibrarysCoverComesThroughTheImageProxyOverHttp', () => {

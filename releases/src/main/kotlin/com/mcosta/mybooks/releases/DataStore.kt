@@ -50,6 +50,21 @@ class DataStore(private val dir: Path) {
         if (!releases.exists()) emptyList()
         else releases.listDirectoryEntries().map { it.name }.filter { monthName.matches(it) }.map { it.removeSuffix(".json") }.sorted()
 
+    /** Where the published cover of book [id] is kept: `releases/covers/<id>.jpg`. */
+    fun coverPath(id: String): Path = releases.resolve("covers").resolve("$id.jpg")
+
+    /** The ids of the books that have a published cover. */
+    fun coverIds(): Set<String> {
+        val covers = releases.resolve("covers")
+        return if (!covers.exists()) emptySet() else covers.listDirectoryEntries("*.jpg").map { it.name.removeSuffix(".jpg") }.toSet()
+    }
+
+    /** Replaces one month file (the cover step's changes). */
+    fun putMonth(file: MonthFile) {
+        releases.createDirectories()
+        put(releases.resolve("${file.month}.json"), json.encodeToString(file))
+    }
+
     /** Writes everything for one run; each file is replaced whole (written aside, then moved). */
     fun write(state: JobState, seen: Set<String>, months: Map<String, MonthFile>, index: IndexFile, remove: List<String>) {
         releases.createDirectories()

@@ -20,6 +20,14 @@ months after they reach the shops: the Library records only the publication year
 
 After that it runs by itself every night at 03:00 UTC.
 
+## Covers
+
+The National Library serves its cover images badly (its https address fails), so the job fetches each one once,
+scales it to 480 px and publishes it as `https://marioruidacosta.github.io/MyBooks/releases/covers/<book id>.jpg`;
+the month files point there. A cover that can't be fetched is asked for again on the next run (up to 1000 a run,
+one a second). Covers are deleted with their month. A rebuild fetches them all again. Books added to a library
+keep their own copy of the cover (the apps download it), so they don't depend on these files.
+
 ## When something goes wrong
 
 - **A red Releases job run:** the Library was unavailable, or its data changed shape. Nothing published is lost,

@@ -87,8 +87,8 @@ describe("a new book's details", () => {
   it('anUnsafeCoverIsNotShown', async () => {
     const { dialog } = await open('Amor', async () => found({ description: 'Told.', coverUrl: 'http://g/cover.jpg' }))
     await within(dialog).findByText('Told.')
-    // Not the http address: Open Library's by ISBN instead, as in the list.
-    expect(dialog.querySelector('img')?.getAttribute('src')).toBe('https://covers.openlibrary.org/b/isbn/9789720000002-M.jpg?default=false')
+    // Not the http address, and no Open Library guess: the title cover, as in the list.
+    expect(dialog.querySelector('img')).toBeNull()
   }, T)
 
   it('aFailedLookupShowsTheRest', async () => {

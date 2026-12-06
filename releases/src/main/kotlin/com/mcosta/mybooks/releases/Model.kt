@@ -32,6 +32,8 @@ data class ReleaseBook(
     val year: Int,
     val genre: String,
     val link: String? = null,
-    /** The National Library's cover image (`856$u` under `/ImagesBN/`), as https; null when it has none. */
+    /** The cover as published on the site (`covers/<id>.jpg`); null until the cover step has fetched it. */
     val cover: String? = null,
+    /** The National Library's cover image (`856$u` under `/ImagesBN/`), as https; null when it has none. */
+    val bnCover: String? = null,
 )

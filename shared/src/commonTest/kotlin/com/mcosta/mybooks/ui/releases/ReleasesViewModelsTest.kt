@@ -9,7 +9,6 @@ import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.releases.NameCount
 import com.mcosta.mybooks.data.releases.ReleaseFilter
 import com.mcosta.mybooks.data.releases.ReleaseGenre
-import com.mcosta.mybooks.data.releases.openLibraryCover
 import com.mcosta.mybooks.data.releases.ReleasesClient
 import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.data.authors.AuthorInfo
@@ -196,10 +195,11 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
     }
 
     @Test
-    fun coverFallsBackToOpenLibrary() = runTest {
+    fun noPublishedCoverIsNoGuess() = runTest {
         releases.books("2026-10")
         val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
-        assertEquals("https://covers.openlibrary.org/b/isbn/9789895682799-M.jpg?default=false", vm.state.value.coverUrl)
+        // No Open Library guess: the lookup sources may still find one, else the title cover shows.
+        assertEquals(null, vm.state.value.coverUrl)
     }
 
     @Test
@@ -207,6 +207,20 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         releases.books("2026-10")
         val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
         assertEquals(emptyList(), vm.state.value.book?.translators)
+    }
+
+    @Test
+    fun thePublishedCoverStaysAndIsSaved() = runTest {
+        val published = "https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg"
+        files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[
+            {"id":"7","isbn":"9789895682799","title":"Com capa","year":2026,"genre":"novel","cover":"$published"}]}"""
+        // The lookup's cover (maybe the Library's broken address) doesn't replace the published one.
+        lookup = LookupResult.Found(Book(title = "Com capa", coverUrl = "https://rnod.bnportugal.gov.pt/ImagesBN/y.jpg"))
+        releases.books("2026-11")
+        val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
+        assertEquals(published, vm.state.value.coverUrl)
+        vm.addToLibrary(ReadingStatus.TO_READ)
+        assertEquals(published, assertNotNull(dao.getAll().singleOrNull()).coverUrl)
     }
 
     @Test
@@ -296,7 +310,8 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
         assertEquals("https://rnod.bnportugal.gov.pt/ImagesBN/x.jpg", vm.state.value.coverUrl)
         assertEquals("https://rnod.bnportugal.gov.pt/ImagesBN/x.jpg", releases.books("2026-11").value.single().listCover)
-        assertEquals(openLibraryCover("9789895682799"), releases.books("2026-10").value.first().listCover)
+        // No cover published: none (the title cover shows), not an Open Library guess.
+        assertEquals(null, releases.books("2026-10").value.first().listCover)
     }
 
     @Test
