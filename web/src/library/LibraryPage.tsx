@@ -25,6 +25,7 @@ import {
 } from './filters'
 import type { ChallengeFocus } from '../year/activityCards'
 import { loadKept, saveKept } from './keptFilters'
+import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 
 function loadVisibility(): VisibilityState {
   try {
@@ -87,10 +88,12 @@ export type LibraryPageProps = {
   onOpenChallenges?: (focus?: ChallengeFocus) => void
   /** The day the challenges are measured on; today when left out. */
   today?: Date
+  /** The quote of the day beside the reading activity: in a browser tab, not in the installed app. */
+  quote?: boolean
 }
 
 /** Every book in a table: sort, search, filter, choose several and change them together. */
-export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today }: LibraryPageProps) {
+export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quote = false }: LibraryPageProps) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const firstVisitOffline = useSyncExternalStore(store.subscribe, () => store.firstVisitOffline)
   // Newest first until a column is chosen.
@@ -273,6 +276,7 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today }: L
       <div className="library-band">
       <h1 className="visually-hidden">Library</h1>
       <ReadingActivity store={store} today={today ?? new Date()} onOpenChallenges={onOpenChallenges} />
+      {quote && <QuoteOfTheDay place="library" />}
 
       <ReadingShelf
         books={books}
