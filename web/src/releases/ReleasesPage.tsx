@@ -10,7 +10,7 @@ import { KEPT_SINCE_CHANGED, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
 import { ReleaseDialog } from './ReleaseDialog'
 import { alike, forYou, genreCounts, owned, publisherName, searcher, sorted, type ReleaseSort } from './releases'
-import { GENRES, listCover, monthLabel, releasesClient, type Genre, type ReleaseBook, type ReleaseMonth, type ReleasesClient } from './releasesClient'
+import { GENRES, monthLabel, releasesClient, shownCover, type Genre, type ReleaseBook, type ReleaseMonth, type ReleasesClient } from './releasesClient'
 
 type Props = {
   store: LibraryStore
@@ -61,6 +61,8 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
   useEffect(() => {
     let live = true
     setMonthsFailed(false)
+    // Opening New books (or Try again): what the nightly job published since shows now.
+    client.refresh()
     client.months().then(
       (m) => live && setMonths(m),
       () => live && setMonthsFailed(true),
@@ -223,7 +225,7 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
             return (
               <li key={b.id} className="release">
                 <span aria-hidden="true">
-                  <ReleaseCover book={{ ...b, cover: listCover(b) }} />
+                  <ReleaseCover book={{ ...b, cover: shownCover(b) }} />
                 </span>
                 <div className="release__text">
                   <button type="button" className="release__open" onClick={() => setDetails(b)}>

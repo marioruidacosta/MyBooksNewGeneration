@@ -181,7 +181,7 @@ class SuggestionEngine(
                 if (b.inLibrary()) return@mapNotNull null
                 Triple(theirs != null, month, Suggestion(
                     SuggestionSource.NEW_IN_PORTUGAL, suggestionKey(b.isbn, b.title, b.authors.joinToString(", ")),
-                    b.title, b.authors.joinToString(", "), b.listCover, reason, release = ReleaseRef(month, b.id),
+                    b.title, b.authors.joinToString(", "), b.shownCover, reason, release = ReleaseRef(month, b.id),
                 ))
             }
         // Their authors first, then their publishers; newest month first within each.

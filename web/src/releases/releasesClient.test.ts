@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { GENRES, listCover, monthLabel, nationalLibraryCover, RELEASES_BASE, ReleasesClient, type ReleaseBook } from './releasesClient'
+import { GENRES, monthLabel, nationalLibraryCover, RELEASES_BASE, ReleasesClient, shownCover, type ReleaseBook } from './releasesClient'
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
 const book = (over: Record<string, unknown> = {}) => ({
@@ -84,6 +84,26 @@ describe("New in Portugal's files", () => {
     expect(fetcher).toHaveBeenCalledTimes(3)
   })
 
+  it('refreshAsksAgainForTheIndexAndTheMonthInProgress', async () => {
+    // As Android's ReleasesRepository.months(fresh = true): opening New books shows what the nightly job published.
+    const fetcher = serving({
+      'index.json': { months: [{ month: '2026-11', complete: false, total: 1 }, { month: '2026-10', complete: true, total: 1 }] },
+      '2026-11.json': { books: [book()] },
+      '2026-10.json': { books: [book()] },
+    })
+    const client = new ReleasesClient(fetcher)
+    await client.months()
+    await client.books('2026-11')
+    await client.books('2026-10')
+    fetcher.mockClear()
+    client.refresh()
+    await client.months()
+    await client.books('2026-11')
+    await client.books('2026-11')
+    await client.books('2026-10')
+    expect(fetcher.mock.calls.map(([url]) => url.slice(RELEASES_BASE.length))).toEqual(['index.json', '2026-11.json'])
+  })
+
   it('aMonthThatIsNoMonthIsNotAskedFor', async () => {
     const fetcher = serving({})
     await expect(new ReleasesClient(fetcher).books('../../secret')).rejects.toThrow()
@@ -124,25 +144,26 @@ describe('a book in the list', () => {
     id: '1', isbn: '9789720000000', title: 'T', authors: [], translators: [], publisher: null, place: null, year: null,
     genre: 'novel', link: null, cover: null,
   }
-  it('listCoverIsThePublishedCoverOrNone', () => {
+  it('shownCoverIsThePublishedCoverOrNone', () => {
     // No Open Library guess: it has almost none of these books. The title cover shows instead.
-    expect(listCover(b)).toBeNull()
+    expect(shownCover(b)).toBeNull()
     const published = 'https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg'
-    expect(listCover({ ...b, cover: published })).toBe(published)
+    expect(shownCover({ ...b, cover: published })).toBe(published)
   })
 
   it('aCoverNotPublishedYetIsTheLibrarysThroughTheProxy', () => {
     const bn = 'https://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?doc=1&img=2'
     const via = 'https://wsrv.nl/?url=' + encodeURIComponent('http://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?doc=1&img=2')
-    expect(listCover({ ...b, bnCover: bn })).toBe(`${via}&w=240`)
-    expect(listCover({ ...b, cover: 'https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg', bnCover: bn })).toBe('https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg')
+    // One address, the list's and the page's alike: the image loads once and the page shows what the list showed.
+    expect(shownCover({ ...b, bnCover: bn })).toBe(`${via}&w=480`)
+    expect(shownCover({ ...b, cover: 'https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg', bnCover: bn })).toBe('https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg')
   })
 
   it('theLibrarysCoverComesThroughTheImageProxyOverHttp', () => {
     // The Library serves its images over http only (its https times out): Safari can't show them on an https page.
     const bn = 'https://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?skey=&doc=2239644&img=218062&save=true'
     const via = 'https://wsrv.nl/?url=' + encodeURIComponent('http://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?skey=&doc=2239644&img=218062&save=true')
-    expect(listCover({ ...b, cover: bn })).toBe(`${via}&w=240`)
+    expect(shownCover({ ...b, cover: bn })).toBe(`${via}&w=480`)
     expect(nationalLibraryCover(bn, 480)).toBe(`${via}&w=480`)
     expect(nationalLibraryCover('https://x/c.jpg', 480)).toBe('https://x/c.jpg')
   })

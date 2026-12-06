@@ -215,10 +215,11 @@ export function createLookup(api: LookupApi, fetchIt: Fetch = (u) => fetch(u), t
   return {
     async lookupIsbn(isbn) {
       const sources: (() => Promise<Found | null>)[] = [
+        // The app's LookupChain order: the National Library, Google, then Open Library.
         () => api.bnp(isbn),
-        () => openLibraryIsbn(fetchIt, isbn, timeoutMs),
         // A search, not a lookup: its results can be other editions or other books, so only one with this ISBN counts.
         async () => (await api.google(`isbn:${isbn}`)).find((b) => b.isbn === isbn) ?? null,
+        () => openLibraryIsbn(fetchIt, isbn, timeoutMs),
       ]
       let failed = 0
       let missed = 0

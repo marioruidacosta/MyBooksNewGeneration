@@ -17,6 +17,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class ReleasesRepositoryTest {
@@ -71,6 +72,29 @@ class ReleasesRepositoryTest {
         repo.months()
         now += 18.hours                       // past month: kept for 24 h
         repo.books("2026-10")
+        assertEquals(emptyList(), requests)
+    }
+
+    @Test
+    fun openingNewBooksDownloadsTheIndexAndTheCurrentMonthAgain() = runTest {
+        // As the web's ReleasesClient.refresh: what the nightly job published shows at the next open, not hours later.
+        val book = """{"id":"7","isbn":"9789895682799","title":"Livro","year":2026,"genre":"novel"}"""
+        files["index.json"] = """{"version":1,"updated":"x","months":[
+            {"month":"2026-11","complete":false,"total":1,"genres":{"novel":1}},
+            {"month":"2026-10","complete":true,"total":1,"genres":{"novel":1}}]}"""
+        files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[$book]}"""
+        files["2026-10.json"] = """{"version":1,"month":"2026-10","updated":"x","books":[$book]}"""
+        repo.months(); repo.books("2026-11"); repo.books("2026-10")
+        requests.clear()
+        now += 10.minutes
+        repo.months(fresh = true)
+        repo.books("2026-11"); repo.books("2026-11"); repo.books("2026-10")
+        // The index and the month in progress once each; the past month stays saved.
+        assertEquals(listOf("index.json", "2026-11.json"), requests)
+        requests.clear()
+        now += 10.minutes
+        repo.months(); repo.books("2026-11")
+        // Not opened again: the saved copies (6 hours).
         assertEquals(emptyList(), requests)
     }
 

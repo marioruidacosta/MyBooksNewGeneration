@@ -9,7 +9,7 @@ import type { Book } from '../sync/model'
 import { KEPT_SINCE_CHANGED, ReleaseActions, type AddStatus } from './ReleaseActions'
 import { ReleaseCover } from './ReleaseCover'
 import { publisherName, storeLinks } from './releases'
-import { coverAt, type ReleaseBook } from './releasesClient'
+import { shownCover, type ReleaseBook } from './releasesClient'
 
 type Added = { status: AddStatus; undo: () => boolean }
 
@@ -51,7 +51,8 @@ export function ReleaseDialog({ book, owned, alike, lookup, onAdd, onOpen, libra
     }
   }, [lookup, book.isbn])
 
-  const cover = coverAt(book, 480) ?? (found?.coverUrl?.startsWith('https://') ? found.coverUrl : null)
+  // The list's cover (as on Android); a source's cover is only saved on Add, when the list has none.
+  const cover = shownCover(book)
   const published = [book.place, book.year].filter(Boolean).join(' · ')
   // Android's details panel: label and value, only what is known.
   const details: [string, string][] = [

@@ -10,7 +10,11 @@ import com.mcosta.mybooks.quotes.StartQuotes
 import com.mcosta.mybooks.ui.components.LAUNCH_INTRO_TAG
 import com.mcosta.mybooks.ui.components.LaunchIntro
 import com.mcosta.mybooks.ui.components.Opening
+import com.mcosta.mybooks.ui.components.START_QUOTE_PORTRAIT_TAG
 import com.mcosta.mybooks.ui.components.START_QUOTE_TAG
+import com.mcosta.mybooks.ui.components.StartQuote
+import androidx.compose.ui.test.getBoundsInRoot
+import org.junit.Assert.assertTrue
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +76,17 @@ class LaunchIntroUiTest {
         show(reduceMotion = true)
         compose.mainClock.advanceTimeBy(1_000)
         assertEquals(1, done)
+    }
+
+    @Test
+    fun thePortraitIsAboveTheQuoteNotBehindIt() {
+        // As the web (.start-quote__portrait): the faded portrait, then the quote under it; they never overlap.
+        compose.setContent {
+            MyBooksTheme { StartQuote(QUOTES[0], portraitUrl = "https://x.test/p.jpg", reduceMotion = true) {} }
+        }
+        val portrait = compose.onNodeWithTag(START_QUOTE_PORTRAIT_TAG).getBoundsInRoot()
+        val quote = compose.onNodeWithText(QUOTES[0].text).getBoundsInRoot()
+        assertTrue("portrait $portrait, quote $quote", portrait.bottom <= quote.top)
     }
 
     @Test

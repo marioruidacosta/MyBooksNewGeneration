@@ -59,9 +59,6 @@ class ReleaseBookViewModel(
     val author: StateFlow<AuthorPanel?> = authorLoader.panel
     private val lookupRepo = library
 
-    /** The cover found by the lookup sources (saved with the book); null until found. */
-    private var lookedUpCover: String? = null
-
     init {
         viewModelScope.launch {
             val book = releases.book(month, bookId)
@@ -73,7 +70,7 @@ class ReleaseBookViewModel(
                 it.copy(
                     book = book,
                     loaded = true,
-                    coverUrl = book.coverAt(480),
+                    coverUrl = book.shownCover,
                     stores = storeLinks(book.isbn),
                     inLibrary = shelf.contains(book.isbn, book.title, book.authors.joinToString(", ")),
                 )
@@ -82,11 +79,8 @@ class ReleaseBookViewModel(
             val other = if (own == null) sameTitleInLibrary(book.title, book.authors.joinToString(", "), lookupRepo.allBooks()) else null
             _state.update { it.copy(own = own, otherEdition = other) }
             val found = (lookupRepo.lookup(book.isbn) as? LookupResult.Found)?.book ?: return@launch
-            lookedUpCover = found.coverUrl
-            // The published cover first: the lookup's may be the Library's broken address.
-            _state.update {
-                it.copy(coverUrl = it.coverUrl ?: found.coverUrl, description = found.description?.takeIf(String::isNotBlank))
-            }
+            // The cover stays the list's (as on the web); the lookup's is only saved on Add, when the list has none.
+            _state.update { it.copy(description = found.description?.takeIf(String::isNotBlank)) }
         }
     }
 
@@ -96,11 +90,13 @@ class ReleaseBookViewModel(
             val added = shelf.add(
                 Book(
                     isbn = book.isbn, title = book.title, authors = book.authors.joinToString(", "),
-                    publisher = book.publisher, publishedYear = book.year, coverUrl = book.cover ?: book.bnCover ?: lookedUpCover, status = status,
+                    publisher = book.publisher, publishedYear = book.year, coverUrl = book.cover ?: book.bnCover, status = status,
                 )
             )
             // The copy just added (or found), for Open.
             val own = if (added != LibraryShelf.Added.FAILED) lookupRepo.findByIsbn(book.isbn) else null
+            // As the web's addRelease: the lookup then fills what the listing left empty (cover, description, pages…).
+            if (added == LibraryShelf.Added.ADDED && own != null) lookupRepo.fillEmptyLater(own.id, viewModelScope)
             _state.update {
                 it.copy(
                     message = LibraryShelf.message(added, status) ?: it.message,

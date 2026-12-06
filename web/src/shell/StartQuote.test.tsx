@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cachedPortrait, type PortraitFetch } from '../quotes/daily'
@@ -127,5 +129,20 @@ describe('Opening', () => {
       get.mockRestore()
       set.mockRestore()
     }
+  })
+})
+
+describe('the portrait', () => {
+  it('sitsAboveTheQuoteFadedNotBehindIt', () => {
+    // As Android's StartQuote: the faded portrait, then the quote under it; they never overlap.
+    window.localStorage.setItem('mybooks.portrait.v2.en:Herman_Melville', JSON.stringify({ url: PORTRAIT, at: Date.now() }))
+    const { container } = render(<StartQuote quote={quote} reducedMotion={false} fetchImpl={noPortrait()} />)
+    const figure = container.querySelector('figure')
+    expect(figure?.firstElementChild?.tagName).toBe('IMG')
+    expect(figure?.children[1]?.tagName).toBe('BLOCKQUOTE')
+    const rule = /\.start-quote__portrait \{([^}]*)\}/.exec(readFileSync(resolve(process.cwd(), 'src/theme.css'), 'utf8'))?.[1] ?? ''
+    expect(rule).not.toMatch(/position:\s*absolute/)
+    expect(rule).toMatch(/opacity:\s*0\.3/)
+    window.localStorage.clear()
   })
 })

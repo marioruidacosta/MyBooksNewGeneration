@@ -162,6 +162,22 @@ class BookRepository(
     suspend fun lookup(isbn: String): LookupResult = lookupService.lookup(isbn)
 
     /**
+     * After a New book is added: its ISBN is looked up and the lookup fills what the book has empty (never an
+     * overwrite), in the background ([fallback] when there is none). As the web's `addRelease`.
+     */
+    fun fillEmptyLater(id: Long, fallback: CoroutineScope) {
+        (keeperScope ?: fallback).launch { fillEmptyFromLookup(id) }
+    }
+
+    private suspend fun fillEmptyFromLookup(id: Long) {
+        val book = getBook(id) ?: return
+        val isbn = book.isbn ?: return
+        val found = (lookup(isbn) as? LookupResult.Found)?.book ?: return
+        val filled = book.fillEmpty(found)
+        if (filled != book) save(filled, base = book)
+    }
+
+    /**
      * Adds [book] (id 0) or stores it over the saved one. [base] is the book as the edit form loaded it: then only the
      * fields the user changed (book vs base) are applied, to the book as it is stored now, so a change that arrived
      * meanwhile (synced from another device) isn't reverted by a form opened before it.
@@ -719,4 +735,25 @@ class BookRepository(
             )
         )
     }
+}
+
+/**
+ * What a lookup can add to this book: only fields it has empty (never an overwrite), and no value over the server's
+ * limit (the server refuses the whole book). As the web's `fillEmpty` with `isOverLimit`.
+ */
+internal fun Book.fillEmpty(found: Book): Book {
+    fun String?.orFound(other: String?, max: Int): String? =
+        this?.takeIf(String::isNotBlank) ?: other?.takeIf { it.isNotBlank() && it.length <= max }
+    return copy(
+        title = title.ifBlank { found.title.takeIf { it.length <= 300 } ?: title },
+        isbn = isbn.orFound(found.isbn, 20),
+        authors = authors.ifBlank { found.authors.takeIf { it.length <= 300 } ?: authors },
+        publisher = publisher.orFound(found.publisher, Int.MAX_VALUE),
+        publishedYear = publishedYear ?: found.publishedYear,
+        pageCount = pageCount?.takeIf { it > 0 } ?: found.pageCount,
+        coverUrl = coverUrl.orFound(found.coverUrl, 500),
+        description = description.orFound(found.description, 20_000),
+        edition = edition.orFound(found.edition, MAX_EDITION_LENGTH),
+        translator = translator.orFound(found.translator, MAX_TRANSLATOR_LENGTH),
+    )
 }

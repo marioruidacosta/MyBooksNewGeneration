@@ -37,9 +37,16 @@ class ReleasesRepository(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** The months, newest first. Saved months no longer listed are deleted from the phone. */
-    suspend fun months(): Cached<List<ReleaseMonth>> {
-        val cached = load("index", CURRENT_MAX_AGE, { client.index() }) { text ->
+    /** When New books was last opened: the month in progress saved before it is downloaded again. */
+    private var openedAt: Instant? = null
+
+    /**
+     * The months, newest first. Saved months no longer listed are deleted from the phone. [fresh] (opening New books)
+     * downloads the index, and then the month in progress at its next use, again: as the web's `ReleasesClient.refresh`.
+     */
+    suspend fun months(fresh: Boolean = false): Cached<List<ReleaseMonth>> {
+        if (fresh) openedAt = clock()
+        val cached = load("index", CURRENT_MAX_AGE, { client.index() }, notBefore = openedAt.takeIf { fresh }) { text ->
             json.decodeFromString<IndexJson>(text).months.sortedByDescending { it.month }.map { it.toMonth() }
         }
         if (!cached.offline) withContext(io) { prune(keep = cached.value.map { it.month }.toSet()) }
@@ -53,7 +60,8 @@ class ReleasesRepository(
     suspend fun books(month: String): Cached<List<ReleaseBook>> {
         val info = savedIndexMonth(month)
         val maxAge = if (info?.complete == true) PAST_MAX_AGE else CURRENT_MAX_AGE
-        return load(month, maxAge, { client.month(month) }, outdated = { books -> info != null && books.size != info.total }) { text ->
+        val notBefore = if (info?.complete == true) null else openedAt
+        return load(month, maxAge, { client.month(month) }, outdated = { books -> info != null && books.size != info.total }, notBefore = notBefore) { text ->
             // Keys computed once per book, not per comparison.
             json.decodeFromString<MonthJson>(text).books.map { searchKey(it.title) to it }.sortedBy { it.first }.map { it.second }
         }
@@ -100,13 +108,18 @@ class ReleasesRepository(
         maxAge: Duration,
         download: suspend () -> String,
         outdated: (T) -> Boolean = { false },
+        notBefore: Instant? = null,
         parse: (String) -> T,
     ): Cached<T> {
         val now = clock()
         val savedValue = withContext(io) {
             read(name)?.let { (text, at) -> parseOrNull { parse(text) }?.let { Cached(it, at, offline = false) } }
         }
-        if (savedValue != null && now - savedValue.savedAt < maxAge && !outdated(savedValue.value)) return savedValue
+        if (savedValue != null && now - savedValue.savedAt < maxAge && (notBefore == null || savedValue.savedAt >= notBefore) &&
+            !outdated(savedValue.value)
+        ) {
+            return savedValue
+        }
         val text = try {
             download()
         } catch (e: ReleasesUnavailable) {

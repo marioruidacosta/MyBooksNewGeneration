@@ -157,7 +157,8 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         val s = vm.state.value
         assertEquals("A casa de cal", s.book?.title)
         assertEquals("Um romance.", s.description)
-        assertEquals("https://books.google.com/c.jpg", s.coverUrl)
+        // The cover the list shows (none here: the title cover), as on the web; a source's cover is only saved on Add.
+        assertEquals(null, s.coverUrl)
         assertEquals(listOf("Bertrand", "Almedina", "Wook", "Fnac"), s.stores.map { it.name })
         assertEquals("https://www.wook.pt/pesquisa?keyword=9789895682799", s.stores[2].url)
     }
@@ -214,7 +215,8 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[
             {"id":"7","isbn":"9789895682799","title":"Com capa","year":2026,"genre":"novel","bnCover":"https://rnod.bnportugal.gov.pt/ImagesBN/w.aspx?doc=1"}]}"""
         val via = "https://wsrv.nl/?url=http%3A%2F%2Frnod.bnportugal.gov.pt%2FImagesBN%2Fw.aspx%3Fdoc%3D1"
-        assertEquals("$via&w=240", releases.books("2026-11").value.single().listCover)
+        // One address, the list's and the page's alike: the image loads once and the page shows what the list showed.
+        assertEquals("$via&w=480", releases.books("2026-11").value.single().shownCover)
         val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
         assertEquals("$via&w=480", vm.state.value.coverUrl)
         vm.addToLibrary(ReadingStatus.TO_READ)
@@ -234,6 +236,43 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         assertEquals(published, vm.state.value.coverUrl)
         vm.addToLibrary(ReadingStatus.TO_READ)
         assertEquals(published, assertNotNull(dao.getAll().singleOrNull()).coverUrl)
+    }
+
+    @Test
+    fun afterAddTheLookupFillsOnlyWhatIsEmpty() = runTest {
+        // As the web's addRelease: the listing is saved, then the lookup fills the empty fields (never an overwrite).
+        val published = "https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg"
+        files["2026-11.json"] = """{"version":1,"month":"2026-11","updated":"x","books":[
+            {"id":"7","isbn":"9789895682799","title":"Com capa","authors":["Ana"],"year":2026,"genre":"novel","cover":"$published"}]}"""
+        releases.books("2026-11")
+        val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
+        lookup = LookupResult.Found(
+            Book(
+                title = "Outro título", authors = "Outra", coverUrl = "https://books.google.com/c.jpg", description = "Um romance.",
+                pageCount = 200, edition = "2.ª edição", translator = "Rui",
+            )
+        )
+        vm.addToLibrary(ReadingStatus.TO_READ)
+        val saved = assertNotNull(dao.getAll().singleOrNull())
+        assertEquals("Com capa", saved.title)
+        assertEquals("Ana", saved.authors)
+        assertEquals(published, saved.coverUrl)
+        assertEquals("Um romance.", saved.description)
+        assertEquals(200, saved.pageCount)
+        assertEquals("2.ª edição", saved.edition)
+        assertEquals("Rui", saved.translator)
+    }
+
+    @Test
+    fun aLookupValueOverTheServersLimitIsNotFilled() = runTest {
+        // As the web (sync/limits.ts): the server refuses a book with a cover address over 500 characters.
+        releases.books("2026-10")
+        val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
+        lookup = LookupResult.Found(Book(title = "A casa de cal", coverUrl = "https://books.google.com/" + "c".repeat(500), description = "Um romance."))
+        vm.addToLibrary(ReadingStatus.TO_READ)
+        val saved = assertNotNull(dao.getAll().singleOrNull())
+        assertEquals(null, saved.coverUrl)
+        assertEquals("Um romance.", saved.description)
     }
 
     @Test
@@ -321,10 +360,12 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
             {"id":"7","isbn":"9789895682799","title":"Com capa","year":2026,"genre":"novel","cover":"https://rnod.bnportugal.gov.pt/ImagesBN/x.jpg"}]}"""
         releases.books("2026-11")
         val vm = ReleaseBookViewModel(releases, library, "2026-11", "7")
-        assertEquals("https://rnod.bnportugal.gov.pt/ImagesBN/x.jpg", vm.state.value.coverUrl)
-        assertEquals("https://rnod.bnportugal.gov.pt/ImagesBN/x.jpg", releases.books("2026-11").value.single().listCover)
+        // A Library address goes through the image proxy wherever it comes from, as on the web.
+        val via = "https://wsrv.nl/?url=http%3A%2F%2Frnod.bnportugal.gov.pt%2FImagesBN%2Fx.jpg&w=480"
+        assertEquals(via, vm.state.value.coverUrl)
+        assertEquals(via, releases.books("2026-11").value.single().shownCover)
         // No cover published: none (the title cover shows), not an Open Library guess.
-        assertEquals(null, releases.books("2026-10").value.first().listCover)
+        assertEquals(null, releases.books("2026-10").value.first().shownCover)
     }
 
     @Test

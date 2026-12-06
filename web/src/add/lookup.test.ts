@@ -28,13 +28,13 @@ function fakes(opts: { timeoutMs?: number; bnp?: () => Promise<Found | null>; go
 
 describe('lookup', () => {
   it('isbnTriesSourcesInOrder', async () => {
-    // BNP is down (an error), Open Library has no edition, Google has it.
+    // As the app's LookupChain: the National Library, then Google, then Open Library. BNP is down (an error), Google has it.
     const a = fakes({
       bnp: () => Promise.reject(new Error('502')),
-      google: () => Promise.resolve([found({ title: 'Blindness', isbn: '9789722015981' })]),
+      google: () => Promise.resolve([found({ title: 'Blindness', isbn: '9789722015981', coverUrl: 'https://g.test/c.jpg' })]),
     })
     const got = await a.lookup.lookupIsbn('9789722015981')
-    expect(a.calls).toEqual(['bnp', 'ol', 'google'])
+    expect(a.calls).toEqual(['bnp', 'google'])
     expect(got).toMatchObject({ title: 'Blindness', isbn: '9789722015981' })
 
     // The first source that has it ends the chain.
@@ -47,7 +47,7 @@ describe('lookup', () => {
       ol: () => json({ title: 'Blindness', authors: [{ key: '/authors/OL1A' }], publish_date: 'May 1995', number_of_pages: 300, covers: [1] }),
     })
     const fromOl = await c.lookup.lookupIsbn('9789722015981')
-    expect(c.calls).toEqual(['bnp', 'ol', 'ol-author'])
+    expect(c.calls).toEqual(['bnp', 'google', 'ol', 'ol-author'])
     expect(fromOl).toMatchObject({ title: 'Blindness', authors: ['José Saramago'], year: 1995, pages: 300 })
 
     // Nobody has it: null. Everybody failed: an error, not a hang.
@@ -91,7 +91,7 @@ describe('lookup fix round 1', () => {
     })
     const got = await a.lookup.lookupIsbn('9789722015981')
     expect(got).toMatchObject({ title: 'From BNP', coverUrl: 'https://covers.openlibrary.org/b/id/5-L.jpg' })
-    expect(a.calls).toEqual(['bnp', 'ol'])
+    expect(a.calls).toEqual(['bnp', 'google', 'ol'])
   })
 
   it('aMissWithAFailedSourceSaysSo', async () => {
