@@ -190,8 +190,9 @@ the top of the page. Tests that read the "Counts" label change.
   Android shows `cover ?: Open Library by ISBN` (`https://covers.openlibrary.org/b/isbn/{isbn}-M.jpg?default=false`,
   a 404 meaning no cover). The web does the same in the list (fallback to the generated cover on error, as now).
 - **Book view:** matches Android's `ReleaseBookScreen`: cover, title, authors, the details `releaseDetails` lists
-  (translators, publisher, place, year, genre — as Android words them), the author section if Android shows one for
-  releases, the description; then "Add to my books" with "To read" and "To buy" (or "Already in your library"); then
+  (translators, publisher, place, year, genre — as Android words them), the author panel as Android shows it for releases
+  (photo, name, description, Wikipedia extract and link, and the library's other books by that author: read first, then
+  A–Z, the book itself left out; owner, 2026-12-06), the description; then "Add to my books" with "To read" and "To buy" (or "Already in your library"); then
   "Where to buy" with one button per store; then "View at the National Library" when there is a link. Cover and
   description come from the web's existing ISBN lookup (`web/src/add/lookup.ts`), filling in when found, as Android's
   `ReleaseBookViewModel` does; added books keep the looked-up cover, as today's `addRelease` does. Whether it stays a
