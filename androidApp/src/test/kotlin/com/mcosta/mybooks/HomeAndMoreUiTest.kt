@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -168,6 +169,8 @@ class HomeAndMoreUiTest {
         compose.onNodeWithText("Community").assertDoesNotExist()
     }
 
+    private val openedActivity = mutableListOf<com.mcosta.mybooks.ui.activity.ActivityFocus?>()
+
     private fun homeWithGoals(vararg goals: Pair<Int, Int>): HomeViewModel {
         val repo = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
@@ -178,7 +181,7 @@ class HomeAndMoreUiTest {
         compose.setContent {
             CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
                 MyBooksTheme {
-                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = { openedActivity += it }, onAddManually = {}, onScan = {})
                 }
             }
         }
@@ -198,6 +201,12 @@ class HomeAndMoreUiTest {
         compose.waitForIdle()
         compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 2 of 2")
         compose.onNodeWithText("2025 Reading Challenge").assertExists()
+        // Each card opens the reading activity on its own challenge; this year's on today's.
+        compose.onNodeWithText("2025 Reading Challenge").performClick()
+        compose.onNodeWithTag("activityPager").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        compose.onNodeWithText("2026 Reading Challenge").performClick()
+        assertEquals(listOf(com.mcosta.mybooks.ui.activity.ActivityFocus.Year(2025), null), openedActivity)
     }
 
     @Test

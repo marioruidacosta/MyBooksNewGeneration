@@ -107,12 +107,25 @@ fun ReadingActivityScreen(
             return@Scaffold
         }
         LazyColumn(Modifier.padding(padding).fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val focused = state.focusedDated
             item {
-                CurrentChallenge(
-                    state,
-                    onSet = { editing = GoalEdit(state.year, state.current?.progress?.goal, isNew = false) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
+                if (focused != null) {
+                    DatedChallengeCard(focused, onEdit = { editingDates = DatedEdit(focused.challenge) }, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                } else {
+                    CurrentChallenge(
+                        state,
+                        onSet = { editing = GoalEdit(state.year, state.current?.progress?.goal, isNew = false) },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            if (focused != null) {
+                item { Heading("Read in this challenge · ${state.readInChallenge.size}") }
+                if (state.readInChallenge.isEmpty()) {
+                    item { Hint("No books finished between these dates yet.") }
+                } else {
+                    items(state.readInChallenge.chunked(GRID_COLUMNS)) { row -> CoverRow(row, onOpenBook) }
+                }
             }
             if (state.withoutDate > 0) {
                 item {
@@ -143,11 +156,13 @@ fun ReadingActivityScreen(
                     }
                 }
             }
-            item { Heading("Read in ${state.year} · ${state.readThisYear.size}") }
-            if (state.readThisYear.isEmpty()) {
-                item { Hint("No books finished this year yet.") }
-            } else {
-                items(state.readThisYear.chunked(GRID_COLUMNS)) { row -> CoverRow(row, onOpenBook) }
+            if (focused == null) {
+                item { Heading("Read in ${state.year} · ${state.readThisYear.size}") }
+                if (state.readThisYear.isEmpty()) {
+                    item { Hint("No books finished in ${state.year} yet.") }
+                } else {
+                    items(state.readThisYear.chunked(GRID_COLUMNS)) { row -> CoverRow(row, onOpenBook) }
+                }
             }
             item { Heading("Challenges") }
             if (state.others.isEmpty() && state.dated.isEmpty()) item { Hint("Your other years' challenges will be listed here.") }
@@ -239,6 +254,30 @@ private fun CurrentChallenge(state: ReadingActivityState, onSet: () -> Unit, mod
                 }
                 TextButton(onClick = onSet) { Text("Edit goal") }
             }
+        }
+    }
+}
+
+/** A challenge with dates opened from Home, in [CurrentChallenge]'s place: its count, progress, dates and pace. */
+@Composable
+private fun DatedChallengeCard(progress: DatedProgress, onEdit: () -> Unit, modifier: Modifier = Modifier) {
+    val c = progress.challenge
+    val count = ChallengeProgress(0, c.goal, progress.read)
+    ElevatedCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(c.name, style = MaterialTheme.typography.titleLarge)
+            Text(count.countText(), style = MaterialTheme.typography.headlineSmall)
+            val shown = animatedProgress(count.percent / 100f)
+            LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "${c.datesText()} · ${if (progress.pace == Pace.Upcoming) "Starts on ${c.start.shortText()}" else progress.pace.text()}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                Text("${count.percent}%", style = MaterialTheme.typography.bodyMedium)
+            }
+            TextButton(onClick = onEdit) { Text("Edit challenge") }
         }
     }
 }

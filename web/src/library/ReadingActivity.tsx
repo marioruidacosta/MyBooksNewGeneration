@@ -1,6 +1,6 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { LibraryStore } from '../sync/store'
-import { activityCards, type ActivityCard } from '../year/activityCards'
+import { activityCards, cardFocus, challengesHref, type ActivityCard, type ChallengeFocus } from '../year/activityCards'
 import { countText, pace, paceText, percent, type ChallengeProgress } from '../year/challenge'
 import { CHALLENGE_PREFIX, datedPace, datedPaceText, datesText, parseDatedChallenge } from '../year/datedChallenge'
 
@@ -61,14 +61,14 @@ function Progress({ label, progress, line }: { label: string; progress: Challeng
 }
 
 /** A link to the Challenges page; a plain click goes there in the app, without reloading it. */
-function ChallengesLink({ onOpen, children }: { onOpen?: () => void; children: string }) {
+function ChallengesLink({ focus, onOpen, children }: { focus?: ChallengeFocus; onOpen?: (focus?: ChallengeFocus) => void; children: string }) {
   return (
     <a
-      href={`${import.meta.env.BASE_URL}challenges`}
+      href={challengesHref(focus)}
       onClick={(e) => {
         if (!onOpen || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
         e.preventDefault()
-        onOpen()
+        onOpen(focus)
       }}
     >
       {children}
@@ -81,12 +81,13 @@ function ChallengesLink({ onOpen, children }: { onOpen?: () => void; children: s
  * whether a goal is set or not, so setting one doesn't take the focus away.
  */
 function YearCard({ store, year, progress, today, editable, onOpenChallenges }: {
-  store: LibraryStore; year: number; progress: ChallengeProgress | null; today: Date; editable: boolean; onOpenChallenges?: () => void
+  store: LibraryStore; year: number; progress: ChallengeProgress | null; today: Date; editable: boolean
+  onOpenChallenges?: (focus?: ChallengeFocus) => void
 }) {
   return (
     <article className="goal-panel">
       <h3 className="goal-title">
-        {progress ? <ChallengesLink onOpen={onOpenChallenges}>{`${String(year)} Reading Challenge`}</ChallengesLink> : `Set your ${String(year)} reading goal`}
+        {progress ? <ChallengesLink focus={year === today.getFullYear() ? undefined : { year }} onOpen={onOpenChallenges}>{`${String(year)} Reading Challenge`}</ChallengesLink> : `Set your ${String(year)} reading goal`}
       </h3>
       {progress ? (
         <Progress label={`${String(year)} goal`} progress={progress} line={paceText(pace(progress, today))} />
@@ -99,7 +100,7 @@ function YearCard({ store, year, progress, today, editable, onOpenChallenges }: 
 }
 
 function Card({ store, card, today, onOpenChallenges }: {
-  store: LibraryStore; card: ActivityCard; today: Date; onOpenChallenges?: () => void
+  store: LibraryStore; card: ActivityCard; today: Date; onOpenChallenges?: (focus?: ChallengeFocus) => void
 }) {
   const thisYear = today.getFullYear()
   if (card.kind === 'invite') return <YearCard store={store} year={card.year} progress={null} today={today} editable onOpenChallenges={onOpenChallenges} />
@@ -111,7 +112,7 @@ function Card({ store, card, today, onOpenChallenges }: {
   return (
     <article className="goal-panel">
       <h3 className="goal-title">
-        <ChallengesLink onOpen={onOpenChallenges}>{c.name}</ChallengesLink>
+        <ChallengesLink focus={cardFocus(card, thisYear)} onOpen={onOpenChallenges}>{c.name}</ChallengesLink>
       </h3>
       <Progress
         label={c.name}
@@ -126,7 +127,9 @@ const cardKey = (card: ActivityCard) =>
   card.kind === 'invite' ? `year-${String(card.year)}` : card.kind === 'year' ? `year-${String(card.progress.year)}` : `dated-${card.challenge.id}`
 
 /** Every reading challenge, one card at a time, as the app's "Your reading activity": slide or step between them. */
-export function ReadingActivity({ store, today, onOpenChallenges }: { store: LibraryStore; today: Date; onOpenChallenges?: () => void }) {
+export function ReadingActivity({ store, today, onOpenChallenges }: {
+  store: LibraryStore; today: Date; onOpenChallenges?: (focus?: ChallengeFocus) => void
+}) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   // goals() is a new list each time, the challenges with dates are synced preferences: compared by their contents.
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))

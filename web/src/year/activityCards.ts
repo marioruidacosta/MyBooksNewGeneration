@@ -35,3 +35,20 @@ export function activityCards(
     ...years.filter((c) => yearOf(c) < year).sort((a, b) => yearOf(b) - yearOf(a)),
   ]
 }
+
+/** The challenge the Challenges page opens on; left out, today's (this year's). */
+export type ChallengeFocus = { year: number } | { challenge: string }
+
+/** The challenge a card opens the Challenges page on: none for this year's (or the invitation). */
+export function cardFocus(card: ActivityCard, thisYear: number): ChallengeFocus | undefined {
+  if (card.kind === 'invite') return undefined
+  if (card.kind === 'year') return card.progress.year === thisYear ? undefined : { year: card.progress.year }
+  return { challenge: card.challenge.id }
+}
+
+/** The Challenges page's address for [focus], under the app's base. */
+export function challengesHref(focus?: ChallengeFocus): string {
+  const base = `${import.meta.env.BASE_URL}challenges`
+  if (!focus) return base
+  return 'year' in focus ? `${base}?year=${String(focus.year)}` : `${base}?challenge=${encodeURIComponent(focus.challenge)}`
+}

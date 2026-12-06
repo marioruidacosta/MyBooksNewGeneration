@@ -85,6 +85,8 @@ import com.mcosta.mybooks.ui.shelfphoto.ShelfPhotoViewModel
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.celebrate.CelebrationDialog
 import com.mcosta.mybooks.ui.celebrate.CelebrationViewModel
+import com.mcosta.mybooks.ui.activity.ActivityFocus
+import io.ktor.http.encodeURLParameter
 import com.mcosta.mybooks.ui.activity.ReadYearScreen
 import com.mcosta.mybooks.ui.activity.ReadYearViewModel
 import com.mcosta.mybooks.ui.activity.ReadingActivityScreen
@@ -139,6 +141,10 @@ object Routes {
     const val CLASSICS = "classics"
     fun addEbook(key: String, forBook: Long? = null) = if (forBook == null) "add-ebook/$key" else "add-ebook/$key?book=$forBook"
     const val READING_ACTIVITY = "reading-activity"
+    /** The reading activity on one challenge: {focus} is [com.mcosta.mybooks.ui.activity.ActivityFocus.key]. */
+    const val READING_ACTIVITY_FOCUS = "reading-activity?focus={focus}"
+    fun readingActivity(focus: com.mcosta.mybooks.ui.activity.ActivityFocus?) =
+        if (focus == null) READING_ACTIVITY else "reading-activity?focus=${focus.key().encodeURLParameter()}"
     /** A catalogue book (from "More by …"); {key} finds it in [com.mcosta.mybooks.AppContainer.catalogBooks]. */
     const val CATALOG_BOOK = "catalog/{key}"
     const val SUGGESTIONS = "suggestions"
@@ -333,7 +339,7 @@ fun MyBooksNavHost(
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenShelf = { nav.navigate(Routes.shelf(it)) },
                     onOpenSearch = { nav.navigate(Routes.SEARCH) },
-                    onOpenReadingActivity = { nav.navigate(Routes.READING_ACTIVITY) },
+                    onOpenReadingActivity = { nav.navigate(Routes.readingActivity(it)) },
                     suggestions = suggestions,
                     onOpenSuggestion = openSuggestion,
                     onNotInterested = suggestionsVm::hide,
@@ -462,9 +468,15 @@ fun MyBooksNavHost(
                     onOpen = openSuggestion,
                 )
             }
-            screen(Routes.READING_ACTIVITY) {
+            screen(
+                Routes.READING_ACTIVITY_FOCUS,
+                arguments = listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }),
+            ) { entry ->
+                val focus = ActivityFocus.of(entry.savedStateHandle.get<String>("focus"))
                 ReadingActivityScreen(
-                    viewModel = viewModel { ReadingActivityViewModel(container.repository, container.challenges, dated = container.datedChallenges) },
+                    viewModel = viewModel {
+                        ReadingActivityViewModel(container.repository, container.challenges, dated = container.datedChallenges, focus = focus)
+                    },
                     onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenYear = { nav.navigate(Routes.readYear(it)) },

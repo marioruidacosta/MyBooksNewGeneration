@@ -23,6 +23,7 @@ import {
 import {
   allTags, matches, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
 } from './filters'
+import type { ChallengeFocus } from '../year/activityCards'
 import { loadKept, saveKept } from './keptFilters'
 
 function loadVisibility(): VisibilityState {
@@ -82,8 +83,8 @@ export type LibraryPageProps = {
   store: LibraryStore
   onAdd: () => void
   onOpen: (id: string) => void
-  /** Opens the Challenges page from a challenge's title; a plain link when left out. */
-  onOpenChallenges?: () => void
+  /** Opens the Challenges page on a challenge (left out: today's) from its title; a plain link when left out. */
+  onOpenChallenges?: (focus?: ChallengeFocus) => void
   /** The day the challenges are measured on; today when left out. */
   today?: Date
 }

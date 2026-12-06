@@ -146,4 +146,47 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         vm.removeDated(autumn.challenge.id)
         assertEquals(emptyList(), vm.state.value.dated)
     }
+
+    @Test
+    fun aYearsChallengeOpensOnThatYear() = runTest {
+        read("Oct", "2026-10-24")
+        read("Old", "2025-06-01")
+        challenges.setGoal(2026, 30)
+        challenges.setGoal(2025, 1)
+        val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, focus = ActivityFocus.Year(2025))
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        val s = vm.state.value
+        assertEquals(2025, s.year)
+        assertEquals(YearChallenge(ChallengeProgress(2025, 1, 1), Pace.Complete), s.current)
+        assertEquals(listOf("Old"), s.readThisYear.map { it.title })
+        // The other challenges, this year's among them.
+        assertEquals(listOf(2026), s.others.map { it.progress.year })
+        assertEquals(2025, s.stats?.year)
+        // Goals are still checked against today's year.
+        assertEquals("Enter a year up to 2027", vm.setGoal("2028", "5"))
+    }
+
+    @Test
+    fun aDatedChallengeOpensOnItsBooks() = runTest {
+        read("Oct", "2026-10-20")
+        read("Sep", "2026-09-30")
+        val prefs = MemoryPreferences()
+        val dated = DatedChallenges(prefs, { prefs.values.keys }, {})
+        val autumn = DatedChallenge("a", "Autumn", 4, LocalDate.parse("2026-10-01"), LocalDate.parse("2026-11-30"))
+        val summer = DatedChallenge("s", "Summer", 2, LocalDate.parse("2026-06-01"), LocalDate.parse("2026-09-30"))
+        dated.save(autumn)
+        dated.save(summer)
+        val vm = ReadingActivityViewModel(
+            repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, dated = dated, focus = ActivityFocus.Dated("a"),
+        )
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        val s = vm.state.value
+        assertEquals(DatedProgress(autumn, 1, Pace.Behind(1)), s.focusedDated)
+        assertEquals(listOf("Oct"), s.readInChallenge.map { it.title })
+        assertEquals(listOf("Summer"), s.dated.map { it.challenge.name })
+        // Gone (removed on another device): the reading activity as usual.
+        dated.remove("a")
+        assertNull(vm.state.value.focusedDated)
+        assertEquals(2026, vm.state.value.year)
+    }
 }

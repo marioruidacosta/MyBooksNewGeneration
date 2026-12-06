@@ -14,6 +14,7 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ChallengeProgress
 import com.mcosta.mybooks.domain.MAX_GOAL
 import com.mcosta.mybooks.domain.Pace
+import com.mcosta.mybooks.domain.readBetween
 import com.mcosta.mybooks.domain.readIn
 import com.mcosta.mybooks.domain.readWithoutDate
 import com.mcosta.mybooks.domain.YearStats
@@ -38,15 +39,20 @@ data class DatedProgress(val challenge: DatedChallenge, val read: Int, val pace:
 
 data class ReadingActivityState(
     val loaded: Boolean = false,
+    /** The year shown: this year, or the year of the challenge opened from Home. */
     val year: Int = 0,
-    /** This year's challenge, or null when it has no goal. */
+    /** The shown year's challenge, or null when it has no goal. */
     val current: YearChallenge? = null,
-    /** Books finished this year, most recent first. */
+    /** Books finished in the shown year, most recent first. */
     val readThisYear: List<Book> = emptyList(),
     /** The other years with a goal, newest first. */
     val others: List<YearChallenge> = emptyList(),
-    /** The challenges with dates, ending last first. */
+    /** The challenges with dates (but the one opened), ending last first. */
     val dated: List<DatedProgress> = emptyList(),
+    /** The challenge with dates opened from Home, shown first instead of the year's; null otherwise. */
+    val focusedDated: DatedProgress? = null,
+    /** The books read toward [focusedDated], most recent first. */
+    val readInChallenge: List<Book> = emptyList(),
     /** Read books without a read date (they count toward no year). */
     val withoutDate: Int = 0,
     /** The years the statistics can show (with books read, and this year), newest first. */
@@ -59,10 +65,12 @@ data class ReadingActivityState(
 class ReadingActivityViewModel(
     repo: BookRepository,
     private val challenges: ChallengeRepository,
-    today: () -> LocalDate = { currentDate() },
+    private val today: () -> LocalDate = { currentDate() },
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     /** The library's challenges with dates; null where there are none (no library open). */
     private val dated: DatedChallenges? = null,
+    /** The challenge opened from Home; null is today's. */
+    focus: ActivityFocus? = null,
 ) : ViewModel() {
     /** The statistics' year; null is this year. */
     private val statsYear = MutableStateFlow<Int?>(null)
@@ -72,16 +80,21 @@ class ReadingActivityViewModel(
     ) { books, goals, chosen, withDates ->
         val date = today()
         fun challenge(year: Int, goal: Int): YearChallenge = yearChallenge(books, year, goal, date, timeZone)
+        // A challenge no longer there (removed, here or on another device) opens nothing special.
+        val focusedDated = (focus as? ActivityFocus.Dated)?.let { f -> withDates.firstOrNull { it.id == f.id } }
+        val year = (focus as? ActivityFocus.Year)?.year ?: date.year
         ReadingActivityState(
             loaded = true,
-            year = date.year,
-            current = goals.firstOrNull { it.year == date.year }?.let { challenge(it.year, it.goal) },
-            readThisYear = books.readIn(date.year, timeZone),
-            others = goals.filter { it.year != date.year }.map { challenge(it.year, it.goal) },
-            dated = withDates.map { c -> datedProgress(books, c, date, timeZone) },
+            year = year,
+            current = goals.firstOrNull { it.year == year }?.let { challenge(it.year, it.goal) },
+            readThisYear = books.readIn(year, timeZone),
+            others = goals.filter { it.year != year }.map { challenge(it.year, it.goal) },
+            dated = withDates.filter { it != focusedDated }.map { c -> datedProgress(books, c, date, timeZone) },
+            focusedDated = focusedDated?.let { datedProgress(books, it, date, timeZone) },
+            readInChallenge = focusedDated?.let { books.readBetween(it, timeZone) }.orEmpty(),
             withoutDate = books.readWithoutDate().size,
             statsYears = statsYears(books, date.year, timeZone),
-            stats = readingStats(books, chosen ?: date.year, timeZone),
+            stats = readingStats(books, chosen ?: year, timeZone),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReadingActivityState())
 
@@ -96,9 +109,9 @@ class ReadingActivityViewModel(
     fun setGoal(year: String, goal: String): String? {
         val y = year.trim().toIntOrNull()
         val g = goal.trim().toIntOrNull()
-        val next = state.value.year.takeIf { it > 0 }?.plus(1)
+        val next = today().year + 1
         return when {
-            y == null || y < 1900 || (next != null && y > next) -> "Enter a year up to ${next ?: "next year"}"
+            y == null || y < 1900 || y > next -> "Enter a year up to $next"
             g == null || g !in 1..MAX_GOAL -> "Enter a number of books from 1 to $MAX_GOAL"
             else -> {
                 viewModelScope.launch { challenges.setGoal(y, g) }
