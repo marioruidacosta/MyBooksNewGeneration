@@ -12,6 +12,7 @@ import { ToastProvider } from '../ui/Toast'
 import { COLUMN_STORAGE_KEY, VIEW_STORAGE_KEY } from './columns'
 import { clearMedia, setPhone } from '../test-media'
 import { LibraryPage } from './LibraryPage'
+import { CHALLENGE_PREFIX } from '../year/datedChallenge'
 
 const T = 10_000
 
@@ -69,7 +70,7 @@ function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: st
   const onOpen = extra.onOpen ?? vi.fn()
   const page = () => (
     <ToastProvider>
-      <LibraryPage store={store} year={2026} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} />
+      <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} />
     </ToastProvider>
   )
   const view = render(page())
@@ -555,6 +556,45 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(30)
   }, T)
 
+  it('readingActivityShowsEveryChallenge', async () => {
+    const store = await open([book('a', { status: 'READ', dateRead: new Date(2026, 9, 10).getTime() })])
+    store.edit('challenges', '2026', { goal: 10 })
+    store.edit('challenges', '2025', { goal: 5 })
+    store.setPref(CHALLENGE_PREFIX + 'c1', JSON.stringify({ name: 'Autumn', goal: 4, start: '2026-10-01', end: '2026-12-31' }))
+    const scrollBy = vi.fn()
+    const had = Element.prototype.scrollBy
+    Element.prototype.scrollBy = scrollBy
+    try {
+      const user = userEvent.setup({ delay: null })
+      show(store)
+      const activity = screen.getByRole('region', { name: 'Your reading activity' })
+      const cards = within(activity).getAllByRole('listitem')
+      expect(cards.map((c) => within(c).getByRole('heading').textContent)).toEqual([
+        '2026 Reading Challenge', 'Autumn', '2025 Reading Challenge',
+      ])
+      expect(within(cards[0]).getByRole('link', { name: '2026 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges`)
+      expect(within(cards[0]).getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(10)
+      expect(within(cards[1]).getByText('1 of 4 books')).toBeInTheDocument()
+      expect(within(cards[1]).getByText('1 Oct – 31 Dec 2026 · On track')).toBeInTheDocument()
+      expect(within(cards[2]).getByText('Ended 5 books short')).toBeInTheDocument()
+      expect(within(cards[2]).queryByRole('spinbutton')).not.toBeInTheDocument()
+      expect(screen.getByTestId('activity-dots')).toHaveAccessibleName('Challenge 1 of 3')
+      await user.click(within(activity).getByRole('button', { name: 'Next' }))
+      expect(scrollBy).toHaveBeenCalledTimes(1)
+    } finally {
+      Element.prototype.scrollBy = had
+    }
+  }, T)
+
+  it('oneChallengeShowsNoDots', async () => {
+    const store = await open([])
+    show(store)
+    const activity = screen.getByRole('region', { name: 'Your reading activity' })
+    expect(within(activity).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.queryByTestId('activity-dots')).not.toBeInTheDocument()
+    expect(within(activity).queryByRole('button', { name: 'Next' })).not.toBeInTheDocument()
+  }, T)
+
   it('keysFocusSearchAddABookAndOpenOne', async () => {
     const store = await open([book('a', { title: 'Alpha' })])
     const user = userEvent.setup({ delay: null })
@@ -624,7 +664,7 @@ describe('LibraryPage', () => {
     const covers = { owner: 'u-batch', storage: { from: () => ({ upload: vi.fn(), createSignedUrls }) } }
     render(
       <CoverContext.Provider value={covers}>
-        <LibraryPage store={store} year={2026} onAdd={vi.fn()} onOpen={vi.fn()} />
+        <LibraryPage store={store} onAdd={vi.fn()} onOpen={vi.fn()} />
       </CoverContext.Provider>,
     )
     await waitFor(() => expect(document.querySelectorAll('img[src^="https://signed.example/"]')).toHaveLength(3))

@@ -218,8 +218,32 @@ main.library-page { max-width: 90rem; }
 .library-title h1 { font-size: 2.75rem; }
 .counts { margin: 0.375rem 0 0; color: var(--ink-soft); font-size: 0.9375rem; }
 
+/* "Your reading activity": every challenge, one card at a time, sliding as the app's pager does. */
+.activity { width: min(100%, 24rem); }
+.activity__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.activity__head h2 { margin: 0; color: var(--ink-soft); font-family: var(--sans); font-size: 0.875rem; font-weight: 600; }
+.activity__nav { display: flex; gap: 0.25rem; }
+.activity__nav button { min-width: 2.25rem; padding: 0.125rem 0.5rem; font-size: 1.125rem; line-height: 1; }
+.activity__track {
+  display: flex; gap: 0.75rem; margin: 0; padding: 0; list-style: none;
+  overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.activity__track::-webkit-scrollbar { display: none; }
+@media (prefers-reduced-motion: no-preference) { .activity__track { scroll-behavior: smooth; } }
+.activity__track > li {
+  flex: 0 0 100%; scroll-snap-align: start; box-sizing: border-box;
+  padding: 0.75rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--paper-low);
+}
+/* The next card peeks in, telling there is more to slide to. */
+.activity__track--many > li { flex-basis: calc(100% - 2rem); }
+.activity__dots { display: flex; justify-content: center; gap: 0.375rem; margin-top: 0.5rem; }
+.activity__dots > span { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--rule); }
+.activity__dots > .is-on { background: var(--teal); }
+.goal-title a { color: inherit; text-decoration: none; }
+.goal-title a:hover { text-decoration: underline; }
+
 /* As the app's challenge card: title, "22 of 25 books" with the per cent, the bar, the pace; then the goal itself. */
-.goal-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.375rem 1rem; width: min(100%, 22rem); }
+.goal-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.375rem 1rem; }
 .goal-title { margin: 0; font-size: 1.125rem; }
 .goal-count { display: flex; justify-content: space-between; gap: 1rem; margin: 0; }
 .goal-count > :last-child { color: var(--ink-soft); font-size: 0.875rem; }
