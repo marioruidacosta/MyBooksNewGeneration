@@ -22,11 +22,11 @@ fun isUnreliableCover(url: String?): Boolean =
     url != null && (url.startsWith(RELEASE_COVERS) || url.substringAfter("://", "").substringBefore('/').substringBefore(':') == BN_HOST)
 
 /** Where to download [url] from: the Library's images through the wsrv.nl proxy (the Library answers only over http). */
-fun keeperDownloadUrl(url: String): String {
-    if (url.startsWith(RELEASE_COVERS)) return url
-    val http = "http://" + url.substringAfter("://")
-    return "https://wsrv.nl/?url=${http.encodeURLParameter()}&w=1000&output=jpg"
-}
+fun keeperDownloadUrl(url: String): String = if (url.startsWith(RELEASE_COVERS)) url else wsrvImage(url, 1000) + "&output=jpg"
+
+/** The National Library's image [url] through the wsrv.nl proxy, [width] pixels wide (the Library answers only over http). */
+fun wsrvImage(url: String, width: Int): String =
+    "https://wsrv.nl/?url=${("http://" + url.substringAfter("://")).encodeURLParameter()}&w=$width"
 
 /** The image at [url], or null when it doesn't answer with one. */
 suspend fun downloadImage(http: HttpClient, url: String): ByteArray? = try {

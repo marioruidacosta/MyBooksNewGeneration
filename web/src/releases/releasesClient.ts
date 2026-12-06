@@ -47,6 +47,8 @@ export type ReleaseBook = {
   genre: Genre
   link: string | null
   cover: string | null
+  /** The National Library's own address, while the job hasn't published the cover yet. */
+  bnCover?: string | null
 }
 
 /** The part of fetch this needs, so a test can bring its own. */
@@ -89,6 +91,7 @@ function toBook(v: unknown): ReleaseBook | null {
     genre: GENRES.find((g) => g.key === v.genre)?.key ?? 'other',
     link: address(v.link, true),
     cover: address(v.cover, false),
+    bnCover: address(v.bnCover, false),
   }
 }
 
@@ -104,7 +107,13 @@ export function nationalLibraryCover(url: string, width: number): string {
 }
 
 /** The cover to show for a new book: the one the releases job published, else none (the title cover; as on Android). */
-export const listCover = (b: ReleaseBook): string | null => (b.cover ? nationalLibraryCover(b.cover, 240) : null)
+export const listCover = (b: ReleaseBook): string | null => coverAt(b, 240)
+
+/** The published cover, else (not published yet) the Library's through the image proxy, [width] wide; else none. */
+export const coverAt = (b: ReleaseBook, width: number): string | null => {
+  const c = b.cover ?? b.bnCover ?? null
+  return c ? nationalLibraryCover(c, width) : null
+}
 
 /** A list that hasn't answered by then counts as failed. */
 const TIMEOUT_MS = 30_000

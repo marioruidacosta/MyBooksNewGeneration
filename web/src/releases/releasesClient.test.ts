@@ -30,7 +30,7 @@ describe("New in Portugal's files", () => {
   })
 
   it('booksKeepTheirFields', async () => {
-    expect(await booksOf([book()])).toEqual([book()])
+    expect(await booksOf([book()])).toEqual([{ ...book(), bnCover: null }])
   })
 
   it('whatIsNoBookIsLeftOut', async () => {
@@ -44,7 +44,7 @@ describe("New in Portugal's files", () => {
   it('whatIsMissingOrOddIsEmpty', async () => {
     const [b] = await booksOf([{ id: '1', isbn: '9789893805305', title: ' T ', authors: 'one', translators: [1, 'Ana', ' '], publisher: 5, place: '', year: '2025', genre: 'cooking' }])
     expect(b).toEqual({
-      id: '1', isbn: '9789893805305', title: 'T', authors: [], translators: ['Ana'], publisher: null, place: null, year: null, genre: 'other', link: null, cover: null,
+      id: '1', isbn: '9789893805305', title: 'T', authors: [], translators: ['Ana'], publisher: null, place: null, year: null, genre: 'other', link: null, cover: null, bnCover: null,
     })
   })
 
@@ -129,6 +129,13 @@ describe('a book in the list', () => {
     expect(listCover(b)).toBeNull()
     const published = 'https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg'
     expect(listCover({ ...b, cover: published })).toBe(published)
+  })
+
+  it('aCoverNotPublishedYetIsTheLibrarysThroughTheProxy', () => {
+    const bn = 'https://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?doc=1&img=2'
+    const via = 'https://wsrv.nl/?url=' + encodeURIComponent('http://rnod.bnportugal.gov.pt/ImagesBN/winlibimg.aspx?doc=1&img=2')
+    expect(listCover({ ...b, bnCover: bn })).toBe(`${via}&w=240`)
+    expect(listCover({ ...b, cover: 'https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg', bnCover: bn })).toBe('https://marioruidacosta.github.io/MyBooks/releases/covers/7.jpg')
   })
 
   it('theLibrarysCoverComesThroughTheImageProxyOverHttp', () => {
