@@ -39,7 +39,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.ReadingStatus
-import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.detail.BookHeader
 import kotlinx.coroutines.launch
 
@@ -87,14 +86,9 @@ fun ReleaseBookScreen(
                 HorizontalDivider()
                 Text("Add to my books", style = MaterialTheme.typography.titleSmall)
                 if (state.inLibrary) {
-                    Text("Already in your library", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                    Known("Already in your library", state.own?.id, onOpenBook)
                 } else {
-                    state.otherEdition?.let {
-                        Text(
-                            "You have this book in another edition · ${it.label()}",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
-                        )
-                    }
+                    state.otherEdition?.let { Known("You have this book in another edition", it.id, onOpenBook) }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = { viewModel.addToLibrary(ReadingStatus.TO_READ) }) { Text("To read") }
                         OutlinedButton(onClick = { viewModel.addToLibrary(ReadingStatus.WISHLIST) }) { Text("To buy") }
@@ -116,5 +110,14 @@ fun ReleaseBookScreen(
                 }
             }
         }
+    }
+}
+
+/** The library has the book (or another edition): said, with Open right after it. */
+@Composable
+private fun Known(text: String, id: Long?, onOpenBook: (Long) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+        if (id != null) TextButton(onClick = { onOpenBook(id) }) { Text("Open") }
     }
 }

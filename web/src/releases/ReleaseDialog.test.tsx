@@ -175,8 +175,11 @@ describe("a new book's details", () => {
 
   it('theSameBookOffersNothingToAddOrBuy', async () => {
     createBook(store, found({ isbn: A.isbn, title: 'Zebra', authors: ['José Saramago'] }), { status: 'READ' })
-    const { dialog } = await open('Zebra')
-    expect(dialog).toHaveTextContent('Already in your library')
+    const { user, dialog } = await open('Zebra')
+    expect(within(dialog).getByText('Already in your library')).toBeInTheDocument()
+    expect(dialog).not.toHaveTextContent('· Read')
+    await user.click(within(dialog).getByRole('button', { name: 'Open' }))
+    expect(onOpen).toHaveBeenCalledWith(store.books()[0].id)
     expect(within(dialog).queryByRole('button', { name: 'To read' })).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('button', { name: 'To buy' })).not.toBeInTheDocument()
     expect(within(dialog).queryByRole('heading', { name: 'Where to buy' })).not.toBeInTheDocument()
@@ -192,9 +195,18 @@ describe("a new book's details", () => {
   // "Para onde vão os guarda-chuvas" in December 2026: a new edition of a book you have.
   it('anotherEditionSaysYouHaveItAndIsStillOffered', async () => {
     createBook(store, found({ isbn: '9789720009999', title: 'Zebra', authors: ['José Saramago'] }), { status: 'READ' })
-    const { dialog } = await open('Zebra')
-    expect(dialog).toHaveTextContent('You have this book in another edition · Read')
+    const { user, dialog } = await open('Zebra')
+    // Said as for the very book: no status.
+    const said = within(dialog).getByText('You have this book in another edition')
+    expect(dialog).not.toHaveTextContent('· Read')
     expect(dialog).not.toHaveTextContent('Already in your library')
+    // Open comes right after the statement, on its line; To read and To buy follow on their own.
+    const openButton = within(dialog).getByRole('button', { name: 'Open' })
+    expect(said.parentElement).toContainElement(openButton)
+    expect(said.parentElement).not.toContainElement(within(dialog).getByRole('button', { name: 'To read' }))
+    expect(openButton.compareDocumentPosition(within(dialog).getByRole('button', { name: 'To read' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.click(openButton)
+    expect(onOpen).toHaveBeenCalledWith(store.books()[0].id)
     expect(within(dialog).getByRole('button', { name: 'To read' })).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'To buy' })).toBeInTheDocument()
     expect(within(dialog).getByRole('heading', { name: 'Where to buy' })).toBeInTheDocument()

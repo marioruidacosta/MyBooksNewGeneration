@@ -226,6 +226,8 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         assertEquals(ReadingStatus.WISHLIST, saved.status)
         assertEquals("Added to To buy", vm.state.value.message)
         assertTrue(vm.state.value.inLibrary)
+        // Open, right away.
+        assertEquals(saved.id, vm.state.value.own?.id)
     }
 
     @Test
@@ -246,7 +248,7 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         releases.books("2026-10")
         val vm = ReleaseBookViewModel(releases, library, "2026-10", "2293200")
         assertFalse(vm.state.value.inLibrary)
-        assertEquals(ReadingStatus.READ, vm.state.value.otherEdition)
+        assertEquals("A Casa de Cal", vm.state.value.otherEdition?.title)
         assertTrue(vm.state.value.showStores)
     }
 
@@ -270,7 +272,7 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         releases.books("2026-12")
         val asked = mutableListOf<String>()
         val vm = ReleaseBookViewModel(releases, library, "2026-12", "9", authors = { asked += it; null })
-        assertEquals(ReadingStatus.TO_READ, vm.state.value.otherEdition)
+        assertEquals("9789723706369", vm.state.value.otherEdition?.isbn)
         vm.loadAuthor()
         advanceUntilIdle()
         val panel = vm.author.value!!
