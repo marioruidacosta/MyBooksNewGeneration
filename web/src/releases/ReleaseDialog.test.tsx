@@ -104,7 +104,7 @@ describe("a new book's details", () => {
     const { user, dialog } = await open('Zebra')
     await user.click(within(dialog).getByRole('button', { name: 'To buy' }))
     expect(store.books()).toMatchObject([{ title: 'Zebra', status: 'WISHLIST' }])
-    expect(dialog).toHaveTextContent('In your library · To buy')
+    expect(dialog).toHaveTextContent('Already in your library')
     expect(within(dialog).getByRole('button', { name: 'Open' })).toHaveFocus()
     await user.click(within(dialog).getByRole('button', { name: 'Undo' }))
     expect(store.books()).toEqual([])
@@ -155,7 +155,7 @@ describe("a new book's details", () => {
   it('whatYouHaveSaysSo', async () => {
     createBook(store, found({ isbn: A.isbn, authors: ['y'] }), { status: 'READ' })
     const { dialog } = await open('Zebra')
-    expect(dialog).toHaveTextContent('In your library · Read')
+    expect(dialog).toHaveTextContent('Already in your library')
     expect(within(dialog).queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   }, T)
 

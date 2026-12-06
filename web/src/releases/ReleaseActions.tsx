@@ -37,7 +37,7 @@ export function ReleaseActions({ owned, alike, describedBy, onAdd, onOpen, onUnd
   const known = owned ?? alike
   return (
     <div className="release__actions" ref={box}>
-      {known && <span>{`${owned ? 'In your library' : 'You have this title'} · ${STATUS_LABELS[known.status]}`}</span>}
+      {known && <span>{owned ? 'Already in your library' : `You have this title · ${STATUS_LABELS[known.status]}`}</span>}
       {!owned && (
         <>
           <button type="button" className="primary" aria-describedby={describedBy} onClick={() => press(() => onAdd('TO_READ'))}>To read</button>
