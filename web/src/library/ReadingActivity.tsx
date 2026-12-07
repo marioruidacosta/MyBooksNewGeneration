@@ -168,7 +168,7 @@ export function ReadingActivity({ store, today, onOpenChallenges }: {
           </div>
         )}
       </div>
-      <ul ref={track} className={many ? 'activity__track activity__track--many' : 'activity__track'} onScroll={onScroll}>
+      <ul ref={track} className="activity__track" onScroll={onScroll}>
         {cards.map((card) => (
           <li key={cardKey(card)}>
             <Card store={store} card={card} today={today} onOpenChallenges={onOpenChallenges} />

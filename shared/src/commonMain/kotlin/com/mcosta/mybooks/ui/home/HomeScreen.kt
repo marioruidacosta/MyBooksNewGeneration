@@ -69,6 +69,7 @@ import com.mcosta.mybooks.ui.activity.countText
 import com.mcosta.mybooks.ui.activity.focus
 import com.mcosta.mybooks.ui.activity.text
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.components.OwlTitle
 import com.mcosta.mybooks.ui.components.SyncRefreshBox
 import com.mcosta.mybooks.ui.components.ProgressField
 import com.mcosta.mybooks.ui.components.CoverFan
@@ -129,7 +130,13 @@ fun HomeScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(APP_NAME, style = MaterialTheme.typography.headlineSmall) },
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OwlTitle()
+                        Spacer(Modifier.width(8.dp))
+                        Text(APP_NAME, style = MaterialTheme.typography.headlineSmall)
+                    }
+                },
                 actions = {
                     if (onOpenSearch != null) IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, "Search") }
                 },

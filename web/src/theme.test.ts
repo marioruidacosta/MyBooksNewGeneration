@@ -40,6 +40,17 @@ describe('theme', () => {
   })
 })
 
+describe('your reading activity', () => {
+  it('showsOneChallengeAtATimeWithNoPeekOfTheNext', () => {
+    // As the app's pager: each card is the whole width, so none of the next one shows.
+    const rules = [...css.matchAll(/([^{}]*\.activity__track[^{}]*> li[^{}]*)\{([^}]*)\}/g)]
+    expect(rules.length).toBeGreaterThan(0)
+    for (const [, selector, body] of rules) {
+      expect(`${selector.trim()} { ${body.trim()} }`).not.toMatch(/flex-basis|flex:\s*0 0 (?!100%)/)
+    }
+  })
+})
+
 describe('phone layout rules', () => {
   /** The declarations of the rule that starts with [selector] inside the media block that starts with [media]. */
   function inMedia(media: string, selector: string): string {
