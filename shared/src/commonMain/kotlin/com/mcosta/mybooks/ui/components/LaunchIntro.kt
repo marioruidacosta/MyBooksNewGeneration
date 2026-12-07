@@ -56,13 +56,13 @@ object LaunchIntroShown {
 }
 
 /** The owl appears, then the name rises beside it: when each starts, and for how long. */
-private const val OWL_MS = 400
-private const val WORD_MS = 500
-private const val WORD_DELAY_MS = 350L
-private const val SHELF_DELAY_MS = 900L
-private const val SHELF_MS = 480
+private const val OWL_MS = 600
+private const val WORD_MS = 750
+private const val WORD_DELAY_MS = 500L
+private const val SHELF_DELAY_MS = 1350L
+private const val SHELF_MS = 720
 /** The whole intro before it fades: the owl, the name and the shelf line, then a moment to read it. */
-private const val SHOW_MS = 1500L
+private const val SHOW_MS = 2500L
 private const val BRIEF_MS = 500L
 private const val FADE_MS = 350
 

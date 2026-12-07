@@ -21,7 +21,7 @@ describe('LaunchIntro', () => {
     expect(intro).toHaveTextContent('Libravio')
     // Out of the way of screen readers: it says nothing the app doesn't.
     expect(intro).toHaveAttribute('aria-hidden', 'true')
-    after(1499)
+    after(2499)
     expect(intro).not.toHaveClass('launch-intro--leaving')
     after(1)
     expect(intro).toHaveClass('launch-intro--leaving')
@@ -50,7 +50,7 @@ describe('LaunchIntro', () => {
   it('callsOnGoneWhenFinished', () => {
     const onGone = vi.fn()
     render(<LaunchIntro reducedMotion={false} onGone={onGone} />)
-    after(1500)
+    after(2500)
     expect(onGone).not.toHaveBeenCalled()
     after(350)
     expect(onGone).toHaveBeenCalledTimes(1)
@@ -60,6 +60,16 @@ describe('LaunchIntro', () => {
     const { container } = render(<LaunchIntro reducedMotion />)
     after(500)
     expect(container.querySelector('.launch-intro')).toHaveClass('launch-intro--leaving')
+  })
+
+  it('theAnimationsTakeTheirTimeAsInTheApp', () => {
+    // The same timings as the Android app's LaunchIntro: owl, name (and greeting), then the shelf line.
+    const css = readFileSync(resolve(process.cwd(), 'src/theme.css'), 'utf8')
+    const timing = (selector: string) => new RegExp(`${selector} \\{[^}]*animation: ([^;]*);`).exec(css)?.[1]
+    expect(timing('\\.launch-intro__owl')).toBe('intro-owl 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards')
+    expect(timing('\\.launch-intro__word > span')).toBe('intro-word 750ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms backwards')
+    expect(timing('\\.launch-intro__greeting')).toBe('intro-word 750ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms backwards')
+    expect(timing('\\.launch-intro__shelf')).toBe('intro-shelf 720ms cubic-bezier(0.4, 0, 0.2, 1) 1350ms backwards')
   })
 
   it('theLettersAreVisibleWhenAnimationsAreOff', () => {

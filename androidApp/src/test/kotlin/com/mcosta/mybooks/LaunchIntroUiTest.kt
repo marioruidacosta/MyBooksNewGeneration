@@ -56,7 +56,7 @@ class LaunchIntroUiTest {
     fun theWordmarkShowsThenFadesIntoTheApp() {
         show(reduceMotion = false)
         compose.onNodeWithTag(LAUNCH_INTRO_TAG).assertExists()
-        compose.mainClock.advanceTimeBy(1_300)
+        compose.mainClock.advanceTimeBy(2_300)
         assertEquals(0, done)
         compose.mainClock.advanceTimeBy(700)
         assertEquals(1, done)
@@ -92,7 +92,7 @@ class LaunchIntroUiTest {
     @Test
     fun theQuoteFollowsTheIntroAndStaysUntilTapped() {
         open(show = true)
-        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.advanceTimeBy(3_000)
         compose.onNodeWithTag(LAUNCH_INTRO_TAG).assertDoesNotExist()
         compose.onNodeWithText("— ${QUOTES[0].author}").assertExists()
         compose.onNodeWithText(QUOTES[0].work).assertExists()
@@ -105,7 +105,7 @@ class LaunchIntroUiTest {
     @Test
     fun aTapSkipsTheQuote() {
         open(show = true)
-        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.advanceTimeBy(3_000)
         // TalkBack can skip it too.
         compose.onNodeWithTag(START_QUOTE_TAG).assertHasClickAction()
         compose.onNodeWithTag(START_QUOTE_TAG).performClick()
