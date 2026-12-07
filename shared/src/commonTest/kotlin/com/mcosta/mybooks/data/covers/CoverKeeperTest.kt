@@ -117,6 +117,28 @@ class CoverKeeperTest {
     }
 
     @Test
+    fun aBookIsTriedOncePerSession() = runTest {
+        answer = null
+        add(bn)
+        repo.keepCovers()
+        repo.keepCovers()
+        assertEquals(1, asked.size)
+    }
+
+    @Test
+    fun everyWaitingCoverGetsItsTurnOverStarts() = runTest {
+        // The first by title always fails (the Library is down); the next must still be reached over a few starts.
+        add(bn, title = "A")
+        val id = add(pages, title = "B")
+        val lookup = object : BookLookupService { override suspend fun lookup(isbn: String) = LookupResult.NotFound }
+        repeat(50) {
+            val start = BookRepository(dao, lookup, coverStore = store, coverKeeper = CoverKeeper({ if (it == pages) answer else null }, store))
+            if (start.keepCovers(limit = 1) == 1) return@runTest assertTrue(repo.getBook(id)!!.coverUrl!!.startsWith("cover:"))
+        }
+        error("the second cover was never tried")
+    }
+
+    @Test
     fun onlyAnImageIsDownloaded() = runTest {
         fun client(type: String, status: HttpStatusCode = HttpStatusCode.OK) = HttpClient(MockEngine {
             respond(byteArrayOf(1, 2), status, headersOf(HttpHeaders.ContentType, type))

@@ -50,8 +50,19 @@ type Options = {
 
 let running = false
 
+/** A copy in random order, so every waiting cover gets its turn over a few reloads. */
+function shuffled<T>(items: T[]): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j], out[i]]
+  }
+  return out
+}
+
 /**
- * Turns up to [limit] unreliable cover links into own photos, one at a time; a failed one waits for the next run.
+ * Turns up to [limit] unreliable cover links, picked at random so every one gets its turn, into own photos.
+ * Each book is tried once per session ([tried]); a failed one waits for the next reload.
  * Resolves to how many were kept. A run while another is going does nothing.
  */
 export async function keepCovers(
@@ -64,7 +75,7 @@ export async function keepCovers(
   running = true
   try {
     let kept = 0
-    for (const book of store.books().filter((b) => isUnreliableCover(b.coverUrl) && !tried.has(b.id)).slice(0, limit)) {
+    for (const book of shuffled(store.books().filter((b) => isUnreliableCover(b.coverUrl) && !tried.has(b.id))).slice(0, limit)) {
       tried.add(book.id)
       const link = book.coverUrl
       try {
@@ -76,7 +87,7 @@ export async function keepCovers(
         await uploadCover(owner, book.id, jpeg, store, storage)
         kept++
       } catch {
-        // Left as a link: tried again on the next run.
+        // Left as a link: tried again after the next reload.
       }
     }
     return kept
