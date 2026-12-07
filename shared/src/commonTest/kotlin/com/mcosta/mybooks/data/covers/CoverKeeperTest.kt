@@ -28,11 +28,13 @@ class CoverKeeperTest {
     private val store = CoverStore(fs, "/app/files/covers".toPath())
     private val asked = mutableListOf<String>()
     private var answer: ByteArray? = byteArrayOf(1, 2, 3)
+    /** What the phone's image cache holds, by the address the cover was shown from. */
+    private val shown = mutableMapOf<String, ByteArray>()
     private val dao = FakeBookDao()
     private val repo = BookRepository(
         dao, object : BookLookupService { override suspend fun lookup(isbn: String) = LookupResult.NotFound },
         coverStore = store,
-        coverKeeper = CoverKeeper({ asked += it; answer }, store),
+        coverKeeper = CoverKeeper({ asked += it; answer }, store, cached = { shown[it] }),
     )
     private val isbns = listOf("9789722116954", "9789722123457", "9789896721978", "9789723706369", "9789895682799")
 
@@ -72,6 +74,27 @@ class CoverKeeperTest {
     @Test
     fun aFailedDownloadKeepsTheLink() = runTest {
         answer = null
+        val id = add(pages)
+        assertEquals(0, repo.keepCovers())
+        assertEquals(pages, repo.getBook(id)!!.coverUrl)
+    }
+
+    @Test
+    fun aFailedDownloadTakesTheImageShownBefore() = runTest {
+        // The Library is down, but the phone showed this cover once: that copy becomes the photo (and syncs to the web).
+        answer = null
+        shown[bn] = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1)
+        val id = add(bn)
+        assertEquals(1, repo.keepCovers())
+        val book = repo.getBook(id)!!
+        assertTrue(book.coverUrl!!.startsWith("cover:"))
+        assertEquals(4, fs.metadata(store.fileFor(book.coverUrl)!!).size)
+    }
+
+    @Test
+    fun aCachedFileThatIsNoJpegIsNotKept() = runTest {
+        answer = null
+        shown[pages] = "<html>".encodeToByteArray()
         val id = add(pages)
         assertEquals(0, repo.keepCovers())
         assertEquals(pages, repo.getBook(id)!!.coverUrl)

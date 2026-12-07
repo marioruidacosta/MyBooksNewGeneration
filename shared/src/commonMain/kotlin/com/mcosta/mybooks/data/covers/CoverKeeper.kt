@@ -41,7 +41,20 @@ suspend fun downloadImage(http: HttpClient, url: String): ByteArray? = try {
     null
 }
 
-/** Downloads an unreliable cover and stores it as a photo; returns its `cover:` reference, or null when it failed. */
-class CoverKeeper(private val download: suspend (url: String) -> ByteArray?, private val store: CoverStore) {
-    suspend fun keep(url: String): String? = download(keeperDownloadUrl(url))?.takeIf { it.isNotEmpty() }?.let(store::save)
+/**
+ * Downloads an unreliable cover and stores it as a photo; returns its `cover:` reference, or null when it failed. When
+ * the download fails, the copy [cached] from when the cover was last shown (the phone's image cache) is kept instead,
+ * if it is a JPEG: the Library's images can be unreachable for days.
+ */
+class CoverKeeper(
+    private val download: suspend (url: String) -> ByteArray?,
+    private val store: CoverStore,
+    private val cached: suspend (url: String) -> ByteArray? = { null },
+) {
+    suspend fun keep(url: String): String? {
+        val bytes = download(keeperDownloadUrl(url))?.takeIf { it.isNotEmpty() } ?: cached(url)?.takeIf(::isJpeg)
+        return bytes?.let(store::save)
+    }
 }
+
+private fun isJpeg(bytes: ByteArray): Boolean = bytes.size > 3 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xD8.toByte()

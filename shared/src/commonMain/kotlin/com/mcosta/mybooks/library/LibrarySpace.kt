@@ -80,6 +80,8 @@ class DeviceServices(
     val editions: (suspend (isbn: String) -> BnpEdition?)? = null,
     /** Downloads an image (a cover kept as a photo); null keeps unreliable cover links as they are. */
     val coverDownload: (suspend (url: String) -> ByteArray?)? = null,
+    /** The image the phone saved when it last showed [url]; null when there is none. */
+    val coverCache: suspend (url: String) -> ByteArray? = { null },
 )
 
 /**
@@ -189,7 +191,7 @@ class LibrarySpace(
         ebooks = SyncingEbookDao(database.ebookDao(), database.bookDao(), syncRecorder),
         bookmarks = SyncingBookmarkDao(database.bookmarkDao(), syncRecorder),
         ebookFiles = ebookFiles,
-        coverKeeper = device.coverDownload?.let { CoverKeeper(it, coverStore) },
+        coverKeeper = device.coverDownload?.let { CoverKeeper(it, coverStore, device.coverCache) },
         keeperScope = writes,
     )
 
