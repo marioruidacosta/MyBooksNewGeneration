@@ -13,8 +13,9 @@ class LooksTest {
     fun everyWebsiteLookHasItsPaperAndAccent() {
         val expected = mapOf(
             Look.NIGHT to (0xFF0F1C18 to 0xFFD9A54A), Look.MIDNIGHT to (0xFF0E1522 to 0xFFD9A54A),
-            Look.BORDEAUX to (0xFF1C0F13 to 0xFFD6A757), Look.SEPIA to (0xFFF3E9D2 to 0xFF8B2E2A),
-            Look.SAGE to (0xFFEEF1E6 to 0xFFA44A26), Look.POP_ART to (0xFFFFF4D1 to 0xFFC8102E),
+            Look.SEPIA to (0xFFF3E9D2 to 0xFF8B2E2A), Look.INK to (0xFFFFFFFF to 0xFFC62828),
+            Look.GRAPHITE to (0xFF000000 to 0xFF4DD0E1), Look.OCEAN to (0xFFEEF6F8 to 0xFF00695C),
+            Look.DUSK to (0xFFF6F2FA to 0xFF6A3FB5),
         )
         for ((look, colors) in expected) for (systemDark in listOf(false, true)) {
             val scheme = lookColors(look, systemDark)
@@ -25,15 +26,18 @@ class LooksTest {
     }
 
     @Test
-    fun paperFollowsThePhone() {
-        assertEquals(Color(0xFFFBF7F0), lookColors(Look.PAPER, systemDark = false).background)
-        assertEquals(Color(0xFF16130F), lookColors(Look.PAPER, systemDark = true).background)
+    fun paperIsWarmIvoryFollowingThePhone() {
+        assertEquals(Color(0xFFFBF9F4), lookColors(Look.PAPER, systemDark = false).background)
+        assertEquals(Color(0xFFB3462E), lookColors(Look.PAPER, systemDark = false).primary)
+        assertEquals(Color(0xFF1A1A1A), lookColors(Look.PAPER, systemDark = true).background)
+        assertEquals(Color(0xFFF08A6E), lookColors(Look.PAPER, systemDark = true).primary)
     }
 
     @Test
     fun darkLooksAreDarkWhateverThePhoneSays() {
         assertTrue(Look.NIGHT.isDark(systemDark = false))
-        assertFalse(Look.SEPIA.isDark(systemDark = true))
+        assertTrue(Look.GRAPHITE.isDark(systemDark = false))
+        for (light in listOf(Look.SEPIA, Look.INK, Look.OCEAN, Look.DUSK)) assertFalse(light.isDark(systemDark = true), "$light")
         assertTrue(Look.PAPER.isDark(systemDark = true))
         assertFalse(Look.PAPER.isDark(systemDark = false))
     }
@@ -55,14 +59,14 @@ class LooksTest {
     @Test
     fun theListIsInTheWebsitesOrder() {
         assertEquals(
-            listOf("Paper", "Night", "Midnight", "Bordeaux", "Sepia", "Sage", "Pop Art", "My wallpaper's colours"),
+            listOf("Paper", "Night", "Midnight", "Sepia", "Ink", "Graphite", "Ocean", "Dusk", "My wallpaper's colours"),
             Look.entries.map { it.label },
         )
     }
 
     @Test
     fun wallpaperLookWithoutWallpaperColoursIsPaper() {
-        assertEquals(Color(0xFFFBF7F0), themeColors(Look.WALLPAPER, systemDark = false, platform = null).background)
+        assertEquals(Color(0xFFFBF9F4), themeColors(Look.WALLPAPER, systemDark = false, platform = null).background)
         val wallpaper = lookColors(Look.NIGHT, systemDark = true)
         assertEquals(wallpaper, themeColors(Look.WALLPAPER, systemDark = true, platform = wallpaper))
         // Only the wallpaper's look takes the platform's colours.

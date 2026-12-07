@@ -78,7 +78,7 @@ class SettingsThemeUiTest {
                 SettingsScreen(vm, onBack = null)
             }
         }
-        val names = listOf("Paper", "Night", "Midnight", "Bordeaux", "Sepia", "Sage", "Pop Art", "My wallpaper's colours")
+        val names = listOf("Paper", "Night", "Midnight", "Sepia", "Ink", "Graphite", "Ocean", "Dusk", "My wallpaper's colours")
         val tops = names.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.sorted(), tops)
         assertTrue(tops.zipWithNext().all { (a, b) -> a < b })
@@ -92,7 +92,7 @@ class SettingsThemeUiTest {
         assertEquals(Color(0xFF0F1C18), background)
         compose.onNodeWithText("Night").assertIsSelected()
         // Each row is a full-size touch target, and the list is one group for TalkBack.
-        compose.onNodeWithText("Sage").assertHeightIsAtLeast(48.dp)
+        compose.onNodeWithText("Ocean").assertHeightIsAtLeast(48.dp)
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup)).assertExists()
     }
 }

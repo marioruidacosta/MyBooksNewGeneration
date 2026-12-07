@@ -8,8 +8,8 @@ import com.mcosta.mybooks.data.Look
 
 /** Whether [this] look is dark: some always are, some never; Paper and the wallpaper's follow the phone. */
 fun Look.isDark(systemDark: Boolean): Boolean = when (this) {
-    Look.NIGHT, Look.MIDNIGHT, Look.BORDEAUX -> true
-    Look.SEPIA, Look.SAGE, Look.POP_ART -> false
+    Look.NIGHT, Look.MIDNIGHT, Look.GRAPHITE -> true
+    Look.SEPIA, Look.INK, Look.OCEAN, Look.DUSK -> false
     Look.PAPER, Look.WALLPAPER -> systemDark
 }
 
@@ -31,27 +31,44 @@ private val PALETTES = mapOf(
         0xFFE9ECF2, 0xFFA3AEC0, 0xFF24314A, 0xFF5A6782,
         0xFFD9A54A, 0xFF1B1305, 0xFF2B3448, 0xFFF0D9A0, 0xFFE8C06A, 0xFFF2A39B,
     ),
-    Look.BORDEAUX to Palette(
-        0xFF1C0F13, 0xFF22131A, 0xFF27151B, 0xFF321B23, 0xFF150A0E,
-        0xFFF3E6E2, 0xFFBFA6A6, 0xFF3A222A, 0xFF7A5A63,
-        0xFFD6A757, 0xFF1C0F05, 0xFF46291F, 0xFFEBC9A8, 0xFFE2B866, 0xFFF2A39B,
-    ),
     Look.SEPIA to Palette(
         0xFFF3E9D2, 0xFFEDE1C6, 0xFFE8DABD, 0xFFDFCFAE, 0xFFFBF5E6,
         0xFF3A2A1C, 0xFF6B5843, 0xFFCDBB98, 0xFF8A7558,
         0xFF8B2E2A, 0xFFFFF7EC, 0xFFE9D3A6, 0xFF3A2612, 0xFFA07C1C, 0xFFA3241C,
     ),
-    Look.SAGE to Palette(
-        0xFFEEF1E6, 0xFFE8ECDF, 0xFFE4E9D9, 0xFFD9E0CB, 0xFFF8FAF3,
-        0xFF22302A, 0xFF56645B, 0xFFC3CDB6, 0xFF77846F,
-        0xFFA44A26, 0xFFFFF8F2, 0xFFD3E0C6, 0xFF1F3326, 0xFF8C7A2B, 0xFFA3241C,
+    Look.INK to Palette(
+        0xFFFFFFFF, 0xFFF7F7F7, 0xFFF2F2F2, 0xFFE6E6E6, 0xFFFFFFFF,
+        0xFF000000, 0xFF3D3D3D, 0xFFCCCCCC, 0xFF767676,
+        0xFFC62828, 0xFFFFFFFF, 0xFFF6D4D4, 0xFF5C0E0E, 0xFF8C6D00, 0xFFB00020,
     ),
-    Look.POP_ART to Palette(
-        0xFFFFF4D1, 0xFFFFF8E2, 0xFFFFEAA8, 0xFFFFD84A, 0xFFFFFFFF,
-        0xFF111111, 0xFF3D3D3D, 0xFF111111, 0xFF111111,
-        0xFFC8102E, 0xFFFFFFFF, 0xFFFFD400, 0xFF111111, 0xFFF2A900, 0xFFB00020,
+    Look.GRAPHITE to Palette(
+        0xFF000000, 0xFF0B0B0B, 0xFF161616, 0xFF222222, 0xFF0A0A0A,
+        0xFFFFFFFF, 0xFFB5B5B5, 0xFF333333, 0xFF8A8A8A,
+        0xFF4DD0E1, 0xFF00262B, 0xFF0E3A40, 0xFFC8F4FA, 0xFFE8C06A, 0xFFF2A39B,
+    ),
+    Look.OCEAN to Palette(
+        0xFFEEF6F8, 0xFFE6F1F4, 0xFFDCEBEF, 0xFFCFE2E8, 0xFFF8FCFD,
+        0xFF0D2A3A, 0xFF3F5A68, 0xFFB9D0D8, 0xFF6A8794,
+        0xFF00695C, 0xFFFFFFFF, 0xFFC3E5E0, 0xFF004D43, 0xFF8C6D00, 0xFFB3261E,
+    ),
+    Look.DUSK to Palette(
+        0xFFF6F2FA, 0xFFF0EAF6, 0xFFEAE2F3, 0xFFDED3EC, 0xFFFCFAFE,
+        0xFF2A1B3D, 0xFF5D4E70, 0xFFD3C6E3, 0xFF857899,
+        0xFF6A3FB5, 0xFFFFFFFF, 0xFFE0D2F5, 0xFF45207F, 0xFF8C6D00, 0xFFB3261E,
     ),
 )
+
+/** Paper: warm ivory with charcoal ink and a terracotta accent, light or dark as the phone is. */
+private val PAPER_LIGHT = Palette(
+        0xFFFBF9F4, 0xFFF6F3EC, 0xFFF0ECE3, 0xFFE8E3D8, 0xFFFFFFFF,
+        0xFF222222, 0xFF5A5652, 0xFFD8D2C6, 0xFF8A847B,
+        0xFFB3462E, 0xFFFFFFFF, 0xFFF6DDD5, 0xFF7E2E1C, 0xFF9A7400, 0xFFB3261E,
+    )
+private val PAPER_DARK = Palette(
+        0xFF1A1A1A, 0xFF202020, 0xFF262524, 0xFF302E2C, 0xFF141414,
+        0xFFEEEAE4, 0xFFB0AAA2, 0xFF45423E, 0xFF8E8880,
+        0xFFF08A6E, 0xFF2A0E06, 0xFF4A2A21, 0xFFFAD3C7, 0xFFD7C68C, 0xFFF2B8B5,
+    )
 
 /** Material's dark or light defaults with the website's colours in the roles they play. */
 private fun Palette.toColorScheme(dark: Boolean): ColorScheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
@@ -68,11 +85,11 @@ private fun Palette.toColorScheme(dark: Boolean): ColorScheme = (if (dark) darkC
 )
 
 /**
- * [look]'s colours. Paper is the book colours, light or dark as the phone is; the wallpaper's look falls back to them
+ * [look]'s colours. Paper is warm ivory, light or dark as the phone is; the wallpaper's look falls back to them
  * here (its own colours come from the platform, in [MyBooksTheme]).
  */
 fun lookColors(look: Look, systemDark: Boolean): ColorScheme =
-    PALETTES[look]?.toColorScheme(look.isDark(systemDark)) ?: if (systemDark) BookDark else BookLight
+    (PALETTES[look] ?: if (systemDark) PAPER_DARK else PAPER_LIGHT).toColorScheme(look.isDark(systemDark))
 
 /** The colours shown for [look]: the [platform]'s (the wallpaper's) for the wallpaper look when there are some, else [lookColors]. */
 fun themeColors(look: Look, systemDark: Boolean, platform: ColorScheme?): ColorScheme =
