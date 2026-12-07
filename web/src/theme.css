@@ -5,22 +5,22 @@
  */
 :root {
   color-scheme: light dark;
-  --paper: #fbf7f0;
-  --paper-low: #f6f1e8;
-  --paper-deep: #f1ebe1;
-  --paper-deeper: #ebe5da;
+  --paper: #fbf9f4;
+  --paper-low: #f6f3ec;
+  --paper-deep: #f0ece3;
+  --paper-deeper: #e8e3d8;
   --field: #ffffff;
-  --ink: #1e1b16;
-  --ink-soft: #4e473d;
-  --rule: #d2c8b9;
-  --rule-strong: #80776b;
+  --ink: #222222;
+  --ink-soft: #5a5652;
+  --rule: #d8d2c6;
+  --rule-strong: #8a847b;
   /* Empty stars in the table: 3:1 or more on every row background (a lone icon needs 3:1). */
-  --star-empty: #80776b;
-  --teal: #1f5f5b;
+  --star-empty: #8a847b;
+  --teal: #b3462e;
   --on-teal: #ffffff;
-  --teal-soft: #bfe5df;
-  --on-teal-soft: #00201d;
-  --gold: #a07c1c;
+  --teal-soft: #f6ddd5;
+  --on-teal-soft: #7e2e1c;
+  --gold: #9a7400;
   --error: #b3261e;
   --on-cloth: #f7f1e6;
 
@@ -43,20 +43,20 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #16130f;
-    --paper-low: #1e1b16;
-    --paper-deep: #221f1a;
-    --paper-deeper: #2d2924;
-    --field: #110e0a;
-    --ink: #eae1d6;
-    --ink-soft: #d2c8b9;
-    --rule: #4e473d;
-    --rule-strong: #9b9184;
-    --star-empty: #9b9184;
-    --teal: #8fd3cb;
-    --on-teal: #003733;
-    --teal-soft: #00504b;
-    --on-teal-soft: #aff0e7;
+    --paper: #1a1a1a;
+    --paper-low: #202020;
+    --paper-deep: #262524;
+    --paper-deeper: #302e2c;
+    --field: #141414;
+    --ink: #eeeae4;
+    --ink-soft: #b0aaa2;
+    --rule: #45423e;
+    --rule-strong: #8e8880;
+    --star-empty: #8e8880;
+    --teal: #f08a6e;
+    --on-teal: #2a0e06;
+    --teal-soft: #4a2a21;
+    --on-teal-soft: #fad3c7;
     --gold: #d7c68c;
     --error: #f2b8b5;
     --status-reading: #6fb3a0;
@@ -795,9 +795,9 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 [data-theme='night'] .spines { box-shadow: var(--book-shadow), 0 -30px 60px -20px rgb(255 196 110 / 0.25); }
 [data-theme='night'] .import-preview { border-left-color: var(--teal); }
 
-/* ---------- Four more looks ---------- */
+/* ---------- More looks ---------- */
 
-/* Sepia (a printed page under a lamp) and Sage (a garden reading room): light whatever the system says. */
+/* Sepia (a printed page under a lamp): light whatever the system says. */
 :root[data-theme='sepia'] {
   color-scheme: light;
   --paper: #f3e9d2; --paper-low: #ede1c6; --paper-deep: #e8dabd; --paper-deeper: #dfcfae; --field: #fbf5e6;
@@ -807,71 +807,55 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(58 42 28 / 0.25), 3px 8px 18px -8px rgb(58 42 28 / 0.6);
 }
-:root[data-theme='sage'] {
-  color-scheme: light;
-  --paper: #eef1e6; --paper-low: #e8ecdf; --paper-deep: #e4e9d9; --paper-deeper: #d9e0cb; --field: #f8faf3;
-  --ink: #22302a; --ink-soft: #56645b; --rule: #c3cdb6; --rule-strong: #77846f; --star-empty: #77846f;
-  --teal: #a44a26; --on-teal: #fff8f2; --teal-soft: #d3e0c6; --on-teal-soft: #1f3326;
-  --gold: #8c7a2b; --error: #a3241c;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
-  --book-shadow: 0 1px 1px rgb(34 48 42 / 0.22), 3px 8px 18px -8px rgb(34 48 42 / 0.5);
-}
 [data-theme='sepia'] body {
   background: radial-gradient(70rem 40rem at 10% -10rem, rgb(255 236 190 / 0.7), transparent 70%), var(--paper);
   background-attachment: fixed;
 }
-[data-theme='sage'] body {
-  background: radial-gradient(70rem 40rem at 10% -10rem, rgb(255 255 240 / 0.8), transparent 70%), var(--paper);
-  background-attachment: fixed;
-}
 [data-theme='sepia'] :is(.wordmark, .book-section legend, .book-section h2, .glance h2, .where-it-is h3) { color: #6e2420; }
-[data-theme='sage'] :is(.wordmark, .book-section legend, .book-section h2, .glance h2, .where-it-is h3) { color: #2f4a3c; }
 [data-theme='sepia'] button.star.star--on { color: #b8892e; }
-[data-theme='sage'] button.star.star--on { color: #8c7a2b; }
 
-/* Pop Art: a comic strip. Ben-Day dots on cream, black ink and thick outlines, hard shadows, red and yellow. Light
- * whatever the system says. */
-:root[data-theme='popart'] {
+/* Ink: pure white and black with a red accent, the most contrast (print, e-ink). Light whatever the system says. */
+:root[data-theme='ink'] {
   color-scheme: light;
-  --paper: #fff4d1; --paper-low: #fff8e2; --paper-deep: #ffeaa8; --paper-deeper: #ffd84a; --field: #ffffff;
-  --ink: #111111; --ink-soft: #3d3d3d; --rule: #111111; --rule-strong: #111111; --star-empty: #555555;
-  --teal: #c8102e; --on-teal: #ffffff; --teal-soft: #ffd400; --on-teal-soft: #111111;
-  --gold: #f2a900; --error: #b00020;
-  --status-reading: #1747c9; --status-to-read: #c8102e; --status-read: #0b7a35; --status-wishlist: #7a1fc4;
-  --book-shadow: 4px 4px 0 #111111;
-  --radius: 4px;
+  --paper: #ffffff; --paper-low: #f7f7f7; --paper-deep: #f2f2f2; --paper-deeper: #e6e6e6; --field: #ffffff;
+  --ink: #000000; --ink-soft: #3d3d3d; --rule: #cccccc; --rule-strong: #767676; --star-empty: #767676;
+  --teal: #c62828; --on-teal: #ffffff; --teal-soft: #f6d4d4; --on-teal-soft: #5c0e0e;
+  --gold: #8c6d00; --error: #b00020;
+  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
+  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.22), 3px 8px 18px -8px rgb(0 0 0 / 0.5);
 }
-[data-theme='popart'] body {
-  background: radial-gradient(circle, rgb(200 16 46 / 0.16) 1.4px, transparent 1.9px) 0 0 / 12px 12px, var(--paper);
-  background-attachment: fixed;
+/* Graphite: true black (saves battery on OLED), white text, cyan accent. Dark whatever the system says. */
+:root[data-theme='graphite'] {
+  color-scheme: dark;
+  --paper: #000000; --paper-low: #0b0b0b; --paper-deep: #161616; --paper-deeper: #222222; --field: #0a0a0a;
+  --ink: #ffffff; --ink-soft: #b5b5b5; --rule: #333333; --rule-strong: #8a8a8a; --star-empty: #8a8a8a;
+  --teal: #4dd0e1; --on-teal: #00262b; --teal-soft: #0e3a40; --on-teal-soft: #c8f4fa;
+  --gold: #e8c06a; --error: #f2a39b;
+  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
+  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
 }
-[data-theme='popart'] :is(h1, h2, h3, legend, .wordmark) {
-  font-family: 'Arial Black', 'Helvetica Neue', Impact, system-ui, sans-serif;
-  font-weight: 900; text-transform: uppercase; letter-spacing: 0.01em;
+/* Ocean: light sea blue, navy text, teal accent. Light whatever the system says. */
+:root[data-theme='ocean'] {
+  color-scheme: light;
+  --paper: #eef6f8; --paper-low: #e6f1f4; --paper-deep: #dcebef; --paper-deeper: #cfe2e8; --field: #f8fcfd;
+  --ink: #0d2a3a; --ink-soft: #3f5a68; --rule: #b9d0d8; --rule-strong: #6a8794; --star-empty: #6a8794;
+  --teal: #00695c; --on-teal: #ffffff; --teal-soft: #c3e5e0; --on-teal-soft: #004d43;
+  --gold: #8c6d00; --error: #b3261e;
+  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
+  --book-shadow: 0 1px 1px rgb(13 42 58 / 0.22), 3px 8px 18px -8px rgb(13 42 58 / 0.5);
 }
-[data-theme='popart'] h1 { color: var(--ink); text-shadow: 3px 3px 0 #ffd400; }
-[data-theme='popart'] .wordmark { color: #c8102e; text-shadow: 2px 2px 0 #111111; }
-[data-theme='popart'] .app-bar { background: #ffd400; border-bottom: 3px solid #111111; backdrop-filter: none; }
-[data-theme='popart'] .app-bar nav a { color: #111111; }
-[data-theme='popart'] .app-bar nav a[aria-current='page'] { border-bottom-color: #c8102e; }
-[data-theme='popart'] button, [data-theme='popart'] input, [data-theme='popart'] select, [data-theme='popart'] textarea {
-  border-width: 2px; border-color: #111111;
+/* Dusk: soft lilac, plum text, violet accent. Light whatever the system says. */
+:root[data-theme='dusk'] {
+  color-scheme: light;
+  --paper: #f6f2fa; --paper-low: #f0eaf6; --paper-deep: #eae2f3; --paper-deeper: #ded3ec; --field: #fcfafe;
+  --ink: #2a1b3d; --ink-soft: #5d4e70; --rule: #d3c6e3; --rule-strong: #857899; --star-empty: #857899;
+  --teal: #6a3fb5; --on-teal: #ffffff; --teal-soft: #e0d2f5; --on-teal-soft: #45207f;
+  --gold: #8c6d00; --error: #b3261e;
+  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
+  --book-shadow: 0 1px 1px rgb(42 27 61 / 0.22), 3px 8px 18px -8px rgb(42 27 61 / 0.5);
 }
-[data-theme='popart'] button { box-shadow: 3px 3px 0 #111111; font-weight: 700; }
-[data-theme='popart'] button:active:not(:disabled) { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #111111; }
-[data-theme='popart'] button.quiet, [data-theme='popart'] button.star, [data-theme='popart'] button.star-btn,
-[data-theme='popart'] .tag-chip button, [data-theme='popart'] button.sort, [data-theme='popart'] .bottom-bar button, [data-theme='popart'] button.release__open { box-shadow: none; }
-[data-theme='popart'] button.release__open:active:not(:disabled) { transform: none; box-shadow: none; }
-[data-theme='popart'] :is(.challenge-card, .dialog, .cover-suggestion, .bulk-bar, .glance) {
-  border: 3px solid #111111; border-radius: 4px; box-shadow: 6px 6px 0 #111111;
-}
-[data-theme='popart'] .bulk-bar { background: #ffd400; color: #111111; }
-[data-theme='popart'] :is(.goal-bar, .shelf-progress) { background: #ffffff; border: 2px solid #111111; }
-[data-theme='popart'] :is(.goal-bar, .shelf-progress) > span { background: #c8102e; }
-[data-theme='popart'] button.star.star--on { color: #f2a900; }
-[data-theme='popart'] .bottom-bar { background: #ffd400; border-top: 3px solid #111111; }
 
-/* Midnight (ink blue) and Bordeaux (wine): Night's room in other colours. data-theme stays night, so every Night rule
+/* Midnight (ink blue): Night's room in other colours. data-theme stays night, so every Night rule
  * applies; data-palette brings the colours, and these replace the few that Night writes out. */
 :root[data-theme='night'][data-palette='midnight'] {
   --paper: #0e1522; --paper-low: #121b2b; --paper-deep: #172236; --paper-deeper: #1d2a42; --field: #0a101b;
@@ -879,18 +863,8 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --teal: #d9a54a; --on-teal: #1b1305; --teal-soft: #2b3448; --on-teal-soft: #f0d9a0; --gold: #e8c06a;
   --status-reading: #7fc4c0; --status-to-read: #d9a54a; --status-read: #9db8e0; --status-wishlist: #c3a6dd;
 }
-:root[data-theme='night'][data-palette='bordeaux'] {
-  --paper: #1c0f13; --paper-low: #22131a; --paper-deep: #27151b; --paper-deeper: #321b23; --field: #150a0e;
-  --ink: #f3e6e2; --ink-soft: #bfa6a6; --rule: #3a222a; --rule-strong: #7a5a63; --star-empty: #8f7178;
-  --teal: #d6a757; --on-teal: #1c0f05; --teal-soft: #46291f; --on-teal-soft: #ebc9a8; --gold: #e2b866;
-  --status-reading: #8cc7a8; --status-to-read: #d6a757; --status-read: #a9bde0; --status-wishlist: #d4a8d8;
-}
 [data-theme='night'][data-palette='midnight'] body {
   background: radial-gradient(70rem 40rem at 12% -12rem, rgb(150 175 230 / 0.1), transparent 70%), var(--paper);
-  background-attachment: fixed;
-}
-[data-theme='night'][data-palette='bordeaux'] body {
-  background: radial-gradient(70rem 40rem at 12% -12rem, rgb(214 120 110 / 0.1), transparent 70%), var(--paper);
   background-attachment: fixed;
 }
 [data-theme='night'][data-palette='midnight'] :is(
@@ -898,13 +872,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   .book-section h2, .glance h2, .where-it-is h3, .quote-day blockquote, .news-title a:hover,
   .bottom-bar button[data-current='true'], .bottom-bar button[aria-expanded='true']
 ) { color: #f0d9a0; }
-[data-theme='night'][data-palette='bordeaux'] :is(
-  .wordmark, .app-bar nav a[aria-current='page'], .app-bar nav a[data-status='active'], .book-section legend,
-  .book-section h2, .glance h2, .where-it-is h3, .quote-day blockquote, .news-title a:hover,
-  .bottom-bar button[data-current='true'], .bottom-bar button[aria-expanded='true']
-) { color: #ebc9a8; }
 [data-theme='night'][data-palette='midnight'] :is(h1, .book-hero h1) { color: #f1f3f8; text-shadow: 0 0 40px rgb(150 175 230 / 0.18); }
-[data-theme='night'][data-palette='bordeaux'] :is(h1, .book-hero h1) { color: #fbefea; text-shadow: 0 0 40px rgb(214 120 110 / 0.2); }
 [data-theme='night'][data-palette] :is(input, select, textarea) { border-color: var(--rule-strong); }
 [data-theme='night'][data-palette] .field textarea { background: var(--field); }
 [data-theme='night'][data-palette] :is(button.chip, .tag-chip, .news-calendar) { background: var(--paper-low); border-color: var(--rule); }
@@ -1310,9 +1278,10 @@ html, body { overscroll-behavior-y: none; }
     background: #1e1b16; pointer-events: none;
   }
 }
-/* Sepia and Sage are light whatever the system says, so they always need the strip. */
+/* Sepia, Ink, Ocean and Dusk are light whatever the system says, so they always need the strip. */
 @media (display-mode: standalone) {
-  :root[data-theme='sepia'] body::before, :root[data-theme='sage'] body::before, :root[data-theme='popart'] body::before {
+  :root[data-theme='sepia'] body::before, :root[data-theme='ink'] body::before, :root[data-theme='ocean'] body::before,
+  :root[data-theme='dusk'] body::before {
     content: ''; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
     background: #1e1b16; pointer-events: none;
   }

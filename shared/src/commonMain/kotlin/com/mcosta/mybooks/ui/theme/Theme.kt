@@ -6,8 +6,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -43,15 +41,9 @@ fun MyBooksTheme(look: Look = Look.PAPER, content: @Composable () -> Unit) {
     val colors = themeColors(look, systemDark, if (look == Look.WALLPAPER) platformColorScheme(systemDark) else null)
     val dark = look.isDark(systemDark)
     SystemBarIcons(dark)
-    CompositionLocalProvider(LocalLook provides look, LocalLookIsDark provides dark) {
-        MaterialTheme(colorScheme = colors, typography = BookTypography, content = content)
-    }
+    MaterialTheme(colorScheme = colors, typography = BookTypography, content = content)
 }
 
-/** The look on screen, and whether it is dark: for colours the colour scheme doesn't hold (data bars). */
-val LocalLook = staticCompositionLocalOf { Look.PAPER }
-val LocalLookIsDark = staticCompositionLocalOf { false }
-
-/** [dataBarColor] for the look on screen. */
+/** The colour of bars that show data (the statistics chart, a book's score bars): the look's accent. */
 @Composable
-fun dataBarColor(): Color = dataBarColor(LocalLook.current, LocalLookIsDark.current, MaterialTheme.colorScheme)
+fun dataBarColor(): Color = MaterialTheme.colorScheme.primary

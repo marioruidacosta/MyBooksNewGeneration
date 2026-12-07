@@ -28,8 +28,8 @@ describe('installing on a phone', () => {
     expect(m.scope).toBe(BASE)
     expect(m.display).toBe('standalone')
     expect(m.orientation).toBeUndefined() // portrait is not forced
-    expect(m.background_color).toBe('#0f1c18')
-    expect(m.theme_color).toBe('#0f1c18')
+    expect(m.background_color).toBe('#fbf9f4')
+    expect(m.theme_color).toBe('#fbf9f4')
 
     // Icons are found next to the manifest (relative URLs), so they sit under the base too.
     const find = (sizes: string, purpose?: string) => m.icons.find((i) => i.sizes === sizes && i.purpose === purpose)
@@ -58,7 +58,7 @@ describe('installing on a phone', () => {
     expect(meta('mobile-web-app-capable')).toBe('yes')
     expect(meta('apple-mobile-web-app-title')).toBe('Libravio')
     expect(meta('apple-mobile-web-app-status-bar-style')).toBe('black-translucent')
-    expect(meta('theme-color')).toBe('#0f1c18')
+    expect(meta('theme-color')).toBe('#fbf9f4')
     expect(/<meta[^>]*name="viewport"[^>]*content="[^"]*viewport-fit=cover/.test(html)).toBe(true)
     // The first-paint script sets the theme colour too, so Paper never flashes the Night one.
     expect(html).toMatch(/<script>[\s\S]*theme-color[\s\S]*<\/script>/)

@@ -100,12 +100,3 @@ fun offeredLooks(supportsWallpaper: Boolean): List<Look> = if (supportsWallpaper
 
 /** The look Settings shows as chosen: the wallpaper's, where it isn't offered, shows as Paper (what the app shows). */
 fun shownLook(look: Look, supportsWallpaper: Boolean): Look = if (look == Look.WALLPAPER && !supportsWallpaper) Look.PAPER else look
-
-/**
- * The colour of bars that show data (the statistics chart, a book's score bars): on Paper the chart teal validated for
- * its light and [dark] surfaces; on any other look its accent.
- */
-fun dataBarColor(look: Look, dark: Boolean, colors: ColorScheme): Color = when (look) {
-    Look.PAPER -> if (dark) Color(0xFF2BA89C) else Color(0xFF0A8F84)
-    else -> colors.primary
-}

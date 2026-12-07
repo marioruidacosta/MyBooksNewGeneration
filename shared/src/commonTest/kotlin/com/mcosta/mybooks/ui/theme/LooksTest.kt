@@ -112,15 +112,11 @@ class LooksTest {
     }
 
     @Test
-    fun dataBarsFollowTheLook() {
-        // Paper keeps the chart teal validated for it; the other looks draw their bars in their accent.
-        assertEquals(Color(0xFF0A8F84), dataBarColor(Look.PAPER, dark = false, lookColors(Look.PAPER, false)))
-        assertEquals(Color(0xFF2BA89C), dataBarColor(Look.PAPER, dark = true, lookColors(Look.PAPER, true)))
-        val sepia = lookColors(Look.SEPIA, systemDark = true)
-        assertEquals(sepia.primary, dataBarColor(Look.SEPIA, dark = false, sepia))
+    fun dataBarsAreTheLooksAccent() {
+        // Bars (the statistics chart, a book's score bars) are drawn in the accent, so it must stand out from the page.
         for (look in Look.entries) for (systemDark in listOf(false, true)) {
             val s = lookColors(look, systemDark)
-            assertTrue(contrast(dataBarColor(look, look.isDark(systemDark), s), s.background) >= 3.0, "$look bars")
+            assertTrue(contrast(s.primary, s.background) >= 3.0, "$look bars")
         }
     }
 

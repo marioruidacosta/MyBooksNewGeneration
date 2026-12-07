@@ -12,15 +12,15 @@ beforeEach(() => {
 })
 
 describe('appearance', () => {
-  it('nightIsTheDefault', () => {
-    expect(loadTheme()).toBe('night')
+  it('paperIsTheDefault', () => {
+    expect(loadTheme()).toBe('paper')
   })
 
   it('aChosenThemeIsRemembered', () => {
-    window.localStorage.setItem(THEME_KEY, 'paper')
-    expect(loadTheme()).toBe('paper')
-    window.localStorage.setItem(THEME_KEY, 'something else')
+    window.localStorage.setItem(THEME_KEY, 'night')
     expect(loadTheme()).toBe('night')
+    window.localStorage.setItem(THEME_KEY, 'something else')
+    expect(loadTheme()).toBe('paper')
   })
 
   it('theThemeIsSetOnThePage', () => {
@@ -37,17 +37,24 @@ describe('appearance', () => {
     applyTheme('night')
     expect(meta.content).toBe('#0f1c18')
     applyTheme('paper')
-    expect(meta.content).toBe('#fbf7f0')
+    expect(meta.content).toBe('#fbf9f4')
     meta.remove()
   })
 
-  it('sevenLooksCanBeChosen', () => {
-    expect(THEMES.map((t) => t.label)).toEqual(['Night', 'Paper', 'Sepia', 'Midnight', 'Sage', 'Bordeaux', 'Pop Art'])
-    window.localStorage.setItem(THEME_KEY, 'sage')
-    expect(loadTheme()).toBe('sage')
+  it('eightLooksCanBeChosenInTheAppsOrder', () => {
+    expect(THEMES.map((t) => t.label)).toEqual(['Paper', 'Night', 'Midnight', 'Sepia', 'Ink', 'Graphite', 'Ocean', 'Dusk'])
+    window.localStorage.setItem(THEME_KEY, 'dusk')
+    expect(loadTheme()).toBe('dusk')
   })
 
-  it('midnightAndBordeauxAreNightInOtherColours', () => {
+  it('aRemovedLookIsPaper', () => {
+    for (const removed of ['sage', 'bordeaux', 'popart']) {
+      window.localStorage.setItem(THEME_KEY, removed)
+      expect(loadTheme(), removed).toBe('paper')
+    }
+  })
+
+  it('midnightIsNightInOtherColours', () => {
     // They keep every Night rule (data-theme) and bring their own colours (data-palette).
     applyTheme('midnight')
     expect(document.documentElement.dataset.theme).toBe('night')
@@ -59,10 +66,11 @@ describe('appearance', () => {
 
   it('eachLookPaintsTheBrowsersBarsWithItsPaper', () => {
     expect(themeColor('sepia')).toBe('#f3e9d2')
-    expect(themeColor('sage')).toBe('#eef1e6')
-    expect(themeColor('popart')).toBe('#fff4d1')
     expect(themeColor('midnight')).toBe('#0e1522')
-    expect(themeColor('bordeaux')).toBe('#1c0f13')
+    expect(themeColor('ink')).toBe('#ffffff')
+    expect(themeColor('graphite')).toBe('#000000')
+    expect(themeColor('ocean')).toBe('#eef6f8')
+    expect(themeColor('dusk')).toBe('#f6f2fa')
   })
 
   it('theFirstPaintShowsTheChosenLook', () => {
@@ -74,12 +82,14 @@ describe('appearance', () => {
     document.head.append(meta)
     for (const [look, theme, palette, colour] of [
       ['midnight', 'night', 'midnight', '#0e1522'],
-      ['bordeaux', 'night', 'bordeaux', '#1c0f13'],
       ['sepia', 'sepia', undefined, '#f3e9d2'],
-      ['sage', 'sage', undefined, '#eef1e6'],
-      ['popart', 'popart', undefined, '#fff4d1'],
+      ['ink', 'ink', undefined, '#ffffff'],
+      ['graphite', 'graphite', undefined, '#000000'],
+      ['ocean', 'ocean', undefined, '#eef6f8'],
+      ['dusk', 'dusk', undefined, '#f6f2fa'],
       ['night', 'night', undefined, '#0f1c18'],
-      ['nonsense', 'night', undefined, '#0f1c18'],
+      ['bordeaux', 'paper', undefined, '#fbf9f4'],
+      ['nonsense', 'paper', undefined, '#fbf9f4'],
     ] as const) {
       window.localStorage.setItem(THEME_KEY, look)
       delete document.documentElement.dataset.palette
@@ -95,9 +105,9 @@ describe('appearance', () => {
     applyTheme(loadTheme())
     render(<ThemeSwitch />)
     const select = screen.getByLabelText('Theme')
-    expect(select).toHaveValue('night')
-    await userEvent.setup().selectOptions(select, 'Paper')
-    expect(document.documentElement.dataset.theme).toBe('paper')
-    expect(window.localStorage.getItem(THEME_KEY)).toBe('paper')
+    expect(select).toHaveValue('paper')
+    await userEvent.setup().selectOptions(select, 'Ocean')
+    expect(document.documentElement.dataset.theme).toBe('ocean')
+    expect(window.localStorage.getItem(THEME_KEY)).toBe('ocean')
   })
 })
