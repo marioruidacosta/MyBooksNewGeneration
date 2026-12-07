@@ -723,8 +723,9 @@ class ScreenshotTest {
     /** Signing in, as the webapp's page (no quote). */
     private fun signIn(dark: Boolean) {
         val social = TestSocial()
+        val vm = SignInViewModel(social.services.auth, social.services.profiles)
         shoot("sign-in", dark, ready = { compose.onAllNodesWithText("Send code").fetchSemanticsNodes().isNotEmpty() }) {
-            SignInScreen(SignInViewModel(social.services.auth, social.services.profiles), onBack = null, onDone = {})
+            SignInScreen(vm, onBack = null, onDone = {})
         }
     }
 
