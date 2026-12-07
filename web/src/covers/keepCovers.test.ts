@@ -15,7 +15,7 @@ function setup(covers: (string | null)[], image: Blob | null = new Blob(['i'], {
   const store = { books: () => books, edit }
   const upload = vi.fn(async () => ({ error: null }))
   const storage: CoverStorage = { from: () => ({ upload, createSignedUrls: vi.fn() }) }
-  const fetchImage = vi.fn(async () => image)
+  const fetchImage = vi.fn<(link: string) => Promise<Blob | null>>(async () => image)
   const shrink = vi.fn(async (b: Blob) => b)
   const run = (limit?: number, tried?: Set<string>) => keepCovers(store, 'u1', storage, { fetchImage, shrink, limit, tried })
   return { books, upload, fetchImage, run }
@@ -71,6 +71,14 @@ describe('keeping covers', () => {
     await run(20, tried)
     await run(20, tried)
     expect(fetchImage).toHaveBeenCalledTimes(1)
+  })
+
+  it('everyWaitingCoverGetsItsTurnOverReloads', async () => {
+    // The first always fails (the Library is down); the next must still be reached over a few reloads.
+    const { books, fetchImage, run } = setup([bn, pages])
+    fetchImage.mockImplementation(async (link: string) => (link === pages ? new Blob(['i'], { type: 'image/jpeg' }) : null))
+    for (let i = 0; i < 50 && books[1].coverUrl === pages; i++) await run(1, new Set<string>())
+    expect(books[1].coverUrl).not.toBe(pages)
   })
 
   it('oneRunAtATime', async () => {

@@ -113,9 +113,12 @@ class BookRepository(
     private val keeperScope: CoroutineScope? = null,
 ) {
     private val keeping = Mutex()
+    /** Books whose cover was tried in this session: a failed one waits for the next start. */
+    private val tried = mutableSetOf<Long>()
 
     /**
-     * Turns up to [limit] unreliable cover links into own photos, one at a time; a failed one waits for the next call.
+     * Turns up to [limit] unreliable cover links, picked at random so every one gets its turn, into own photos.
+     * Each book is tried once per session; a failed one waits for the next start.
      * Returns how many were kept. A call while another runs does nothing.
      */
     suspend fun keepCovers(limit: Int = 20): Int {
@@ -123,7 +126,8 @@ class BookRepository(
         if (!keeping.tryLock()) return 0
         try {
             var kept = 0
-            for (book in dao.getAll().map { it.toBook() }.filter { isUnreliableCover(it.coverUrl) }.take(limit)) {
+            for (book in dao.getAll().map { it.toBook() }.filter { isUnreliableCover(it.coverUrl) && it.id !in tried }.shuffled().take(limit)) {
+                tried += book.id
                 val link = book.coverUrl ?: continue
                 val ref = try { keeper.keep(link) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: continue
                 // Read again: the book may have been edited meanwhile; only its cover changes.
