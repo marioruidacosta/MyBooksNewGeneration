@@ -17,3 +17,5 @@ footer { margin-top: 48px; font-size: 0.9rem; color: var(--muted); }
 
 /* Libravio's reading owl at the top of each page. */
 .owl { display: block; margin: 0 0 0.5rem; }
+/* On the main page, the owl's face sits left of the name. */
+.brand { display: flex; align-items: center; gap: 12px; }

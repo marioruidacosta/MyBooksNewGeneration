@@ -23,6 +23,7 @@ import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.LocalCoverStore
+import com.mcosta.mybooks.ui.components.OWL_TITLE_TAG
 import com.mcosta.mybooks.ui.home.HomeScreen
 import com.mcosta.mybooks.ui.home.HomeViewModel
 import com.mcosta.mybooks.ui.settings.MoreScreen
@@ -78,6 +79,27 @@ class HomeAndMoreUiTest {
         val activity = compose.onNodeWithText("Your reading activity").getUnclippedBoundsInRoot().top
         val reading = compose.onNodeWithText("Reading · 1").getUnclippedBoundsInRoot().top
         assertTrue("activity at $activity, Reading at $reading", activity < reading)
+    }
+
+    @Test
+    fun theOwlSitsLeftOfTheNameAtTheTop() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        val owl = compose.onNodeWithTag(OWL_TITLE_TAG).getUnclippedBoundsInRoot()
+        val name = compose.onNodeWithText(APP_NAME).getUnclippedBoundsInRoot()
+        assertTrue("owl ends at ${owl.right}, name starts at ${name.left}", owl.right <= name.left)
+        assertTrue("owl $owl, name $name", owl.top < name.bottom && name.top < owl.bottom)
     }
 
     @Test

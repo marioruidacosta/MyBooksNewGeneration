@@ -24,6 +24,7 @@ vi.mock('./supabase', () => ({
 }))
 
 import { App } from './App'
+import { OWL_FACE_SVG, svgUrl } from './brand/owl'
 import { rowKey, type SyncApi } from './sync/api'
 
 const api: SyncApi = {
@@ -45,5 +46,12 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument()
     expect(screen.queryByLabelText('Code')).not.toBeInTheDocument()
+
+    // The owl's face sits left of the name in the bar every screen shares.
+    const bar = screen.getByRole('banner')
+    const owl = bar.querySelector('img')
+    expect(owl?.getAttribute('src')).toBe(svgUrl(OWL_FACE_SVG))
+    expect(owl?.getAttribute('alt')).toBe('')
+    expect(owl?.nextElementSibling?.textContent).toBe('Libravio')
   })
 })
