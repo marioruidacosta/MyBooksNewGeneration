@@ -2,6 +2,8 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { seasonalOwlSvg } from '../brand/occasion'
+import { svgUrl } from '../brand/owl'
 import { LaunchIntro } from './LaunchIntro'
 
 beforeEach(() => vi.useFakeTimers())
@@ -25,6 +27,12 @@ describe('LaunchIntro', () => {
     expect(intro).toHaveClass('launch-intro--leaving')
     after(350)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('theOwlDressesForTheDayAndGreets', () => {
+    const { container } = render(<LaunchIntro reducedMotion={false} occasion="christmas" />)
+    expect(container.querySelector('img.launch-intro__owl')).toHaveAttribute('src', svgUrl(seasonalOwlSvg('christmas')))
+    expect(container.querySelector('.launch-intro__greeting')).toHaveTextContent('Merry Christmas, happy reading')
   })
 
   it('aTapOrAKeySkipsIt', () => {

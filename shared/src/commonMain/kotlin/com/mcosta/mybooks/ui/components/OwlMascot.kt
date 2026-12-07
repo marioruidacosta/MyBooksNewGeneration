@@ -3,6 +3,10 @@ package com.mcosta.mybooks.ui.components
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.mcosta.mybooks.domain.Occasion
+import com.mcosta.mybooks.domain.currentOccasion
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -16,8 +20,22 @@ fun OwlMascot(modifier: Modifier = Modifier) {
     Image(OwlReading, contentDescription = null, modifier = modifier.size(96.dp).testTag(OWL_MASCOT_TAG))
 }
 
-/** The owl's face left of the app's name in the top bar, as on the website. Decoration only: screen readers skip it. */
+/** The owl's face, dressed for the day, left of the app's name in the top bar. Decoration only: screen readers skip it. */
 @Composable
 fun OwlTitle(modifier: Modifier = Modifier) {
-    Image(OwlFace, contentDescription = null, modifier = modifier.size(32.dp).testTag(OWL_TITLE_TAG))
+    val occasion = remember { currentOccasion() }
+    Image(occasion.owlFace, contentDescription = null, modifier = modifier.size(32.dp).testTag(OWL_TITLE_TAG))
 }
+
+/** The owl's face dressed for [this] occasion. */
+val Occasion.owlFace: ImageVector
+    get() = when (this) {
+        Occasion.CHRISTMAS -> OwlFaceChristmas
+        Occasion.THREE_KINGS -> OwlFaceThreeKings
+        Occasion.CARNIVAL -> OwlFaceCarnival
+        Occasion.EASTER -> OwlFaceEaster
+        Occasion.WINTER -> OwlFaceWinter
+        Occasion.SPRING -> OwlFaceSpring
+        Occasion.SUMMER -> OwlFaceSummer
+        Occasion.AUTUMN -> OwlFaceAutumn
+    }

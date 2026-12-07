@@ -48,7 +48,8 @@ import type { CommunityNav } from './community/useCommunity'
 import type { ChallengeFocus } from './year/activityCards'
 import { InstallHint } from './pwa/InstallHint'
 import { APP_NAME } from './appName'
-import { OWL_FACE_SVG, svgUrl } from './brand/owl'
+import { currentOccasion, seasonalOwlSvg } from './brand/occasion'
+import { svgUrl } from './brand/owl'
 import { keepCovers } from './covers/keepCovers'
 
 // The import and tidy pages (with the ZIP reader and the import code) load when first opened.
@@ -122,7 +123,7 @@ function Shell() {
       {store && (
         <header className="app-bar">
           <div className="brand">
-            <img src={svgUrl(OWL_FACE_SVG)} alt="" width={28} height={28} />
+            <img src={svgUrl(seasonalOwlSvg(currentOccasion()))} alt="" width={28} height={28} />
             <span className="wordmark">{APP_NAME}</span>
           </div>
           {!phone && (

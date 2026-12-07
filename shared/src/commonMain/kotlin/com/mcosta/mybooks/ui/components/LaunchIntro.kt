@@ -38,8 +38,12 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.APP_NAME
+import com.mcosta.mybooks.domain.Occasion
+import com.mcosta.mybooks.domain.currentOccasion
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -77,12 +81,12 @@ private val DAY = IntroColors(Color(0xFFFBF7F0), Color(0xFF6E5414), Color(0xFFA0
 internal fun introColors(): IntroColors = if (isSystemInDarkTheme()) NIGHT else DAY
 
 /**
- * Opening the app, as on the website: the owl appears, the name rises in beside it, a shelf line draws under them,
- * then it all fades into the app and [onDone] is called. A tap skips it; with animations off it all just shows briefly.
+ * Opening the app, as on the website: the owl (dressed for [occasion]) appears, the name rises in beside it, a shelf
+ * line draws under them with the day's greeting, then it all fades into the app and [onDone] is called. A tap skips it; with animations off it all just shows briefly.
  * It says nothing to screen readers that the app doesn't.
  */
 @Composable
-fun LaunchIntro(reduceMotion: Boolean, onDone: () -> Unit) {
+fun LaunchIntro(reduceMotion: Boolean, occasion: Occasion = currentOccasion(), onDone: () -> Unit) {
     val owl = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val word = remember { Animatable(if (reduceMotion) 1f else 0f) }
     val shelf = remember { Animatable(if (reduceMotion) 1f else 0f) }
@@ -129,7 +133,7 @@ fun LaunchIntro(reduceMotion: Boolean, onDone: () -> Unit) {
         Column(Modifier.width(IntrinsicSize.Max)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    OwlFace,
+                    occasion.owlFace,
                     contentDescription = null,
                     modifier = Modifier.size(88.dp).graphicsLayer {
                         val p = owl.value
@@ -163,6 +167,14 @@ fun LaunchIntro(reduceMotion: Boolean, onDone: () -> Unit) {
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     }
                     .background(colors.shelf, RoundedCornerShape(2.dp)),
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                occasion.greeting,
+                color = colors.word,
+                fontSize = 17.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = word.value },
             )
         }
     }

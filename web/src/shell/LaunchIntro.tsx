@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { APP_NAME } from '../appName'
-import { OWL_FACE_SVG, svgUrl } from '../brand/owl'
+import { currentOccasion, GREETING, seasonalOwlSvg, type Occasion } from '../brand/occasion'
+import { svgUrl } from '../brand/owl'
 import { prefersReducedMotion } from '../ui/motion'
 
 /** How long the owl, the name and the shelf line take before the intro fades, and the fade. */
@@ -9,11 +10,13 @@ const BRIEF_MS = 500
 const FADE_MS = 350
 
 /**
- * Opening the app: the owl appears, the name rises in beside it, a shelf line draws under them, then it all fades into
- * the app. A tap or a key skips it; with reduced motion it all just shows briefly.
+ * Opening the app: the owl (dressed for the day) appears, the name rises in beside it, a shelf line draws under them
+ * with the day's greeting, then it all fades into the app. A tap or a key skips it; with reduced motion it all just
+ * shows briefly.
  */
-export function LaunchIntro({ reducedMotion = prefersReducedMotion(), onGone }: {
+export function LaunchIntro({ reducedMotion = prefersReducedMotion(), occasion = currentOccasion(), onGone }: {
   reducedMotion?: boolean
+  occasion?: Occasion
   /** Told once, when the intro has faded away. */
   onGone?: () => void
 }) {
@@ -45,12 +48,13 @@ export function LaunchIntro({ reducedMotion = prefersReducedMotion(), onGone }: 
     >
       <div className="launch-intro__inner">
         <span className="launch-intro__row">
-          <img className="launch-intro__owl" src={svgUrl(OWL_FACE_SVG)} alt="" />
+          <img className="launch-intro__owl" src={svgUrl(seasonalOwlSvg(occasion))} alt="" />
           <span className="wordmark launch-intro__word">
             <span>{APP_NAME}</span>
           </span>
         </span>
         <span className="launch-intro__shelf" />
+        <span className="launch-intro__greeting">{GREETING[occasion]}</span>
       </div>
     </div>
   )
