@@ -100,6 +100,8 @@ class AppContainer(
     socialServices: SocialServices? = null,
     /** Whether the server can be reached now; the idle sign-out waits for it. */
     isOnline: () -> Boolean = { true },
+    /** The image the phone saved when it last showed a cover link (Coil's disk cache); null when there is none. */
+    coverCache: suspend (url: String) -> ByteArray? = { null },
 ) {
     /** The phone's file system (where ebooks and incoming files live). */
     val fileSystem: FileSystem = releasesFileSystem
@@ -198,6 +200,7 @@ class AppContainer(
         clock = clock,
         editions = bnp::lookupEdition,
         coverDownload = { url -> com.mcosta.mybooks.data.covers.downloadImage(http, url) },
+        coverCache = coverCache,
     )
 
     /** The libraries on this phone; one is open at a time. */

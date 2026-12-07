@@ -9,9 +9,13 @@ import com.mcosta.mybooks.library.libraryDatabaseFile
 import com.mcosta.mybooks.library.openDatabaseFile
 import com.mcosta.mybooks.library.openLibraryDatabase
 import com.mcosta.mybooks.social.SocialConfig
+import coil3.SingletonImageLoader
 import com.russhwolf.settings.SharedPreferencesSettings
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import okio.FileSystem
 import java.util.concurrent.TimeUnit
 import okio.Path.Companion.toOkioPath
@@ -39,6 +43,7 @@ fun androidAppContainer(context: Context, googleBooksApiKey: String, appVersion:
     socialSettings = SharedPreferencesSettings(context.getSharedPreferences("mybooks_community", Context.MODE_PRIVATE)),
     appSettings = SharedPreferencesSettings(context.getSharedPreferences("mybooks", Context.MODE_PRIVATE)),
     isOnline = { isOnline(context) },
+    coverCache = { url -> shownImage(context, url) },
 ).also {
     // Everything after needs the library open. The first start of this version upgrades today's library first (on IO);
     // after that, the library opens without waiting (Room opens the file lazily).
@@ -50,4 +55,14 @@ private fun isOnline(context: Context): Boolean {
     val manager = context.getSystemService(ConnectivityManager::class.java) ?: return false
     val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
     return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+}
+
+/** The image Coil saved when it last showed [url] (its disk cache is keyed by the address), or null. */
+private suspend fun shownImage(context: Context, url: String): ByteArray? = withContext(Dispatchers.IO) {
+    val cache = SingletonImageLoader.get(context).diskCache ?: return@withContext null
+    try {
+        cache.openSnapshot(url)?.use { snapshot -> cache.fileSystem.read(snapshot.data) { readByteArray() } }
+    } catch (e: okio.IOException) {
+        null
+    }
 }
