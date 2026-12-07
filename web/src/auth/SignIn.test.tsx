@@ -171,6 +171,28 @@ describe('SignIn', () => {
     expect(screen.queryByText(/email you use in the app/i)).not.toBeInTheDocument()
   })
 
+  it('asksForANewCodeOnTheCodeStep', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<SignIn />)
+    await user.type(screen.getByLabelText('Email'), 'reader@example.com')
+    await user.click(screen.getByRole('button', { name: 'Send code' }))
+    await screen.findByLabelText('Code')
+
+    // As in the Android app: Sign in, Send a new code, Use another email.
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Sign in', 'Send a new code', 'Use another email'])
+    await user.click(screen.getByRole('button', { name: 'Send a new code' }))
+
+    expect(signInWithOtp).toHaveBeenCalledTimes(2)
+    expect(signInWithOtp).toHaveBeenLastCalledWith({ email: 'reader@example.com', options: { shouldCreateUser: true } })
+    expect(await screen.findByText('We sent a new code')).toBeInTheDocument()
+    expect(screen.getByLabelText('Code')).toBeInTheDocument()
+  })
+
+  it('showsNoQuote', () => {
+    const { container } = render(<SignIn />)
+    expect(container.querySelector('.quote-day')).toBeNull()
+  })
+
   it('theWordingFitsAPhoneAsWellAsADesk', () => {
     render(<SignIn />)
     expect(screen.queryByText(/desk/i)).not.toBeInTheDocument()

@@ -1,6 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Mascot } from '../brand/Mascot'
-import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 import { supabase } from '../supabase'
 import { wasExpired } from './idle'
 import { verifyCode } from './verifyCode'
@@ -57,6 +56,7 @@ export function SignIn() {
   const [token, setToken] = useState('')
   const [step, setStep] = useState<'email' | 'code'>(pending === null ? 'email' : 'code')
   const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [expired] = useState(wasExpired)
 
@@ -74,6 +74,7 @@ export function SignIn() {
     e.preventDefault()
     setBusy(true)
     setError(null)
+    setInfo(null)
     try {
       const { error: err } = await supabase.auth.signInWithOtp({
         email,
@@ -91,10 +92,30 @@ export function SignIn() {
     }
   }
 
+  /** Another code to the same address, as the Android app's "Send a new code". */
+  async function sendAgain() {
+    setBusy(true)
+    setError(null)
+    setInfo(null)
+    try {
+      const { error: err } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true } })
+      if (err) setError(sendError(err))
+      else {
+        keepPending(email)
+        setInfo('We sent a new code')
+      }
+    } catch {
+      setError(SEND_ERROR)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function signIn(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError(null)
+    setInfo(null)
     try {
       const { error: err } = await verifyCode(email, token)
       if (err) setError(CODE_ERROR)
@@ -108,7 +129,6 @@ export function SignIn() {
 
   return (
     <main className="sign-in">
-      <QuoteOfTheDay place="sign-in" />
       <div className="spines" aria-hidden="true" />
       {step === 'email' && <Mascot />}
       <h1>{APP_NAME}</h1>
@@ -145,11 +165,13 @@ export function SignIn() {
             />
           </label>
           <button type="submit" disabled={busy}>Sign in</button>
-          <button type="button" onClick={() => { forgetPending(); setStep('email'); setToken(''); setError(null) }}>
+          <button type="button" disabled={busy} onClick={() => void sendAgain()}>Send a new code</button>
+          <button type="button" onClick={() => { forgetPending(); setStep('email'); setToken(''); setError(null); setInfo(null) }}>
             Use another email
           </button>
         </form>
       )}
+      {info && <p role="status" className="sign-in__info">{info}</p>}
       {error && <p role="alert" className="error">{error}</p>}
     </main>
   )

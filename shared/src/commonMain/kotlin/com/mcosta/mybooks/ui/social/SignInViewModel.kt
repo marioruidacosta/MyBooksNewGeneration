@@ -109,6 +109,9 @@ class SignInViewModel(
         }
     }
 
+    /** Back to the email step, as the webapp's "Use another email". */
+    fun useAnotherEmail() = _state.update { it.copy(step = SignInStep.EMAIL, code = "", error = null, info = null) }
+
     fun setCode(code: String) = _state.update { it.copy(code = code.filter(Char::isDigit).take(6), error = null) }
 
     fun verify() {
