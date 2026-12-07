@@ -77,9 +77,10 @@ class ReleasesViewModel(private val repo: ReleasesRepository) : ViewModel() {
             } catch (e: ReleasesUnavailable) {
                 _state.update { if (e.notPublished) it.copy(notPublished = true) else it.copy(error = LOAD_ERROR) }
             } finally {
+                // Names first: whoever waits for the end of loading finds them already on their way.
+                loadNames()
                 _state.update { it.copy(loading = false) }
             }
-            loadNames()
         }
     }
 
