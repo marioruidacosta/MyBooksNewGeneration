@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#0f1c18" />
+    <meta name="theme-color" content="#fbf9f4" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Libravio" />
@@ -18,15 +18,15 @@
       // and the colours of themeColor() there).
       try {
         var look = localStorage.getItem('mybooks.theme')
-        var papers = { night: '#0f1c18', sepia: '#f3e9d2', midnight: '#0e1522', sage: '#eef1e6', bordeaux: '#1c0f13', popart: '#fff4d1' }
-        if (look !== 'paper' && !Object.prototype.hasOwnProperty.call(papers, look)) look = 'night'
-        var palette = look === 'midnight' || look === 'bordeaux'
+        var papers = { night: '#0f1c18', midnight: '#0e1522', sepia: '#f3e9d2', ink: '#ffffff', graphite: '#000000', ocean: '#eef6f8', dusk: '#f6f2fa' }
+        if (look !== 'paper' && !Object.prototype.hasOwnProperty.call(papers, look)) look = 'paper'
+        var palette = look === 'midnight'
         document.documentElement.dataset.theme = palette ? 'night' : look
         if (palette) document.documentElement.dataset.palette = look
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', papers[look] || (dark ? '#16130f' : '#fbf7f0'))
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', papers[look] || (dark ? '#1a1a1a' : '#fbf9f4'))
       } catch (e) {
-        document.documentElement.dataset.theme = 'night'
+        document.documentElement.dataset.theme = 'paper'
       }
     </script>
   </head>

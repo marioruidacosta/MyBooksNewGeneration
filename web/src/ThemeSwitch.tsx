@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { chooseTheme, loadTheme, THEMES, type Theme } from './appearance'
 
-/** The look (Night, Paper, Sepia, Midnight, Sage or Bordeaux), from the top bar; the choice stays in this browser. */
+/** The look (Paper, Night, Midnight, Sepia, Ink, Graphite, Ocean or Dusk), from the top bar; the choice stays in this browser. */
 export function ThemeSwitch() {
   const [theme, setTheme] = useState<Theme>(loadTheme)
   return (
@@ -10,7 +10,7 @@ export function ThemeSwitch() {
       aria-label="Theme"
       value={theme}
       onChange={(e) => {
-        const next = THEMES.find((t) => t.id === e.target.value)?.id ?? 'night'
+        const next = THEMES.find((t) => t.id === e.target.value)?.id ?? 'paper'
         setTheme(next)
         chooseTheme(next)
       }}

@@ -135,14 +135,28 @@ describe('phone layout rules', () => {
   })
 })
 
-describe('the four extra looks', () => {
+describe('the looks', () => {
   const looks = {
+    paper: tokens(':root {'),
+    paperDark: tokens('@media (prefers-color-scheme: dark) {\n  :root'),
     sepia: tokens(":root[data-theme='sepia'] {"),
-    sage: tokens(":root[data-theme='sage'] {"),
     midnight: tokens(":root[data-theme='night'][data-palette='midnight'] {"),
-    bordeaux: tokens(":root[data-theme='night'][data-palette='bordeaux'] {"),
-    popart: tokens(":root[data-theme='popart'] {"),
+    ink: tokens(":root[data-theme='ink'] {"),
+    graphite: tokens(":root[data-theme='graphite'] {"),
+    ocean: tokens(":root[data-theme='ocean'] {"),
+    dusk: tokens(":root[data-theme='dusk'] {"),
   }
+
+  it('paperIsWarmIvory', () => {
+    expect(looks.paper['--paper']).toBe('#fbf9f4')
+    expect(looks.paper['--teal']).toBe('#b3462e')
+    expect(looks.paperDark['--paper']).toBe('#1a1a1a')
+    expect(looks.paperDark['--teal']).toBe('#f08a6e')
+  })
+
+  it('theRemovedLooksAreGone', () => {
+    expect(css).not.toMatch(/'(sage|bordeaux|popart)'/)
+  })
 
   it('everyLookIsReadable', () => {
     for (const [name, t] of Object.entries(looks)) {
@@ -158,15 +172,16 @@ describe('the four extra looks', () => {
     }
   })
 
-  it('sepiaAndSageStayLightWhateverTheSystemSays', () => {
-    expect(css).toMatch(/:root\[data-theme='popart'\] \{\s*color-scheme: light;/)
-    expect(css).toMatch(/:root\[data-theme='sepia'\] \{\s*color-scheme: light;/)
-    expect(css).toMatch(/:root\[data-theme='sage'\] \{\s*color-scheme: light;/)
+  it('fixedLooksKeepTheirSchemeWhateverTheSystemSays', () => {
+    for (const look of ['sepia', 'ink', 'ocean', 'dusk']) {
+      expect(css, look).toMatch(new RegExp(`:root\\[data-theme='${look}'\\] \\{\\s*color-scheme: light;`))
+    }
+    expect(css).toMatch(/:root\[data-theme='graphite'\] \{\s*color-scheme: dark;/)
   })
 
-  it('sepiaAndSageGetTheDarkStatusStripInTheInstalledApp', () => {
+  it('lightFixedLooksGetTheDarkStatusStripInTheInstalledApp', () => {
     // Always light, so the white status text always needs it (Paper only when the system is light).
-    for (const look of ['sepia', 'sage', 'popart']) {
+    for (const look of ['sepia', 'ink', 'ocean', 'dusk']) {
       const strip = inMediaOf('@media (display-mode: standalone) {', `[data-theme='${look}'] body::before`)
       expect(strip, look).toMatch(/height:\s*env\(safe-area-inset-top\)/)
     }
