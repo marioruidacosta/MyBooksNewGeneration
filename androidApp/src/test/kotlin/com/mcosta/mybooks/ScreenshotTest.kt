@@ -112,6 +112,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import com.mcosta.mybooks.ui.social.SignInViewModel
+import com.mcosta.mybooks.ui.social.SignInScreen
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
@@ -718,6 +720,16 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun quotesLight() = quotes(dark = false)
     @Config(qualifiers = TALL) @Test fun bookcaseLight() = bookcase(dark = false)
     @Config(qualifiers = TALL) @Test fun releasesMonthLight() = releasesMonth(dark = false)
+    /** Signing in, as the webapp's page (no quote). */
+    private fun signIn(dark: Boolean) {
+        val social = TestSocial()
+        shoot("sign-in", dark, ready = { compose.onAllNodesWithText("Send code").fetchSemanticsNodes().isNotEmpty() }) {
+            SignInScreen(SignInViewModel(social.services.auth, social.services.profiles), onBack = null, onDone = {})
+        }
+    }
+
+    @Config(qualifiers = TALL) @Test fun signInLight() = signIn(dark = false)
+    @Config(qualifiers = TALL) @Test fun signInDark() = signIn(dark = true)
     @Config(qualifiers = TALL) @Test fun homeLight() = home(dark = false)
     @Config(qualifiers = TALL) @Test fun homeDark() = home(dark = true)
     @Config(qualifiers = TALL) @Test fun homeNight() = home(dark = false, look = Look.NIGHT)

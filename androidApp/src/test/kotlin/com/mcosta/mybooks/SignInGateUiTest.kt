@@ -8,7 +8,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import com.mcosta.mybooks.ui.components.OWL_MASCOT_TAG
+import com.mcosta.mybooks.ui.social.SIGN_IN_SPINES_TAG
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.covers.PhotoShrinker
@@ -111,7 +117,7 @@ class SignInGateUiTest {
         compose.onAllNodesWithText("Home").fetchSemanticsNodes().isNotEmpty() ||
             compose.onAllNodesWithContentDescription("Search").fetchSemanticsNodes().isNotEmpty()
 
-    private fun signInShown() = shown("Email me a code")
+    private fun signInShown() = shown("Send code")
 
     @Test
     fun signedOutShowsOnlySignIn() {
@@ -122,6 +128,33 @@ class SignInGateUiTest {
         assertTrue(shown("Email"))
         assertFalse(appShown())
         assertTrue(compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun signInLooksAsInTheWebapp() {
+        val container = container()
+        compose.setContent { App(container, services) }
+        waitFor { signInShown() }
+
+        // The webapp's page, element for element: spines, owl, name, lede, email, Send code, the new-account line.
+        compose.onNodeWithTag(SIGN_IN_SPINES_TAG).assertExists()
+        compose.onNodeWithTag(OWL_MASCOT_TAG).assertExists()
+        assertTrue(shown("Libravio"))
+        assertTrue(shown("Your library, wherever you read. Enter your email to sign in."))
+        assertTrue(shown("New here? This creates your free account."))
+        compose.onNodeWithText("New here? This creates your free account. Privacy policy").assertExists()
+        assertFalse(shown("Email me a code"))
+
+        compose.onNodeWithText("Email").performTextInput("reader@example.com")
+        compose.onNodeWithText("Send code").performScrollTo().performClick()
+        waitFor { shown("We sent a code to reader@example.com.") }
+        compose.onNodeWithText("Sign in").assertExists()
+        assertTrue(compose.onAllNodesWithTag(OWL_MASCOT_TAG).fetchSemanticsNodes().isEmpty())
+
+        compose.onNodeWithText("Send a new code").performScrollTo().performClick()
+        waitFor { shown("We sent a new code") }
+        compose.onNodeWithText("Use another email").performScrollTo().performClick()
+        waitFor { shown("New here?") }
     }
 
     @Test

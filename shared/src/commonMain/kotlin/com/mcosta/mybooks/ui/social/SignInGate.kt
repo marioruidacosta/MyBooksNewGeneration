@@ -57,7 +57,7 @@ fun SignInGate(container: AppContainer, content: @Composable () -> Unit) {
             notice = when {
                 // The session ended without the user asking (rejected, revoked): the account's library waits for it.
                 active.id is LibraryId.Account && !signingOut -> "Sign in again to sync"
-                signedOutForIdle -> "You were signed out after 7 days without use. Your library is safe on this phone."
+                signedOutForIdle -> "You were signed out after 7 days without use. Sign in to open your library again. It's still on this device."
                 else -> null
             },
         )
