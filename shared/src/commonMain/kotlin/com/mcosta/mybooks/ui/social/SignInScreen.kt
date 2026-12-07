@@ -24,6 +24,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.ui.components.OwlMascot
+import com.mcosta.mybooks.domain.currentOccasion
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -49,6 +50,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -110,7 +112,7 @@ fun SignInScreen(
                 if (onBack == null) Spacer(Modifier.height(40.dp))
                 BookSpines(Modifier.fillMaxWidth().height(72.dp).testTag(SIGN_IN_SPINES_TAG))
                 Spacer(Modifier.height(8.dp))
-                if (state.step == SignInStep.EMAIL) OwlMascot(Modifier.align(Alignment.CenterHorizontally))
+                if (state.step == SignInStep.EMAIL) OwlMascot(Modifier.align(Alignment.CenterHorizontally), occasion = remember { currentOccasion() })
                 Text(APP_NAME, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 44.sp)
                 Text(
                     "Your library, wherever you read. Enter your email to sign in.",

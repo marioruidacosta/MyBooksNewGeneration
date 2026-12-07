@@ -1,4 +1,4 @@
-import { OWL_FACE_SEASONAL_SVG } from './owl'
+import { OWL_FACE_SEASONAL_SVG, OWL_READING_SEASONAL_SVG } from './owl'
 
 /**
  * What the owl dresses for: special days first, else the season. The same rule as the Android app's Occasion.kt and
@@ -78,3 +78,6 @@ export function currentOccasion(now: Date = new Date()): Occasion {
 
 /** The owl's face dressed for [occasion]. */
 export const seasonalOwlSvg = (occasion: Occasion): string => OWL_FACE_SEASONAL_SVG[occasion]
+
+/** The reading owl, with its book, dressed for [occasion]: sign-in. */
+export const seasonalReadingOwlSvg = (occasion: Occasion): string => OWL_READING_SEASONAL_SVG[occasion]

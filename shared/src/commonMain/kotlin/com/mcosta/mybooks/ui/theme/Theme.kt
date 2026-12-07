@@ -6,6 +6,8 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -31,6 +33,9 @@ expect val supportsWallpaperColors: Boolean
 @Composable
 expect fun SystemBarIcons(dark: Boolean)
 
+/** The look the app is shown in, for the few places that differ beyond Material's colour roles (the opening's name). */
+val LocalLook = staticCompositionLocalOf { Look.PAPER }
+
 /**
  * Material 3 theme in [look]'s colours; the wallpaper's look takes the platform's colours, or Paper's where there are
  * none. The status bar's icons follow the look, not the phone's own mode.
@@ -41,7 +46,9 @@ fun MyBooksTheme(look: Look = Look.PAPER, content: @Composable () -> Unit) {
     val colors = themeColors(look, systemDark, if (look == Look.WALLPAPER) platformColorScheme(systemDark) else null)
     val dark = look.isDark(systemDark)
     SystemBarIcons(dark)
-    MaterialTheme(colorScheme = colors, typography = BookTypography, content = content)
+    CompositionLocalProvider(LocalLook provides look) {
+        MaterialTheme(colorScheme = colors, typography = BookTypography, content = content)
+    }
 }
 
 /** The colour of bars that show data (the statistics chart, a book's score bars): the look's accent. */
