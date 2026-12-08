@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { GeneratedCover } from '../covers/generated'
 import { communityMessage } from './api'
 import { useCommunity } from './useCommunity'
@@ -118,7 +119,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     }
   }, [])
 
-  return (
+  // On body: a parent with backdrop-filter or transform (the app bar) would otherwise be the box `position: fixed` fills.
+  return createPortal(
     <div className="dialog-backdrop" onClick={onClose}>
       <div
         ref={panel}
@@ -131,7 +133,8 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

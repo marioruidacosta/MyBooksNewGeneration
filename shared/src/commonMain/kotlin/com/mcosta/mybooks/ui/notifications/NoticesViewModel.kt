@@ -24,15 +24,21 @@ class NoticesViewModel(private val center: NoticeCenter, private val askPermissi
         }
     }
 
-    /** Marks the whole list read; returns what was unread (shown bold this time). */
-    fun open(): Set<String> {
-        val unread = _notices.value.map { it.id }.filterTo(mutableSetOf()) { it !in _read.value }
-        center.markRead(unread)
-        _read.value += unread
+    /** The list was opened: nothing is read yet; the first time, asks for permission to notify. */
+    fun open() {
         if (!center.store.opened) {
             center.store.opened = true
             askPermission?.let { ask -> viewModelScope.launch { ask() } }
         }
-        return unread
+    }
+
+    /** One row tapped: only it is read. */
+    fun read(notice: Notice) = markRead(listOf(notice.id))
+
+    fun markAllRead() = markRead(_notices.value.map { it.id }.filter { it !in _read.value })
+
+    private fun markRead(ids: List<String>) {
+        center.markRead(ids)
+        _read.value += ids
     }
 }

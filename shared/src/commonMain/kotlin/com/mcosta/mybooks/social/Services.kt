@@ -4,6 +4,7 @@ import com.mcosta.mybooks.social.model.BookReview
 import com.mcosta.mybooks.social.model.BookScore
 import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.FeedBook
+import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.CommunitySuggestion
 import com.mcosta.mybooks.social.model.CommunityNews
 import com.mcosta.mybooks.domain.ReviewCardData
@@ -93,6 +94,8 @@ interface ActivityService {
     suspend fun likers(activityId: Long): List<Person>
     /** Likes on the signed-in person's activity and their friend requests accepted, after [since], newest first. */
     suspend fun communityNews(since: Instant): List<CommunityNews> = emptyList()
+    /** One activity, as the feed shows it; null when it is gone or the caller may not see it. */
+    suspend fun activityEntry(id: Long): FeedEntry? = null
     /** Publishes (or replaces) the year in review [card] (already [ReviewCardData.forFriends]); its entry's id. */
     suspend fun publishYearReview(card: ReviewCardData): Long = throw SocialException(SocialException.Kind.NOT_AVAILABLE, "not available")
     /** The community's scores for the book with [isbn] (readers the caller may see, not the caller). */

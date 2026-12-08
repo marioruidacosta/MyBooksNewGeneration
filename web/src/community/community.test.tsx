@@ -16,6 +16,7 @@ import { BookFriends, BookReviews, ShareSwitch, SuggestToFriend } from './BookCo
 import { SharingSection } from './SharingSection'
 import { CommunityProvider } from './CommunityProvider'
 import type { CommunityNav } from './useCommunity'
+import { ActivityEntryPage } from './ActivityEntryPage'
 import { CommunityPage } from './CommunityPage'
 import type { BookSuggestion, FeedEntry, Person, Profile } from './model'
 import { PeoplePage } from './PeoplePage'
@@ -688,6 +689,13 @@ describe('the server calls', () => {
     expect(news).toHaveLength(2)
   })
 
+  it('oneActivityByItsIdOrNullWhenNotVisible', async () => {
+    const c = client([feedRow(42)])
+    expect((await createCommunityApi(c, 'me').activityEntry(42))?.id).toBe(42)
+    expect(c.rpc).toHaveBeenCalledWith('activity_entry_v2', { p_id: 42 })
+    expect(await createCommunityApi(client([]), 'me').activityEntry(43)).toBeNull()
+  })
+
   it('publishingAYearInReviewSendsItsCard', async () => {
     const c = client(7)
     expect(await createCommunityApi(c, 'me').publishYearReview(card as never)).toBe(7)
@@ -953,5 +961,38 @@ describe('book suggestions', () => {
     expect(suggestionSentText(1, [ana, rui])).toBe('Suggested to 1 of 2 friends')
     expect(suggestionSentText(0, [ana])).toBe("You've already suggested this to Ana")
     expect(suggestionSentText(0, [ana, rui])).toBe("You've already suggested this to them")
+  })
+})
+
+describe('where notifications open', () => {
+  it('aLikedActivityShowsWithWhoLikedIt', async () => {
+    const mine = entry({ actor: person('me', 'Me'), likeCount: 2 })
+    const api = fakeApi({ activityEntry: vi.fn(async () => mine), likers: vi.fn(async () => [ana, rui]) })
+    show(api, <ActivityEntryPage id={mine.id} />)
+    expect(await screen.findByText('Liked by')).toBeInTheDocument()
+    expect(screen.getAllByText('Dune').length).toBeGreaterThan(0)
+    const likers = screen.getByRole('list', { name: 'Liked by' })
+    expect(within(likers).getByText('Ana')).toBeInTheDocument()
+    expect(within(likers).getByText('Rui')).toBeInTheDocument()
+  })
+
+  it('aGoneActivitySaysSo', async () => {
+    show(fakeApi({ activityEntry: vi.fn(async () => null) }), <ActivityEntryPage id={5} />)
+    expect(await screen.findByText('This activity is no longer available.')).toBeInTheDocument()
+  })
+
+  it('aDaysNotificationOpensTheFriendsFeedAtItsEntryLoadingMorePagesFirst', async () => {
+    window.localStorage.setItem('mybooks.community.scope', 'everyone')
+    const first = Array.from({ length: 3 }, () => entry())
+    const target = entry({ actor: rui })
+    const scrolled: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
+    const feed = vi.fn(async (_scope: string, cursor: unknown) =>
+      cursor ? { entries: [target], next: null } : { entries: first, next: { createdAt: 'x', id: 1 } })
+    const onFocused = vi.fn()
+    show(fakeApi({ feed }), <CommunityPage focusEntry={target.id} onFocused={onFocused} />)
+    await waitFor(() => expect(onFocused).toHaveBeenCalled())
+    expect(feed).toHaveBeenCalledWith('friends', null)
+    expect(scrolled[0]?.getAttribute('data-entry')).toBe(String(target.id))
   })
 })

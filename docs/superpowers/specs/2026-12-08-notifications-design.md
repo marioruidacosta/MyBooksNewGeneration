@@ -14,8 +14,8 @@ community, not only share as a picture.
 
 - A bell beside search: Android on Home's top bar (left of Search), the webapp in the top bar group with search and
   Saved (`.app-bar__tools`, added for this). Its badge counts unread notifications.
-- Tapping the bell opens a list, newest first; unread ones bold. Opening the list marks all read. Each row opens
-  what it is about.
+- Tapping the bell opens a list, newest first; unread ones bold. Tapping a row marks only that one read and opens
+  what it is about (in context); "Mark all read" in the list's header marks the rest.
 - Six kinds of notification, below. On Android some also go to the phone's notification bar, each with its own switch
   in Settings › Notifications.
 - "Publish to community" on the year in review, beside Share.
@@ -36,8 +36,8 @@ community, not only share as a picture.
 | Suggestion | a friend suggests a book | Rui suggested "Ensaio sobre a Cegueira" | Community (suggested to you) | yes, existing switch | `bookSuggestions` |
 | Friend request | a new incoming request | Ana wants to be friends | People | yes, switch "Friends" | `incomingRequests` |
 | Request accepted | someone accepts your request | Ana accepted your friend request | Ana's page | yes, switch "Friends" | new RPC |
-| Like | someone likes your activity | Ana liked that you finished "Os Maias" | Community feed | yes, switch "Friends" | new RPC |
-| Friends' activity | friends' feed entries since last check | Ana and 2 others: 5 updates | Community (friends) | **no** (bell only) | `feed('friends')` |
+| Like | someone likes your activity | Ana liked that you finished "Os Maias" | that activity's own page, with who liked it (`activity_entry_v2`) | yes, switch "Friends" | new RPC |
+| Friends' activity | friends' feed entries since last check | Ana and 2 others: 5 updates | the friends feed, at that day's newest entry | **no** (bell only) | `feed('friends')` |
 | Stalled book | a book on Reading whose progress hasn't changed in 14 days | No progress on "Ulysses" for 16 days | the book | yes, switch "Reading reminders" | library + local record |
 | Favourite author | the New in Portugal list has a book by a favourite author, not in the library | 2 new books by Afonso Cruz | New in Portugal, that month | yes, switch "Favourite authors" | releases list |
 
@@ -49,7 +49,7 @@ The existing monthly New in Portugal alert (Android) stays as it is, and also sh
 
 - **Approach 1 (chosen):** each app builds its list from what it already reads. One pure function per platform,
   `notifications(inputs, now, state) -> List<Notification>`, with the same rules and texts on both (tested on both).
-  The list keeps the last 30 days, at most 50 rows.
+  The list keeps the last 7 days (was 30; changed 2026-12-08), at most 50 rows.
 - **Read state and "already told"** live per device: Android `Preferences`, web `localStorage`. Each notification has
   a stable id (`kind:subject:date`) so it is shown and notified once.
 - **Stalled books** need a progress date, which books don't have. Each device keeps `bookId -> (progress, firstSeen)`;

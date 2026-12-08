@@ -27,7 +27,7 @@ class NoticeWorkerTest {
     fun everyNoticeTargetIsARouteTheAppMayOpen() {
         val targets = listOf(
             NoticeTarget.YearReview(2026), NoticeTarget.Suggestions, NoticeTarget.People, NoticeTarget.Person("0b6f6a1c-58d4-4f0e-9a51-6f1b2c3d4e5f"),
-            NoticeTarget.Feed, NoticeTarget.Book(42), NoticeTarget.Releases("2026-11"),
+            NoticeTarget.Feed, NoticeTarget.Book(42), NoticeTarget.Releases("2026-11"), NoticeTarget.Activity(7), NoticeTarget.FriendsDay(9),
         )
         for (t in targets) assertTrue(noticeRoute(t), MainActivity.OPENABLE.matches(noticeRoute(t)))
     }

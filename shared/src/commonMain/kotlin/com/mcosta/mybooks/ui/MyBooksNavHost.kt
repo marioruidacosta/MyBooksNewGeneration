@@ -127,6 +127,8 @@ import com.mcosta.mybooks.ui.settings.SettingsScreen
 import com.mcosta.mybooks.ui.notifications.FavouriteAuthorsScreen
 import com.mcosta.mybooks.ui.notifications.authorNames
 import com.mcosta.mybooks.ui.notifications.NoticesBell
+import com.mcosta.mybooks.ui.social.ActivityEntryScreen
+import com.mcosta.mybooks.ui.social.ActivityEntryViewModel
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
 import com.mcosta.mybooks.notifications.NoticeTarget
 import com.mcosta.mybooks.ui.settings.SettingsViewModel
@@ -157,7 +159,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Where a notice opens. New in Portugal opens on its newest month, the one notices are about. */
 fun noticeRoute(target: NoticeTarget): String = when (target) {
     is NoticeTarget.YearReview -> Routes.yearReview(target.year)
-    NoticeTarget.Suggestions, NoticeTarget.Feed -> Routes.ACTIVITY
+    NoticeTarget.Suggestions, NoticeTarget.Feed, is NoticeTarget.FriendsDay -> Routes.ACTIVITY
+    is NoticeTarget.Activity -> Routes.activityEntry(target.id)
     NoticeTarget.People -> Routes.friends(tab = 1)
     is NoticeTarget.Person -> Routes.profile(target.id)
     is NoticeTarget.Book -> Routes.book(target.id)
@@ -215,6 +218,9 @@ object Routes {
     fun bookcaseEdit(id: String? = null) = if (id == null) "physical/edit" else "physical/edit?id=$id"
     fun physicalShelf(id: String) = "physical/shelf/$id"
     const val SETTINGS = "settings"
+    /** One activity (where a like notification opens). */
+    const val ACTIVITY_ENTRY = "activity/entry/{id}"
+    fun activityEntry(id: Long) = "activity/entry/$id"
     const val FAVOURITE_AUTHORS = "favourite-authors"
     const val FRIENDS = "friends?tab={tab}"
     const val ACTIVITY = "activity"
@@ -309,6 +315,8 @@ fun MyBooksNavHost(
     }
     // Books friends suggested: the badge on Community, and the list inside it.
     val suggestionInbox = remember(social) { social?.let { SuggestionInbox(it, scope) } }
+    // The friends' entry a notification opens the feed at.
+    val feedFocus = remember { kotlinx.coroutines.flow.MutableStateFlow<Long?>(null) }
     val noUnseen = remember { MutableStateFlow(0) }
     val unseenSuggestions by (suggestionInbox?.unseen ?: noUnseen).collectAsStateWithLifecycle()
     LifecycleResumeEffect(suggestionInbox) {
@@ -395,7 +403,10 @@ fun MyBooksNavHost(
                     onOpenSearch = { nav.navigate(Routes.SEARCH) },
                     bell = {
                         val notices = viewModel { NoticesViewModel(container.noticeCenter, services.notices?.let { p -> { p.enable() } }) }
-                        NoticesBell(notices, onOpen = { nav.navigate(noticeRoute(it)) }, onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) })
+                        NoticesBell(notices, onOpen = { target ->
+                            if (target is NoticeTarget.FriendsDay) feedFocus.value = target.entryId
+                            nav.navigate(noticeRoute(target))
+                        }, onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) })
                     },
                     onOpenReadingActivity = { nav.navigate(Routes.readingActivity(it)) },
                     suggestions = suggestions,
@@ -793,6 +804,15 @@ fun MyBooksNavHost(
                         onJoin = { nav.navigate(Routes.ACCOUNT) },
                         onFindPeople = { nav.navigate(Routes.friends(tab = 2)) },
                         onOpenLibraryBook = { nav.navigate(Routes.book(it)) },
+                        onOpenPerson = { nav.navigate(Routes.profile(it)) },
+                        focusEntry = feedFocus,
+                    )
+                }
+                screen(Routes.ACTIVITY_ENTRY, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                    val id = entry.savedStateHandle.get<Long>("id")!!
+                    ActivityEntryScreen(
+                        viewModel { ActivityEntryViewModel(social, id) },
+                        onBack = { nav.popBackStack() },
                         onOpenPerson = { nav.navigate(Routes.profile(it)) },
                     )
                 }

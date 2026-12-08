@@ -68,7 +68,7 @@ class NoticesTest {
             all.map { it.id to it.text },
         )
         assertEquals(listOf(true, true, true, true, false), all.map { it.phone })
-        assertEquals(listOf(NoticeTarget.People, NoticeTarget.Person("eva"), NoticeTarget.Feed, NoticeTarget.Feed, NoticeTarget.Suggestions), all.map { it.target })
+        assertEquals(listOf(NoticeTarget.People, NoticeTarget.Person("eva"), NoticeTarget.Activity(8), NoticeTarget.Activity(7), NoticeTarget.Suggestions), all.map { it.target })
     }
 
     private fun entry(id: Long, who: Person, time: String) = FeedEntry(
@@ -87,6 +87,8 @@ class NoticesTest {
             all.map { it.id to it.text },
         )
         assertTrue(all.none { it.phone })
+        // Each day opens the friends' feed at that day's newest entry.
+        assertEquals(listOf(NoticeTarget.FriendsDay(1), NoticeTarget.FriendsDay(6)), all.map { it.target })
         val two = notices(inputs(feed = feed.take(2)), empty, at("2026-12-07T10:00"), zone).single()
         assertEquals("Ana and Rui: 2 updates", two.text)
     }
@@ -136,8 +138,8 @@ class NoticesTest {
     }
 
     @Test
-    fun onlyTheLast30DaysNewestFirstAndRememberedTimes() {
-        val old = entry(1, ana, "2026-11-01T10:00")
+    fun onlyTheLast7DaysNewestFirstAndRememberedTimes() {
+        val old = entry(1, ana, "2026-11-29T10:00")
         val recent = entry(2, ana, "2026-12-06T10:00")
         val now = at("2026-12-07T10:00")
         val all = notices(inputs(feed = listOf(recent, old), requests = listOf(rui)), empty, now, zone)
@@ -145,7 +147,7 @@ class NoticesTest {
         val state = empty.remember(all, now)
         assertEquals(now, state.firstSeen["request:rui"])
         assertEquals(now, state.remember(all, now + 1.hours).firstSeen["request:rui"])
-        assertTrue(state.copy(firstSeen = mapOf("x" to now - 31.days)).trimmed(now).firstSeen.isEmpty())
+        assertTrue(state.copy(firstSeen = mapOf("x" to now - 8.days)).trimmed(now).firstSeen.isEmpty())
     }
 
     @Test

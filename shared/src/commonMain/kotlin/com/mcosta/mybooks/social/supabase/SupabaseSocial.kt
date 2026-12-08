@@ -12,6 +12,7 @@ import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.FEED_PAGE_SIZE
 import com.mcosta.mybooks.social.model.BookReview
 import com.mcosta.mybooks.social.model.BookScore
+import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.CommunitySuggestion
 import com.mcosta.mybooks.social.model.CommunityNews
@@ -447,6 +448,10 @@ internal class SupabaseSocial(
                 put("person", userId)
                 putCursor(cursor)
             }).decodeList<FeedRow>())
+        }
+
+        override suspend fun activityEntry(id: Long): FeedEntry? = call {
+            page(client.postgrest.rpc("activity_entry_v2", buildJsonObject { put("p_id", id) }).decodeList<FeedRow>()).entries.firstOrNull()
         }
 
         override suspend fun like(activityId: Long) = call {

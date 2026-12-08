@@ -39,7 +39,7 @@ class NoticesBellUiTest {
     )
 
     @Test
-    fun theBadgeCountsUnreadAndOpeningReadsAllAndARowOpensItsTarget() {
+    fun openingReadsOnlyTheTappedRowAndMarkAllReadTheRest() {
         val people = (1..10).map { Person("p$it", "p$it", "Person $it", null) }
         var asked = 0
         val vm = NoticesViewModel(center(people)) { asked++; true }
@@ -50,14 +50,19 @@ class NoticesBellUiTest {
         compose.onNodeWithText("9+").assertExists()
         compose.onNodeWithTag("notices-bell").performClick()
         compose.onNodeWithText("Notifications").assertExists()
-        compose.onNodeWithText("9+").assertDoesNotExist()
+        compose.onNodeWithText("9+").assertExists()                // opening the list reads nothing
         compose.onNodeWithText("Person 1 wants to be friends").performClick()
         compose.waitForIdle()
         assertEquals(NoticeTarget.People, opened)
-        assertEquals(1, asked)                                  // the first opening asks to notify
-        assertEquals(people.map { "request:${it.id}" }.toSet(), center(people).read)   // kept on the device
+        assertEquals(1, asked)                                      // the first opening asks to notify
+        assertEquals(setOf("request:p1"), center(people).read)      // only that one, kept on the device
+        compose.onNodeWithText("9").assertExists()
 
         compose.onNodeWithTag("notices-bell").performClick()
+        compose.onNodeWithText("Mark all read").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("9").assertDoesNotExist()
+        assertEquals(people.map { "request:${it.id}" }.toSet(), center(people).read)
         compose.onNodeWithText("Favourite authors").performClick()
         compose.waitForIdle()
         assert(favourites)
