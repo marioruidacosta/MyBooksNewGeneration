@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -30,9 +31,14 @@ fun MoreScreen(
     onOpenSettings: () -> Unit,
     /** The "Sign out" row, last; null where there is no account (no server settings). */
     signOut: (@Composable () -> Unit)?,
+    onOpenNotifications: (() -> Unit)? = null,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text("More") }) }) { padding ->
         Column(Modifier.padding(padding)) {
+            if (onOpenNotifications != null) {
+                MoreRow(Icons.Outlined.Notifications, "Notifications", "New for you: friends, likes and books", onOpenNotifications)
+                HorizontalDivider()
+            }
             MoreRow(Icons.AutoMirrored.Filled.MenuBook, "Physical library", "Your bookcases, and where each book is", onOpenPhysical)
             HorizontalDivider()
             MoreRow(Icons.Filled.Newspaper, "Book news", "Stories and events from the book world", onOpenNews)

@@ -149,12 +149,13 @@ class HomeAndMoreUiTest {
     fun moreOpensBookNewsAndSettings() {
         val opened = mutableListOf<String>()
         compose.setContent {
-            MyBooksTheme { MoreScreen(onOpenPhysical = {}, onOpenNews = { opened += "news" }, onOpenQuotes = { opened += "quotes" }, onOpenSettings = { opened += "settings" }, signOut = null) }
+            MyBooksTheme { MoreScreen(onOpenPhysical = {}, onOpenNews = { opened += "news" }, onOpenQuotes = { opened += "quotes" }, onOpenSettings = { opened += "settings" }, signOut = null, onOpenNotifications = { opened += "notifications" }) }
         }
+        compose.onNodeWithText("Notifications").performClick()
         compose.onNodeWithText("Book news").performClick()
         compose.onNodeWithText("Quotes").performClick()
         compose.onNodeWithText("Settings").performClick()
-        assertEquals(listOf("news", "quotes", "settings"), opened)
+        assertEquals(listOf("notifications", "news", "quotes", "settings"), opened)
     }
 
     @Test

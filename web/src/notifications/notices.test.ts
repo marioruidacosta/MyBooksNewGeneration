@@ -144,16 +144,20 @@ describe('the notifications page', () => {
     const like: CommunityNews = { kind: 'like', person: ana, activityId: 7, activityKind: 'finished', title: 'Os Maias', reviewYear: null, at: at('2026-12-05T11:00') }
     const ulysses = book('3', { title: 'Ulysses', authors: 'James Joyce', status: 'READING', currentPage: 120, coverUrl: 'https://c/u.jpg' })
     const photo = book('4', { title: 'Mine', status: 'READING', currentPage: 3, coverUrl: 'covers/4.jpg' })
+    const maias = book('5', { title: 'Os Maias', authors: 'Eça de Queirós', status: 'READ', coverUrl: 'covers/5.jpg' })
     const since = at('2026-11-01T10:00')
     const state: NoticeState = { ...emptyState, progress: { '3': { value: '120', since }, '4': { value: '3', since } } }
-    const all = allNotices(inputs({ suggestions: [s], news: [like], requests: [rui], library: [ulysses, photo] }), state, at('2026-12-06T10:00'), opts)
+    const all = allNotices(inputs({ suggestions: [s], news: [like], requests: [rui], library: [ulysses, photo, maias] }), state, at('2026-12-06T10:00'), opts)
     const byId = Object.fromEntries(all.map((n) => [n.id.split(':')[0] + (n.id.includes(':4:') ? '-photo' : ''), n]))
-    expect(byId.suggestion).toMatchObject({ who: { name: 'Kat Almeida', avatarUrl: 'https://x/kat.png' }, book: { title: 'Ensaio sobre a Cegueira', authors: 'José Saramago', cover: 'https://c/e.jpg' } })
-    expect(byId.like).toMatchObject({ who: { name: 'Ana', avatarUrl: null }, book: { title: 'Os Maias', authors: '', cover: null } })
+    expect(byId.suggestion).toMatchObject({ who: { name: 'Kat Almeida', avatarUrl: 'https://x/kat.png' }, book: { id: null, title: 'Ensaio sobre a Cegueira', authors: 'José Saramago', cover: 'https://c/e.jpg' } })
+    // A like is on one's own activity: its book is the library's, with its real cover (one's own photo too).
+    expect(byId.like).toMatchObject({ who: { name: 'Ana', avatarUrl: null }, book: { id: '5', title: 'Os Maias', authors: 'Eça de Queirós', cover: 'covers/5.jpg' } })
     expect(byId.request).toMatchObject({ who: { name: 'Rui' }, book: null })
-    expect(byId.stalled).toMatchObject({ who: null, book: { title: 'Ulysses', authors: 'James Joyce', cover: 'https://c/u.jpg' } })
-    // The person's own photo is private: no cover, a generated one shows instead.
-    expect(byId['stalled-photo'].book).toEqual({ title: 'Mine', authors: '', cover: null })
+    expect(byId.stalled).toMatchObject({ who: null, book: { id: '3', title: 'Ulysses', authors: 'James Joyce', cover: 'https://c/u.jpg' } })
+    expect(byId['stalled-photo'].book).toEqual({ id: '4', title: 'Mine', authors: '', cover: 'covers/4.jpg' })
+    // A liked book no longer in the library: its title, with a drawn cover.
+    const gone = allNotices(inputs({ news: [like] }), emptyState, at('2026-12-06T10:00'), opts)[0]
+    expect(gone.book).toEqual({ id: null, title: 'Os Maias', authors: '', cover: null })
   })
 
   it('friendsDaysShowTheirNewestFriend', () => {
@@ -167,11 +171,11 @@ describe('the notifications page', () => {
   })
 
   it('theNameAndTheTitleAreBold', () => {
-    const n = { text: 'Kat Almeida liked your activity on "Os Maias"', who: { name: 'Kat Almeida', avatarUrl: null }, book: { title: 'Os Maias', authors: '', cover: null } }
+    const n = { text: 'Kat Almeida liked your activity on "Os Maias"', who: { name: 'Kat Almeida', avatarUrl: null }, book: { id: null, title: 'Os Maias', authors: '', cover: null } }
     expect(noticeParts(n)).toEqual([
       { text: 'Kat Almeida', strong: true }, { text: ' liked your activity on ', strong: false }, { text: 'Os Maias', strong: true },
     ])
-    expect(noticeParts({ text: 'No progress on "Ulysses" for 16 days', who: null, book: { title: 'Ulysses', authors: '', cover: null } })).toEqual([
+    expect(noticeParts({ text: 'No progress on "Ulysses" for 16 days', who: null, book: { id: null, title: 'Ulysses', authors: '', cover: null } })).toEqual([
       { text: 'No progress on ', strong: false }, { text: 'Ulysses', strong: true }, { text: ' for 16 days', strong: false },
     ])
     expect(noticeParts({ text: 'Your 2026 in review is ready', who: null, book: null })).toEqual([{ text: 'Your 2026 in review is ready', strong: false }])

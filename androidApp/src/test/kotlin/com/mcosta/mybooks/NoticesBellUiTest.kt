@@ -24,6 +24,8 @@ import com.mcosta.mybooks.ui.notifications.NoticesScreen
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import kotlin.time.Instant
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -71,9 +73,8 @@ class NoticesBellUiTest {
         val vm = NoticesViewModel(center(people))
         var opened: NoticeTarget? = null
         var favourites = false
-        var back = false
         compose.setContent {
-            MyBooksTheme { NoticesScreen(vm, onBack = { back = true }, onOpen = { opened = it }, onOpenFavouriteAuthors = { favourites = true }, now = { now }) }
+            MyBooksTheme { NoticesScreen(vm, onOpen = { opened = it }, onOpenFavouriteAuthors = { favourites = true }, now = { now }) }
         }
 
         compose.onNodeWithText("Notifications").assertExists()
@@ -96,15 +97,39 @@ class NoticesBellUiTest {
         assertEquals(people.map { "request:${it.id}" }.toSet(), center(people).read)
         compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Favourite authors"))
         compose.onNodeWithText("Favourite authors").performClick()
-        compose.onNodeWithContentDescription("Back").performClick()
         compose.waitForIdle()
-        assert(favourites && back)
+        assert(favourites)
+        compose.onNodeWithContentDescription("Back").assertDoesNotExist()   // a page under More: no back arrow
+    }
+
+    @Test
+    fun thePageOpensWithTheLastListAtOnce() {
+        val people = (1..3).map { Person("p$it", "p$it", "Person $it", null) }
+        var calls = 0
+        val c = NoticeCenter(
+            source = { if (calls++ > 0) awaitCancellation(); NoticeInputs(emptyList(), emptyList(), people, emptyList(), emptyList(), "me", emptyMap(), emptyList()) },
+            store = NoticeStore(prefs), clock = { Instant.parse("2026-12-08T10:00:00Z") }, zone = { TimeZone.UTC },
+        )
+        runBlocking { c.refresh() }   // the bell on Home made it; the page's own refresh never answers
+        val vm = NoticesViewModel(c)
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, now = { now }) } }
+        compose.onNodeWithText("Person 1 wants to be friends").assertExists()
+        compose.onNodeWithText("Nothing new").assertDoesNotExist()
+    }
+
+    @Test
+    fun whileTheFirstListLoadsItNeverSaysNothingNew() {
+        val loading = NoticeCenter(source = { awaitCancellation() }, store = NoticeStore(prefs))
+        val vm = NoticesViewModel(loading)
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}) } }
+        compose.waitForIdle()
+        compose.onNodeWithText("Nothing new").assertDoesNotExist()
     }
 
     @Test
     fun anEmptyPageSaysNothingNew() {
         val vm = NoticesViewModel(center(emptyList()))
-        compose.setContent { MyBooksTheme { NoticesScreen(vm, onBack = {}, onOpen = {}, onOpenFavouriteAuthors = {}) } }
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}) } }
         compose.onNodeWithText("Nothing new").assertExists()
     }
 }
