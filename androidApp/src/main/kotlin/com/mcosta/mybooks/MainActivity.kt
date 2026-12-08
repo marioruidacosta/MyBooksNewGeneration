@@ -1,6 +1,7 @@
 package com.mcosta.mybooks
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,6 +29,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as MyBooksApp).container
+        // Android 13+: the next launch screen takes the chosen look's paper, as the opening after it.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            lifecycleScope.launch { container.appearance.look.collect { splashScreen.setSplashScreenTheme(splashTheme(it)) } }
+        }
         val services = androidPlatformServices(
             this,
             monthlyAlerts = AndroidMonthlyAlerts(this),

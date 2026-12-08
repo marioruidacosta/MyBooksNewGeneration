@@ -14,10 +14,13 @@ import androidx.compose.ui.unit.dp
 const val OWL_MASCOT_TAG = "owl-mascot"
 const val OWL_TITLE_TAG = "owl-title"
 
-/** The reading owl, Libravio's mascot, above an empty screen's words. Decoration only: screen readers skip it. */
+/**
+ * The reading owl, Libravio's mascot, above an empty screen's words; dressed for [occasion] when given (sign-in).
+ * Decoration only: screen readers skip it.
+ */
 @Composable
-fun OwlMascot(modifier: Modifier = Modifier) {
-    Image(OwlReading, contentDescription = null, modifier = modifier.size(96.dp).testTag(OWL_MASCOT_TAG))
+fun OwlMascot(modifier: Modifier = Modifier, occasion: Occasion? = null) {
+    Image(occasion?.readingOwl ?: OwlReading, contentDescription = null, modifier = modifier.size(96.dp).testTag(OWL_MASCOT_TAG))
 }
 
 /** The owl's face, dressed for the day, left of the app's name in the top bar. Decoration only: screen readers skip it. */
@@ -38,4 +41,17 @@ val Occasion.owlFace: ImageVector
         Occasion.SPRING -> OwlFaceSpring
         Occasion.SUMMER -> OwlFaceSummer
         Occasion.AUTUMN -> OwlFaceAutumn
+    }
+
+/** The reading owl, with its book, dressed for [this] occasion. */
+val Occasion.readingOwl: ImageVector
+    get() = when (this) {
+        Occasion.CHRISTMAS -> OwlReadingChristmas
+        Occasion.THREE_KINGS -> OwlReadingThreeKings
+        Occasion.CARNIVAL -> OwlReadingCarnival
+        Occasion.EASTER -> OwlReadingEaster
+        Occasion.WINTER -> OwlReadingWinter
+        Occasion.SPRING -> OwlReadingSpring
+        Occasion.SUMMER -> OwlReadingSummer
+        Occasion.AUTUMN -> OwlReadingAutumn
     }

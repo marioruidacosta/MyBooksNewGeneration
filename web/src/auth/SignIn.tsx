@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Mascot } from '../brand/Mascot'
+import { currentOccasion } from '../brand/occasion'
 import { supabase } from '../supabase'
 import { wasExpired } from './idle'
 import { verifyCode } from './verifyCode'
@@ -59,6 +60,7 @@ export function SignIn() {
   const [info, setInfo] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [expired] = useState(wasExpired)
+  const [occasion] = useState(() => currentOccasion())
 
   useEffect(() => {
     if (step !== 'code') return
@@ -130,7 +132,7 @@ export function SignIn() {
   return (
     <main className="sign-in">
       <div className="spines" aria-hidden="true" />
-      {step === 'email' && <Mascot />}
+      {step === 'email' && <Mascot occasion={occasion} />}
       <h1>{APP_NAME}</h1>
       <p className="sign-in__lede">Your library, wherever you read. Enter your email to sign in.</p>
       {expired && (

@@ -80,6 +80,35 @@ val OwlFaceChristmas: ImageVector by lazy {
     )
 }
 
+/** The reading owl, with its book, dressed for christmas: sign-in. */
+val OwlReadingChristmas: ImageVector by lazy {
+    owl(
+        "OwlReadingChristmas",
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M137.6 141.4C161 64 260 37 342.8 51.4C386 58.6 407.6 85.6 413 116.2L389.6 123.4C382.4 103.6 368 91 350 91C368 109 377 125.2 378.8 141.4Z", 0xFFC62828, null, 0f),
+        Part("M142.1 123.4H370.7A18.9 18.9 0 0 1 370.7 161.2H142.1A18.9 18.9 0 0 1 142.1 123.4Z", 0xFFFFFAF0, null, 0f),
+        Part("M142.1 123.4H370.7A18.9 18.9 0 0 1 370.7 161.2H142.1A18.9 18.9 0 0 1 142.1 123.4Z", null, 0xFF7A5C2E, 5.4f),
+        Part("M380.6 121.6A23.4 23.4 0 1 0 427.4 121.6A23.4 23.4 0 1 0 380.6 121.6Z", 0xFFFFFAF0, null, 0f),
+        Part("M380.6 121.6A23.4 23.4 0 1 0 427.4 121.6A23.4 23.4 0 1 0 380.6 121.6Z", null, 0xFF7A5C2E, 5.4f),
+    )
+}
+
 /** The owl's face dressed for three kings. */
 val OwlFaceThreeKings: ImageVector by lazy {
     owl(
@@ -106,6 +135,38 @@ val OwlFaceThreeKings: ImageVector by lazy {
         Part("M243 122A13 13 0 1 0 269 122A13 13 0 1 0 243 122Z", 0xFFC62828, null, 0f),
         Part("M201 132A9 9 0 1 0 219 132A9 9 0 1 0 201 132Z", 0xFF2F6DB5, null, 0f),
         Part("M293 132A9 9 0 1 0 311 132A9 9 0 1 0 293 132Z", 0xFF2FA36B, null, 0f),
+    )
+}
+
+/** The reading owl, with its book, dressed for three kings: sign-in. */
+val OwlReadingThreeKings: ImageVector by lazy {
+    owl(
+        "OwlReadingThreeKings",
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M184.4 145L175.4 69.4L216.8 105.4L256.4 51.4L296 105.4L337.4 69.4L328.4 145Z", 0xFFE0B430, null, 0f),
+        Part("M184.4 145L175.4 69.4L216.8 105.4L256.4 51.4L296 105.4L337.4 69.4L328.4 145Z", null, 0xFFA8801A, 5.4f),
+        Part("M165.5 65.8A9.9 9.9 0 1 0 185.3 65.8A9.9 9.9 0 1 0 165.5 65.8Z", 0xFFE0B430, null, 0f),
+        Part("M246.5 47.8A9.9 9.9 0 1 0 266.3 47.8A9.9 9.9 0 1 0 246.5 47.8Z", 0xFFE0B430, null, 0f),
+        Part("M327.5 65.8A9.9 9.9 0 1 0 347.3 65.8A9.9 9.9 0 1 0 327.5 65.8Z", 0xFFE0B430, null, 0f),
+        Part("M244.7 119.8A11.7 11.7 0 1 0 268.1 119.8A11.7 11.7 0 1 0 244.7 119.8Z", 0xFFC62828, null, 0f),
+        Part("M206.9 128.8A8.1 8.1 0 1 0 223.1 128.8A8.1 8.1 0 1 0 206.9 128.8Z", 0xFF2F6DB5, null, 0f),
+        Part("M289.7 128.8A8.1 8.1 0 1 0 305.9 128.8A8.1 8.1 0 1 0 289.7 128.8Z", 0xFF2FA36B, null, 0f),
     )
 }
 
@@ -138,6 +199,38 @@ val OwlFaceCarnival: ImageVector by lazy {
     )
 }
 
+/** The reading owl, with its book, dressed for carnival: sign-in. */
+val OwlReadingCarnival: ImageVector by lazy {
+    owl(
+        "OwlReadingCarnival",
+        Part("M389.7 119.39A16.2 57.6 28 1 0 418.3 134.6A16.2 57.6 28 1 0 389.7 119.39Z", 0xFF2FA36B, null, 0f),
+        Part("M412.96 152.97A13.5 48.6 48 1 0 431.04 173.03A13.5 48.6 48 1 0 412.96 152.97Z", 0xFFE04A8A, null, 0f),
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M123.2 215.2C123.2 159.4 179 150.4 256.4 184.6C333.8 150.4 389.6 159.4 389.6 215.2C389.6 271 323 281.8 256.4 245.8C189.8 281.8 123.2 271 123.2 215.2ZM164.6 215.2A37.8 37.8 0 1 0 240.2 215.2A37.8 37.8 0 1 0 164.6 215.2ZM272.6 215.2A37.8 37.8 0 1 0 348.2 215.2A37.8 37.8 0 1 0 272.6 215.2Z", 0xFF7B3FB5, null, 0f, evenOdd = true),
+        Part("M123.2 215.2C123.2 159.4 179 150.4 256.4 184.6C333.8 150.4 389.6 159.4 389.6 215.2C389.6 271 323 281.8 256.4 245.8C189.8 281.8 123.2 271 123.2 215.2ZM164.6 215.2A37.8 37.8 0 1 0 240.2 215.2A37.8 37.8 0 1 0 164.6 215.2ZM272.6 215.2A37.8 37.8 0 1 0 348.2 215.2A37.8 37.8 0 1 0 272.6 215.2Z", null, 0xFFE0B430, 6.3f),
+        Part("M82.9 79.97L96.43 84.9L91.5 98.43L77.97 93.5Z", 0xFFE04A8A, null, 0f),
+        Part("M420.38 300.11L434.29 296.38L438.02 310.29L424.11 314.02Z", 0xFFF2C230, null, 0f),
+        Part("M80.9 352A8.1 8.1 0 1 0 97.1 352A8.1 8.1 0 1 0 80.9 352Z", 0xFF2F6DB5, null, 0f),
+        Part("M102.75 403.53L113.07 410.75L105.85 421.07L95.53 413.85Z", 0xFF2FA36B, null, 0f),
+    )
+}
+
 /** The owl's face dressed for easter. */
 val OwlFaceEaster: ImageVector by lazy {
     owl(
@@ -167,6 +260,41 @@ val OwlFaceEaster: ImageVector by lazy {
         Part("M51.77 446.83A16 16 0 1 0 83.77 446.83A16 16 0 1 0 51.77 446.83Z", 0xFFF29AB8, null, 0f),
         Part("M44.22 423.57A16 16 0 1 0 76.22 423.57A16 16 0 1 0 44.22 423.57Z", 0xFFF29AB8, null, 0f),
         Part("M68 430A12 12 0 1 0 92 430A12 12 0 1 0 68 430Z", 0xFFF2C230, null, 0f),
+    )
+}
+
+/** The reading owl, with its book, dressed for easter: sign-in. */
+val OwlReadingEaster: ImageVector by lazy {
+    owl(
+        "OwlReadingEaster",
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M406 400A34 44 0 1 0 474 400A34 44 0 1 0 406 400Z", 0xFFF6C4D4, null, 0f),
+        Part("M410 392L420 382L430 392L440 382L450 392L460 382L470 392", null, 0xFF7B3FB5, 7f),
+        Part("M421 418A5 5 0 1 0 431 418A5 5 0 1 0 421 418Z", 0xFF2FA36B, null, 0f),
+        Part("M435 424A5 5 0 1 0 445 424A5 5 0 1 0 435 424Z", 0xFFF2C230, null, 0f),
+        Part("M449 418A5 5 0 1 0 459 418A5 5 0 1 0 449 418Z", 0xFF2FA36B, null, 0f),
+        Part("M64 391.8A14 14 0 1 0 92 391.8A14 14 0 1 0 64 391.8Z", 0xFFF29AB8, null, 0f),
+        Part("M81.31 404.38A14 14 0 1 0 109.31 404.38A14 14 0 1 0 81.31 404.38Z", 0xFFF29AB8, null, 0f),
+        Part("M74.7 424.72A14 14 0 1 0 102.7 424.72A14 14 0 1 0 74.7 424.72Z", 0xFFF29AB8, null, 0f),
+        Part("M53.3 424.72A14 14 0 1 0 81.3 424.72A14 14 0 1 0 53.3 424.72Z", 0xFFF29AB8, null, 0f),
+        Part("M46.69 404.38A14 14 0 1 0 74.69 404.38A14 14 0 1 0 46.69 404.38Z", 0xFFF29AB8, null, 0f),
+        Part("M67.5 410A10.5 10.5 0 1 0 88.5 410A10.5 10.5 0 1 0 67.5 410Z", 0xFFF2C230, null, 0f),
     )
 }
 
@@ -210,6 +338,49 @@ val OwlFaceWinter: ImageVector by lazy {
     )
 }
 
+/** The reading owl, with its book, dressed for winter: sign-in. */
+val OwlReadingWinter: ImageVector by lazy {
+    owl(
+        "OwlReadingWinter",
+        Part("M89 69.4L89 112.6", null, 0xFF8FC1E3, 5.4f),
+        Part("M70.64 80.2L107.36 101.8", null, 0xFF8FC1E3, 5.4f),
+        Part("M70.64 101.8L107.36 80.2", null, 0xFF8FC1E3, 5.4f),
+        Part("M431 163L431 199", null, 0xFF8FC1E3, 5.4f),
+        Part("M415.7 172L446.3 190", null, 0xFF8FC1E3, 5.4f),
+        Part("M415.7 190L446.3 172", null, 0xFF8FC1E3, 5.4f),
+        Part("M80 265.6L80 294.4", null, 0xFF8FC1E3, 5.4f),
+        Part("M67.76 272.8L92.24 287.2", null, 0xFF8FC1E3, 5.4f),
+        Part("M67.76 287.2L92.24 272.8", null, 0xFF8FC1E3, 5.4f),
+        Part("M435.5 359.2L435.5 398.8", null, 0xFF8FC1E3, 5.4f),
+        Part("M418.67 369.1L452.33 388.9", null, 0xFF8FC1E3, 5.4f),
+        Part("M418.67 388.9L452.33 369.1", null, 0xFF8FC1E3, 5.4f),
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M126 304Q256 346 386 304L390 334Q256 378 122 334Z", 0xFF2F6DB5, null, 0f),
+        Part("M164 322Q172 338 170 352M212 332Q217 348 215 362M300 332Q295 348 297 362M348 322Q340 338 342 352", null, 0xFFFFFAF0, 9f),
+        Part("M300 338L338 334L348 404L310 410Z", 0xFF2F6DB5, null, 0f),
+        Part("M304 368L344 364", null, 0xFFFFFAF0, 9f),
+        Part("M314 410L314 419", null, 0xFF2F6DB5, 5f),
+        Part("M327 408L327 417", null, 0xFF2F6DB5, 5f),
+        Part("M340 406L340 415", null, 0xFF2F6DB5, 5f),
+    )
+}
+
 /** The owl's face dressed for spring. */
 val OwlFaceSpring: ImageVector by lazy {
     owl(
@@ -245,6 +416,47 @@ val OwlFaceSpring: ImageVector by lazy {
         Part("M411.81 310.26A16 24 -20 1 0 441.88 299.32A16 24 -20 1 0 411.81 310.26Z", 0xFFF2C230, null, 0f),
         Part("M438.12 299.32A16 24 20 1 0 468.19 310.26A16 24 20 1 0 438.12 299.32Z", 0xFFF2C230, null, 0f),
         Part("M437 282L443 282L443 318L437 318Z", 0xFF1E1B16, null, 0f),
+    )
+}
+
+/** The reading owl, with its book, dressed for spring: sign-in. */
+val OwlReadingSpring: ImageVector by lazy {
+    owl(
+        "OwlReadingSpring",
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M161 145Q143 109 134 96.4", null, 0xFF2FA36B, 6.3f),
+        Part("M125.26 144.27A10.8 21.6 -50 1 0 139.14 127.73A10.8 21.6 -50 1 0 125.26 144.27Z", 0xFF2FA36B, null, 0f),
+        Part("M144.8 85.6A18 18 0 1 0 180.8 85.6A18 18 0 1 0 144.8 85.6Z", 0xFFF29AB8, null, 0f),
+        Part("M167.05 101.77A18 18 0 1 0 203.05 101.77A18 18 0 1 0 167.05 101.77Z", 0xFFF29AB8, null, 0f),
+        Part("M158.55 127.93A18 18 0 1 0 194.55 127.93A18 18 0 1 0 158.55 127.93Z", 0xFFF29AB8, null, 0f),
+        Part("M131.05 127.93A18 18 0 1 0 167.05 127.93A18 18 0 1 0 131.05 127.93Z", 0xFFF29AB8, null, 0f),
+        Part("M122.55 101.77A18 18 0 1 0 158.55 101.77A18 18 0 1 0 122.55 101.77Z", 0xFFF29AB8, null, 0f),
+        Part("M149.3 109A13.5 13.5 0 1 0 176.3 109A13.5 13.5 0 1 0 149.3 109Z", 0xFFF2C230, null, 0f),
+        Part("M330.2 101.62A12.6 12.6 0 1 0 355.4 101.62A12.6 12.6 0 1 0 330.2 101.62Z", 0xFFFFFAF0, null, 0f),
+        Part("M345.78 112.94A12.6 12.6 0 1 0 370.98 112.94A12.6 12.6 0 1 0 345.78 112.94Z", 0xFFFFFAF0, null, 0f),
+        Part("M339.83 131.25A12.6 12.6 0 1 0 365.03 131.25A12.6 12.6 0 1 0 339.83 131.25Z", 0xFFFFFAF0, null, 0f),
+        Part("M320.57 131.25A12.6 12.6 0 1 0 345.77 131.25A12.6 12.6 0 1 0 320.57 131.25Z", 0xFFFFFAF0, null, 0f),
+        Part("M314.62 112.94A12.6 12.6 0 1 0 339.82 112.94A12.6 12.6 0 1 0 314.62 112.94Z", 0xFFFFFAF0, null, 0f),
+        Part("M333.35 118A9.45 9.45 0 1 0 352.25 118A9.45 9.45 0 1 0 333.35 118Z", 0xFFF2C230, null, 0f),
+        Part("M396.63 289.23A14.4 21.6 -20 1 0 423.69 279.39A14.4 21.6 -20 1 0 396.63 289.23Z", 0xFFF2C230, null, 0f),
+        Part("M420.31 279.39A14.4 21.6 20 1 0 447.37 289.23A14.4 21.6 20 1 0 420.31 279.39Z", 0xFFF2C230, null, 0f),
+        Part("M419.3 263.8L424.7 263.8L424.7 296.2L419.3 296.2Z", 0xFF1E1B16, null, 0f),
     )
 }
 
@@ -285,6 +497,46 @@ val OwlFaceSummer: ImageVector by lazy {
     )
 }
 
+/** The reading owl, with its book, dressed for summer: sign-in. */
+val OwlReadingSummer: ImageVector by lazy {
+    owl(
+        "OwlReadingSummer",
+        Part("M427.4 33.4L427.4 20.8", null, 0xFFF2B705, 7.2f),
+        Part("M455.4 45L464.31 36.09", null, 0xFFF2B705, 7.2f),
+        Part("M467 73L479.6 73", null, 0xFFF2B705, 7.2f),
+        Part("M455.4 101L464.31 109.91", null, 0xFFF2B705, 7.2f),
+        Part("M427.4 112.6L427.4 125.2", null, 0xFFF2B705, 7.2f),
+        Part("M399.4 101L390.49 109.91", null, 0xFFF2B705, 7.2f),
+        Part("M387.8 73L375.2 73", null, 0xFFF2B705, 7.2f),
+        Part("M399.4 45L390.49 36.09", null, 0xFFF2B705, 7.2f),
+        Part("M398.6 73A28.8 28.8 0 1 0 456.2 73A28.8 28.8 0 1 0 398.6 73Z", 0xFFF2B705, null, 0f),
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M146.6 215.2A55.8 55.8 0 1 0 258.2 215.2A55.8 55.8 0 1 0 146.6 215.2Z", 0xFF1E1B16, null, 0f),
+        Part("M254.6 215.2A55.8 55.8 0 1 0 366.2 215.2A55.8 55.8 0 1 0 254.6 215.2Z", 0xFF1E1B16, null, 0f),
+        Part("M146.6 215.2A55.8 55.8 0 1 0 258.2 215.2A55.8 55.8 0 1 0 146.6 215.2Z", null, 0xFFC62828, 7.2f),
+        Part("M254.6 215.2A55.8 55.8 0 1 0 366.2 215.2A55.8 55.8 0 1 0 254.6 215.2Z", null, 0xFFC62828, 7.2f),
+        Part("M251 208Q256.4 195.4 261.8 208", null, 0xFFC62828, 9f),
+        Part("M170 199L197 172", null, 0xFF8A8A8A, 9f),
+        Part("M278 199L305 172", null, 0xFF8A8A8A, 9f),
+    )
+}
+
 /** The owl's face dressed for autumn. */
 val OwlFaceAutumn: ImageVector by lazy {
     owl(
@@ -309,6 +561,36 @@ val OwlFaceAutumn: ImageVector by lazy {
         Part("M238 282L274 282L256 312Z", 0xFFC99A2E, null, 0f),
         Part("M225.03 51.77C260.42 48.96 288.59 79.77 286.97 140.23C229.61 121.07 210.29 84.06 225.03 51.77Z", 0xFFE07020, null, 0f),
         Part("M230.19 59.14L285.94 138.76", null, 0xFF7A3F12, 4.5f),
+    )
+}
+
+/** The reading owl, with its book, dressed for autumn: sign-in. */
+val OwlReadingAutumn: ImageVector by lazy {
+    owl(
+        "OwlReadingAutumn",
+        Part("M442.83 255.18C449.94 275.26 436.46 296.36 401.17 304.82C403.37 268.6 421.82 251.65 442.83 255.18Z", 0xFFC0392B, null, 0f),
+        Part("M439.36 259.32L401.87 303.99", null, 0xFF7A3F12, 2.7f),
+        Part("M75.5 346.62C93.25 346.76 105.94 363.34 102.5 393.38C74.76 381.34 66.75 362.06 75.5 346.62Z", 0xFFE0A030, null, 0f),
+        Part("M77.75 350.51L102.05 392.6", null, 0xFF7A3F12, 2.25f),
+        Part("M161 154L186.2 92.8L218.6 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M351.8 154L326.6 92.8L294.2 145Z", 0xFF7A5C2E, null, 0f),
+        Part("M112.4 262A144 153 0 1 0 400.4 262A144 153 0 1 0 112.4 262Z", 0xFF8B5A44, null, 0f),
+        Part("M166.4 316A90 90 0 1 0 346.4 316A90 90 0 1 0 166.4 316Z", 0xFFF4E3C8, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", 0xFFFFFAF0, null, 0f),
+        Part("M150.2 215.2A52.2 52.2 0 1 0 254.6 215.2A52.2 52.2 0 1 0 150.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M258.2 215.2A52.2 52.2 0 1 0 362.6 215.2A52.2 52.2 0 1 0 258.2 215.2Z", null, 0xFF1E1B16, 9.9f),
+        Part("M252.8 215.2L260 215.2", null, 0xFF1E1B16, 9.9f),
+        Part("M188.9 223.3A20.7 20.7 0 1 0 230.3 223.3A20.7 20.7 0 1 0 188.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M296.9 223.3A20.7 20.7 0 1 0 338.3 223.3A20.7 20.7 0 1 0 296.9 223.3Z", 0xFF1E1B16, null, 0f),
+        Part("M210.5 216.1A6.3 6.3 0 1 0 223.1 216.1A6.3 6.3 0 1 0 210.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M318.5 216.1A6.3 6.3 0 1 0 331.1 216.1A6.3 6.3 0 1 0 318.5 216.1Z", 0xFFFFFFFF, null, 0f),
+        Part("M240.2 263.8L272.6 263.8L256.4 290.8Z", 0xFFC99A2E, null, 0f),
+        Part("M116 380 Q256 338 396 380 L396 444 Q256 405 116 444 Z", 0xFF2F5D50, null, 0f),
+        Part("M130 382 Q256 350 256 362 L256 424 Q196 404 130 432 Z", 0xFFFBF7F0, null, 0f),
+        Part("M382 382 Q256 350 256 362 L256 424 Q316 404 382 432 Z", 0xFFF1EBE1, null, 0f),
+        Part("M228.53 56.59C260.38 54.06 285.73 81.79 284.27 136.21C232.65 118.96 215.26 85.65 228.53 56.59Z", 0xFFE07020, null, 0f),
+        Part("M233.17 63.22L283.35 134.88", null, 0xFF7A3F12, 4.05f),
     )
 }
 

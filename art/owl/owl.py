@@ -240,3 +240,26 @@ SEASONAL = {
         'front': leaf(256, 96, -35, 0.9, LEAF_ORANGE),
     },
 }
+
+# The reading owl's own extras where the face's would cover its book (in its 512 space, after its move): the scarf
+# sits higher, on its chest, its end falling over the book; the egg stands beside the book.
+SEASONAL_READING = {
+    'winter': {
+        'front': [
+            path('M126 304Q256 346 386 304L390 334Q256 378 122 334Z', BLUE),
+            stroke_path('M164 322Q172 338 170 352M212 332Q217 348 215 362M300 332Q295 348 297 362M348 322Q340 338 342 352', EYE, 9),
+            polygon([(300, 338), (338, 334), (348, 404), (310, 410)], BLUE),
+            outline([(304, 368), (344, 364)], EYE, 9, closed=False),
+            outline([(314, 410), (314, 419)], BLUE, 5, closed=False),
+            outline([(327, 408), (327, 417)], BLUE, 5, closed=False),
+            outline([(340, 406), (340, 415)], BLUE, 5, closed=False),
+        ],
+    },
+    'easter': {
+        'front': [
+            ellipse(440, 400, 34, 44, EGG),
+            outline([(410, 392), (420, 382), (430, 392), (440, 382), (450, 392), (460, 382), (470, 392)], PURPLE, 7, closed=False),
+            circle(426, 418, 5, fill=GREEN), circle(440, 424, 5, fill=YELLOW), circle(454, 418, 5, fill=GREEN),
+        ] + flower(78, 410, 0.7, PETAL),
+    },
+}

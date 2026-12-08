@@ -164,12 +164,12 @@ button:disabled { opacity: 0.45; cursor: default; }
 .launch-intro__inner { display: grid; gap: 0.625rem; }
 .launch-intro__word { font-size: clamp(2.75rem, 11vw, 4.75rem); line-height: 1.1; }
 .launch-intro__row { display: flex; align-items: center; gap: 0.1em; font-size: clamp(2.75rem, 11vw, 4.75rem); }
-.launch-intro__owl { width: 2em; height: 2em; margin: -0.3em 0; animation: intro-owl 400ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
-.launch-intro__greeting { text-align: center; color: var(--ink-soft); font-size: 1.0625rem; animation: intro-word 500ms cubic-bezier(0.2, 0.7, 0.2, 1) 600ms backwards; }
-.launch-intro__word > span { display: inline-block; animation: intro-word 500ms cubic-bezier(0.2, 0.7, 0.2, 1) 350ms backwards; }
+.launch-intro__owl { width: 2em; height: 2em; margin: -0.3em 0; animation: intro-owl 600ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.launch-intro__greeting { text-align: center; color: var(--ink-soft); font-size: 1.0625rem; animation: intro-word 750ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms backwards; }
+.launch-intro__word > span { display: inline-block; animation: intro-word 750ms cubic-bezier(0.2, 0.7, 0.2, 1) 500ms backwards; }
 .launch-intro__shelf {
   height: 3px; border-radius: 2px; background: var(--teal); transform-origin: left;
-  animation: intro-shelf 480ms cubic-bezier(0.4, 0, 0.2, 1) 900ms backwards;
+  animation: intro-shelf 720ms cubic-bezier(0.4, 0, 0.2, 1) 1350ms backwards;
 }
 @keyframes intro-owl {
   from { opacity: 0; transform: scale(0.8); }

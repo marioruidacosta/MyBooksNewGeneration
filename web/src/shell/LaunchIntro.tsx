@@ -5,7 +5,7 @@ import { svgUrl } from '../brand/owl'
 import { prefersReducedMotion } from '../ui/motion'
 
 /** How long the owl, the name and the shelf line take before the intro fades, and the fade. */
-const SHOW_MS = 1500
+const SHOW_MS = 2500
 const BRIEF_MS = 500
 const FADE_MS = 350
 

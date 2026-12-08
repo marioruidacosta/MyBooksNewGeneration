@@ -101,19 +101,19 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
             }
             Text(
                 quote.text,
-                color = colors.word,
+                color = colors.ink,
                 style = MaterialTheme.typography.headlineSmall.copy(localeList = LocaleList(quote.lang)),
                 fontFamily = FontFamily.Serif,
                 fontStyle = FontStyle.Italic,
             )
             Column {
-                Text("— ${quote.author}", color = colors.word.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyLarge)
-                Text(quote.work, color = colors.word.copy(alpha = 0.8f), style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
+                Text("— ${quote.author}", color = colors.soft, style = MaterialTheme.typography.bodyLarge)
+                Text(quote.work, color = colors.soft, style = MaterialTheme.typography.bodyMedium, fontStyle = FontStyle.Italic)
             }
         }
         Text(
             "Tap to continue",
-            color = colors.word.copy(alpha = 0.6f),
+            color = colors.soft.copy(alpha = 0.75f),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 24.dp),
         )

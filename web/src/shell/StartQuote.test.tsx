@@ -110,7 +110,7 @@ describe('Opening', () => {
     const { container, rerender } = render(<Opening reducedMotion={false} fetchImpl={fetchImpl} />)
     after(1000)
     rerender(<Opening reducedMotion={false} fetchImpl={fetchImpl} />)
-    after(500)
+    after(1500)
     expect(container.querySelector('.launch-intro')).toHaveClass('launch-intro--leaving')
   })
 

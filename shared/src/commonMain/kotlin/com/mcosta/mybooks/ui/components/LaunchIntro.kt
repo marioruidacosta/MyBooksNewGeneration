@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -19,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.APP_NAME
+import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.domain.Occasion
 import com.mcosta.mybooks.domain.currentOccasion
 import kotlinx.coroutines.coroutineScope
@@ -56,29 +58,36 @@ object LaunchIntroShown {
 }
 
 /** The owl appears, then the name rises beside it: when each starts, and for how long. */
-private const val OWL_MS = 400
-private const val WORD_MS = 500
-private const val WORD_DELAY_MS = 350L
-private const val SHELF_DELAY_MS = 900L
-private const val SHELF_MS = 480
+private const val OWL_MS = 600
+private const val WORD_MS = 750
+private const val WORD_DELAY_MS = 500L
+private const val SHELF_DELAY_MS = 1350L
+private const val SHELF_MS = 720
 /** The whole intro before it fades: the owl, the name and the shelf line, then a moment to read it. */
-private const val SHOW_MS = 1500L
+private const val SHOW_MS = 2500L
 private const val BRIEF_MS = 500L
 private const val FADE_MS = 350
 
 /**
- * The intro's own colours, the same whatever the app's theme (the wallpaper's colours included): Libravio gold on the
- * website's Night green, or on its paper in light mode. The launch screen before it has the same background
- * (launch_background in the Android app's resources), so starting the app doesn't flash.
+ * The opening's colours, the chosen look's as on the web: its paper, the name in its ink (gold on Night and Midnight,
+ * burgundy on Sepia, as the web's wordmark), soft ink for the greeting and the quote's caption, the accent for the
+ * shelf. The launch screen before it has the same paper (on Android 13+; launch_background before), so starting the
+ * app doesn't flash.
  */
-internal class IntroColors(val background: Color, val word: Color, val shelf: Color)
+internal class IntroColors(val background: Color, val word: Color, val ink: Color, val soft: Color, val shelf: Color)
 
-private val NIGHT = IntroColors(Color(0xFF0F1C18), Color(0xFFF3DCA6), Color(0xFFD9A54A))
-private val DAY = IntroColors(Color(0xFFFBF7F0), Color(0xFF6E5414), Color(0xFFA07C1C))
-
-/** The intro's colours for the system's light or dark mode; the quote after it uses them too. */
+/** The opening's colours in the current look; the quote after the intro uses them too. */
 @Composable
-internal fun introColors(): IntroColors = if (isSystemInDarkTheme()) NIGHT else DAY
+internal fun introColors(): IntroColors {
+    val c = MaterialTheme.colorScheme
+    val word = when (LocalLook.current) {
+        Look.NIGHT -> Color(0xFFF3DCA6)
+        Look.MIDNIGHT -> Color(0xFFF0D9A0)
+        Look.SEPIA -> Color(0xFF6E2420)
+        else -> c.onBackground
+    }
+    return IntroColors(c.background, word, c.onBackground, c.onSurfaceVariant, c.primary)
+}
 
 /**
  * Opening the app, as on the website: the owl (dressed for [occasion]) appears, the name rises in beside it, a shelf
@@ -171,7 +180,7 @@ fun LaunchIntro(reduceMotion: Boolean, occasion: Occasion = currentOccasion(), o
             Spacer(Modifier.height(10.dp))
             Text(
                 occasion.greeting,
-                color = colors.word,
+                color = colors.soft,
                 fontSize = 17.sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = word.value },

@@ -9,6 +9,8 @@ vi.mock('../supabase', () => ({
   supabase: { auth: { signInWithOtp: (a: unknown) => signInWithOtp(a), verifyOtp: (a: unknown) => verifyOtp(a) } },
 }))
 
+import { currentOccasion, seasonalReadingOwlSvg } from '../brand/occasion'
+import { OWL_READING_SVG, svgUrl } from '../brand/owl'
 import { SignIn } from './SignIn'
 const SIGNIN_KEY = 'mybooks.signin.pending'
 
@@ -162,6 +164,14 @@ describe('SignIn', () => {
     await screen.findByLabelText('Code')
 
     expect(container.querySelector('img.mascot')).toBeNull()
+  })
+
+  it('theOwlKeepsItsBookDressedForTheDay', () => {
+    // As in the Android app: the reading owl, dressed for the time of year; empty screens keep the plain one.
+    const { container } = render(<SignIn />)
+    const src = container.querySelector('img.mascot')!.getAttribute('src')
+    expect(src).toBe(svgUrl(seasonalReadingOwlSvg(currentOccasion())))
+    expect(src).not.toBe(svgUrl(OWL_READING_SVG))
   })
 
   it('saysThatANewEmailCreatesAnAccount', () => {
