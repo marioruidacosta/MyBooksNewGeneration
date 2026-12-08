@@ -38,7 +38,7 @@ afterEach(async () => {
 })
 
 const show = (onOpen = vi.fn(), onOpenChallenge = vi.fn(), focus?: ChallengeFocus) => {
-  render(<ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenChallenge={onOpenChallenge} focus={focus} />)
+  render(<ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenChallenge={onOpenChallenge} onOpenReview={vi.fn()} focus={focus} />)
   return { onOpen, onOpenChallenge }
 }
 
@@ -244,5 +244,37 @@ describe('reading challenges', () => {
     store.edit('challenges', '2026', { goal: 0 })
     show()
     expect(screen.getByRole('button', { name: 'Set 2026 goal' })).toBeInTheDocument()
+  })
+})
+
+describe('year statistics on a year challenge, as in the app', () => {
+  it('showsTheYearsNumbersAndOpensItsReview', async () => {
+    const user = userEvent.setup()
+    store.create(book('a', { dateRead: day(2026, 3, 1), pageCount: 300, rating: 5, publisher: 'Porto Editora' }))
+    store.create(book('b', { dateRead: day(2026, 3, 9), rating: 3 }))
+    store.create(book('old', { dateRead: day(2025, 5, 1) }))
+    const onOpenReview = vi.fn()
+    render(<ChallengesPage store={store} today={() => TODAY} onOpen={vi.fn()} onOpenChallenge={vi.fn()} onOpenReview={onOpenReview} />)
+
+    const stats = screen.getByRole('region', { name: 'Statistics' })
+    expect(within(stats).getByRole('button', { name: '2026' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(stats).getByText('vs 2025: +1')).toBeInTheDocument()
+    expect(within(stats).getByText('1 book without a page count')).toBeInTheDocument()
+    expect(within(stats).getByText('from 2 rated')).toBeInTheDocument()
+    expect(within(stats).getByText('4.0')).toBeInTheDocument()
+    expect(within(stats).getByText('1. Someone · 2')).toBeInTheDocument()
+    expect(within(stats).getByText('1. Porto Editora · 1')).toBeInTheDocument()
+    await user.click(within(stats).getByRole('button', { name: 'March: 2 books' }))
+    expect(within(stats).getByText('March: 2 books')).toBeInTheDocument()
+
+    await user.click(within(stats).getByRole('button', { name: '2025' }))
+    expect(within(stats).getByText('vs 2024: +1')).toBeInTheDocument()
+    await user.click(within(stats).getByRole('button', { name: 'Your 2025 in review' }))
+    expect(onOpenReview).toHaveBeenCalledWith(2025)
+  })
+  it('aChallengeWithDatesHasNoYearStatistics', () => {
+    store.setPref(CHALLENGE_PREFIX + 'c1', JSON.stringify({ name: 'Summer', goal: 5, start: '2026-06-01', end: '2026-08-31' }))
+    render(<ChallengesPage store={store} today={() => TODAY} onOpen={vi.fn()} onOpenChallenge={vi.fn()} onOpenReview={vi.fn()} focus={{ challenge: 'c1' }} />)
+    expect(screen.queryByRole('region', { name: 'Statistics' })).not.toBeInTheDocument()
   })
 })

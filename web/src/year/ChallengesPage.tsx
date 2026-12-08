@@ -8,6 +8,8 @@ import {
   type DatedChallenge,
 } from './datedChallenge'
 import type { ChallengeFocus } from './activityCards'
+import { readingStats, statsYears } from './readingStats'
+import { StatsSection } from './StatsSection'
 
 export type { ChallengeFocus }
 
@@ -18,6 +20,8 @@ type Props = {
   onOpen: (id: string) => void
   /** Opens another challenge's page (from the Challenges list). */
   onOpenChallenge: (focus: ChallengeFocus) => void
+  /** Opens a year's review ("Your 2026 in review"). */
+  onOpenReview: (year: number) => void
   /** The challenge to open on (a card tapped in the Library); today's when left out or no longer there. */
   focus?: ChallengeFocus
 }
@@ -142,7 +146,7 @@ function GoalDialog({
 }
 
 /** Yearly reading challenges and the books read toward them, as in the app's "Your reading activity". */
-export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenChallenge, focus }: Props) {
+export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenChallenge, onOpenReview, focus }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   // goals() is a new list each time: compared by its contents.
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
@@ -180,6 +184,10 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
   const readNow = focused ? readBetween(books, focused) : readIn(books, shownYear)
   const undated = readWithoutDate(books).length
   const focusedRead = focused ? { year: 0, goal: focused.goal, read: readNow.length } : null
+  // The year whose statistics show: the challenge's own until another year's chip is chosen.
+  const [statsYear, setStatsYear] = useState<number | null>(null)
+  // Year statistics belong to a year's challenge, not to one with dates.
+  const stats = focused ? null : readingStats(books, statsYear ?? shownYear)
 
   const save = (year: number, goal: number) => {
     store.edit('challenges', String(year), { goal })
@@ -249,6 +257,18 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
           </>
         )}
       </section>
+      )}
+
+      {stats && (
+        <section aria-labelledby="challenge-stats">
+          <h2 id="challenge-stats">Statistics</h2>
+          <StatsSection years={statsYears(books, thisYear)} stats={stats} onYear={setStatsYear} />
+          {stats.books > 0 && (
+            <button type="button" className="tonal stats__review" onClick={() => onOpenReview(stats.year)}>
+              <span aria-hidden="true">✦</span> Your {stats.year} in review
+            </button>
+          )}
+        </section>
       )}
 
       <section aria-labelledby="challenge-books">

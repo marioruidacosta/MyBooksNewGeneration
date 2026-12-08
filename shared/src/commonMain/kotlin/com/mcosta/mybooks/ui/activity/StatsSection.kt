@@ -32,6 +32,9 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -78,19 +81,20 @@ fun StatsSection(years: List<Int>, stats: YearStats, onYear: (Int) -> Unit, modi
             )
             return@Column
         }
-        Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatTile("Books", "${stats.books}", comparedText(stats), Modifier.weight(1f))
+        // The three boxes are as tall as the tallest, whether or not each has a note.
+        Row(Modifier.padding(horizontal = 16.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            StatTile("Books", "${stats.books}", comparedText(stats), Modifier.weight(1f).fillMaxHeight())
             StatTile(
                 "Pages",
                 groupedNumber(stats.pages),
                 if (stats.withoutPages > 0) "${books(stats.withoutPages)} without a page count" else "",
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
             )
             StatTile(
                 "Average score",
                 stats.averageScore?.let { ((it * 10).roundToInt() / 10.0).toString() } ?: "–",
                 if (stats.rated > 0) "from ${stats.rated} rated" else "none rated",
-                Modifier.weight(1f),
+                Modifier.weight(1f).fillMaxHeight(),
                 star = stats.averageScore != null,
             )
         }
@@ -102,10 +106,12 @@ fun StatsSection(years: List<Int>, stats: YearStats, onYear: (Int) -> Unit, modi
     }
 }
 
+const val STAT_TILE_TAG = "stat-tile"
+
 /** A headline number with a short note under it. */
 @Composable
 private fun StatTile(label: String, value: String, note: String, modifier: Modifier = Modifier, star: Boolean = false) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = modifier) {
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow), modifier = modifier.testTag(STAT_TILE_TAG)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
