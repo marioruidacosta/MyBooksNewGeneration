@@ -1,4 +1,5 @@
 import type { Status } from '../sync/model'
+import type { ReviewCardData } from '../year/reviewCard'
 
 /** Who can see a person's activity. */
 export type Visibility = 'friends' | 'public'
@@ -46,7 +47,7 @@ export type SuggestedReader = {
   topTitle: string | null
 }
 
-export type ActivityKind = 'started' | 'finished' | 'want_to_read' | 'want_to_buy' | 'rated' | 'reviewed' | 'progress'
+export type ActivityKind = 'started' | 'finished' | 'want_to_read' | 'want_to_buy' | 'rated' | 'reviewed' | 'progress' | 'year_review'
 
 export type FeedScope = 'friends' | 'everyone'
 
@@ -71,10 +72,26 @@ export type FeedEntry = {
   createdAt: number
   /** As the server sent it: the next page starts from this exact value. */
   createdAtText: string
-  book: FeedBook
+  /** The entry's book; null only on a published year in review. */
+  book: FeedBook | null
   review: string | null
   likeCount: number
   likedByMe: boolean
+  /** The card of a published year in review (`year_review`). */
+  yearReview: ReviewCardData | null
+}
+
+/** Something that happened to the signed-in person: a like on their activity, or their friend request accepted. */
+export type CommunityNews = {
+  kind: 'like' | 'accepted'
+  person: Person
+  activityId: number | null
+  activityKind: ActivityKind | null
+  /** The liked entry's book title; null on a year in review and on accepted requests. */
+  title: string | null
+  reviewYear: number | null
+  /** In ms. */
+  at: number
 }
 
 export type FeedCursor = { createdAt: string; id: number }

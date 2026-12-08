@@ -12,6 +12,7 @@ fun usernameProblem(username: String): String? =
 /** A short user-facing explanation for a failed social call. */
 fun socialMessage(e: Throwable): String = when ((e as? SocialException)?.kind) {
     SocialException.Kind.OFFLINE -> "You're offline"
+    SocialException.Kind.SHARING_OFF -> "Turn on sharing your activity to publish"
     SocialException.Kind.SECURE_CONNECTION ->
         "Couldn't connect securely to the community server. On a work network, try mobile data."
     SocialException.Kind.TIMEOUT -> "The community server took too long to answer. Please try again."

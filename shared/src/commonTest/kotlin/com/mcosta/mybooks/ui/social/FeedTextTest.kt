@@ -35,6 +35,17 @@ class FeedTextTest {
     }
 
     private val now = Instant.parse("2026-11-02T12:00:00Z")
+    @Test
+    fun aYearInReviewSaysWhichYear() {
+        val card = com.mcosta.mybooks.domain.ReviewCardData(
+            year = 2026, books = 42, pages = 12300, average = 4.1, goal = null, favourites = emptyList(), longest = null,
+            shortest = null, busiestMonth = null, topAuthor = null, first = null, latest = null, mosaic = emptyList(),
+        )
+        val e = entry(ActivityKind.YEAR_REVIEW).copy(book = null, yearReview = card)
+        assertEquals("published their 2026 in review", actionText(e))
+        assertEquals("42 books · 12 300 pages · 4.1 ★", yearReviewNumbers(card))
+    }
+
     private fun ago(d: Duration) = relativeTime(now - d, now)
 
     @Test
@@ -57,13 +68,13 @@ class FeedTextTest {
 
     @Test
     fun progressShowsPagesWhenKnown() {
-        val e = entry(ActivityKind.PROGRESS, progress = 53).let { it.copy(book = it.book.copy(pages = 344, currentPage = 182)) }
+        val e = entry(ActivityKind.PROGRESS, progress = 53).let { it.copy(book = it.book!!.copy(pages = 344, currentPage = 182)) }
         assertEquals("is on page 182 of 344", actionText(e))
     }
 
     @Test
     fun progressFallsBackToPercent() {
-        val e = entry(ActivityKind.PROGRESS, progress = 53).let { it.copy(book = it.book.copy(pages = 344)) }
+        val e = entry(ActivityKind.PROGRESS, progress = 53).let { it.copy(book = it.book!!.copy(pages = 344)) }
         assertEquals("is 53% through", actionText(e))
     }
 
@@ -100,7 +111,7 @@ class FeedTextTest {
 
     @Test
     fun aPageAboveTheCountFallsBackToPercent() {
-        val e = entry(ActivityKind.PROGRESS, progress = 53).let { it.copy(book = it.book.copy(pages = 344, currentPage = 400)) }
+        val e = entry(ActivityKind.PROGRESS, progress = 53).let { it.copy(book = it.book!!.copy(pages = 344, currentPage = 400)) }
         assertEquals("is 53% through", actionText(e))
     }
 

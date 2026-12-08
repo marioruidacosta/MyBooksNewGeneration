@@ -76,11 +76,11 @@ class FakeActivityTest {
         fake.signInAs(ana)
         val first = fake.activityService.feed(FeedScope.EVERYONE)
         assertEquals(20, first.entries.size)
-        assertEquals("Book 24", first.entries.first().book.title)
+        assertEquals("Book 24", first.entries.first().book!!.title)
         assertNotNull(first.next)
         val second = fake.activityService.feed(FeedScope.EVERYONE, first.next)
         assertEquals(5, second.entries.size)
-        assertEquals("Book 4", second.entries.first().book.title)
+        assertEquals("Book 4", second.entries.first().book!!.title)
         assertNull(second.next)
     }
 

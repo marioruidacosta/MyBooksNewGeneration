@@ -17,7 +17,7 @@ function entry(kind: ActivityKind, over: Partial<FeedEntry> & { hoursAgo?: numbe
   return {
     id, actor: ana, kind, rating: null, progress: null, createdAt, createdAtText: new Date(createdAt).toISOString(),
     book: { shareId: `b${id}`, isbn: null, title: 'Dune', authors: 'Herbert', coverUrl: null, blurb: null, pages: null, currentPage: null },
-    review: null, likeCount: 0, likedByMe: false, ...rest,
+    review: null, likeCount: 0, likedByMe: false, yearReview: null, ...rest,
   }
 }
 
@@ -33,14 +33,22 @@ describe('feed text', () => {
     ['want_to_buy', 'wants to buy'], ['reviewed', 'reviewed'], ['rated', 'rated it'],
   ])('%s', (kind, text) => expect(actionText(entry(kind))).toBe(text))
 
+  it('aYearInReviewSaysWhichYear', () => {
+    const card = {
+      v: 1 as const, year: 2026, books: 1, pages: 0, average: null, goal: null, favourites: [], longest: null, shortest: null,
+      busiestMonth: null, topAuthor: null, first: null, latest: null, mosaic: [],
+    }
+    expect(actionText(entry('year_review', { book: null, yearReview: card }))).toBe('published their 2026 in review')
+  })
+
   it('progressPrefersThePage', () => {
     const base = entry('progress', { progress: 53 })
-    expect(actionText({ ...base, book: { ...base.book, currentPage: 182, pages: 344 } })).toBe('is on page 182 of 344')
+    expect(actionText({ ...base, book: { ...base.book!, currentPage: 182, pages: 344 } })).toBe('is on page 182 of 344')
   })
 
   it('progressFallsBackToThePercentWhenThePageMakesNoSense', () => {
     const base = entry('progress', { progress: 53 })
-    expect(actionText({ ...base, book: { ...base.book, currentPage: 400, pages: 344 } })).toBe('is 53% through')
+    expect(actionText({ ...base, book: { ...base.book!, currentPage: 400, pages: 344 } })).toBe('is 53% through')
     expect(actionText(base)).toBe('is 53% through')
   })
 

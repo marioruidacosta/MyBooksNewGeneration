@@ -1,9 +1,11 @@
 package com.mcosta.mybooks.social.model
 
+import com.mcosta.mybooks.domain.ReviewCardData
+
 import com.mcosta.mybooks.domain.ReadingStatus
 import kotlin.time.Instant
 
-enum class ActivityKind { STARTED, FINISHED, WANT_TO_READ, WANT_TO_BUY, RATED, REVIEWED, PROGRESS }
+enum class ActivityKind { STARTED, FINISHED, WANT_TO_READ, WANT_TO_BUY, RATED, REVIEWED, PROGRESS, YEAR_REVIEW }
 
 /** The Activity screen's tabs: friends and me, or every public reader. */
 enum class FeedScope { FRIENDS, EVERYONE }
@@ -50,12 +52,29 @@ data class FeedEntry(
     val rating: Int?,
     val progress: Int?,
     val createdAt: Instant,
-    val book: FeedBook,
+    /** The entry's book; null only on a published year in review. */
+    val book: FeedBook?,
     /** The book's current review, only on reviewed entries. */
     val review: String?,
     val likeCount: Int,
     val likedByMe: Boolean,
+    /** The card of a published year in review ([ActivityKind.YEAR_REVIEW]). */
+    val yearReview: ReviewCardData? = null,
 )
+
+/** Something that happened to the signed-in person: a like on their activity, or their friend request accepted. */
+data class CommunityNews(
+    val kind: Kind,
+    val person: Person,
+    val activityId: Long?,
+    val activityKind: ActivityKind?,
+    /** The liked entry's book title; null on a year in review and on accepted requests. */
+    val title: String?,
+    val reviewYear: Int?,
+    val at: Instant,
+) {
+    enum class Kind { LIKE, ACCEPTED }
+}
 
 /** Where the next page starts: the last entry seen. */
 data class FeedCursor(val createdAt: Instant, val id: Long)

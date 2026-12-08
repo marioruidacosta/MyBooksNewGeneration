@@ -223,9 +223,9 @@ class SupabaseSocialTest : MainDispatcherTest() {
 
     @Test
     fun feedSendsScopeAndCursor() = runTest {
-        val social = social(mapOf("/rest/v1/rpc/feed" to listOf(200 to "[]")))
+        val social = social(mapOf("/rest/v1/rpc/feed_v2" to listOf(200 to "[]")))
         val page = social.services.activity.feed(FeedScope.EVERYONE, FeedCursor(Instant.parse("2026-11-02T10:00:00Z"), 7))
-        val body = Json.parseToJsonElement(bodyOf("/rest/v1/rpc/feed")).jsonObject
+        val body = Json.parseToJsonElement(bodyOf("/rest/v1/rpc/feed_v2")).jsonObject
         assertEquals("everyone", body["scope"]!!.jsonPrimitive.content)
         assertEquals(Instant.parse("2026-11-02T10:00:00Z"), Instant.parse(body["before_time"]!!.jsonPrimitive.content))
         assertEquals(7L, body["before_id"]!!.jsonPrimitive.long)
@@ -244,7 +244,7 @@ class SupabaseSocialTest : MainDispatcherTest() {
     @Test
     fun feedRowsMapToEntries() = runTest {
         val rows = (40L downTo 21L).map { feedRow(it, kind = if (it == 40L) "reviewed" else "rated", review = if (it == 40L) "Great" else null) }
-        val social = social(mapOf("/rest/v1/rpc/feed" to listOf(200 to rows.joinToString(",", "[", "]"))))
+        val social = social(mapOf("/rest/v1/rpc/feed_v2" to listOf(200 to rows.joinToString(",", "[", "]"))))
         val page = social.services.activity.feed(FeedScope.FRIENDS)
         val first = page.entries.first()
         assertEquals(ActivityKind.REVIEWED, first.kind)
@@ -258,7 +258,7 @@ class SupabaseSocialTest : MainDispatcherTest() {
         assertEquals(4, page.entries[1].rating)
         assertNull(page.entries[1].review)
         assertEquals(FeedCursor(Instant.parse("2026-11-02T10:21:00Z"), 21), page.next)
-        assertEquals("friends", Json.parseToJsonElement(bodyOf("/rest/v1/rpc/feed")).jsonObject["scope"]!!.jsonPrimitive.content)
+        assertEquals("friends", Json.parseToJsonElement(bodyOf("/rest/v1/rpc/feed_v2")).jsonObject["scope"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -274,7 +274,7 @@ class SupabaseSocialTest : MainDispatcherTest() {
     @Test
     fun feedReadsBookExtras() = runTest {
         val row = feedRow(5).dropLast(1) + ""","book_blurb":"Uma sátira.","book_pages":344,"book_current_page":182}"""
-        val social = social(mapOf("/rest/v1/rpc/feed" to listOf(200 to "[$row]")))
+        val social = social(mapOf("/rest/v1/rpc/feed_v2" to listOf(200 to "[$row]")))
         val book = social.services.activity.feed(FeedScope.FRIENDS).entries.single().book
         assertEquals(FeedBook("s5", null, "Book 5", "A", null, blurb = "Uma sátira.", pages = 344, currentPage = 182), book)
     }
@@ -308,11 +308,11 @@ class SupabaseSocialTest : MainDispatcherTest() {
 
     @Test
     fun personActivitySendsPerson() = runTest {
-        val social = social(mapOf("/rest/v1/rpc/person_activity" to listOf(200 to "[${feedRow(1)}]")))
+        val social = social(mapOf("/rest/v1/rpc/person_activity_v2" to listOf(200 to "[${feedRow(1)}]")))
         val page = social.services.activity.personActivity("id-bruno")
         assertEquals(1, page.entries.size)
         assertNull(page.next)
-        assertEquals("id-bruno", Json.parseToJsonElement(bodyOf("/rest/v1/rpc/person_activity")).jsonObject["person"]!!.jsonPrimitive.content)
+        assertEquals("id-bruno", Json.parseToJsonElement(bodyOf("/rest/v1/rpc/person_activity_v2")).jsonObject["person"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -379,6 +379,36 @@ class SupabaseSocialTest : MainDispatcherTest() {
         val social = social(mapOf("/rest/v1/rpc/mark_book_suggestions_seen" to listOf(200 to "null")))
         social.services.activity.markSuggestionsSeen(listOf(2L, 1L))
         assertTrue(bodyOf("/rest/v1/rpc/mark_book_suggestions_seen").replace(" ", "").contains("\"ids\":[2,1]"))
+    }
+
+    private val card = com.mcosta.mybooks.domain.ReviewCardData(
+        year = 2026, books = 1, pages = 300, average = null, goal = null, favourites = emptyList(), longest = null,
+        shortest = null, busiestMonth = null, topAuthor = null, first = "Ulysses", latest = null, mosaic = emptyList(),
+    )
+
+    @Test
+    fun publishingAYearInReviewSendsItsCard() = runTest {
+        val social = social(mapOf("/rest/v1/rpc/publish_year_review" to listOf(200 to "7")))
+        assertEquals(7L, social.services.activity.publishYearReview(card))
+        val body = Json.parseToJsonElement(bodyOf("/rest/v1/rpc/publish_year_review")).jsonObject
+        assertEquals("2026", body["p_year"]!!.jsonPrimitive.content)
+        assertEquals("Ulysses", body["p_summary"]!!.jsonObject["first"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun publishingWhileNotSharingSaysSo() = runTest {
+        val social = social(
+            mapOf("/rest/v1/rpc/publish_year_review" to listOf(400 to """{"code":"P0403","message":"sharing_off","details":null,"hint":null}""")),
+        )
+        val e = assertFailsWith<SocialException> { social.services.activity.publishYearReview(card) }
+        assertEquals(SocialException.Kind.SHARING_OFF, e.kind)
+    }
+
+    @Test
+    fun communityNewsAsksSinceWhen() = runTest {
+        val social = social(mapOf("/rest/v1/rpc/community_news" to listOf(200 to "[]")))
+        assertEquals(emptyList(), social.services.activity.communityNews(kotlin.time.Instant.parse("2026-12-01T00:00:00Z")))
+        assertEquals("2026-12-01T00:00:00Z", Json.parseToJsonElement(bodyOf("/rest/v1/rpc/community_news")).jsonObject["since"]!!.jsonPrimitive.content)
     }
 
     @Test

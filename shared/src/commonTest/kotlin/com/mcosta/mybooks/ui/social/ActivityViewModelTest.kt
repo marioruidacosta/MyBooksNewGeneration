@@ -52,7 +52,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         val vm = vm()
         assertTrue(vm.state.value.signedIn)
         assertEquals(FeedScope.FRIENDS, vm.state.value.scope)
-        assertEquals(listOf("Dune"), vm.state.value.entries.map { it.book.title })
+        assertEquals(listOf("Dune"), vm.state.value.entries.map { it.book!!.title })
         assertTrue(vm.state.value.hasFriends)
     }
 
@@ -64,7 +64,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         fake.signInAs(ana)
         val vm = vm()
         vm.selectScope(FeedScope.EVERYONE)
-        assertEquals(listOf("Emma"), vm.state.value.entries.map { it.book.title })
+        assertEquals(listOf("Emma"), vm.state.value.entries.map { it.book!!.title })
     }
 
     @Test
@@ -152,9 +152,9 @@ class ActivityViewModelTest : MainDispatcherTest() {
         val vm = vm()
         vm.selectScope(FeedScope.EVERYONE)
         val (emma, dune) = vm.state.value.entries
-        vm.openBook(dune.book)
+        vm.openBook(dune.book!!)
         assertTrue(vm.state.value.openBookInLibrary)
-        vm.openBook(emma.book)
+        vm.openBook(emma.book!!)
         assertFalse(vm.state.value.openBookInLibrary)
         vm.closeBook()
         assertNull(vm.state.value.openBook)
@@ -166,7 +166,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         fake.signInAs(ana)
         val vm = vm()
         vm.selectScope(FeedScope.EVERYONE)
-        vm.openBook(vm.state.value.entries.single().book)
+        vm.openBook(vm.state.value.entries.single().book!!)
         vm.addToLibrary(ReadingStatus.WISHLIST)
         val saved = dao.getAll().single()
         assertEquals("Emma", saved.title)
@@ -230,7 +230,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         fake.reading = listOf(reading("A Relíquia"))
         fake.signInAs(ana)
         val vm = vm()
-        assertEquals(listOf("A Relíquia"), vm.state.value.reading.map { it.book.title })
+        assertEquals(listOf("A Relíquia"), vm.state.value.reading.map { it.book!!.title })
     }
 
     @Test
@@ -250,7 +250,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         fake.signInAs(ana)
         val vm = vm()
         assertTrue(vm.state.value.reading.isEmpty())
-        assertEquals(listOf("Dune"), vm.state.value.entries.map { it.book.title })
+        assertEquals(listOf("Dune"), vm.state.value.entries.map { it.book!!.title })
         assertNull(vm.state.value.message)
         assertNull(vm.state.value.error)
     }
@@ -284,7 +284,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         val id = fake.addEntry(bruno, ActivityKind.STARTED, title = "Dune", isbn = "9780441013593")
         fake.signInAs(ana)
         val vm = vm()
-        vm.wantToRead(vm.state.value.entries.single().book)
+        vm.wantToRead(vm.state.value.entries.single().book!!)
         assertEquals(ReadingStatus.TO_READ, vm.state.value.shelves["share-$id"])
         assertEquals("Added to To read", vm.state.value.message)
     }
@@ -296,7 +296,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         fake.addEntry(bruno, ActivityKind.STARTED, title = "Dune", isbn = "9780441013593")
         fake.signInAs(ana)
         val vm = vm()
-        val book = vm.state.value.entries.single().book
+        val book = vm.state.value.entries.single().book!!
         vm.wantToRead(book)
         vm.wantToBuy(book)
         assertEquals(1, repo.observeBooks(null, "").first().size)
@@ -322,7 +322,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         fake.addEntry(bruno, ActivityKind.STARTED, title = "Sem ISBN")
         fake.signInAs(ana)
         val vm = vm(slowRepo)
-        val book = vm.state.value.entries.single().book
+        val book = vm.state.value.entries.single().book!!
         vm.wantToRead(book)
         vm.wantToBuy(book)
         gate.complete(Unit)
@@ -336,7 +336,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         fake.addEntry(bruno, ActivityKind.STARTED, title = "Sem ISBN")
         fake.signInAs(ana)
         val vm = vm(slowRepo)
-        val book = vm.state.value.entries.single().book
+        val book = vm.state.value.entries.single().book!!
         vm.wantToRead(book)
         vm.openBook(book)
         vm.addToLibrary(ReadingStatus.WISHLIST)
@@ -352,7 +352,7 @@ class ActivityViewModelTest : MainDispatcherTest() {
         repo.save(Book(title = "Poesia", authors = "Author", isbn = "9789722039994", status = ReadingStatus.READ))
         fake.signInAs(ana)
         val vm = vm()
-        val book = vm.state.value.entries.single().book
+        val book = vm.state.value.entries.single().book!!
         assertEquals(ReadingStatus.READ, vm.state.value.shelves[book.shareId])
         vm.openBook(book)
         assertTrue(vm.state.value.openBookInLibrary)

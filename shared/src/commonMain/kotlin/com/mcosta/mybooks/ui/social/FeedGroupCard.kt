@@ -35,7 +35,7 @@ private const val GROUP_COVERS = 4
 @Composable
 fun FeedGroupCard(group: FeedItem.Group, onPerson: () -> Unit, onBook: (FeedBook) -> Unit, modifier: Modifier = Modifier) {
     var expanded by rememberSaveable(group.key) { mutableStateOf(false) }
-    val books = group.entries.map { it.book }
+    val books = group.entries.mapNotNull { it.book }
     Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PersonLine(group.actor, groupText(group), relativeTime(group.entries.first().createdAt), onPerson)
         val shown = if (expanded || books.size <= GROUP_COVERS) books else books.take(GROUP_COVERS)

@@ -5,6 +5,8 @@ import com.mcosta.mybooks.social.model.BookScore
 import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.CommunitySuggestion
+import com.mcosta.mybooks.social.model.CommunityNews
+import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.social.model.FriendReading
 import com.mcosta.mybooks.social.model.FriendWithBook
 import com.mcosta.mybooks.social.model.FeedCursor
@@ -19,11 +21,13 @@ import com.mcosta.mybooks.social.model.SearchResult
 import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.social.model.Visibility
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Instant
 
 /** Failures the social screens explain to the user; every service call throws only this. */
 class SocialException(val kind: Kind, message: String, cause: Throwable? = null) : Exception(message, cause) {
     /** REJECTED: the server refused the data (e.g. a title over its length limit). */
-    enum class Kind { OFFLINE, SECURE_CONNECTION, TIMEOUT, INVALID_CODE, USERNAME_TAKEN, NOT_AVAILABLE, REJECTED, TOO_MANY, OTHER }
+    /** SHARING_OFF: refused because the person doesn't share their activity. */
+    enum class Kind { OFFLINE, SECURE_CONNECTION, TIMEOUT, INVALID_CODE, USERNAME_TAKEN, NOT_AVAILABLE, REJECTED, TOO_MANY, SHARING_OFF, OTHER }
 }
 
 /** Email one-time-code sign-in. */
@@ -87,6 +91,10 @@ interface ActivityService {
     suspend fun like(activityId: Long)
     suspend fun unlike(activityId: Long)
     suspend fun likers(activityId: Long): List<Person>
+    /** Likes on the signed-in person's activity and their friend requests accepted, after [since], newest first. */
+    suspend fun communityNews(since: Instant): List<CommunityNews> = emptyList()
+    /** Publishes (or replaces) the year in review [card] (already [ReviewCardData.forFriends]); its entry's id. */
+    suspend fun publishYearReview(card: ReviewCardData): Long = throw SocialException(SocialException.Kind.NOT_AVAILABLE, "not available")
     /** The community's scores for the book with [isbn] (readers the caller may see, not the caller). */
     suspend fun bookScore(isbn: String): BookScore
     /** Readers' scores and reviews of the book, written reviews first, newest first; [skip] pages. */

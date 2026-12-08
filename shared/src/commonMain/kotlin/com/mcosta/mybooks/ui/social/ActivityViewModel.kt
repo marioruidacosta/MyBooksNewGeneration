@@ -98,7 +98,7 @@ class ActivityViewModel(
         viewModelScope.launch {
             combine(
                 repository.observeBooks(null, ""),
-                _state.map { s -> s.entries.map { it.book } + s.reading.map { it.book } }.distinctUntilChanged(),
+                _state.map { s -> s.entries.mapNotNull { it.book } + s.reading.map { it.book } }.distinctUntilChanged(),
             ) { library, books -> shelvesFor(books, library) }
                 .flowOn(compute)
                 .collect { shelves -> _state.update { it.copy(shelves = shelves) } }

@@ -23,9 +23,10 @@ fun actionText(entry: FeedEntry): String = when (entry.kind) {
     ActivityKind.WANT_TO_BUY -> "wants to buy"
     ActivityKind.REVIEWED -> "reviewed"
     ActivityKind.RATED -> "rated it"
+    ActivityKind.YEAR_REVIEW -> "published their ${entry.yearReview?.year ?: ""} in review"
     ActivityKind.PROGRESS -> {
-        val page = entry.book.currentPage
-        val pages = entry.book.pages
+        val page = entry.book?.currentPage
+        val pages = entry.book?.pages
         when {
             page != null && pages != null && page <= pages -> "is on page $page of $pages"
             entry.progress != null -> "is ${entry.progress}% through"

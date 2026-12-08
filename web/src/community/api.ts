@@ -1,13 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { coverLink } from './coverLink'
+import { parseCardData, type ReviewCardData } from '../year/reviewCard'
 import type { Status } from '../sync/model'
 import {
-  FEED_PAGE_SIZE, NO_SCORE, type ActivityKind, type BookReview, type BookScore, type BookSuggestion, type FeedBook, type FeedCursor,
+  FEED_PAGE_SIZE, NO_SCORE, type ActivityKind, type BookReview, type CommunityNews, type BookScore, type BookSuggestion, type FeedBook, type FeedCursor,
   type FeedEntry, type FeedPage, type FeedScope, type FriendReading, type FriendWithBook, type Person, type Profile,
   type Relationship, type ReportReason, type SearchResult, type SuggestedReader, type Visibility,
 } from './model'
 
-export type CommunityErrorKind = 'offline' | 'username_taken' | 'not_available' | 'rejected' | 'too_many' | 'other'
+export type CommunityErrorKind = 'offline' | 'username_taken' | 'not_available' | 'rejected' | 'too_many' | 'sharing_off' | 'other'
 
 /** A failure the community pages can explain. Every call of [CommunityApi] throws only this. */
 export class CommunityError extends Error {
@@ -28,6 +29,8 @@ export function communityMessage(e: unknown): string {
       return "This profile isn't available."
     case 'too_many':
       return "You've suggested a lot of books today. Try again tomorrow."
+    case 'sharing_off':
+      return 'Turn on sharing your activity to publish'
     default:
       return 'Something went wrong. Please try again.'
   }
@@ -43,6 +46,7 @@ function toError(e: unknown): CommunityError {
   if (code === 'P0002') return new CommunityError('not_available', 'not available')
   if (code === '22023') return new CommunityError('rejected', 'rejected')
   if (code === 'P0429') return new CommunityError('too_many', 'too many')
+  if (code === 'P0403') return new CommunityError('sharing_off', 'sharing off')
   const message = error?.message ?? ''
   // How fetch fails with no connection (Chrome, Safari, Firefox), directly or as supabase-js passes it on.
   if (e instanceof TypeError || /failed to fetch|load failed|networkerror/i.test(message)) {
@@ -87,10 +91,10 @@ type FeedRow = PersonFields & {
   progress: number | null
   created_at: string
   actor_id: string
-  book_id: string
+  book_id: string | null
   isbn: string | null
-  title: string
-  authors: string
+  title: string | null
+  authors: string | null
   cover_url: string | null
   review: string | null
   like_count: number | null
@@ -98,6 +102,18 @@ type FeedRow = PersonFields & {
   book_blurb: string | null
   book_pages: number | null
   book_current_page: number | null
+  review_year?: number | null
+  review_summary?: unknown
+}
+
+type NewsRow = PersonFields & {
+  kind: string
+  person_id: string
+  activity_id: number | null
+  activity_kind: string | null
+  title: string | null
+  review_year: number | null
+  at: string
 }
 
 type FriendshipRow = { requester: string; addressee: string; status: string }
@@ -138,19 +154,24 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     progress: row.progress ?? null,
     createdAt: Date.parse(row.created_at),
     createdAtText: row.created_at,
-    book: {
-      shareId: row.book_id, isbn: row.isbn ?? null, title: row.title, authors: row.authors, coverUrl: coverLink(row.cover_url ?? null),
+    book: row.book_id === null ? null : {
+      shareId: row.book_id, isbn: row.isbn ?? null, title: row.title ?? '', authors: row.authors ?? '', coverUrl: coverLink(row.cover_url ?? null),
       blurb: row.book_blurb ?? null, pages: row.book_pages ?? null, currentPage: row.book_current_page ?? null,
     },
     review: row.review ?? null,
     likeCount: row.like_count ?? 0,
     likedByMe: row.liked_by_me ?? false,
+    yearReview: row.review_summary == null ? null : parseCardData(row.review_summary),
   })
 
   const page = (rows: FeedRow[] | null): FeedPage => {
     const entries = (rows ?? []).map(entry)
     const last = entries[entries.length - 1]
-    return { entries, next: last && entries.length >= FEED_PAGE_SIZE ? { createdAt: last.createdAtText, id: last.id } : null }
+    return {
+      // A year in review whose card this version can't read is left out (the page still continues after it).
+      entries: entries.filter((e) => e.book !== null || e.yearReview !== null),
+      next: last && entries.length >= FEED_PAGE_SIZE ? { createdAt: last.createdAtText, id: last.id } : null,
+    }
   }
 
   const cursorArgs = (cursor: FeedCursor | null) => ({
@@ -354,12 +375,31 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     // ---- the feed ----
 
     async feed(scope: FeedScope, cursor: FeedCursor | null = null): Promise<FeedPage> {
-      return page((await run(() => client.rpc('feed', { scope, ...cursorArgs(cursor) }))) as FeedRow[] | null)
+      return page((await run(() => client.rpc('feed_v2', { scope, ...cursorArgs(cursor) }))) as FeedRow[] | null)
     },
 
     /** One person's entries; empty when the caller may not see them. */
     async personActivity(id: string, cursor: FeedCursor | null = null): Promise<FeedPage> {
-      return page((await run(() => client.rpc('person_activity', { person: id, ...cursorArgs(cursor) }))) as FeedRow[] | null)
+      return page((await run(() => client.rpc('person_activity_v2', { person: id, ...cursorArgs(cursor) }))) as FeedRow[] | null)
+    },
+
+    /** Likes on the signed-in person's activity and their friend requests accepted, after [since] (ms), newest first. */
+    async communityNews(since: number): Promise<CommunityNews[]> {
+      const rows = ((await run(() => client.rpc('community_news', { since: new Date(since).toISOString() }))) ?? []) as NewsRow[]
+      return rows.flatMap((r): CommunityNews[] =>
+        r.kind === 'like' || r.kind === 'accepted'
+          ? [{
+              kind: r.kind, person: person(r.person_id, r), activityId: r.activity_id ?? null,
+              activityKind: (r.activity_kind as ActivityKind | null) ?? null, title: r.title ?? null, reviewYear: r.review_year ?? null,
+              at: Date.parse(r.at),
+            }]
+          : [],
+      )
+    },
+
+    /** Publishes (or replaces) the year in review [card] (already `forFriends`); its entry's id. */
+    async publishYearReview(card: ReviewCardData): Promise<number> {
+      return (await run(() => client.rpc('publish_year_review', { p_year: card.year, p_summary: card }))) as number
     },
 
     async like(activity: number): Promise<void> {
