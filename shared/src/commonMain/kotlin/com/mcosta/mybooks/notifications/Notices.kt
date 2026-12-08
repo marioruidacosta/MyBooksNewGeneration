@@ -33,8 +33,58 @@ sealed interface NoticeTarget {
     data class Releases(val month: String) : NoticeTarget
 }
 
-/** One row of the bell's list; [phone]: also worth the phone's notification bar. */
-data class Notice(val id: String, val kind: NoticeKind, val text: String, val at: Instant, val target: NoticeTarget, val phone: Boolean)
+/** Who a notice is about (their avatar on the row). */
+data class NoticePerson(val name: String, val avatarUrl: String?)
+
+/** Which book a notice is about (its cover on the row; [cover] only when public, http/https). */
+data class NoticeBook(val title: String, val authors: String, val cover: String?)
+
+/** One row of the list; [phone]: also worth the phone's notification bar. */
+data class Notice(
+    val id: String, val kind: NoticeKind, val text: String, val at: Instant, val target: NoticeTarget, val phone: Boolean,
+    val who: NoticePerson? = null, val book: NoticeBook? = null,
+)
+
+/** A piece of a row's text; the person's name and the book's title are [strong]. */
+data class NoticePart(val text: String, val strong: Boolean)
+
+/** [text] in pieces: [who]'s name (leading) and [book]'s title (in quotes, shown without) bold. As the webapp's. */
+fun noticeParts(text: String, who: NoticePerson?, book: NoticeBook?): List<NoticePart> {
+    val out = mutableListOf<NoticePart>()
+    var rest = text
+    if (who != null && rest.startsWith(who.name)) {
+        out += NoticePart(who.name, true)
+        rest = rest.removePrefix(who.name)
+    }
+    val quoted = book?.let { "\"${it.title}\"" }
+    val at = quoted?.let { rest.indexOf(it) } ?: -1
+    if (book != null && quoted != null && at >= 0) {
+        if (at > 0) out += NoticePart(rest.take(at), false)
+        out += NoticePart(book.title, true)
+        rest = rest.drop(at + quoted.length)
+    }
+    if (rest.isNotEmpty()) out += NoticePart(rest, false)
+    return out
+}
+
+/** When, in words: "Just now", "5 minutes ago", "3 hours ago", "Yesterday", "4 days ago". As the webapp's. */
+fun ago(at: Instant, now: Instant): String {
+    val minutes = (now - at).inWholeMinutes
+    fun plural(n: Long, unit: String) = "$n $unit${if (n == 1L) "" else "s"} ago"
+    return when {
+        minutes < 1 -> "Just now"
+        minutes < 60 -> plural(minutes, "minute")
+        minutes < 24 * 60 -> plural(minutes / 60, "hour")
+        minutes / (24 * 60) == 1L -> "Yesterday"
+        else -> plural(minutes / (24 * 60), "day")
+    }
+}
+
+private fun Person.asNoticePerson() = NoticePerson(displayName, avatarUrl)
+
+// shortcut: the person's own cover photos aren't http(s) and show as a generated cover; use the library's cover if missed.
+private fun noticeBook(title: String, authors: String, cover: String?) =
+    NoticeBook(title, authors, cover?.takeIf { it.startsWith("https://") || it.startsWith("http://") })
 
 /** What notices are made from. [releases]: New in Portugal's books by month ("2026-11"). */
 data class NoticeInputs(
@@ -108,8 +158,8 @@ fun shown(all: List<Notice>, now: Instant): List<Notice> = all.filter { now - it
 /** Every notice the inputs make, however old, in no order. */
 fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZone): List<Notice> {
     val out = mutableListOf<Notice>()
-    fun add(id: String, kind: NoticeKind, text: String, at: Instant?, target: NoticeTarget, phone: Boolean) {
-        out += Notice(id, kind, text, at ?: state.firstSeen[id] ?: now, target, phone)
+    fun add(id: String, kind: NoticeKind, text: String, at: Instant?, target: NoticeTarget, phone: Boolean, who: NoticePerson? = null, book: NoticeBook? = null) {
+        out += Notice(id, kind, text, at ?: state.firstSeen[id] ?: now, target, phone, who, book)
     }
 
     val today = now.toLocalDateTime(zone).date
@@ -120,12 +170,13 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
     }
 
     for (s in inputs.suggestions) {
-        add("suggestion:${s.id}", NoticeKind.SUGGESTION, "${s.sender.displayName} suggested \"${s.book.title}\"", s.createdAt, NoticeTarget.Suggestions, false)
+        add("suggestion:${s.id}", NoticeKind.SUGGESTION, "${s.sender.displayName} suggested \"${s.book.title}\"", s.createdAt, NoticeTarget.Suggestions, false,
+            s.sender.asNoticePerson(), noticeBook(s.book.title, s.book.authors, s.book.coverUrl))
     }
-    for (p in inputs.requests) add("request:${p.id}", NoticeKind.FRIEND_REQUEST, "${p.displayName} wants to be friends", null, NoticeTarget.People, true)
+    for (p in inputs.requests) add("request:${p.id}", NoticeKind.FRIEND_REQUEST, "${p.displayName} wants to be friends", null, NoticeTarget.People, true, p.asNoticePerson())
     for (n in inputs.news) when (n.kind) {
         CommunityNews.Kind.ACCEPTED ->
-            add("accepted:${n.person.id}", NoticeKind.REQUEST_ACCEPTED, "${n.person.displayName} accepted your friend request", n.at, NoticeTarget.Person(n.person.id), true)
+            add("accepted:${n.person.id}", NoticeKind.REQUEST_ACCEPTED, "${n.person.displayName} accepted your friend request", n.at, NoticeTarget.Person(n.person.id), true, n.person.asNoticePerson())
         CommunityNews.Kind.LIKE -> {
             val what = when {
                 n.reviewYear != null -> "your ${n.reviewYear} in review"
@@ -133,7 +184,8 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
                 else -> "your activity"
             }
             val target = n.activityId?.let { NoticeTarget.Activity(it) } ?: NoticeTarget.Feed
-            add("like:${n.activityId}:${n.person.id}", NoticeKind.LIKE, "${n.person.displayName} liked $what", n.at, target, true)
+            add("like:${n.activityId}:${n.person.id}", NoticeKind.LIKE, "${n.person.displayName} liked $what", n.at, target, true,
+                n.person.asNoticePerson(), n.title?.let { noticeBook(it, "", null) })
         }
     }
 
@@ -143,7 +195,8 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
             val actors = entries.map { it.actor.displayName }.distinct()
             val who = if (actors.size <= 2) actors.joinToString(" and ") else "${actors[0]} and ${actors.size - 1} others"
             val count = if (entries.size == 1) "1 update" else "${entries.size} updates"
-            add("friends:$day", NoticeKind.FRIENDS_ACTIVITY, "$who: $count", entries.first().createdAt, NoticeTarget.FriendsDay(entries.first().id), false)
+            add("friends:$day", NoticeKind.FRIENDS_ACTIVITY, "$who: $count", entries.first().createdAt, NoticeTarget.FriendsDay(entries.first().id), false,
+                entries.first().actor.asNoticePerson())
         }
 
     for (b in inputs.library) {
@@ -151,22 +204,25 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
         if (b.status != ReadingStatus.READING || now - seen.since < STALL_DAYS.days) continue
         val days = (now - seen.since).inWholeDays
         val sinceDay = seen.since.toEpochMilliseconds() / 86_400_000
-        add("stalled:${b.id}:$sinceDay", NoticeKind.STALLED, "No progress on \"${b.title}\" for $days days", seen.since + STALL_DAYS.days, NoticeTarget.Book(b.id), true)
+        add("stalled:${b.id}:$sinceDay", NoticeKind.STALLED, "No progress on \"${b.title}\" for $days days", seen.since + STALL_DAYS.days, NoticeTarget.Book(b.id), true,
+            null, noticeBook(b.title, b.authors, b.coverUrl))
     }
 
     val favourites = inputs.favouriteAuthors.associateBy { authorKey(it) }
     if (favourites.isNotEmpty()) {
         val owned = LibraryIndex(inputs.library)
         for ((month, books) in inputs.releases) {
-            val matched = books.mapNotNull { b ->
+            val found = books.mapNotNull { b ->
                 if (owned.contains(b.isbn.takeIf { it.isNotBlank() }, b.title, b.authors.joinToString(", "))) return@mapNotNull null
-                b.authors.firstNotNullOfOrNull { favourites[authorKey(it)] }
+                b.authors.firstNotNullOfOrNull { favourites[authorKey(it)] }?.let { b to it }
             }
+            val matched = found.map { it.second }
             if (matched.isEmpty()) continue
             val ranked = matched.groupingBy { it }.eachCount().entries
                 .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { searchKey(it.key) }).map { it.key }
             val books = if (matched.size == 1) "1 new book" else "${matched.size} new books"
-            add("authors:$month", NoticeKind.FAVOURITE_AUTHOR, "$books by ${names(ranked) { "$it more" }}", null, NoticeTarget.Releases(month), true)
+            add("authors:$month", NoticeKind.FAVOURITE_AUTHOR, "$books by ${names(ranked) { "$it more" }}", null, NoticeTarget.Releases(month), true,
+                null, found.first().first.let { noticeBook(it.title, it.authors.joinToString(", "), it.shownCover) })
         }
     }
 

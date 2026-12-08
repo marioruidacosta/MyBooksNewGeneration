@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
 import type { ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
-import { allNotices, emptyState, notices, remember, trackProgress, trimmed, type NoticeInputs, type NoticeState } from './notices'
+import { ago, allNotices, emptyState, noticeParts, notices, remember, trackProgress, trimmed, type NoticeInputs, type NoticeState } from './notices'
 
 // The same cases as the app's NoticesTest.
 const at = (text: string) => Date.parse(`${text}:00Z`)
@@ -131,5 +131,60 @@ describe('the bell', () => {
     state = trimmed(remember(state, produced, later), later, new Set(produced.map((n) => n.id)))
     expect(state.firstSeen['request:rui']).toBe(start)
     expect(notices(pending, state, later, opts)).toEqual([])
+  })
+})
+
+describe('the notifications page', () => {
+  it('eachRowCarriesWhoAndWhichBook', () => {
+    const kat = { ...person('kat', 'Kat Almeida'), avatarUrl: 'https://x/kat.png' }
+    const s: BookSuggestion = {
+      id: 9, sender: kat, note: '', createdAt: at('2026-12-05T10:00'), seen: false,
+      book: { shareId: 's', isbn: null, title: 'Ensaio sobre a Cegueira', authors: 'José Saramago', coverUrl: 'https://c/e.jpg', blurb: null, pages: null, currentPage: null },
+    }
+    const like: CommunityNews = { kind: 'like', person: ana, activityId: 7, activityKind: 'finished', title: 'Os Maias', reviewYear: null, at: at('2026-12-05T11:00') }
+    const ulysses = book('3', { title: 'Ulysses', authors: 'James Joyce', status: 'READING', currentPage: 120, coverUrl: 'https://c/u.jpg' })
+    const photo = book('4', { title: 'Mine', status: 'READING', currentPage: 3, coverUrl: 'covers/4.jpg' })
+    const since = at('2026-11-01T10:00')
+    const state: NoticeState = { ...emptyState, progress: { '3': { value: '120', since }, '4': { value: '3', since } } }
+    const all = allNotices(inputs({ suggestions: [s], news: [like], requests: [rui], library: [ulysses, photo] }), state, at('2026-12-06T10:00'), opts)
+    const byId = Object.fromEntries(all.map((n) => [n.id.split(':')[0] + (n.id.includes(':4:') ? '-photo' : ''), n]))
+    expect(byId.suggestion).toMatchObject({ who: { name: 'Kat Almeida', avatarUrl: 'https://x/kat.png' }, book: { title: 'Ensaio sobre a Cegueira', authors: 'José Saramago', cover: 'https://c/e.jpg' } })
+    expect(byId.like).toMatchObject({ who: { name: 'Ana', avatarUrl: null }, book: { title: 'Os Maias', authors: '', cover: null } })
+    expect(byId.request).toMatchObject({ who: { name: 'Rui' }, book: null })
+    expect(byId.stalled).toMatchObject({ who: null, book: { title: 'Ulysses', authors: 'James Joyce', cover: 'https://c/u.jpg' } })
+    // The person's own photo is private: no cover, a generated one shows instead.
+    expect(byId['stalled-photo'].book).toEqual({ title: 'Mine', authors: '', cover: null })
+  })
+
+  it('friendsDaysShowTheirNewestFriend', () => {
+    const e = (id: number, who: Person, time: string): FeedEntry => ({
+      id, actor: who, kind: 'finished', rating: null, progress: null, createdAt: at(time), createdAtText: '', review: null, likeCount: 0, likedByMe: false, yearReview: null,
+      book: { shareId: 'b', isbn: null, title: 'T', authors: 'A', coverUrl: null, blurb: null, pages: null, currentPage: null },
+    })
+    const [n] = notices(inputs({ friendsFeed: [e(1, rui, '2026-12-06T09:00'), e(2, ana, '2026-12-06T20:00')] }), emptyState, at('2026-12-07T10:00'), opts)
+    expect(n.who).toEqual({ name: 'Ana', avatarUrl: null })
+    expect(n.book).toBeNull()
+  })
+
+  it('theNameAndTheTitleAreBold', () => {
+    const n = { text: 'Kat Almeida liked your activity on "Os Maias"', who: { name: 'Kat Almeida', avatarUrl: null }, book: { title: 'Os Maias', authors: '', cover: null } }
+    expect(noticeParts(n)).toEqual([
+      { text: 'Kat Almeida', strong: true }, { text: ' liked your activity on ', strong: false }, { text: 'Os Maias', strong: true },
+    ])
+    expect(noticeParts({ text: 'No progress on "Ulysses" for 16 days', who: null, book: { title: 'Ulysses', authors: '', cover: null } })).toEqual([
+      { text: 'No progress on ', strong: false }, { text: 'Ulysses', strong: true }, { text: ' for 16 days', strong: false },
+    ])
+    expect(noticeParts({ text: 'Your 2026 in review is ready', who: null, book: null })).toEqual([{ text: 'Your 2026 in review is ready', strong: false }])
+  })
+
+  it('whenItHappenedInWords', () => {
+    const now = at('2026-12-07T10:00')
+    expect(ago(now - 20_000, now)).toBe('Just now')
+    expect(ago(now - 60_000, now)).toBe('1 minute ago')
+    expect(ago(now - 59 * 60_000, now)).toBe('59 minutes ago')
+    expect(ago(now - 60 * 60_000, now)).toBe('1 hour ago')
+    expect(ago(now - 23 * 3_600_000, now)).toBe('23 hours ago')
+    expect(ago(now - DAY, now)).toBe('Yesterday')
+    expect(ago(now - 6 * DAY, now)).toBe('6 days ago')
   })
 })

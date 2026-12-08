@@ -46,6 +46,8 @@ import { bookcasesOf } from './physical/places'
 import { FollowSuggestions, SuggestionBadge } from './community/SuggestionBadge'
 import { CommunityContext, useOptionalCommunity, type CommunityNav } from './community/useCommunity'
 import { Bell } from './notifications/Bell'
+import { NoticesProvider } from './notifications/NoticesContext'
+import { NotificationsPage } from './notifications/NotificationsPage'
 import { gatherInputs } from './notifications/noticeCenter'
 import type { NoticeTarget } from './notifications/notices'
 import { releasesClient } from './releases/releasesClient'
@@ -99,12 +101,21 @@ function Jump({ store, compact }: { store: Store; compact: boolean }) {
   )
 }
 
-/** The bell, made from the library, the community (when joined) and New in Portugal. */
-function NoticesBell({ store }: { store: Store }) {
+/** The notifications, made from the library, the community (when joined) and New in Portugal; for the bell and its page. */
+function NoticesRoot({ store, children }: { store: Store | null; children: ReactNode }) {
+  return store ? <NoticesFor store={store}>{children}</NoticesFor> : <>{children}</>
+}
+
+function NoticesFor({ store, children }: { store: Store; children: ReactNode }) {
   const api = useContext(CommunityContext)?.api ?? null
   const owner = useContext(CoverContext)?.owner ?? null
-  const navigate = useNavigate()
   const source = useCallback((now: number) => gatherInputs(store, api, owner, releasesClient(), now), [store, api, owner])
+  return <NoticesProvider source={source}>{children}</NoticesProvider>
+}
+
+/** Each row opens its page on top of this one, so back comes here. */
+function NotificationsRoute() {
+  const navigate = useNavigate()
   const open = (t: NoticeTarget) => {
     switch (t.to) {
       case 'year-review': return void navigate({ to: '/review', search: { year: t.year } })
@@ -118,7 +129,16 @@ function NoticesBell({ store }: { store: Store }) {
       case 'releases': return void navigate({ to: '/releases' })
     }
   }
-  return <Bell source={source} onOpen={open} onFavouriteAuthors={() => void navigate({ to: '/favourite-authors' })} />
+  return (
+    <PageBoundary>
+      <NotificationsPage onOpen={open} onFavouriteAuthors={() => void navigate({ to: '/favourite-authors' })} />
+    </PageBoundary>
+  )
+}
+
+function NoticesBell() {
+  const navigate = useNavigate()
+  return <Bell onOpenList={() => void navigate({ to: '/notifications' })} />
 }
 
 /** The community for the signed-in account's pages; its profile is loaded when a page first needs it. */
@@ -148,6 +168,7 @@ function Shell() {
     <WithCommunity>
     <FollowSuggestions />
     <ToastProvider pinned={<UpdateNotice watcher={updates} store={store} publisher={publisher} />}>
+    <NoticesRoot store={store}>
       {store && (
         <header className="app-bar">
           <div className="brand">
@@ -172,7 +193,7 @@ function Shell() {
           )}
           <div className="app-bar__tools">
             <Jump store={store} compact={phone} />
-            <NoticesBell store={store} />
+            <NoticesBell />
             <SaveBadge store={store} />
           </div>
           {!phone && <ThemeSwitch />}
@@ -186,6 +207,7 @@ function Shell() {
       {store && <InstallHint />}
       <Outlet />
       {store && phone && <BottomBar onSignOut={() => void signOut()} />}
+    </NoticesRoot>
     </ToastProvider>
     </WithCommunity>
   )
@@ -340,7 +362,7 @@ function CommunityFeedRoute() {
   const { entry } = communityRoute.useSearch()
   const navigate = useNavigate()
   // Shown once: back to the plain feed, so a later visit starts at the top.
-  const onFocused = useCallback(() => void navigate({ to: '/community', search: {}, replace: true }), [navigate])
+  const onFocused = useCallback(() => void navigate({ to: '/community', search: {}, replace: true, resetScroll: false }), [navigate])
   return <CommunityRoutePage><CommunityPage focusEntry={entry ?? null} onFocused={onFocused} /></CommunityRoutePage>
 }
 
@@ -748,6 +770,13 @@ const quotesRoute = createRoute({
   component: QuotesRoute,
 })
 
+const notificationsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/notifications',
+  beforeLoad: requireSession,
+  component: NotificationsRoute,
+})
+
 const favouriteAuthorsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/favourite-authors',
@@ -762,7 +791,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

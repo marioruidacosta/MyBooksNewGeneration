@@ -1,5 +1,5 @@
 import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
-import type { ReleaseBook } from '../releases/releasesClient'
+import { shownCover, type ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
 import { authorKey, findInLibrary, searchKey } from '../text/keys'
 
@@ -18,8 +18,15 @@ export type NoticeTarget =
   | { to: 'book'; id: string }
   | { to: 'releases'; month: string }
 
-/** One row of the bell's list; `at` in ms; `phone`: worth the app's phone notification (the webapp has none). */
-export type Notice = { id: string; kind: NoticeKind; text: string; at: number; target: NoticeTarget; phone: boolean }
+/** Who a notice is about (their avatar on the row), and which book (its cover; `cover` only when public, http/https). */
+export type NoticePerson = { name: string; avatarUrl: string | null }
+export type NoticeBook = { title: string; authors: string; cover: string | null }
+
+/** One row of the list; `at` in ms; `phone`: worth the app's phone notification (the webapp has none). */
+export type Notice = {
+  id: string; kind: NoticeKind; text: string; at: number; target: NoticeTarget; phone: boolean
+  who: NoticePerson | null; book: NoticeBook | null
+}
 
 /** What notices are made from. `releases`: New in Portugal's books by month ("2026-11"). */
 export type NoticeInputs = {
@@ -50,6 +57,41 @@ export const KEEP_DAYS = 7
 export const MAX_NOTICES = 50
 export const STALL_DAYS = 14
 const DAY = 86_400_000
+
+const personOf = (p: Person): NoticePerson => ({ name: p.displayName, avatarUrl: p.avatarUrl })
+// shortcut: the person's own cover photos aren't http(s) and show as a generated cover; use the library's cover if missed.
+const publicCover = (url: string | null) => (url !== null && /^https?:\/\//.test(url) ? url : null)
+const bookOf = (title: string, authors: string, cover: string | null): NoticeBook => ({ title, authors, cover: publicCover(cover) })
+
+/** The row's text in pieces: the person's name (leading) and the book's title (in quotes, shown without) are bold. */
+export function noticeParts(n: Pick<Notice, 'text' | 'who' | 'book'>): { text: string; strong: boolean }[] {
+  const out: { text: string; strong: boolean }[] = []
+  let rest = n.text
+  if (n.who && rest.startsWith(n.who.name)) {
+    out.push({ text: n.who.name, strong: true })
+    rest = rest.slice(n.who.name.length)
+  }
+  const quoted = n.book ? `"${n.book.title}"` : null
+  const at = quoted ? rest.indexOf(quoted) : -1
+  if (n.book && quoted && at >= 0) {
+    if (at > 0) out.push({ text: rest.slice(0, at), strong: false })
+    out.push({ text: n.book.title, strong: true })
+    rest = rest.slice(at + quoted.length)
+  }
+  if (rest) out.push({ text: rest, strong: false })
+  return out
+}
+
+/** When, in words: "Just now", "5 minutes ago", "3 hours ago", "Yesterday", "4 days ago". As the app's. */
+export function ago(at: number, now: number): string {
+  const minutes = Math.floor((now - at) / 60_000)
+  const plural = (n: number, unit: string) => `${String(n)} ${unit}${n === 1 ? '' : 's'} ago`
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return plural(minutes, 'minute')
+  if (minutes < 24 * 60) return plural(Math.floor(minutes / 60), 'hour')
+  const days = Math.floor(minutes / (24 * 60))
+  return days === 1 ? 'Yesterday' : plural(days, 'day')
+}
 
 const progressValue = (b: Book) => (b.currentPage !== null ? String(b.currentPage) : b.progressPercent !== null ? `${String(b.progressPercent)}%` : '-')
 
@@ -102,8 +144,9 @@ export function shown(all: Notice[], now: number): Notice[] {
 /** Every notice the inputs make, however old, in no order. */
 export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number, opts: { timeZone?: string } = {}): Notice[] {
   const out: Notice[] = []
-  const add = (id: string, kind: NoticeKind, text: string, at: number | null, target: NoticeTarget, phone: boolean) => {
-    out.push({ id, kind, text, at: at ?? state.firstSeen[id] ?? now, target, phone })
+  const add = (id: string, kind: NoticeKind, text: string, at: number | null, target: NoticeTarget, phone: boolean,
+    who: NoticePerson | null = null, book: NoticeBook | null = null) => {
+    out.push({ id, kind, text, at: at ?? state.firstSeen[id] ?? now, target, phone, who, book })
   }
 
   const today = localDay(now, opts.timeZone)
@@ -114,16 +157,18 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
   }
 
   for (const s of inputs.suggestions) {
-    add(`suggestion:${String(s.id)}`, 'suggestion', `${s.sender.displayName} suggested "${s.book.title}"`, s.createdAt, { to: 'suggestions' }, false)
+    add(`suggestion:${String(s.id)}`, 'suggestion', `${s.sender.displayName} suggested "${s.book.title}"`, s.createdAt, { to: 'suggestions' }, false,
+      personOf(s.sender), bookOf(s.book.title, s.book.authors, s.book.coverUrl))
   }
-  for (const p of inputs.requests) add(`request:${p.id}`, 'friend-request', `${p.displayName} wants to be friends`, null, { to: 'people' }, true)
+  for (const p of inputs.requests) add(`request:${p.id}`, 'friend-request', `${p.displayName} wants to be friends`, null, { to: 'people' }, true, personOf(p))
   for (const n of inputs.news) {
     if (n.kind === 'accepted') {
-      add(`accepted:${n.person.id}`, 'request-accepted', `${n.person.displayName} accepted your friend request`, n.at, { to: 'person', id: n.person.id }, true)
+      add(`accepted:${n.person.id}`, 'request-accepted', `${n.person.displayName} accepted your friend request`, n.at, { to: 'person', id: n.person.id }, true, personOf(n.person))
     } else {
       const what = n.reviewYear !== null ? `your ${String(n.reviewYear)} in review` : n.title !== null ? `your activity on "${n.title}"` : 'your activity'
       const target: NoticeTarget = n.activityId !== null ? { to: 'activity', id: n.activityId } : { to: 'feed' }
-      add(`like:${String(n.activityId)}:${n.person.id}`, 'like', `${n.person.displayName} liked ${what}`, n.at, target, true)
+      add(`like:${String(n.activityId)}:${n.person.id}`, 'like', `${n.person.displayName} liked ${what}`, n.at, target, true,
+        personOf(n.person), n.title !== null ? bookOf(n.title, '', null) : null)
     }
   }
 
@@ -136,7 +181,7 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
     const actors = [...new Set(entries.map((e) => e.actor.displayName))]
     const who = actors.length <= 2 ? actors.join(' and ') : `${actors[0]} and ${String(actors.length - 1)} others`
     const count = entries.length === 1 ? '1 update' : `${String(entries.length)} updates`
-    add(`friends:${day}`, 'friends-activity', `${who}: ${count}`, entries[0].createdAt, { to: 'friends-day', entryId: entries[0].id }, false)
+    add(`friends:${day}`, 'friends-activity', `${who}: ${count}`, entries[0].createdAt, { to: 'friends-day', entryId: entries[0].id }, false, personOf(entries[0].actor))
   }
 
   for (const b of inputs.library) {
@@ -144,7 +189,7 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
     if (!seen || b.deleted || b.status !== 'READING' || now - seen.since < STALL_DAYS * DAY) continue
     const days = Math.floor((now - seen.since) / DAY)
     add(`stalled:${b.id}:${String(Math.floor(seen.since / DAY))}`, 'stalled', `No progress on "${b.title}" for ${String(days)} days`,
-      seen.since + STALL_DAYS * DAY, { to: 'book', id: b.id }, true)
+      seen.since + STALL_DAYS * DAY, { to: 'book', id: b.id }, true, null, bookOf(b.title, b.authors, b.coverUrl))
   }
 
   const favourites = new Map(inputs.favouriteAuthors.map((a) => [authorKey(a), a]))
@@ -152,10 +197,14 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
     const library = inputs.library.filter((b) => !b.deleted)
     for (const [month, books] of Object.entries(inputs.releases)) {
       const matched: string[] = []
+      let first: ReleaseBook | null = null
       for (const b of books) {
         if (findInLibrary({ isbn: b.isbn || null, title: b.title, authors: b.authors.join(', ') }, library)) continue
         const who = b.authors.map((a) => favourites.get(authorKey(a))).find((x) => x !== undefined)
-        if (who !== undefined) matched.push(who)
+        if (who !== undefined) {
+          matched.push(who)
+          first ??= b
+        }
       }
       if (matched.length === 0) continue
       const counts = new Map<string, number>()
@@ -164,7 +213,8 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
         .sort((a, b) => b[1] - a[1] || (searchKey(a[0]) < searchKey(b[0]) ? -1 : searchKey(a[0]) > searchKey(b[0]) ? 1 : 0))
         .map(([name]) => name)
       const what = matched.length === 1 ? '1 new book' : `${String(matched.length)} new books`
-      add(`authors:${month}`, 'favourite-author', `${what} by ${names(ranked)}`, null, { to: 'releases', month }, true)
+      add(`authors:${month}`, 'favourite-author', `${what} by ${names(ranked)}`, null, { to: 'releases', month }, true, null,
+        first && bookOf(first.title, first.authors.join(', '), shownCover(first)))
     }
   }
 

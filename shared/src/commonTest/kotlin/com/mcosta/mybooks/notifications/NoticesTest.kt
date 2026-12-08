@@ -18,6 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 // The same cases as the webapp's notices.test.ts.
@@ -160,5 +162,54 @@ class NoticesTest {
         state = state.remember(produced, later).trimmed(later, produced.map { it.id }.toSet())
         assertEquals(start, state.firstSeen["request:rui"])
         assertTrue(notices(pending, state, later, zone).isEmpty())
+    }
+
+    // The notifications page: who and which book each row is about, bold name and title, when in words.
+    @Test
+    fun eachRowCarriesWhoAndWhichBook() {
+        val kat = Person("kat", "kat", "Kat Almeida", "https://x/kat.png")
+        val s = BookSuggestion(9, kat, FeedBook("s", null, "Ensaio sobre a Cegueira", "José Saramago", "https://c/e.jpg"), "", at("2026-12-05T10:00"), seen = false)
+        val like = CommunityNews(CommunityNews.Kind.LIKE, ana, 7, ActivityKind.FINISHED, "Os Maias", null, at("2026-12-05T11:00"))
+        val ulysses = Book(id = 3, title = "Ulysses", authors = "James Joyce", status = ReadingStatus.READING, currentPage = 120, coverUrl = "https://c/u.jpg")
+        val photo = Book(id = 4, title = "Mine", status = ReadingStatus.READING, currentPage = 3, coverUrl = "covers/4.jpg")
+        val since = at("2026-11-01T10:00")
+        val state = NoticeState(progress = mapOf("3" to ProgressSeen("120", since), "4" to ProgressSeen("3", since)))
+        val all = allNotices(inputs(suggestions = listOf(s), news = listOf(like), requests = listOf(rui), library = listOf(ulysses, photo)), state, at("2026-12-06T10:00"), zone)
+        fun one(prefix: String) = all.single { it.id.startsWith(prefix) }
+        assertEquals(NoticePerson("Kat Almeida", "https://x/kat.png"), one("suggestion").who)
+        assertEquals(NoticeBook("Ensaio sobre a Cegueira", "José Saramago", "https://c/e.jpg"), one("suggestion").book)
+        assertEquals(NoticePerson("Ana", null) to NoticeBook("Os Maias", "", null), one("like").who to one("like").book)
+        assertEquals(NoticePerson("Rui", null) to null, one("request").who to one("request").book)
+        assertEquals(null to NoticeBook("Ulysses", "James Joyce", "https://c/u.jpg"), one("stalled:3").who to one("stalled:3").book)
+        // The person's own photo is private: no cover, a generated one shows instead.
+        assertEquals(NoticeBook("Mine", "", null), one("stalled:4").book)
+    }
+
+    @Test
+    fun friendsDaysShowTheirNewestFriend() {
+        val n = notices(inputs(feed = listOf(entry(1, rui, "2026-12-06T09:00"), entry(2, ana, "2026-12-06T20:00"))), empty, at("2026-12-07T10:00"), zone).single()
+        assertEquals(NoticePerson("Ana", null) to null, n.who to n.book)
+    }
+
+    @Test
+    fun theNameAndTheTitleAreBold() {
+        assertEquals(
+            listOf(NoticePart("Kat Almeida", true), NoticePart(" liked your activity on ", false), NoticePart("Os Maias", true)),
+            noticeParts("Kat Almeida liked your activity on \"Os Maias\"", NoticePerson("Kat Almeida", null), NoticeBook("Os Maias", "", null)),
+        )
+        assertEquals(
+            listOf(NoticePart("No progress on ", false), NoticePart("Ulysses", true), NoticePart(" for 16 days", false)),
+            noticeParts("No progress on \"Ulysses\" for 16 days", null, NoticeBook("Ulysses", "", null)),
+        )
+        assertEquals(listOf(NoticePart("Your 2026 in review is ready", false)), noticeParts("Your 2026 in review is ready", null, null))
+    }
+
+    @Test
+    fun whenItHappenedInWords() {
+        val now = at("2026-12-07T10:00")
+        assertEquals(
+            listOf("Just now", "1 minute ago", "59 minutes ago", "1 hour ago", "23 hours ago", "Yesterday", "6 days ago"),
+            listOf(now - 20.seconds, now - 1.minutes, now - 59.minutes, now - 1.hours, now - 23.hours, now - 1.days, now - 6.days).map { ago(it, now) },
+        )
     }
 }

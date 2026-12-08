@@ -995,4 +995,24 @@ describe('where notifications open', () => {
     expect(feed).toHaveBeenCalledWith('friends', null)
     expect(scrolled[0]?.getAttribute('data-entry')).toBe(String(target.id))
   })
+
+  it('aFeedAlreadyOpenOnEveryoneSwitchesToFriendsForTheNotification', async () => {
+    window.localStorage.setItem('mybooks.community.scope', 'everyone')
+    const target = entry({ actor: rui })
+    const scrolled: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
+    const feed = vi.fn(async (scope: string) => ({ entries: scope === 'friends' ? [target] : [entry()], next: null }))
+    const onFocused = vi.fn()
+    const api = fakeApi({ feed })
+    const { rerender } = show(api, <CommunityPage />)
+    await waitFor(() => expect(feed).toHaveBeenCalledWith('everyone', null))
+    rerender(
+      <StoreContext.Provider value={store}><SharingContext.Provider value={null}><ToastContext.Provider value={toast}>
+        <CommunityProvider api={api} nav={nav}><CommunityPage focusEntry={target.id} onFocused={onFocused} /></CommunityProvider>
+      </ToastContext.Provider></SharingContext.Provider></StoreContext.Provider>,
+    )
+    await waitFor(() => expect(onFocused).toHaveBeenCalled())
+    expect(screen.getByRole('button', { name: 'Friends' }).getAttribute('aria-pressed')).toBe('true')
+    expect(scrolled.at(-1)?.getAttribute('data-entry')).toBe(String(target.id))
+  })
 })
