@@ -47,9 +47,15 @@ class NoticeStore(private val prefs: Preferences?) {
         get() = prefs?.get(OPENED) == "true"
         set(value) { prefs?.set(OPENED, value.toString()) }
 
+    /** Whether the phone's notifications ran here before (the first run tells nothing). */
+    var phoneStarted: Boolean
+        get() = prefs?.get(PHONE_STARTED) == "true"
+        set(value) { prefs?.set(PHONE_STARTED, value.toString()) }
+
     private companion object {
         const val KEY = "notices.state"
         const val OPENED = "notices.opened"
+        const val PHONE_STARTED = "notices.phone.started"
         val json = Json { ignoreUnknownKeys = true }
     }
 }

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import com.mcosta.mybooks.alerts.BookSuggestionWorker
+import com.mcosta.mybooks.alerts.NoticeWorker
 import com.mcosta.mybooks.alerts.ReleaseAlertWorker
 import com.mcosta.mybooks.social.SocialConfig
 import com.mcosta.mybooks.widget.ReadingWidget
@@ -37,6 +38,8 @@ class MyBooksApp : Application(), ContainerOwner {
         }
         // Kept scheduled while turned on (e.g. after a backup is restored on a new phone).
         if (container.releaseAlerts.enabled) ReleaseAlertWorker.schedule(this)
+        // The bell's notices for the phone, once the app may notify (asked at the bell's first opening).
+        if (NoticeWorker.allowed(this)) NoticeWorker.schedule(this)
         // Friends' suggestions are checked once someone is signed in. After signing out the check finds nobody and stops there.
         container.suggestionAlerts?.let { alerts ->
             val scope = MainScope()

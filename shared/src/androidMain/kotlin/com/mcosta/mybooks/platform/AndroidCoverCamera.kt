@@ -131,6 +131,7 @@ fun androidPlatformServices(
     activity: ComponentActivity,
     monthlyAlerts: MonthlyAlerts? = null,
     suggestionAlerts: MonthlyAlerts? = null,
+    notices: MonthlyAlerts? = null,
     /** The ebook reader, made with the same [ActivityResults] as the other pickers. */
     ebooks: ((ActivityResults) -> EbookPlatform)? = null,
 ): PlatformServices {
@@ -146,6 +147,7 @@ fun androidPlatformServices(
         imageSharer = AndroidImageSharer(activity),
         monthlyAlerts = monthlyAlerts,
         suggestionAlerts = suggestionAlerts,
+        notices = notices,
         ebooks = ebooks?.invoke(results),
         photoPicker = AndroidCoverPhotoPicker(activity, results),
     )

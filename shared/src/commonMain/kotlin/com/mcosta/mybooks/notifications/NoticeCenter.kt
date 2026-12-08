@@ -24,6 +24,23 @@ class NoticeCenter(
 
     val read: Set<String> get() = store.load().read
 
+    /**
+     * The new notices for the phone's notification bar: worth it ([Notice.phone]), their switch on, not read in the bell
+     * and not told before. They are marked told (and saved) before they are returned. The first run only takes note of
+     * what already is, so an update doesn't post a month of old likes.
+     */
+    suspend fun tellPhone(switches: NoticeSwitches): List<Notice> {
+        val list = refresh()
+        val state = store.load()
+        val fresh = list.filter { it.phone && switches.allows(it.kind) && it.id !in state.told && it.id !in state.read }
+        store.save(state.copy(told = state.told + fresh.map { it.id }))
+        if (!store.phoneStarted) {
+            store.phoneStarted = true
+            return emptyList()
+        }
+        return fresh
+    }
+
     fun markRead(ids: Collection<String>) {
         val state = store.load()
         store.save(state.copy(read = state.read + ids))

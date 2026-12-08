@@ -155,7 +155,7 @@ import com.mcosta.mybooks.ui.physical.WithoutPlaceScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Where a notice opens. New in Portugal opens on its newest month, the one notices are about. */
-internal fun noticeRoute(target: NoticeTarget): String = when (target) {
+fun noticeRoute(target: NoticeTarget): String = when (target) {
     is NoticeTarget.YearReview -> Routes.yearReview(target.year)
     NoticeTarget.Suggestions, NoticeTarget.Feed -> Routes.ACTIVITY
     NoticeTarget.People -> Routes.friends(tab = 1)
