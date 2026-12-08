@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.ui
 
+import androidx.compose.ui.graphics.Color
+import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.theme.lookColors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -40,5 +43,14 @@ class BottomTabsTest {
         assertEquals("Back to the library", bookBackLabel(Routes.LIBRARY))
         assertEquals("Back to the library", bookBackLabel(Routes.SHELF))
         assertEquals("Back to the library", bookBackLabel(null))
+    }
+
+    @Test
+    fun theOpenTabTakesTheWebappsColours() {
+        assertEquals(Color(0xFFF3DCA6), selectedTabColor(Look.NIGHT, lookColors(Look.NIGHT, false)))
+        val paper = lookColors(Look.PAPER, false)
+        assertEquals(paper.primary, selectedTabColor(Look.PAPER, paper))
+        val sepia = lookColors(Look.SEPIA, false)
+        assertEquals(sepia.primary, selectedTabColor(Look.SEPIA, sepia))
     }
 }
