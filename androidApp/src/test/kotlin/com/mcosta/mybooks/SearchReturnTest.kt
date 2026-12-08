@@ -70,7 +70,7 @@ class SearchReturnTest {
         compose.setContent {
             CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
                 MyBooksTheme {
-                    if (onSearch) LibraryScreen(library, title = "Search", onBack = null, onOpenBook = {}, outside = outside)
+                    if (onSearch) LibraryScreen(library, title = "Search", onOpenBook = {}, outside = outside)
                     else Text("A book's page")
                 }
             }

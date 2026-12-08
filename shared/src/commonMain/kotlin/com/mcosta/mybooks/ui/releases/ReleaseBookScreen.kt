@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -46,7 +45,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun ReleaseBookScreen(
     viewModel: ReleaseBookViewModel,
-    onBack: () -> Unit,
     /** Opens one of the library's books by the author (from the header's author panel). */
     onOpenBook: (Long) -> Unit = {},
 ) {
@@ -64,7 +62,6 @@ fun ReleaseBookScreen(
         topBar = {
             TopAppBar(
                 title = {},
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->

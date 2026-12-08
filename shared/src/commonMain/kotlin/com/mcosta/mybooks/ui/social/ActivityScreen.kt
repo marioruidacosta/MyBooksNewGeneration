@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -51,7 +50,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 fun ActivityScreen(
     viewModel: ActivityViewModel,
     /** Null when opened from the bottom bar: no back arrow. */
-    onBack: (() -> Unit)?,
     onJoin: () -> Unit,
     onFindPeople: () -> Unit,
     onOpenPerson: (String) -> Unit,
@@ -101,7 +99,6 @@ fun ActivityScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Community") },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = { if (onOpenFriends != null) IconButton(onClick = onOpenFriends) { Icon(Icons.Filled.Group, "Friends") } },
             )
         },

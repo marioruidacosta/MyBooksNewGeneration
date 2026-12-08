@@ -14,7 +14,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,7 +52,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun CatalogBookScreen(
     viewModel: CatalogBookViewModel,
-    onBack: () -> Unit,
     onOpenBook: (Long) -> Unit,
     /** "Not interested": never suggested again (then back). */
     onNotInterested: (() -> Unit)? = null,
@@ -67,7 +65,7 @@ fun CatalogBookScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(title = {}, navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
+            TopAppBar(title = {})
         },
     ) { padding ->
         if (book == null) {

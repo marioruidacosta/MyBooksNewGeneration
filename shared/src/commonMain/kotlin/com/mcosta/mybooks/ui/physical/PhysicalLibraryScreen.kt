@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -75,7 +74,6 @@ internal fun PhysicalMessages(state: PhysicalState, viewModel: PhysicalLibraryVi
 @Composable
 fun PhysicalLibraryScreen(
     viewModel: PhysicalLibraryViewModel,
-    onBack: () -> Unit,
     onOpenBookcase: (String) -> Unit,
     onAdd: () -> Unit,
     onOpenUnplaced: () -> Unit,
@@ -92,7 +90,6 @@ fun PhysicalLibraryScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Physical library") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

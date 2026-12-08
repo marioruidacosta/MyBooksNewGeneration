@@ -109,7 +109,7 @@ class QuotesUiTest {
             CompositionLocalProvider(
                 LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers"),
                 LocalPlatformServices provides services(withSharer),
-            ) { MyBooksTheme { QuotesScreen(vm, onBack = {}, onOpenBook = { opened = it }) } }
+            ) { MyBooksTheme { QuotesScreen(vm, onOpenBook = { opened = it }) } }
         }
         idleUntil { vm.state.value != null }
     }

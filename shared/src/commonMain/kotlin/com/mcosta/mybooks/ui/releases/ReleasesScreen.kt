@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
@@ -48,7 +47,6 @@ import kotlin.time.Instant
 fun ReleasesScreen(
     viewModel: ReleasesViewModel,
     /** Null when opened from the bottom bar: no back arrow. */
-    onBack: (() -> Unit)?,
     onOpenGenre: (month: String, genre: ReleaseGenre) -> Unit,
     /** An author's or publisher's books: the month, the view (Author or Publisher) and the name. */
     onOpenName: (month: String, view: ReleaseView, name: NameCount) -> Unit,
@@ -59,7 +57,6 @@ fun ReleasesScreen(
         topBar = {
             TopAppBar(
                 title = { Text("New in Portugal") },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = { IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search all months") } },
             )
         },

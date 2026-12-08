@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,7 +75,7 @@ private val ON_CLOTH = Color(0xFFF7F1E6)
 /** Every quote of the library, newest first, each on its book's cloth: to reread, search, and share as a picture. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuotesScreen(viewModel: QuotesViewModel, onBack: () -> Unit, onOpenBook: (Long) -> Unit) {
+fun QuotesScreen(viewModel: QuotesViewModel, onOpenBook: (Long) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     val sharer = LocalPlatformServices.current.imageSharer
@@ -89,7 +88,6 @@ fun QuotesScreen(viewModel: QuotesViewModel, onBack: () -> Unit, onOpenBook: (Lo
         topBar = {
             TopAppBar(
                 title = { Text(state?.total?.takeIf { it > 0 }?.let { "Quotes · $it" } ?: "Quotes") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->

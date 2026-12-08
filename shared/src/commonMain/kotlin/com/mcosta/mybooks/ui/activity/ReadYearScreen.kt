@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -38,7 +37,7 @@ import com.mcosta.mybooks.ui.formatDate
 /** The books read in a year as a cover grid, or the read books without a date as a list to fix. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReadYearScreen(viewModel: ReadYearViewModel, onBack: () -> Unit, onOpenBook: (Long) -> Unit) {
+fun ReadYearScreen(viewModel: ReadYearViewModel, onOpenBook: (Long) -> Unit) {
     val books by viewModel.books.collectAsStateWithLifecycle()
     val year = viewModel.year
     Scaffold(
@@ -50,7 +49,6 @@ fun ReadYearScreen(viewModel: ReadYearViewModel, onBack: () -> Unit, onOpenBook:
                         books?.let { Text(if (it.size == 1) "1 book" else "${it.size} books", style = MaterialTheme.typography.bodySmall) }
                     }
                 },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->

@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -75,7 +74,7 @@ fun rememberLinkOpener(snackbar: SnackbarHostState): (String) -> Unit {
 /** The Book news screen: stories grouped by day (with language chips), and the book calendar in a second tab. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewsScreen(viewModel: NewsViewModel, onBack: () -> Unit) {
+fun NewsScreen(viewModel: NewsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val open = rememberLinkOpener(snackbar)
@@ -84,7 +83,6 @@ fun NewsScreen(viewModel: NewsViewModel, onBack: () -> Unit) {
         topBar = {
             TopAppBar(
                 title = { Text("Book news") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

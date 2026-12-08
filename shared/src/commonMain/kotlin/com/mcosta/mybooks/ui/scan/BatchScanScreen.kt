@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -78,7 +77,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun BatchScanScreen(
     viewModel: BatchScanViewModel,
-    onBack: () -> Unit,
     /** A barcode no book database knows, to type the book in. */
     onAddManually: (isbn: String) -> Unit,
     onOpenBook: (Long) -> Unit,
@@ -132,7 +130,6 @@ fun BatchScanScreen(
         topBar = {
             TopAppBar(
                 title = { Text(if (viewModel.scanningOntoShelf) "Scan onto this shelf" else "Scan books") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->

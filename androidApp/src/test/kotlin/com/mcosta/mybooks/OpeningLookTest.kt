@@ -57,4 +57,16 @@ class OpeningLookTest {
             assertEquals(look.name, lookColors(paper, systemDark = false).background.toArgb(), colour)
         }
     }
+
+    @Test
+    fun theLaunchScreenShowsNoIcon() {
+        // Android 12+ always shows a launch screen; without an icon it is the look's plain paper, into the opening.
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        for (look in Look.entries) {
+            val theme = context.resources.newTheme().apply { applyStyle(splashTheme(look), true) }
+            val value = TypedValue()
+            theme.resolveAttribute(android.R.attr.windowSplashScreenAnimatedIcon, value, true)
+            assertEquals(look.name, 0, (context.resources.getDrawable(value.resourceId, theme) as ColorDrawable).alpha)
+        }
+    }
 }

@@ -20,4 +20,25 @@ class BottomTabsTest {
         kotlin.test.assertTrue(canOpenRoute(Routes.ACTIVITY, community = true))
         kotlin.test.assertTrue(canOpenRoute(Routes.RELEASES, community = false))
     }
+
+    @Test
+    fun aScreenBelongsToTheTabItWasOpenedFrom() {
+        val tabs = bottomTabs(community = true)
+        assertEquals(Routes.LIBRARY, owningTab(listOf(Routes.LIBRARY, Routes.READING_ACTIVITY_FOCUS), tabs))
+        assertEquals(Routes.RELEASES, owningTab(listOf(Routes.LIBRARY, Routes.RELEASES, Routes.RELEASE_GENRE, Routes.RELEASE_BOOK), tabs))
+        assertEquals(Routes.MORE, owningTab(listOf(Routes.LIBRARY, Routes.MORE, Routes.SETTINGS), tabs))
+        assertEquals(Routes.LIBRARY, owningTab(emptyList(), tabs))
+    }
+
+    @Test
+    fun theBookPageSaysWhereBackGoesAsOnTheWeb() {
+        assertEquals("Back to the shelf", bookBackLabel(Routes.PHYSICAL_SHELF))
+        assertEquals("Back to Without a place", bookBackLabel(Routes.UNPLACED))
+        assertEquals("Back to Physical library", bookBackLabel(Routes.PHYSICAL))
+        assertEquals("Back to Physical library", bookBackLabel(Routes.BOOKCASE))
+        assertEquals("Back to Quotes", bookBackLabel(Routes.QUOTES))
+        assertEquals("Back to the library", bookBackLabel(Routes.LIBRARY))
+        assertEquals("Back to the library", bookBackLabel(Routes.SHELF))
+        assertEquals("Back to the library", bookBackLabel(null))
+    }
 }

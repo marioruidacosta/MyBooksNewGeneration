@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,7 +52,7 @@ import com.mcosta.mybooks.ui.components.BookCover
 /** Free classics: search Project Gutenberg's public-domain books, download one into the library, read it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ClassicsScreen(viewModel: ClassicsViewModel, onBack: () -> Unit, onOpenBook: (Long) -> Unit, onRead: ((Long) -> Unit)?) {
+fun ClassicsScreen(viewModel: ClassicsViewModel, onOpenBook: (Long) -> Unit, onRead: ((Long) -> Unit)?) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(state.query) }
     val snackbar = remember { SnackbarHostState() }
@@ -68,7 +67,6 @@ fun ClassicsScreen(viewModel: ClassicsViewModel, onBack: () -> Unit, onOpenBook:
         topBar = {
             TopAppBar(
                 title = { Text("Free classics") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->

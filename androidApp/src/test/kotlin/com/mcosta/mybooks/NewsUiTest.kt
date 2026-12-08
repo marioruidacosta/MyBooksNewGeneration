@@ -105,7 +105,7 @@ class NewsUiTest {
         val harness = NewsHarness(context)
         val vm = harness.viewModel()
         val handler = StubUriHandler()
-        show(handler) { NewsScreen(vm, onBack = {}) }
+        show(handler) { NewsScreen(vm) }
         waitFor { vm.state.value.items.isNotEmpty() }
         val story = vm.state.value.items.first()
         compose.onNodeWithText(story.title).performClick()
@@ -116,7 +116,7 @@ class NewsUiTest {
     fun aHandlerThatThrowsShowsTheSnackbar() {
         val harness = NewsHarness(context)
         val vm = harness.viewModel()
-        show(StubUriHandler(fails = true)) { NewsScreen(vm, onBack = {}) }
+        show(StubUriHandler(fails = true)) { NewsScreen(vm) }
         waitFor { vm.state.value.items.isNotEmpty() }
         compose.onNodeWithText(vm.state.value.items.first().title).performClick()
         waitFor { compose.onAllNodesWithText("Couldn't open the link").fetchSemanticsNodes().isNotEmpty() }
@@ -126,7 +126,7 @@ class NewsUiTest {
     fun anErrorSaysSoAndRetryLoads() {
         val harness = NewsHarness(context).apply { offline = true }
         val vm = harness.viewModel()
-        show { NewsScreen(vm, onBack = {}) }
+        show { NewsScreen(vm) }
         waitFor { compose.onAllNodesWithText("Couldn't load the news. Try again later.").fetchSemanticsNodes().isNotEmpty() }
         harness.offline = false
         compose.onNodeWithText("Retry").performClick()
@@ -138,7 +138,7 @@ class NewsUiTest {
     fun aFeedWithoutStoriesIsNotAnError() {
         val harness = NewsHarness(context, feed())
         val vm = harness.viewModel()
-        show { NewsScreen(vm, onBack = {}) }
+        show { NewsScreen(vm) }
         waitFor { compose.onAllNodesWithText("No news yet. Check back later.").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("Retry").assertCountEquals(0)
     }
@@ -150,7 +150,7 @@ class NewsUiTest {
         harness.now += 31.minutes
         harness.offline = true
         val vm = harness.viewModel()
-        show { NewsScreen(vm, onBack = {}) }
+        show { NewsScreen(vm) }
         waitFor { vm.state.value.savedAt != null }
         compose.onNodeWithText("Showing news from 17 Nov 2026").assertIsDisplayed()
         compose.onNodeWithText(vm.state.value.items.first().title).assertIsDisplayed()
@@ -160,7 +160,7 @@ class NewsUiTest {
     fun chipsFilterAndAnEmptyFilterSaysSo() {
         val harness = NewsHarness(context, feed(item("a", "English story one"), item("b", "English story two")))
         val vm = harness.viewModel()
-        show { NewsScreen(vm, onBack = {}) }
+        show { NewsScreen(vm) }
         waitFor { vm.state.value.items.isNotEmpty() }
         compose.onNodeWithText("English story one").assertIsDisplayed()
         compose.onNodeWithText("Português").performClick()
@@ -174,7 +174,7 @@ class NewsUiTest {
     fun duplicateIdsDoNotCrashTheScreen() {
         val harness = NewsHarness(context, feed(item("a", "Same story"), item("a", "Same story again"), item("b", "Other story")))
         val vm = harness.viewModel()
-        show { NewsScreen(vm, onBack = {}) }
+        show { NewsScreen(vm) }
         waitFor { vm.state.value.items.isNotEmpty() }
         compose.onAllNodesWithText("Same story").assertCountEquals(1)
         compose.onNodeWithText("Other story").assertIsDisplayed()
@@ -184,7 +184,7 @@ class NewsUiTest {
     fun dayHeadingsAreHeadingsAndRowsAreButtons() {
         val harness = NewsHarness(context)
         val vm = harness.viewModel()
-        show { NewsScreen(vm, onBack = {}) }
+        show { NewsScreen(vm) }
         waitFor { vm.state.value.items.isNotEmpty() }
         compose.onNodeWithText("Yesterday").assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
         compose.onNodeWithText(vm.state.value.items.first().title)
@@ -195,7 +195,7 @@ class NewsUiTest {
     fun theCalendarTabListsEventsFromThisMonth() {
         val harness = NewsHarness(context)
         val vm = harness.viewModel()
-        show { NewsScreen(vm, onBack = {}) }
+        show { NewsScreen(vm) }
         waitFor { !vm.state.value.eventsLoading }
         compose.onNodeWithText("Book calendar").performClick()
         compose.onNodeWithText("Booker Prize").assertIsDisplayed()

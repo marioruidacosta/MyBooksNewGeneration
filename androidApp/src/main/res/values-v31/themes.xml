@@ -1,0 +1,8 @@
+<resources>
+    <!-- Android 12+ always shows a launch screen: no icon on it, only the look's paper, straight into the opening
+         (the owl and the name). The looks' launch styles (values/themes.xml) take this from Theme.MyBooks. -->
+    <style name="Theme.MyBooks" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

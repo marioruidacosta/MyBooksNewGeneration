@@ -23,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.compose.ui.Modifier
@@ -280,21 +279,23 @@ fun MyBooksNavHost(
             platform.enable()
         }
     }
-    val current by nav.currentBackStackEntryAsState()
-    val route = current?.destination?.route
+    val backStack by nav.currentBackStack.collectAsStateWithLifecycle()
     val tabs = bottomTabs(community = social != null)
+    // As in the webapp, the bar is on every screen; a screen keeps the tab it was opened from lit.
+    val owner = owningTab(backStack.map { it.destination.route }, tabs)
     Scaffold(
         bottomBar = {
-            if (tabs.any { it.route == route }) {
+            if (backStack.isNotEmpty()) {
                 NavigationBar {
                     for (tab in tabs) {
                         NavigationBarItem(
-                            selected = route == tab.route,
+                            selected = owner == tab.route,
+                            // A tab opens its own screen, as the webapp's links do: Home is the bottom of the stack.
                             onClick = {
-                                nav.navigate(tab.route) {
-                                    popUpTo(Routes.LIBRARY) { saveState = true }
+                                if (tab.route == Routes.LIBRARY) nav.popBackStack(Routes.LIBRARY, inclusive = false)
+                                else nav.navigate(tab.route) {
+                                    popUpTo(Routes.LIBRARY)
                                     launchSingleTop = true
-                                    restoreState = true
                                 }
                             },
                             icon = {
@@ -368,7 +369,6 @@ fun MyBooksNavHost(
                 LibraryScreen(
                     viewModel = viewModel { LibraryViewModel(container.repository, container.preferences, section, container.writes) },
                     title = section.shelfLabel(),
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     focusSearch = entry.savedStateHandle.get<Boolean>("search") == true,
                     onRefresh = syncRefresh,
@@ -381,7 +381,6 @@ fun MyBooksNavHost(
                     LibraryScreen(
                         viewModel = viewModel { LibraryViewModel(container.repository, container.preferences, null, container.writes, filter, container.pinnedTags) },
                         title = name,
-                        onBack = { nav.popBackStack() },
                         onOpenBook = { nav.navigate(Routes.book(it)) },
                         onRefresh = syncRefresh,
                     )
@@ -417,7 +416,6 @@ fun MyBooksNavHost(
             screen(Routes.CLASSICS) {
                 ClassicsScreen(
                     viewModel = viewModel { ClassicsViewModel(container.classics, EbookMatcher(container.repository), container.ebooks, container.repository) },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onRead = ebookPlatform?.let { p -> { id: Long -> p.openReader(id) } },
                 )
@@ -425,7 +423,6 @@ fun MyBooksNavHost(
             screen(Routes.SCAN_SEVERAL) {
                 BatchScanScreen(
                     viewModel = viewModel { BatchScanViewModel(container.repository, savePhoto = coverPhotos, search = container.publicSearch::search) },
-                    onBack = { nav.popBackStack() },
                     onAddManually = { nav.navigate(Routes.add(it)) },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
@@ -441,7 +438,6 @@ fun MyBooksNavHost(
                 LibraryScreen(
                     viewModel = viewModel { LibraryViewModel(container.repository, container.preferences, null, container.writes, BookFilter.Lent) },
                     title = "Lent out",
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onRefresh = syncRefresh,
                 )
@@ -450,7 +446,6 @@ fun MyBooksNavHost(
                 LibraryScreen(
                     viewModel = viewModel { LibraryViewModel(container.repository, container.preferences, section = null, appScope = container.writes) },
                     title = "Search",
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     focusSearch = true,
                     outside = viewModel {
@@ -464,7 +459,6 @@ fun MyBooksNavHost(
             screen(Routes.SUGGESTIONS) {
                 SuggestionsScreen(
                     viewModel = viewModel { SuggestionsViewModel(container.suggestions, container.hiddenSuggestions) },
-                    onBack = { nav.popBackStack() },
                     onOpen = openSuggestion,
                 )
             }
@@ -477,7 +471,6 @@ fun MyBooksNavHost(
                     viewModel = viewModel {
                         ReadingActivityViewModel(container.repository, container.challenges, dated = container.datedChallenges, focus = focus)
                     },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenYear = { nav.navigate(Routes.readYear(it)) },
                     onOpenReview = { nav.navigate(Routes.yearReview(it)) },
@@ -488,7 +481,6 @@ fun MyBooksNavHost(
                 val year = entry.savedStateHandle.get<Int>("year")!!
                 YearReviewScreen(
                     viewModel = viewModel { YearReviewViewModel(container.repository, container.challenges, year) },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }
@@ -496,7 +488,6 @@ fun MyBooksNavHost(
                 val year = entry.savedStateHandle.get<String>("year")?.toIntOrNull()
                 ReadYearScreen(
                     viewModel = viewModel { ReadYearViewModel(container.repository, year) },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }
@@ -528,6 +519,7 @@ fun MyBooksNavHost(
                     onAddEbookFile = pickEbook?.let { pick -> { pick(id) } },
                     ebookElsewhere = syncOn,
                     onBack = { nav.popBackStack() },
+                    backLabel = bookBackLabel(nav.previousBackStackEntry?.destination?.route),
                     onEdit = { nav.navigate(Routes.edit(id)) },
                     sharing = sharing,
                     onOpenBook = { nav.navigate(Routes.book(it)) },
@@ -547,7 +539,6 @@ fun MyBooksNavHost(
                 val key = entry.savedStateHandle.get<String>("key").orEmpty()
                 CatalogBookScreen(
                     viewModel = viewModel { CatalogBookViewModel(container.repository, container.catalogBooks.get(key), container.authors) },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onNotInterested = container.catalogBooks.get(key)?.let { book ->
                         { container.hiddenSuggestions.hide(suggestionKey(book.isbn, book.title, book.authors)); nav.popBackStack() }
@@ -555,12 +546,11 @@ fun MyBooksNavHost(
                 )
             }
             screen(Routes.NEWS) {
-                NewsScreen(viewModel = viewModel { NewsViewModel(container.news, container.preferences) }, onBack = { nav.popBackStack() })
+                NewsScreen(viewModel = viewModel { NewsViewModel(container.news, container.preferences) })
             }
             screen(Routes.RELEASES) {
                 ReleasesScreen(
                     viewModel = viewModel { ReleasesViewModel(container.releases) },
-                    onBack = null,
                     onOpenGenre = { month, genre -> nav.navigate(Routes.releaseGenre(month, genre.key)) },
                     onOpenName = { month, view, name -> nav.navigate(Routes.releaseName(month, view, name.key)) },
                     onSearch = { nav.navigate(Routes.RELEASE_SEARCH) },
@@ -576,7 +566,6 @@ fun MyBooksNavHost(
                     viewModel = viewModel { ReleaseGenreViewModel(container.releases, month, ReleaseFilter.Genre(genre), container.preferences, container.repository) },
                     title = genre.label,
                     month = month,
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { bookMonth, id -> nav.navigate(Routes.releaseBook(bookMonth, id)) },
                 )
             }
@@ -597,7 +586,6 @@ fun MyBooksNavHost(
                         viewModel = viewModel { ReleaseGenreViewModel(container.releases, month, filter, container.preferences, container.repository) },
                         title = title,
                         month = month,
-                        onBack = { nav.popBackStack() },
                         onOpenBook = { bookMonth, id -> nav.navigate(Routes.releaseBook(bookMonth, id)) },
                     )
                 }
@@ -605,7 +593,6 @@ fun MyBooksNavHost(
             screen(Routes.RELEASE_SEARCH) {
                 ReleasesSearchScreen(
                     viewModel = viewModel { ReleasesSearchViewModel(container.releases) },
-                    onBack = { nav.popBackStack() },
                     onOpen = { view, key ->
                         nav.navigate(
                             if (view == ReleaseView.GENRE) Routes.releaseGenre(Routes.ALL_MONTHS, key) else Routes.releaseName(Routes.ALL_MONTHS, view, key),
@@ -621,7 +608,6 @@ fun MyBooksNavHost(
                 val id = entry.savedStateHandle.get<String>("id")!!
                 ReleaseBookScreen(
                     viewModel = viewModel { ReleaseBookViewModel(container.releases, container.repository, month, id, container.authors) },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }
@@ -643,14 +629,12 @@ fun MyBooksNavHost(
             screen(Routes.QUOTES) {
                 QuotesScreen(
                     viewModel = viewModel { QuotesViewModel(container.quotes, container.repository) },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }
             screen(Routes.PHYSICAL) {
                 PhysicalLibraryScreen(
                     viewModel = viewModel { PhysicalLibraryViewModel(container.repository, container.bookcases, container.writes) },
-                    onBack = { nav.popBackStack() },
                     onOpenBookcase = { nav.navigate(Routes.bookcase(it)) },
                     onAdd = { nav.navigate(Routes.bookcaseEdit()) },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
@@ -690,7 +674,6 @@ fun MyBooksNavHost(
                 val shelfId = entry.savedStateHandle.get<String>("id").orEmpty()
                 BatchScanScreen(
                     viewModel = viewModel { BatchScanViewModel(container.repository, shelfId, coverPhotos, container.publicSearch::search) },
-                    onBack = { nav.popBackStack() },
                     onAddManually = { nav.navigate(Routes.add(it, shelfId)) },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
@@ -698,7 +681,6 @@ fun MyBooksNavHost(
             screen(Routes.UNPLACED) {
                 WithoutPlaceScreen(
                     viewModel = viewModel { PhysicalLibraryViewModel(container.repository, container.bookcases, container.writes) },
-                    onBack = { nav.popBackStack() },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }
@@ -715,16 +697,21 @@ fun MyBooksNavHost(
             screen(Routes.SETTINGS) {
                 SettingsScreen(
                     viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts) },
-                    onBack = { nav.popBackStack() },
                     accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                 )
             }
             if (social != null) {
+                val toCommunity = {
+                    nav.navigate(Routes.ACTIVITY) {
+                        popUpTo(Routes.LIBRARY)
+                        launchSingleTop = true
+                    }
+                }
                 screen(Routes.FRIENDS, arguments = listOf(navArgument("tab") { type = NavType.IntType; defaultValue = 0 })) { entry ->
                     FriendsScreen(
                         viewModel = viewModel { FriendsViewModel(social) },
-                        onBack = { nav.popBackStack() },
+                        onBack = toCommunity,
                         onSignIn = { nav.navigate(Routes.ACCOUNT) },
                         onOpenPerson = { nav.navigate(Routes.profile(it)) },
                         initialTab = entry.savedStateHandle.get<Int>("tab") ?: 0,
@@ -735,7 +722,6 @@ fun MyBooksNavHost(
                         viewModel = viewModel { ActivityViewModel(social, container.repository, inbox = suggestionInbox) },
                         inbox = suggestionInbox,
                         suggestServices = social,
-                        onBack = null,
                         onOpenFriends = { nav.navigate(Routes.friends()) },
                         onJoin = { nav.navigate(Routes.ACCOUNT) },
                         onFindPeople = { nav.navigate(Routes.friends(tab = 2)) },
@@ -747,7 +733,7 @@ fun MyBooksNavHost(
                     val userId = entry.savedStateHandle.get<String>("id")!!
                     ProfileScreen(
                         viewModel { ProfileViewModel(social, userId, container.repository) },
-                        onBack = { nav.popBackStack() },
+                        onBack = toCommunity,
                         onOpenPerson = { nav.navigate(Routes.profile(it)) },
                     )
                 }
@@ -756,7 +742,7 @@ fun MyBooksNavHost(
                     val backup = viewModel { SettingsViewModel(container.repository, services.documents) }
                     val backupMessage by backup.message.collectAsStateWithLifecycle()
                     AccountRoute(
-                        social, container.sharingStatus, onBack = { nav.popBackStack() }, sync = container.sync, sessions = container.sessions,
+                        social, container.sharingStatus, onBack = toCommunity, sync = container.sync, sessions = container.sessions,
                         libraries = container.libraries, idle = container.idleSession, onSaveBackup = backup::export, backupMessage = backupMessage,
                     )
                 }
@@ -796,6 +782,19 @@ internal fun bottomTabs(community: Boolean) = listOfNotNull(
     BottomTab(Routes.ACTIVITY, "Community", Icons.Filled.Groups).takeIf { community },
     BottomTab(Routes.MORE, "More", Icons.Filled.MoreHoriz),
 )
+
+/** The tab a screen belongs to: the last tab opened below it ([routes] is the back stack, bottom first), else Home. */
+internal fun owningTab(routes: List<String?>, tabs: List<BottomTab>): String =
+    routes.lastOrNull { r -> tabs.any { it.route == r } } ?: Routes.LIBRARY
+
+/** The book page's way back, named as the webapp names it, from the screen it was opened from. */
+internal fun bookBackLabel(previousRoute: String?): String = when (previousRoute) {
+    Routes.PHYSICAL_SHELF -> "Back to the shelf"
+    Routes.UNPLACED -> "Back to Without a place"
+    Routes.PHYSICAL, Routes.BOOKCASE -> "Back to Physical library"
+    Routes.QUOTES -> "Back to Quotes"
+    else -> "Back to the library"
+}
 
 /** The community's screens exist only where it's configured; an intent for one must not crash the others. */
 internal fun canOpenRoute(route: String, community: Boolean): Boolean = community || route != Routes.ACTIVITY

@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
 import androidx.compose.material.icons.filled.Bookmark
@@ -100,7 +99,6 @@ fun LibraryScreen(
     viewModel: LibraryViewModel,
     title: String,
     /** Null when opened from the bottom bar: no back arrow. */
-    onBack: (() -> Unit)?,
     onOpenBook: (Long) -> Unit,
     /** Opened from the home screen's search: the search box takes the keyboard. */
     focusSearch: Boolean = false,
@@ -169,7 +167,6 @@ fun LibraryScreen(
         topBar = {
             TopAppBar(
                 title = { Text(title) },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     if (state.filter is BookFilter.Tag) {
                         IconButton(onClick = {

@@ -75,7 +75,7 @@ class SettingsThemeUiTest {
             val look by appearance.look.collectAsState()
             MyBooksTheme(look) {
                 background = MaterialTheme.colorScheme.background
-                SettingsScreen(vm, onBack = null)
+                SettingsScreen(vm)
             }
         }
         val names = listOf("Paper", "Night", "Midnight", "Sepia", "Ink", "Graphite", "Ocean", "Dusk", "My wallpaper's colours")

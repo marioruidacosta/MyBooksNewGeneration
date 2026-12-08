@@ -73,7 +73,7 @@ class ReleaseBookUiTest {
         val vm = ReleaseBookViewModel(ReleasesRepository(ReleasesClient(http), FileSystem.SYSTEM, dir), repo, "2026-12", "7")
         compose.setContent {
             CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
-                MyBooksTheme { ReleaseBookScreen(vm, onBack = {}, onOpenBook = { opened += it }) }
+                MyBooksTheme { ReleaseBookScreen(vm, onOpenBook = { opened += it }) }
             }
         }
         compose.waitUntil(10_000) {

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -38,7 +37,7 @@ import com.mcosta.mybooks.domain.searchKey
 /** The physical books with no shelf yet: search, choose several (a search keeps them chosen) and put them on one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WithoutPlaceScreen(viewModel: PhysicalLibraryViewModel, onBack: () -> Unit, onOpenBook: (Long) -> Unit) {
+fun WithoutPlaceScreen(viewModel: PhysicalLibraryViewModel, onOpenBook: (Long) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var picked by remember { mutableStateOf(emptyList<Long>()) }
@@ -53,7 +52,6 @@ fun WithoutPlaceScreen(viewModel: PhysicalLibraryViewModel, onBack: () -> Unit, 
         topBar = {
             TopAppBar(
                 title = { Text("Without a place") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },

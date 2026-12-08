@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.suggestions
 
+import com.mcosta.mybooks.ui.home.SectionHeading
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -49,13 +49,12 @@ import com.mcosta.mybooks.ui.components.BookCover
 /** All suggestions, a row per source, each book with its reason; refresh works them out again. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SuggestionsScreen(viewModel: SuggestionsViewModel, onBack: () -> Unit, onOpen: (Suggestion) -> Unit) {
+fun SuggestionsScreen(viewModel: SuggestionsViewModel, onOpen: (Suggestion) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text("Suggested for you") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     IconButton(onClick = viewModel::refresh, enabled = !state.loading) { Icon(Icons.Filled.Refresh, "Refresh suggestions") }
                 },
@@ -145,7 +144,7 @@ fun SuggestedForYou(state: SuggestionsState, onOpen: (Suggestion) -> Unit, onNot
             Modifier.fillMaxWidth().clickable(enabled = mixed.isNotEmpty(), onClick = onSeeAll).padding(start = 16.dp, end = 16.dp, top = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Suggested for you", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text("Suggested for you", style = SectionHeading, modifier = Modifier.weight(1f))
             if (mixed.isNotEmpty()) Text("See all", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
         if (mixed.isEmpty()) {
