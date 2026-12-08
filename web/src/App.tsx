@@ -58,6 +58,7 @@ const TidyPage = lazy(() => import('./tidy/TidyPage').then((m) => ({ default: m.
 // The scanner and its readers load only when it opens.
 const ScanPage = lazy(() => import('./scan/ScanPage').then((m) => ({ default: m.ScanPage })))
 const ReaderPage = lazy(() => import('./ebooks/ReaderPage').then((m) => ({ default: m.ReaderPage })))
+const FavouriteAuthorsPage = lazy(() => import('./notifications/FavouriteAuthorsPage').then((m) => ({ default: m.FavouriteAuthorsPage })))
 const QuotesPage = lazy(() => import('./quotes/QuotesPage').then((m) => ({ default: m.QuotesPage })))
 const ReleasesPage = lazy(() => import('./releases/ReleasesPage').then((m) => ({ default: m.ReleasesPage })))
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
@@ -311,6 +312,17 @@ function ReleasesRoute() {
     <PageBoundary>
       <Suspense fallback={loadingPage}>
         <ReleasesPage store={store} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+      </Suspense>
+    </PageBoundary>
+  )
+}
+
+function FavouriteAuthorsRoute() {
+  const store = useStore()
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <FavouriteAuthorsPage store={store} />
       </Suspense>
     </PageBoundary>
   )
@@ -675,6 +687,13 @@ const quotesRoute = createRoute({
   component: QuotesRoute,
 })
 
+const favouriteAuthorsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/favourite-authors',
+  beforeLoad: requireSession,
+  component: FavouriteAuthorsRoute,
+})
+
 const releasesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/releases',
@@ -682,7 +701,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

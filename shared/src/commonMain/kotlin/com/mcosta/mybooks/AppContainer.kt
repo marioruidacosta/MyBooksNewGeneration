@@ -289,6 +289,12 @@ class AppContainer(
     /** Tags shown as rows on the home screen. */
     val pinnedTags get() = space.pinnedTags
 
+    /** The authors whose new books the bell tells about (synced with the library). */
+    val favouriteAuthors get() = space.favouriteAuthors
+
+    /** Which notices also go to the phone's notification bar (this device). */
+    val noticeSwitches = com.mcosta.mybooks.notifications.NoticeSwitches(preferences)
+
     /** The bookcases of the physical library. */
     val bookcases get() = space.bookcases
 

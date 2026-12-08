@@ -124,8 +124,11 @@ import com.mcosta.mybooks.ui.home.shelfLabel
 import com.mcosta.mybooks.ui.library.LibraryScreen
 import com.mcosta.mybooks.ui.library.LibraryViewModel
 import com.mcosta.mybooks.ui.settings.SettingsScreen
+import com.mcosta.mybooks.ui.notifications.FavouriteAuthorsScreen
+import com.mcosta.mybooks.ui.notifications.authorNames
 import com.mcosta.mybooks.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import com.mcosta.mybooks.ui.components.screenFadeMillis
@@ -199,6 +202,7 @@ object Routes {
     fun bookcaseEdit(id: String? = null) = if (id == null) "physical/edit" else "physical/edit?id=$id"
     fun physicalShelf(id: String) = "physical/shelf/$id"
     const val SETTINGS = "settings"
+    const val FAVOURITE_AUTHORS = "favourite-authors"
     const val FRIENDS = "friends?tab={tab}"
     const val ACTIVITY = "activity"
     const val RELEASES = "releases"
@@ -732,10 +736,15 @@ fun MyBooksNavHost(
             }
             screen(Routes.SETTINGS) {
                 SettingsScreen(
-                    viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts) },
+                    viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts, noticeSwitches = container.noticeSwitches, noticePlatform = services.notices) },
                     accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
+                    onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
                 )
+            }
+            screen(Routes.FAVOURITE_AUTHORS) {
+                val authors = remember { container.repository.observeBooks(null, "").map { books -> authorNames(books.map { it.authors }) } }
+                FavouriteAuthorsScreen(container.favouriteAuthors, authors, onBack = { nav.popBackStack() })
             }
             if (social != null) {
                 val toCommunity = {
