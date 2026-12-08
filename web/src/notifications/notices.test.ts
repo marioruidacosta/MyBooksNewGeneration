@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
 import type { ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
-import { emptyState, notices, remember, trackProgress, trimmed, type NoticeInputs, type NoticeState } from './notices'
+import { allNotices, emptyState, notices, remember, trackProgress, trimmed, type NoticeInputs, type NoticeState } from './notices'
 
 // The same cases as the app's NoticesTest.
 const at = (text: string) => Date.parse(`${text}:00Z`)
@@ -118,5 +118,16 @@ describe('the bell', () => {
     expect(state.firstSeen['request:rui']).toBe(now)
     expect(remember(state, all, now + 3_600_000).firstSeen['request:rui']).toBe(now)
     expect(trimmed({ ...state, firstSeen: { x: now - 31 * DAY } }, now).firstSeen).toEqual({})
+  })
+
+  it('aLongPendingRequestStaysSeenInsteadOfComingBackNew', () => {
+    const start = at('2026-11-01T10:00')
+    const pending = inputs({ requests: [rui] })
+    let state = remember(emptyState, allNotices(pending, emptyState, start, opts), start)
+    const later = start + 40 * DAY
+    const produced = allNotices(pending, state, later, opts)
+    state = trimmed(remember(state, produced, later), later, new Set(produced.map((n) => n.id)))
+    expect(state.firstSeen['request:rui']).toBe(start)
+    expect(notices(pending, state, later, opts)).toEqual([])
   })
 })

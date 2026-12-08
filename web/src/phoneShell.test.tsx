@@ -173,6 +173,10 @@ describe('the phone layout', () => {
       const tools = search.closest('.app-bar__tools')
       expect(tools).not.toBeNull()
       expect(tools).toContainElement(screen.getByText('Saved'))
+      // Jump, then the bell, then Saved.
+      const bell = within(tools as HTMLElement).getByRole('button', { name: /^Notifications/ })
+      expect(search.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(bell.compareDocumentPosition(screen.getByText('Saved')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       unmount()
     }
   })

@@ -126,6 +126,9 @@ import com.mcosta.mybooks.ui.library.LibraryViewModel
 import com.mcosta.mybooks.ui.settings.SettingsScreen
 import com.mcosta.mybooks.ui.notifications.FavouriteAuthorsScreen
 import com.mcosta.mybooks.ui.notifications.authorNames
+import com.mcosta.mybooks.ui.notifications.NoticesBell
+import com.mcosta.mybooks.ui.notifications.NoticesViewModel
+import com.mcosta.mybooks.notifications.NoticeTarget
 import com.mcosta.mybooks.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -150,6 +153,16 @@ import com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel
 import com.mcosta.mybooks.ui.physical.ShelfScreen
 import com.mcosta.mybooks.ui.physical.WithoutPlaceScreen
 import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Where a notice opens. New in Portugal opens on its newest month, the one notices are about. */
+internal fun noticeRoute(target: NoticeTarget): String = when (target) {
+    is NoticeTarget.YearReview -> Routes.yearReview(target.year)
+    NoticeTarget.Suggestions, NoticeTarget.Feed -> Routes.ACTIVITY
+    NoticeTarget.People -> Routes.friends(tab = 1)
+    is NoticeTarget.Person -> Routes.profile(target.id)
+    is NoticeTarget.Book -> Routes.book(target.id)
+    is NoticeTarget.Releases -> Routes.RELEASES
+}
 
 object Routes {
     /** The home screen: Reading, your reading activity and the shelves. */
@@ -380,6 +393,10 @@ fun MyBooksNavHost(
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenShelf = { nav.navigate(Routes.shelf(it)) },
                     onOpenSearch = { nav.navigate(Routes.SEARCH) },
+                    bell = {
+                        val notices = viewModel { NoticesViewModel(container.noticeCenter, services.notices?.let { p -> { p.enable() } }) }
+                        NoticesBell(notices, onOpen = { nav.navigate(noticeRoute(it)) }, onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) })
+                    },
                     onOpenReadingActivity = { nav.navigate(Routes.readingActivity(it)) },
                     suggestions = suggestions,
                     onOpenSuggestion = openSuggestion,

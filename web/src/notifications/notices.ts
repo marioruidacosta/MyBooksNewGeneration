@@ -70,9 +70,9 @@ export function remember(state: NoticeState, shown: Notice[], now: number): Noti
   return { ...state, firstSeen }
 }
 
-/** Without what is older than KEEP_DAYS (ids no longer shown drop out of read with them). */
-export function trimmed(state: NoticeState, now: number): NoticeState {
-  const firstSeen = Object.fromEntries(Object.entries(state.firstSeen).filter(([, t]) => now - t <= KEEP_DAYS * DAY))
+/** Without what is older than KEEP_DAYS, except what is still [produced] (a request still pending stays seen). */
+export function trimmed(state: NoticeState, now: number, produced: Set<string> = new Set()): NoticeState {
+  const firstSeen = Object.fromEntries(Object.entries(state.firstSeen).filter(([id, t]) => produced.has(id) || now - t <= KEEP_DAYS * DAY))
   return { ...state, firstSeen, read: state.read.filter((id) => id in firstSeen) }
 }
 
@@ -86,6 +86,19 @@ const names = (list: string[]) =>
 
 /** The bell's list: newest first, the last KEEP_DAYS days, at most MAX_NOTICES. The same rules as the app's. */
 export function notices(inputs: NoticeInputs, state: NoticeState, now: number, opts: { timeZone?: string } = {}): Notice[] {
+  return shown(allNotices(inputs, state, now, opts), now)
+}
+
+/** [all]'s newest first, the last KEEP_DAYS days, at most MAX_NOTICES. */
+export function shown(all: Notice[], now: number): Notice[] {
+  return all
+    .filter((n) => now - n.at <= KEEP_DAYS * DAY)
+    .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .slice(0, MAX_NOTICES)
+}
+
+/** Every notice the inputs make, however old, in no order. */
+export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number, opts: { timeZone?: string } = {}): Notice[] {
   const out: Notice[] = []
   const add = (id: string, kind: NoticeKind, text: string, at: number | null, target: NoticeTarget, phone: boolean) => {
     out.push({ id, kind, text, at: at ?? state.firstSeen[id] ?? now, target, phone })
@@ -153,7 +166,4 @@ export function notices(inputs: NoticeInputs, state: NoticeState, now: number, o
   }
 
   return out
-    .filter((n) => now - n.at <= KEEP_DAYS * DAY)
-    .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
-    .slice(0, MAX_NOTICES)
 }

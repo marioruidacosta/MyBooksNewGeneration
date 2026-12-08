@@ -44,7 +44,11 @@ import { CommunityProvider } from './community/CommunityProvider'
 import { shelfIds } from './physical/model'
 import { bookcasesOf } from './physical/places'
 import { FollowSuggestions, SuggestionBadge } from './community/SuggestionBadge'
-import type { CommunityNav } from './community/useCommunity'
+import { CommunityContext, type CommunityNav } from './community/useCommunity'
+import { Bell } from './notifications/Bell'
+import { gatherInputs } from './notifications/noticeCenter'
+import type { NoticeTarget } from './notifications/notices'
+import { releasesClient } from './releases/releasesClient'
 import type { ChallengeFocus } from './year/activityCards'
 import { InstallHint } from './pwa/InstallHint'
 import { APP_NAME } from './appName'
@@ -92,6 +96,26 @@ function Jump({ store, compact }: { store: Store; compact: boolean }) {
       onAddIsbn={(isbn) => void navigate({ to: '/add', search: { isbn } })}
     />
   )
+}
+
+/** The bell, made from the library, the community (when joined) and New in Portugal. */
+function NoticesBell({ store }: { store: Store }) {
+  const api = useContext(CommunityContext)?.api ?? null
+  const owner = useContext(CoverContext)?.owner ?? null
+  const navigate = useNavigate()
+  const source = useCallback((now: number) => gatherInputs(store, api, owner, releasesClient(), now), [store, api, owner])
+  const open = (t: NoticeTarget) => {
+    switch (t.to) {
+      case 'year-review': return void navigate({ to: '/review', search: { year: t.year } })
+      case 'suggestions':
+      case 'feed': return void navigate({ to: '/community' })
+      case 'people': return void navigate({ to: '/community/people' })
+      case 'person': return void navigate({ to: '/community/person/$id', params: { id: t.id } })
+      case 'book': return void navigate({ to: '/book/$id', params: { id: t.id } })
+      case 'releases': return void navigate({ to: '/releases' })
+    }
+  }
+  return <Bell source={source} onOpen={open} onFavouriteAuthors={() => void navigate({ to: '/favourite-authors' })} />
 }
 
 /** The community for the signed-in account's pages; its profile is loaded when a page first needs it. */
@@ -145,6 +169,7 @@ function Shell() {
           )}
           <div className="app-bar__tools">
             <Jump store={store} compact={phone} />
+            <NoticesBell store={store} />
             <SaveBadge store={store} />
           </div>
           {!phone && <ThemeSwitch />}

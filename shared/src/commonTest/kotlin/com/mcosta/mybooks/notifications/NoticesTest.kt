@@ -147,4 +147,16 @@ class NoticesTest {
         assertEquals(now, state.remember(all, now + 1.hours).firstSeen["request:rui"])
         assertTrue(state.copy(firstSeen = mapOf("x" to now - 31.days)).trimmed(now).firstSeen.isEmpty())
     }
+
+    @Test
+    fun aLongPendingRequestStaysSeenInsteadOfComingBackNew() {
+        val start = at("2026-11-01T10:00")
+        val pending = inputs(requests = listOf(rui))
+        var state = empty.remember(allNotices(pending, empty, start, zone), start)
+        val later = start + 40.days
+        val produced = allNotices(pending, state, later, zone)
+        state = state.remember(produced, later).trimmed(later, produced.map { it.id }.toSet())
+        assertEquals(start, state.firstSeen["request:rui"])
+        assertTrue(notices(pending, state, later, zone).isEmpty())
+    }
 }

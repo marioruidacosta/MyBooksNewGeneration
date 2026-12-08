@@ -1560,6 +1560,17 @@ button.challenge-list__open:hover:not(:disabled) { background: none; color: var(
   font-size: 0.6875rem; font-weight: 700; line-height: 1;
 }
 .bottom-bar a { position: relative; }
+.bell {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+}
+.bell .nav-badge { position: absolute; top: 0.25rem; right: 0.125rem; margin-left: 0; }
+.notices { list-style: none; margin: 0 0 0.75rem; padding: 0; max-height: 60vh; overflow-y: auto; }
+.notice {
+  display: block; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.25rem; border: 0; border-bottom: 1px solid var(--rule);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.notice--unread { font-weight: 700; }
 .bottom-bar .nav-badge { position: absolute; top: 0.25rem; left: calc(50% + 0.25rem); margin-left: 0; }
 
 /* The physical library: the bookcases in your home */

@@ -61,9 +61,9 @@ data class NoticeState(
     fun remember(shown: List<Notice>, now: Instant): NoticeState =
         copy(firstSeen = firstSeen + shown.filter { it.id !in firstSeen }.associate { it.id to now })
 
-    /** Without what is older than [KEEP_DAYS] (ids no longer shown drop out of read and told with them). */
-    fun trimmed(now: Instant): NoticeState {
-        val kept = firstSeen.filterValues { now - it <= KEEP_DAYS.days }
+    /** Without what is older than [KEEP_DAYS], except what is still [produced] (a request still pending stays seen). */
+    fun trimmed(now: Instant, produced: Set<String> = emptySet()): NoticeState {
+        val kept = firstSeen.filter { (id, t) -> id in produced || now - t <= KEEP_DAYS.days }
         return copy(firstSeen = kept, read = read.filterTo(mutableSetOf()) { it in kept }, told = told.filterTo(mutableSetOf()) { it in kept })
     }
 }
@@ -93,7 +93,16 @@ private fun names(list: List<String>, more: (Int) -> String): String = when (lis
 }
 
 /** The bell's list: newest first, the last [KEEP_DAYS] days, at most [MAX_NOTICES]. The same rules as the webapp's. */
-fun notices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZone): List<Notice> {
+fun notices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZone): List<Notice> =
+    shown(allNotices(inputs, state, now, zone), now)
+
+/** [all]'s newest first, the last [KEEP_DAYS] days, at most [MAX_NOTICES]. */
+fun shown(all: List<Notice>, now: Instant): List<Notice> = all.filter { now - it.at <= KEEP_DAYS.days }
+    .sortedWith(compareByDescending<Notice> { it.at }.thenBy { it.id })
+    .take(MAX_NOTICES)
+
+/** Every notice the inputs make, however old, in no order. */
+fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZone): List<Notice> {
     val out = mutableListOf<Notice>()
     fun add(id: String, kind: NoticeKind, text: String, at: Instant?, target: NoticeTarget, phone: Boolean) {
         out += Notice(id, kind, text, at ?: state.firstSeen[id] ?: now, target, phone)
@@ -156,7 +165,5 @@ fun notices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZo
         }
     }
 
-    return out.filter { now - it.at <= KEEP_DAYS.days }
-        .sortedWith(compareByDescending<Notice> { it.at }.thenBy { it.id })
-        .take(MAX_NOTICES)
+    return out
 }
