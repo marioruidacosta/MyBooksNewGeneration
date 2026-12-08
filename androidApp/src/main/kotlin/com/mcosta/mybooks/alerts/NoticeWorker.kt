@@ -64,7 +64,11 @@ class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
         /** One notification per notice; tapping it opens what the notice is about. */
         fun notify(context: Context, notice: Notice) {
-            if (!allowed(context)) return
+            // Checked here, where lint sees it next to the call.
+            if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) return
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, "Notices", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Your year in review, friends, reading reminders and favourite authors"
