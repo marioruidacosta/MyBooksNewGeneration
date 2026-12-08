@@ -2,8 +2,10 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Book } from '../sync/model'
-import { ReviewCard } from './YearReviewPage'
+import { CommunityError } from '../community/api'
+import { PublishReview, ReviewCard } from './YearReviewPage'
 import { yearReview } from './readingStats'
+import { cardData, forFriends } from './reviewCard'
 
 function book(id: string, over: Partial<Book> = {}): Book {
   return {
@@ -27,7 +29,7 @@ describe('a year in review, as in the app', () => {
     // With reduced motion the numbers show at once instead of counting up.
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {} }))
     const onOpen = vi.fn()
-    render(<ReviewCard review={yearReview(books, 2026, 10)} onOpen={onOpen} />)
+    render(<ReviewCard card={cardData(yearReview(books, 2026, 10))} onOpen={onOpen} />)
     const card = screen.getByRole('article', { name: 'My 2026 in books' })
     expect(within(card).getByText('1 400')).toBeInTheDocument()
     expect(within(card).getByText('books')).toBeInTheDocument()
@@ -46,13 +48,48 @@ describe('a year in review, as in the app', () => {
   })
 
   it('aDoneChallengeCelebrates', () => {
-    render(<ReviewCard review={yearReview(books, 2026, 3)} onOpen={vi.fn()} />)
+    render(<ReviewCard card={cardData(yearReview(books, 2026, 3))} onOpen={vi.fn()} />)
     expect(screen.getByText('Reading challenge done: 3 of 3 🎉')).toBeInTheDocument()
   })
 
   it('aYearWithoutBooksSaysSo', () => {
-    render(<ReviewCard review={yearReview([], 2026, null)} onOpen={vi.fn()} />)
+    render(<ReviewCard card={cardData(yearReview([], 2026, null))} onOpen={vi.fn()} />)
     expect(screen.getByText('No books finished in 2026.')).toBeInTheDocument()
     expect(screen.queryByText('Libravio')).not.toBeInTheDocument()
+  })
+
+  it('aFriendsCardOpensNothing', () => {
+    render(<ReviewCard card={forFriends(cardData(yearReview(books, 2026, 10)))} />)
+    const card = screen.getByRole('article', { name: 'My 2026 in books' })
+    expect(within(card).queryAllByRole('button')).toHaveLength(0)
+    expect(within(card).getByText('Memorial do Convento · 1 200 pages')).toBeInTheDocument()
+  })
+})
+
+describe('publishing the year in review', () => {
+  const card = cardData(yearReview([
+    book('Stoner', { dateRead: day(2026, 5, 1), rating: 5, coverUrl: 'data:image/png;base64,AAA' }),
+    book('Os Maias', { dateRead: day(2026, 5, 2), rating: 4, coverUrl: 'https://covers.example/maias.jpg' }),
+  ], 2026, null))
+
+  it('sendsTheFriendsSnapshotAndThenOffersAnUpdate', async () => {
+    localStorage.clear()
+    const publish = vi.fn(async () => 7)
+    const user = userEvent.setup()
+    render(<PublishReview year={2026} card={card} publish={publish} />)
+    await user.click(screen.getByRole('button', { name: 'Publish to community' }))
+    const sent = (publish.mock.calls[0] as unknown[])[0] as typeof card
+    expect(sent.books).toBe(2)
+    expect(sent.mosaic.map((b) => b.cover).sort()).toEqual(['https://covers.example/maias.jpg', null])
+    expect(sent.mosaic.every((b) => b.bookId === null)).toBe(true)
+    expect(await screen.findByRole('button', { name: 'Published · Update' })).toBeTruthy()
+  })
+
+  it('withSharingOffSaysWhatToTurnOn', async () => {
+    localStorage.clear()
+    const user = userEvent.setup()
+    render(<PublishReview year={2026} card={card} publish={() => Promise.reject(new CommunityError('sharing_off', 'sharing_off'))} />)
+    await user.click(screen.getByRole('button', { name: 'Publish to community' }))
+    expect(await screen.findByText('Turn on sharing your activity to publish')).toBeTruthy()
   })
 })

@@ -54,6 +54,7 @@ import com.mcosta.mybooks.sync.SyncStatus
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -288,6 +289,23 @@ class AppContainer(
 
     /** Tags shown as rows on the home screen. */
     val pinnedTags get() = space.pinnedTags
+
+    /** The authors whose new books the bell tells about (synced with the library). */
+    val favouriteAuthors get() = space.favouriteAuthors
+
+    /** Which notices also go to the phone's notification bar (this device). */
+    val noticeSwitches = com.mcosta.mybooks.notifications.NoticeSwitches(preferences)
+
+    /** The bell's list, made from the library (the open one), the community and New in Portugal. */
+    val noticeCenter by lazy {
+        val source = com.mcosta.mybooks.notifications.NoticeSource(
+            library = { repository.observeBooks(null, "").first() },
+            social = social,
+            favouriteAuthors = { favouriteAuthors.names.value },
+            releases = releases,
+        )
+        com.mcosta.mybooks.notifications.NoticeCenter(source::load, com.mcosta.mybooks.notifications.NoticeStore(preferences))
+    }
 
     /** The bookcases of the physical library. */
     val bookcases get() = space.bookcases

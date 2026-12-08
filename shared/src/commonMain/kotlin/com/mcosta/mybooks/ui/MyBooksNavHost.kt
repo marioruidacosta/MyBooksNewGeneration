@@ -124,8 +124,14 @@ import com.mcosta.mybooks.ui.home.shelfLabel
 import com.mcosta.mybooks.ui.library.LibraryScreen
 import com.mcosta.mybooks.ui.library.LibraryViewModel
 import com.mcosta.mybooks.ui.settings.SettingsScreen
+import com.mcosta.mybooks.ui.notifications.FavouriteAuthorsScreen
+import com.mcosta.mybooks.ui.notifications.authorNames
+import com.mcosta.mybooks.ui.notifications.NoticesBell
+import com.mcosta.mybooks.ui.notifications.NoticesViewModel
+import com.mcosta.mybooks.notifications.NoticeTarget
 import com.mcosta.mybooks.ui.settings.SettingsViewModel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import com.mcosta.mybooks.ui.components.screenFadeMillis
@@ -147,6 +153,16 @@ import com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel
 import com.mcosta.mybooks.ui.physical.ShelfScreen
 import com.mcosta.mybooks.ui.physical.WithoutPlaceScreen
 import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Where a notice opens. New in Portugal opens on its newest month, the one notices are about. */
+fun noticeRoute(target: NoticeTarget): String = when (target) {
+    is NoticeTarget.YearReview -> Routes.yearReview(target.year)
+    NoticeTarget.Suggestions, NoticeTarget.Feed -> Routes.ACTIVITY
+    NoticeTarget.People -> Routes.friends(tab = 1)
+    is NoticeTarget.Person -> Routes.profile(target.id)
+    is NoticeTarget.Book -> Routes.book(target.id)
+    is NoticeTarget.Releases -> Routes.RELEASES
+}
 
 object Routes {
     /** The home screen: Reading, your reading activity and the shelves. */
@@ -199,6 +215,7 @@ object Routes {
     fun bookcaseEdit(id: String? = null) = if (id == null) "physical/edit" else "physical/edit?id=$id"
     fun physicalShelf(id: String) = "physical/shelf/$id"
     const val SETTINGS = "settings"
+    const val FAVOURITE_AUTHORS = "favourite-authors"
     const val FRIENDS = "friends?tab={tab}"
     const val ACTIVITY = "activity"
     const val RELEASES = "releases"
@@ -376,6 +393,10 @@ fun MyBooksNavHost(
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onOpenShelf = { nav.navigate(Routes.shelf(it)) },
                     onOpenSearch = { nav.navigate(Routes.SEARCH) },
+                    bell = {
+                        val notices = viewModel { NoticesViewModel(container.noticeCenter, services.notices?.let { p -> { p.enable() } }) }
+                        NoticesBell(notices, onOpen = { nav.navigate(noticeRoute(it)) }, onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) })
+                    },
                     onOpenReadingActivity = { nav.navigate(Routes.readingActivity(it)) },
                     suggestions = suggestions,
                     onOpenSuggestion = openSuggestion,
@@ -516,7 +537,12 @@ fun MyBooksNavHost(
             screen(Routes.YEAR_REVIEW, arguments = listOf(navArgument("year") { type = NavType.IntType })) { entry ->
                 val year = entry.savedStateHandle.get<Int>("year")!!
                 YearReviewScreen(
-                    viewModel = viewModel { YearReviewViewModel(container.repository, container.challenges, year) },
+                    viewModel = viewModel {
+                        // Publishing needs a community profile (the person's activity is what friends see).
+                        val publisher: (suspend (com.mcosta.mybooks.domain.ReviewCardData) -> Unit)? =
+                            social?.takeIf { sharing.hasProfile }?.let { s -> { card -> s.activity.publishYearReview(card) } }
+                        YearReviewViewModel(container.repository, container.challenges, year, publisher = publisher, prefs = container.preferences)
+                    },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }
@@ -732,10 +758,15 @@ fun MyBooksNavHost(
             }
             screen(Routes.SETTINGS) {
                 SettingsScreen(
-                    viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts) },
+                    viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts, noticeSwitches = container.noticeSwitches, noticePlatform = services.notices) },
                     accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
+                    onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
                 )
+            }
+            screen(Routes.FAVOURITE_AUTHORS) {
+                val authors = remember { container.repository.observeBooks(null, "").map { books -> authorNames(books.map { it.authors }) } }
+                FavouriteAuthorsScreen(container.favouriteAuthors, authors, onBack = { nav.popBackStack() })
             }
             if (social != null) {
                 val toCommunity = {

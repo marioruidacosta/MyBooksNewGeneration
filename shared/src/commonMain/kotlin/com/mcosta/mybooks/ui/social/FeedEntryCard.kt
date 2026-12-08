@@ -1,5 +1,15 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.activity.ReviewCard
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
+import kotlin.math.roundToInt
+import com.mcosta.mybooks.ui.activity.groupedNumber
+import com.mcosta.mybooks.domain.ReviewCardData
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -109,8 +119,11 @@ fun FeedEntryCard(
                 modifier = Modifier.clickable { reviewExpanded = !reviewExpanded },
             )
         }
+        val card = entry.yearReview
+        if (card != null) YearReviewPanel(card)
+        entry.book?.let { book ->
         BookPanel(
-            book = entry.book,
+            book = book,
             progress = entry.progress.takeIf { entry.kind == ActivityKind.PROGRESS },
             shelf = shelf,
             onBook = onBook,
@@ -118,6 +131,7 @@ fun FeedEntryCard(
             onWantToBuy = onWantToBuy,
             onOpenMine = onOpenMine,
         )
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onLike != null) {
                 IconButton(onClick = onLike, modifier = Modifier.size(40.dp)) {
@@ -207,3 +221,34 @@ private fun BookPanel(
         }
     }
 }
+
+/** A published year in review in the feed: its numbers, and the whole card on request (as the webapp's dialog). */
+@Composable
+private fun YearReviewPanel(card: ReviewCardData) {
+    val colors = MaterialTheme.colorScheme
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainerLow).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text("My ${card.year} in books", style = MaterialTheme.typography.titleMedium)
+        Text(yearReviewNumbers(card), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        TextButton(onClick = { open = true }) { Text("See the card") }
+    }
+    if (open) {
+        Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Column(Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState())) {
+                ReviewCard(card, onOpenBook = null)
+                TextButton(onClick = { open = false }, modifier = Modifier.align(Alignment.End)) { Text("Close") }
+            }
+        }
+    }
+}
+
+/** "42 books · 12 300 pages · 4.1 ★", as on the card. */
+internal fun yearReviewNumbers(card: ReviewCardData): String = listOfNotNull(
+    "${card.books} ${if (card.books == 1) "book" else "books"}",
+    "${groupedNumber(card.pages)} pages",
+    card.average?.let { "${(it * 10).roundToInt() / 10.0} ★" },
+).joinToString(" · ")
+

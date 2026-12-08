@@ -29,6 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.mcosta.mybooks.notifications.NoticeSwitches
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.Look
@@ -62,12 +64,15 @@ fun SettingsScreen(
     /** Null when opened from the bottom bar: no back arrow. */
     accountLabel: String? = null,
     onOpenAccount: (() -> Unit)? = null,
+    /** Opens the favourite authors page; null hides its row. */
+    onOpenFavouriteAuthors: (() -> Unit)? = null,
 ) {
     val message by viewModel.message.collectAsStateWithLifecycle()
     val coverProgress by viewModel.coverProgress.collectAsStateWithLifecycle()
     val look by viewModel.look.collectAsStateWithLifecycle()
     val alertsOn by viewModel.alertsOn.collectAsStateWithLifecycle()
     val suggestionAlertsOn by viewModel.suggestionAlertsOn.collectAsStateWithLifecycle()
+    val noticesOn by viewModel.noticesOn.collectAsStateWithLifecycle()
 
     Scaffold(
         topBar = {
@@ -118,7 +123,7 @@ fun SettingsScreen(
                 }
             } }
             HorizontalDivider()
-            if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable) {
+            if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable || viewModel.noticeSwitchesAvailable || onOpenFavouriteAuthors != null) {
                 Text("Notifications", style = MaterialTheme.typography.titleMedium)
                 if (viewModel.alertsAvailable) Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -141,6 +146,22 @@ fun SettingsScreen(
                         )
                     }
                     Switch(checked = suggestionAlertsOn, onCheckedChange = viewModel::setSuggestionAlerts)
+                }
+                if (viewModel.noticeSwitchesAvailable) for (switch in NoticeSwitches.Switch.entries) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(switch.label, style = MaterialTheme.typography.bodyLarge)
+                            Text(switch.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Switch(
+                            checked = noticesOn[switch] == true,
+                            onCheckedChange = { viewModel.setNotice(switch, it) },
+                            modifier = Modifier.testTag("notice-switch:${switch.label}"),
+                        )
+                    }
+                }
+                if (onOpenFavouriteAuthors != null) {
+                    OutlinedButton(onClick = onOpenFavouriteAuthors, modifier = Modifier.fillMaxWidth()) { Text("Choose favourite authors") }
                 }
                 HorizontalDivider()
             }

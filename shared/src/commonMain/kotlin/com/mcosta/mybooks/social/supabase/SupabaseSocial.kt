@@ -14,6 +14,8 @@ import com.mcosta.mybooks.social.model.BookReview
 import com.mcosta.mybooks.social.model.BookScore
 import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.CommunitySuggestion
+import com.mcosta.mybooks.social.model.CommunityNews
+import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FriendReading
 import com.mcosta.mybooks.social.model.FriendWithBook
@@ -76,6 +78,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Instant
 import kotlin.time.Clock
 
 /** The app's social services on a real Supabase project. */
@@ -151,6 +154,7 @@ internal fun mapSocialError(e: Throwable): SocialException = when {
     e is PostgrestRestException && e.code == "23505" -> SocialException(SocialException.Kind.USERNAME_TAKEN, "username taken", e)
     e is PostgrestRestException && e.code == "P0002" -> SocialException(SocialException.Kind.NOT_AVAILABLE, "not available", e)
     e is PostgrestRestException && e.code == "P0429" -> SocialException(SocialException.Kind.TOO_MANY, "too many", e)
+    e is PostgrestRestException && e.code == "P0403" -> SocialException(SocialException.Kind.SHARING_OFF, "sharing off", e)
     e is PostgrestRestException && e.code == "22023" -> SocialException(SocialException.Kind.REJECTED, "rejected", e)
     else -> SocialException(SocialException.Kind.OTHER, e.message ?: "error", e)
 }
@@ -402,7 +406,8 @@ internal class SupabaseSocial(
     private fun page(rows: List<FeedRow>): FeedPage {
         val entries = rows.map { it.toEntry(::avatarUrl, ::coverLink) }
         val next = entries.takeIf { it.size >= FEED_PAGE_SIZE }?.last()?.let { FeedCursor(it.createdAt, it.id) }
-        return FeedPage(entries, next)
+        // A year in review whose card this version can't read is left out (the page still continues after it).
+        return FeedPage(entries.filter { it.book != null || it.yearReview != null }, next)
     }
 
     private fun JsonObjectBuilder.putCursor(cursor: FeedCursor?) {
@@ -431,14 +436,14 @@ internal class SupabaseSocial(
         }
 
         override suspend fun feed(scope: FeedScope, cursor: FeedCursor?): FeedPage = call {
-            page(client.postgrest.rpc("feed", buildJsonObject {
+            page(client.postgrest.rpc("feed_v2", buildJsonObject {
                 put("scope", scope.name.lowercase())
                 putCursor(cursor)
             }).decodeList<FeedRow>())
         }
 
         override suspend fun personActivity(userId: String, cursor: FeedCursor?): FeedPage = call {
-            page(client.postgrest.rpc("person_activity", buildJsonObject {
+            page(client.postgrest.rpc("person_activity_v2", buildJsonObject {
                 put("person", userId)
                 putCursor(cursor)
             }).decodeList<FeedRow>())
@@ -457,6 +462,18 @@ internal class SupabaseSocial(
         override suspend fun likers(activityId: Long): List<Person> = call {
             client.postgrest.rpc("likers", buildJsonObject { put("activity", activityId) })
                 .decodeList<ProfileRow>().map { it.toPerson(::avatarUrl) }
+        }
+
+        override suspend fun communityNews(since: Instant): List<CommunityNews> = call {
+            client.postgrest.rpc("community_news", buildJsonObject { put("since", since.toString()) })
+                .decodeList<CommunityNewsRow>().mapNotNull { it.toNews(::avatarUrl) }
+        }
+
+        override suspend fun publishYearReview(card: ReviewCardData): Long = call {
+            client.postgrest.rpc("publish_year_review", buildJsonObject {
+                put("p_year", card.year)
+                put("p_summary", Json.parseToJsonElement(card.toJson()))
+            }).decodeAs<Long>()
         }
 
         override suspend fun bookScore(isbn: String): BookScore = call {

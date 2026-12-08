@@ -56,13 +56,13 @@ describe('the phone layout', () => {
     // The page being shown is marked, for assistive technology and for the eye.
     expect(within(bar).getByRole('link', { name: 'Library' })).toHaveAttribute('aria-current', 'page')
 
-    // The rest is under More: the year, the news, Import, Tidy up, the theme and signing out.
+    // The rest is under More: the news, Import, Tidy up, the theme and signing out.
     const more = within(bar).getByRole('button', { name: 'More' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
     await user.click(more)
     expect(more).toHaveAttribute('aria-expanded', 'true')
     const menu = screen.getByRole('dialog', { name: 'More' })
-    expect(within(menu).getByRole('link', { name: 'Year in books' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/year')
+    expect(within(menu).queryByRole('link', { name: 'Year in books' })).not.toBeInTheDocument()
     expect(within(menu).getByRole('link', { name: 'Physical library' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/physical')
     expect(within(menu).getByRole('link', { name: 'Book news' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/news')
     expect(within(menu).getByRole('link', { name: 'Import' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/import')
@@ -80,7 +80,7 @@ describe('the phone layout', () => {
     await user.click(within(bar).getByRole('button', { name: 'More' }))
     const menu = screen.getByRole('dialog', { name: 'More' })
     expect(within(menu).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Physical library', 'Book news', 'Year in books', 'Quotes', 'Import', 'Tidy up',
+      'Physical library', 'Book news', 'Quotes', 'Import', 'Tidy up',
     ])
     // Then the theme, then signing out, last.
     const theme = within(menu).getByText('Theme')
@@ -155,14 +155,30 @@ describe('the phone layout', () => {
     expect(within(bar).getByRole('button', { name: 'More' })).not.toHaveAttribute('data-current')
   })
 
-  it('choosingYearOrNewsFromTheSheetPutsFocusOnTheNewPage', async () => {
+  it('choosingNewsFromTheSheetPutsFocusOnTheNewPage', async () => {
     setPhone(true)
     const user = userEvent.setup({ delay: null })
     render(<App createApi={() => api} />)
     const bar = await screen.findByRole('navigation', { name: 'Main' })
     await user.click(within(bar).getByRole('button', { name: 'More' }))
-    await user.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('link', { name: 'Year in books' }))
-    await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Year in books' })).toHaveFocus())
+    await user.click(within(screen.getByRole('dialog', { name: 'More' })).getByRole('link', { name: 'Book news' }))
+    await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Book news' })).toHaveFocus())
+  })
+
+  it('theSearchSitsBesideSaved', async () => {
+    for (const phone of [true, false]) {
+      setPhone(phone)
+      const { unmount } = render(<App createApi={() => api} />)
+      const search = await screen.findByRole('button', { name: /Jump to a book/ })
+      const tools = search.closest('.app-bar__tools')
+      expect(tools).not.toBeNull()
+      expect(tools).toContainElement(screen.getByText('Saved'))
+      // Jump, then the bell, then Saved.
+      const bell = within(tools as HTMLElement).getByRole('button', { name: /^Notifications/ })
+      expect(search.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(bell.compareDocumentPosition(screen.getByText('Saved')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      unmount()
+    }
   })
 
   it('theJumpBoxStaysReachableWithASearchIconInsteadOfTheKeyHint', async () => {
@@ -177,7 +193,7 @@ describe('the phone layout', () => {
     render(<App createApi={() => api} />)
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
     expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Quotes', 'Year in books', 'Book news', 'New in Portugal',
+      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Quotes', 'Book news', 'New in Portugal',
     ])
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ctrl K|⌘ K/)).toBeInTheDocument()

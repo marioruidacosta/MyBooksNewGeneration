@@ -1,0 +1,162 @@
+package com.mcosta.mybooks.notifications
+
+import com.mcosta.mybooks.data.releases.ReleaseBook
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.ReviewCardData
+import com.mcosta.mybooks.social.model.ActivityKind
+import com.mcosta.mybooks.social.model.BookSuggestion
+import com.mcosta.mybooks.social.model.CommunityNews
+import com.mcosta.mybooks.social.model.FeedBook
+import com.mcosta.mybooks.social.model.FeedEntry
+import com.mcosta.mybooks.social.model.Person
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Instant
+
+// The same cases as the webapp's notices.test.ts.
+class NoticesTest {
+    private val zone = TimeZone.UTC
+    private fun at(text: String): Instant = LocalDateTime.parse(text).toInstant(zone)
+    private val ana = Person("ana", "ana", "Ana", null)
+    private val rui = Person("rui", "rui", "Rui", null)
+    private val eva = Person("eva", "eva", "Eva", null)
+    private val me = Person("me", "me", "Me", null)
+    private val read2026 = Book(id = 1, title = "Stoner", status = ReadingStatus.READ, dateRead = at("2026-03-01T12:00").toEpochMilliseconds())
+    private fun inputs(
+        library: List<Book> = emptyList(), suggestions: List<BookSuggestion> = emptyList(), requests: List<Person> = emptyList(),
+        news: List<CommunityNews> = emptyList(), feed: List<FeedEntry> = emptyList(), releases: Map<String, List<ReleaseBook>> = emptyMap(),
+        favourites: List<String> = emptyList(),
+    ) = NoticeInputs(library, suggestions, requests, news, feed, "me", releases, favourites)
+    private val empty = NoticeState()
+
+    @Test
+    fun theYearInReviewComesInItsLastWeek() {
+        val lib = inputs(library = listOf(read2026))
+        assertTrue(notices(lib, empty, at("2026-12-24T23:00"), zone).none { it.kind == NoticeKind.YEAR_REVIEW })
+        val n = notices(lib, empty, at("2026-12-25T08:00"), zone).single { it.kind == NoticeKind.YEAR_REVIEW }
+        assertEquals(Triple("year:2026", "Your 2026 in review is ready", NoticeTarget.YearReview(2026)), Triple(n.id, n.text, n.target))
+        assertTrue(n.phone)
+        // A year with no books read: nothing to review.
+        assertTrue(notices(inputs(), empty, at("2026-12-28T08:00"), zone).isEmpty())
+    }
+
+    @Test
+    fun suggestionsRequestsLikesAndAcceptedRequests() {
+        val s = BookSuggestion(9, rui, FeedBook("s", null, "Ensaio sobre a Cegueira", "José Saramago", null), "", at("2026-12-01T10:00"), seen = false)
+        val news = listOf(
+            CommunityNews(CommunityNews.Kind.LIKE, ana, 7, ActivityKind.FINISHED, "Os Maias", null, at("2026-12-02T10:00")),
+            CommunityNews(CommunityNews.Kind.LIKE, rui, 8, ActivityKind.YEAR_REVIEW, null, 2026, at("2026-12-03T10:00")),
+            CommunityNews(CommunityNews.Kind.ACCEPTED, eva, null, null, null, null, at("2026-12-04T10:00")),
+        )
+        val state = NoticeState(firstSeen = mapOf("request:ana" to at("2026-12-05T10:00")))
+        val all = notices(inputs(suggestions = listOf(s), requests = listOf(ana), news = news), state, at("2026-12-06T10:00"), zone)
+        assertEquals(
+            listOf(
+                "request:ana" to "Ana wants to be friends",
+                "accepted:eva" to "Eva accepted your friend request",
+                "like:8:rui" to "Rui liked your 2026 in review",
+                "like:7:ana" to "Ana liked your activity on \"Os Maias\"",
+                "suggestion:9" to "Rui suggested \"Ensaio sobre a Cegueira\"",
+            ),
+            all.map { it.id to it.text },
+        )
+        assertEquals(listOf(true, true, true, true, false), all.map { it.phone })
+        assertEquals(listOf(NoticeTarget.People, NoticeTarget.Person("eva"), NoticeTarget.Feed, NoticeTarget.Feed, NoticeTarget.Suggestions), all.map { it.target })
+    }
+
+    private fun entry(id: Long, who: Person, time: String) = FeedEntry(
+        id, who, ActivityKind.FINISHED, null, null, at(time), FeedBook("b$id", null, "T$id", "A", null), null, 0, false,
+    )
+
+    @Test
+    fun friendsActivityIsOneLinePerDayInTheBellOnly() {
+        val feed = listOf(
+            entry(1, ana, "2026-12-06T20:00"), entry(2, rui, "2026-12-06T18:00"), entry(3, ana, "2026-12-06T09:00"),
+            entry(4, eva, "2026-12-06T08:00"), entry(5, me, "2026-12-06T07:00"), entry(6, rui, "2026-12-05T10:00"),
+        )
+        val all = notices(inputs(feed = feed), empty, at("2026-12-07T10:00"), zone)
+        assertEquals(
+            listOf("friends:2026-12-06" to "Ana and 2 others: 4 updates", "friends:2026-12-05" to "Rui: 1 update"),
+            all.map { it.id to it.text },
+        )
+        assertTrue(all.none { it.phone })
+        val two = notices(inputs(feed = feed.take(2)), empty, at("2026-12-07T10:00"), zone).single()
+        assertEquals("Ana and Rui: 2 updates", two.text)
+    }
+
+    @Test
+    fun aStalledBookRemindsOnceAfterTwoWeeks() {
+        val ulysses = Book(id = 3, title = "Ulysses", status = ReadingStatus.READING, currentPage = 120)
+        val start = at("2026-12-01T10:00")
+        var progress = trackProgress(listOf(ulysses), emptyMap(), start)
+        assertEquals(ProgressSeen("120", start), progress["3"])
+        val lib = inputs(library = listOf(ulysses))
+        assertTrue(notices(lib, NoticeState(progress = progress), start + 13.days, zone).isEmpty())
+        val n = notices(lib, NoticeState(progress = progress), start + 16.days, zone).single()
+        assertEquals("No progress on \"Ulysses\" for 16 days", n.text)
+        assertEquals(NoticeTarget.Book(3), n.target)
+        // Moving on resets it: a new stall would be a new notice.
+        progress = trackProgress(listOf(ulysses.copy(currentPage = 130)), progress, start + 17.days)
+        assertTrue(notices(lib, NoticeState(progress = progress), start + 18.days, zone).isEmpty())
+        // No page or percent at all is still tracked.
+        assertEquals("-", trackProgress(listOf(ulysses.copy(currentPage = null)), emptyMap(), start)["3"]?.value)
+        assertEquals("40%", trackProgress(listOf(ulysses.copy(currentPage = null, progressPercent = 40)), emptyMap(), start)["3"]?.value)
+        // Only books being read.
+        assertTrue(trackProgress(listOf(read2026), emptyMap(), start).isEmpty())
+    }
+
+    @Test
+    fun favouriteAuthorsNewBooksIgnoringAccentsAndOrder() {
+        fun r(id: String, title: String, vararg authors: String) = ReleaseBook(id = id, isbn = "", title = title, authors = authors.toList())
+        val month = listOf(
+            r("1", "Novo", "Cruz, Afonso"), r("2", "Outro", "Afonso Cruz"), r("3", "Mãe", "valter hugo mãe"),
+            r("4", "Stoner", "Someone"), r("5", "Já tenho", "Afonso Cruz"),
+        )
+        val owned = Book(id = 9, title = "Já tenho", authors = "Afonso Cruz", status = ReadingStatus.READ)
+        val n = notices(
+            inputs(library = listOf(owned), releases = mapOf("2026-11" to month), favourites = listOf("Afonso Cruz", "Valter Hugo Mae")),
+            empty, at("2026-12-07T10:00"), zone,
+        ).single()
+        assertEquals("authors:2026-11" to "3 new books by Afonso Cruz and Valter Hugo Mae", n.id to n.text)
+        assertEquals(NoticeTarget.Releases("2026-11"), n.target)
+        val one = notices(inputs(releases = mapOf("2026-11" to month.take(1)), favourites = listOf("Afonso Cruz")), empty, at("2026-12-07T10:00"), zone).single()
+        assertEquals("1 new book by Afonso Cruz", one.text)
+        val many = notices(
+            inputs(releases = mapOf("2026-11" to month.take(3) + r("6", "X", "Eça de Queirós")), favourites = listOf("Afonso Cruz", "Valter Hugo Mae", "Eca de Queiros")),
+            empty, at("2026-12-07T10:00"), zone,
+        ).single()
+        assertEquals("4 new books by Afonso Cruz, Eca de Queiros and 1 more", many.text)
+    }
+
+    @Test
+    fun onlyTheLast30DaysNewestFirstAndRememberedTimes() {
+        val old = entry(1, ana, "2026-11-01T10:00")
+        val recent = entry(2, ana, "2026-12-06T10:00")
+        val now = at("2026-12-07T10:00")
+        val all = notices(inputs(feed = listOf(recent, old), requests = listOf(rui)), empty, now, zone)
+        assertEquals(listOf("request:rui", "friends:2026-12-06"), all.map { it.id })
+        val state = empty.remember(all, now)
+        assertEquals(now, state.firstSeen["request:rui"])
+        assertEquals(now, state.remember(all, now + 1.hours).firstSeen["request:rui"])
+        assertTrue(state.copy(firstSeen = mapOf("x" to now - 31.days)).trimmed(now).firstSeen.isEmpty())
+    }
+
+    @Test
+    fun aLongPendingRequestStaysSeenInsteadOfComingBackNew() {
+        val start = at("2026-11-01T10:00")
+        val pending = inputs(requests = listOf(rui))
+        var state = empty.remember(allNotices(pending, empty, start, zone), start)
+        val later = start + 40.days
+        val produced = allNotices(pending, state, later, zone)
+        state = state.remember(produced, later).trimmed(later, produced.map { it.id }.toSet())
+        assertEquals(start, state.firstSeen["request:rui"])
+        assertTrue(notices(pending, state, later, zone).isEmpty())
+    }
+}

@@ -49,7 +49,7 @@ const icons = {
 }
 
 /** The pages under More: the bar holds the four used most. */
-const MORE_PATHS = ['/year', '/physical', '/news', '/import', '/tidy', '/quotes']
+const MORE_PATHS = ['/physical', '/news', '/import', '/tidy', '/quotes']
 
 /**
  * The phone's main navigation, fixed at the bottom where a thumb reaches (the installed app has no browser Back button):
@@ -148,9 +148,6 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
             </Link>
             <Link to="/news" onClick={() => choose('/news')}>
               Book news
-            </Link>
-            <Link to="/year" onClick={() => choose('/year')}>
-              Year in books
             </Link>
             <Link to="/quotes" onClick={() => choose('/quotes')}>
               Quotes

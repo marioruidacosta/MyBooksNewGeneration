@@ -118,7 +118,7 @@ class ProfileViewModelTest : MainDispatcherTest() {
         fake.signInAs(ana)
         val state = vm(carla).state.value
         assertFalse(state.activityHidden)
-        assertEquals(listOf("Emma"), state.activity.map { it.book.title })
+        assertEquals(listOf("Emma"), state.activity.map { it.book!!.title })
     }
 
     @Test
@@ -138,7 +138,7 @@ class ProfileViewModelTest : MainDispatcherTest() {
         fake.signInAs(ana)
         val vm = vm()
         assertFalse(vm.state.value.activityHidden)
-        assertEquals(listOf("Dune"), vm.state.value.activity.map { it.book.title })
+        assertEquals(listOf("Dune"), vm.state.value.activity.map { it.book!!.title })
         vm.toggleLike(id)
         assertTrue(vm.state.value.activity.single().likedByMe)
         assertEquals(1, vm.state.value.activity.single().likeCount)
@@ -185,7 +185,7 @@ class ProfileViewModelTest : MainDispatcherTest() {
         fake.addEntry(bruno, ActivityKind.FINISHED, title = "Emma", isbn = "9780141439587")
         fake.signInAs(ana)
         val vm = ProfileViewModel(fake.services, bruno, repo)
-        vm.openBook(vm.state.value.activity.single().book)
+        vm.openBook(vm.state.value.activity.single().book!!)
         assertFalse(vm.state.value.openBookInLibrary)
         vm.addToLibrary(ReadingStatus.TO_READ)
         assertEquals(ReadingStatus.TO_READ, books.getAll().single().status)

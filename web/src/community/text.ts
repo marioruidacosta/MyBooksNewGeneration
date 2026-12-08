@@ -25,8 +25,11 @@ export function actionText(entry: FeedEntry): string {
       return 'reviewed'
     case 'rated':
       return 'rated it'
+    case 'year_review':
+      return `published their ${entry.yearReview ? String(entry.yearReview.year) : ''} in review`
     case 'progress': {
-      const { currentPage: page, pages } = entry.book
+      const page = entry.book?.currentPage ?? null
+      const pages = entry.book?.pages ?? null
       if (page !== null && pages !== null && page <= pages) return `is on page ${page} of ${pages}`
       return entry.progress !== null ? `is ${entry.progress}% through` : 'is reading'
     }

@@ -90,6 +90,8 @@ class PlatformServices(
     val monthlyAlerts: MonthlyAlerts? = null,
     /** Background checks for books friends suggested; null where unavailable (the setting is then hidden). */
     val suggestionAlerts: MonthlyAlerts? = null,
+    /** Permission to post the bell's notices to the phone's notification bar; null where unavailable (the switches are then hidden). */
+    val notices: MonthlyAlerts? = null,
     /** Null where there is no ebook reader (iPhone for now): reading options are then hidden. */
     val ebooks: EbookPlatform? = null,
     /** Null where choosing an existing photo isn't available (iPhone for now): the option is then hidden. */

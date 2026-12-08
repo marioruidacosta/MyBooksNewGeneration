@@ -61,18 +61,19 @@ fun CommunityFeed(
                 is FeedItem.Single -> {
                     val entry = item.entry
                     val mine = entry.actor.id == state.myId
+                    val book = entry.book
                     FeedEntryCard(
                         entry = entry,
                         onPerson = { callbacks.onPerson(entry.actor.id) },
-                        onBook = { callbacks.onBook(entry.book) },
+                        onBook = { book?.let(callbacks.onBook) },
                         onLike = if (mine) null else ({ callbacks.onLike(entry.id) }),
                         onLikers = { callbacks.onLikers(entry.id) },
                         onReport = if (mine) null else ({ callbacks.onReport(entry) }),
-                        shelf = state.shelves[entry.book.shareId],
-                        onWantToRead = if (mine) null else ({ callbacks.onWantToRead(entry.book) }),
-                        onWantToBuy = if (mine) null else ({ callbacks.onWantToBuy(entry.book) }),
-                        onOpenMine = { callbacks.onOpenMine(entry.book) },
-                        onSuggest = callbacks.onSuggest?.let { suggest -> { suggest(entry.book) } },
+                        shelf = book?.let { state.shelves[it.shareId] },
+                        onWantToRead = if (mine || book == null) null else ({ callbacks.onWantToRead(book) }),
+                        onWantToBuy = if (mine || book == null) null else ({ callbacks.onWantToBuy(book) }),
+                        onOpenMine = { book?.let(callbacks.onOpenMine) },
+                        onSuggest = if (book == null) null else callbacks.onSuggest?.let { suggest -> { suggest(book) } },
                     )
                 }
                 is FeedItem.Group -> FeedGroupCard(item, onPerson = { callbacks.onPerson(item.actor.id) }, onBook = callbacks.onBook)

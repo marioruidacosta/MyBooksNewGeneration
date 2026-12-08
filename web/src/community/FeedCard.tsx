@@ -13,6 +13,9 @@ import { foundFrom } from './suggestedBook'
 import { SuggestDialog } from './SuggestDialog'
 import { Avatar, CommunityCover, Dialog, PersonLink, PersonRow } from './ui'
 import { useLoaded } from './useLoaded'
+import { groupedNumber, scoreText } from '../year/readingStats'
+import type { ReviewCardData } from '../year/reviewCard'
+import { ReviewCard } from '../year/YearReviewPage'
 
 const REPORT_DETAILS_MAX = 1000
 
@@ -156,6 +159,29 @@ export function ReportDialog({
   )
 }
 
+/** "42 books · 12 300 pages · 4.1 ★", as on the card. */
+export const yearReviewNumbers = (c: ReviewCardData) =>
+  [`${String(c.books)} ${c.books === 1 ? 'book' : 'books'}`, `${groupedNumber(c.pages)} pages`, c.average === null ? null : `${scoreText(c.average)} ★`]
+    .filter((x) => x !== null)
+    .join(' · ')
+
+/** A published year in review in the feed: its numbers, and the whole card on request. */
+function YearReviewPanel({ card }: { card: ReviewCardData }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="feed-review">
+      <p className="feed-review__title">My {card.year} in books</p>
+      <p className="feed-review__numbers">{yearReviewNumbers(card)}</p>
+      <button type="button" className="quiet" onClick={() => setOpen(true)}>See the card</button>
+      {open && (
+        <Dialog title={`${String(card.year)} in review`} onClose={() => setOpen(false)}>
+          <ReviewCard card={card} />
+        </Dialog>
+      )}
+    </div>
+  )
+}
+
 function EntryCard({ entry, onChange, now }: { entry: FeedEntry; onChange: (entry: FeedEntry) => void; now: number }) {
   const { api, profile } = useCommunity()
   const toast = useToast()
@@ -191,18 +217,21 @@ function EntryCard({ entry, onChange, now }: { entry: FeedEntry; onChange: (entr
       </div>
       {stars && <p className="feed-stars" role="img" aria-label={starsLabel(entry.rating) ?? undefined}>{stars}</p>}
       {entry.kind === 'reviewed' && entry.review && <Review text={entry.review} />}
-      <BookPanel
-        book={entry.book}
-        progress={entry.kind === 'progress' ? entry.progress : null}
-        onSuggest={canLike ? () => setDialog('suggest') : undefined}
-      />
+      {entry.book && (
+        <BookPanel
+          book={entry.book}
+          progress={entry.kind === 'progress' ? entry.progress : null}
+          onSuggest={canLike ? () => setDialog('suggest') : undefined}
+        />
+      )}
+      {entry.yearReview && <YearReviewPanel card={entry.yearReview} />}
       <div className="feed-card__actions">
         {!mine && (
           <button
             type="button"
             className={`feed-like ${entry.likedByMe ? 'feed-like--on' : ''}`.trim()}
             aria-pressed={entry.likedByMe}
-            aria-label={`Like ${entry.actor.displayName}'s update on ${entry.book.title}`}
+            aria-label={entry.book ? `Like ${entry.actor.displayName}'s update on ${entry.book.title}` : `Like ${entry.actor.displayName}'s update`}
             disabled={!canLike}
             onClick={() => void toggleLike()}
           >
@@ -220,7 +249,7 @@ function EntryCard({ entry, onChange, now }: { entry: FeedEntry; onChange: (entr
       </div>
       {dialog === 'likers' && <LikersDialog activity={entry.id} onClose={() => setDialog(null)} />}
       {dialog === 'report' && <ReportDialog person={entry.actor} activity={entry.id} onClose={() => setDialog(null)} />}
-      {dialog === 'suggest' && <SuggestDialog book={entry.book} onClose={() => setDialog(null)} />}
+      {dialog === 'suggest' && entry.book && <SuggestDialog book={entry.book} onClose={() => setDialog(null)} />}
     </li>
   )
 }
@@ -245,11 +274,14 @@ function GroupCard({ item, now }: { item: Extract<FeedItem, { type: 'group' }>; 
         </p>
       </div>
       <div className="feed-group">
-        {shown.map((e) => (
-          <button key={e.id} type="button" className="feed-group__cover" aria-label={`Open ${e.book.title}`} onClick={() => setBook(e.book)}>
-            <CommunityCover title={e.book.title} authors={e.book.authors} url={e.book.coverUrl} />
-          </button>
-        ))}
+        {shown.map((e) => {
+          const b = e.book
+          return b && (
+            <button key={e.id} type="button" className="feed-group__cover" aria-label={`Open ${b.title}`} onClick={() => setBook(b)}>
+              <CommunityCover title={b.title} authors={b.authors} url={b.coverUrl} />
+            </button>
+          )
+        })}
         {more > 0 && (
           <button type="button" className="feed-group__more" aria-label={`Show ${more} more books`} onClick={() => setOpen(true)}>
             +{more}

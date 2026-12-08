@@ -141,7 +141,7 @@ fun ProfileScreen(viewModel: ProfileViewModel, onBack: () -> Unit, onOpenPerson:
                         FeedEntryCard(
                             entry = entry,
                             onPerson = {},
-                            onBook = { viewModel.openBook(entry.book) },
+                            onBook = { entry.book?.let(viewModel::openBook) },
                             onLike = if (state.isMe) null else ({ viewModel.toggleLike(entry.id) }),
                             onLikers = { viewModel.showLikers(entry.id) },
                             onReport = if (state.isMe) null else ({ reportingEntry = entry }),

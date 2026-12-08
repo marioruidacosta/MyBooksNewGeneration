@@ -154,6 +154,8 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 /* The owl's face left of the name, as in the app's top bar. */
 .app-bar .brand { display: flex; align-items: center; gap: 0.5rem; flex: none; }
+/* Search, the bell and Saved sit together. */
+.app-bar__tools { display: flex; align-items: center; gap: 0.75rem; flex: none; }
 .wordmark { font-family: var(--serif); font-size: 1.375rem; font-weight: 650; letter-spacing: -0.02em; }
 
 /* Opening the app: the owl appears, the name rises in beside it, then a shelf line draws under them. Their resting
@@ -992,33 +994,8 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .jump-status { font-size: 0.8125rem; opacity: 0.85; white-space: nowrap; }
 .jump-empty { margin: 0.75rem 0.25rem 0.25rem; color: var(--ink-soft); }
 
-/* ---------- Year in books ---------- */
+/* ---------- Challenges: books read ---------- */
 
-.year-nav { display: flex; align-items: center; gap: 1rem; margin: 0.75rem 0 1.5rem; }
-.year-nav button { min-width: 2.5rem; font-size: 1.25rem; line-height: 1; }
-.year-now { font: 600 1.5rem/1 var(--serif); min-width: 4.5rem; text-align: center; }
-.year-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1.5rem; margin: 0 0 2.5rem; }
-.year-stat { display: grid; align-content: start; gap: 0.5rem; padding-bottom: 1rem; border-bottom: 1px solid var(--rule); }
-.year-stat p { margin: 0; }
-.year-stat__big { font: 600 1.5rem/1.2 var(--serif); }
-.year-page section { margin-bottom: 2.5rem; }
-.year-chart { margin: 0; max-width: 40rem; }
-.year-chart svg { display: block; width: 100%; height: auto; }
-.year-bar { fill: var(--teal); }
-.year-bar-value { fill: var(--ink); font: 600 15px var(--sans); }
-.year-bar-month { fill: var(--ink-soft); font: 400 15px var(--sans); }
-.year-score { display: inline-flex; align-items: center; gap: 0.625rem; }
-.year-stars { display: inline-flex; font-size: 1.375rem; line-height: 1; letter-spacing: 0.1em; }
-.year-star { color: var(--rule-strong); opacity: 0.55; }
-.year-star--on { color: var(--gold); opacity: 1; }
-.year-star--half {
-  opacity: 1; color: transparent;
-  background: linear-gradient(90deg, var(--gold) 50%, var(--rule-strong) 50%); -webkit-background-clip: text; background-clip: text;
-}
-.year-score__value { font-weight: 600; color: var(--ink-soft); }
-.year-authors { list-style: none; margin: 0; padding: 0; max-width: 28rem; display: grid; }
-.year-authors li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
-.year-authors__count { color: var(--ink-soft); font-size: 0.9375rem; }
 .year-covers { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.75rem; }
 .year-covers a { display: block; border-radius: 2px; color: inherit; text-decoration: none; }
 .year-cover { width: 5rem; height: 7.5rem; border-radius: 2px; object-fit: cover; box-shadow: var(--book-shadow); }
@@ -1202,7 +1179,7 @@ html, body { overscroll-behavior-y: none; }
   body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
   main { padding-bottom: 2rem; }
   .app-bar { gap: 0.75rem; flex-wrap: nowrap; justify-content: space-between; }
-  .app-bar .wordmark { flex: 1; }
+  .app-bar .brand { flex: 1; }
   .jump-hint--icon { padding: 0.5rem; display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; color: var(--ink-soft); }
   html { background: var(--paper); -webkit-text-size-adjust: 100%; }
   .toast, .update-notice { -webkit-user-select: none; user-select: none; }
@@ -1519,8 +1496,9 @@ button.tonal:hover:not(:disabled) { background: var(--teal-soft); filter: bright
 
 /* A year in review: the app's card, made to be shared as a picture. */
 main.review-page { max-width: 40rem; }
-.review-page__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.review-page__head h1 { margin: 0; }
+.review-page__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.review-page__head h1 { margin: 0; flex: 1; }
+.review-page__note { flex-basis: 100%; margin: 0; }
 .review-page__head button { display: inline-flex; padding: 0.5rem; }
 .review-card { display: grid; gap: 20px; margin-top: 1rem; padding: 20px; border-radius: 24px; background: var(--paper-low); color: var(--ink); }
 .review-card__title { margin: 0; font-size: 1.75rem; line-height: 2.25rem; font-weight: 400; }
@@ -1583,6 +1561,17 @@ button.challenge-list__open:hover:not(:disabled) { background: none; color: var(
   font-size: 0.6875rem; font-weight: 700; line-height: 1;
 }
 .bottom-bar a { position: relative; }
+.bell {
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer;
+}
+.bell .nav-badge { position: absolute; top: 0.25rem; right: 0.125rem; margin-left: 0; }
+.notices { list-style: none; margin: 0 0 0.75rem; padding: 0; max-height: 60vh; overflow-y: auto; }
+.notice {
+  display: block; width: 100%; min-height: 2.75rem; padding: 0.5rem 0.25rem; border: 0; border-bottom: 1px solid var(--rule);
+  background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.notice--unread { font-weight: 700; }
 .bottom-bar .nav-badge { position: absolute; top: 0.25rem; left: calc(50% + 0.25rem); margin-left: 0; }
 
 /* The physical library: the bookcases in your home */

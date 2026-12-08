@@ -10,6 +10,7 @@ import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.CoverFinder
 import com.mcosta.mybooks.platform.DocumentPicker
 import com.mcosta.mybooks.platform.MonthlyAlerts
+import com.mcosta.mybooks.notifications.NoticeSwitches
 import com.mcosta.mybooks.data.releases.ReleaseAlerts
 import com.mcosta.mybooks.social.SuggestionAlerts
 import com.mcosta.mybooks.ui.today as currentDate
@@ -33,7 +34,29 @@ class SettingsViewModel(
     /** The notification when a friend suggests a book, and the platform's scheduling of it; null where unavailable. */
     private val suggestionAlerts: SuggestionAlerts? = null,
     private val suggestionPlatform: MonthlyAlerts? = null,
+    /** Which notices also go to the phone's notification bar, and the platform's permission to notify; null where unavailable. */
+    private val noticeSwitches: NoticeSwitches? = null,
+    private val noticePlatform: MonthlyAlerts? = null,
 ) : ViewModel() {
+    val noticeSwitchesAvailable: Boolean get() = noticeSwitches != null && noticePlatform != null
+
+    private val _noticesOn = MutableStateFlow(NoticeSwitches.Switch.entries.associateWith { noticeSwitches?.isOn(it) == true })
+    val noticesOn: StateFlow<Map<NoticeSwitches.Switch, Boolean>> = _noticesOn.asStateFlow()
+
+    /** Turns one kind of phone notification on (asking for permission to notify) or off. */
+    fun setNotice(switch: NoticeSwitches.Switch, on: Boolean) {
+        val switches = noticeSwitches ?: return
+        val platform = noticePlatform ?: return
+        viewModelScope.launch {
+            if (on && !platform.enable()) {
+                _message.value = "$APP_NAME isn't allowed to send notifications. You can allow them in the phone's settings."
+                return@launch
+            }
+            switches.set(switch, on)
+            _noticesOn.value = _noticesOn.value + (switch to on)
+        }
+    }
+
     /** Whether the phone can send the monthly notification (Android). */
     val alertsAvailable: Boolean get() = releaseAlerts != null && monthlyAlerts != null
 

@@ -106,6 +106,8 @@ fun HomeScreen(
     onOpenReadingActivity: (ActivityFocus?) -> Unit,
     /** Search, from the top bar; null hides it. */
     onOpenSearch: (() -> Unit)? = null,
+    /** The notifications bell, left of Search; null hides it. */
+    bell: (@Composable () -> Unit)? = null,
     /** "Suggested for you" (state from [com.mcosta.mybooks.ui.suggestions.SuggestionsViewModel]). */
     suggestions: SuggestionsState = SuggestionsState(loading = false),
     onOpenSuggestion: (Suggestion) -> Unit = {},
@@ -149,6 +151,7 @@ fun HomeScreen(
                         }
                     },
                     actions = {
+                        bell?.invoke()
                         if (onOpenSearch != null) IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, "Search") }
                     },
                     expandedHeight = 48.dp,

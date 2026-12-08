@@ -1,7 +1,9 @@
 package com.mcosta.mybooks.social.supabase
 
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.reviewCardData
 import com.mcosta.mybooks.social.model.ActivityKind
+import com.mcosta.mybooks.social.model.CommunityNews
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.Person
@@ -34,9 +36,9 @@ internal data class FeedRow(
     val username: String,
     @SerialName("display_name") val displayName: String,
     @SerialName("avatar_path") val avatarPath: String? = null,
-    @SerialName("book_id") val bookId: String,
+    @SerialName("book_id") val bookId: String? = null,
     val isbn: String? = null,
-    val title: String,
+    val title: String? = null,
     val authors: String = "",
     @SerialName("cover_url") val coverUrl: String? = null,
     val review: String? = null,
@@ -45,6 +47,8 @@ internal data class FeedRow(
     @SerialName("book_blurb") val bookBlurb: String? = null,
     @SerialName("book_pages") val bookPages: Int? = null,
     @SerialName("book_current_page") val bookCurrentPage: Int? = null,
+    @SerialName("review_year") val reviewYear: Int? = null,
+    @SerialName("review_summary") val reviewSummary: JsonObject? = null,
 )
 
 internal fun FeedRow.toEntry(avatarUrl: (String?) -> String?, coverLink: (String?) -> String? = { it }) = FeedEntry(
@@ -54,10 +58,40 @@ internal fun FeedRow.toEntry(avatarUrl: (String?) -> String?, coverLink: (String
     rating = rating,
     progress = progress,
     createdAt = Instant.parse(createdAt),
-    book = FeedBook(bookId, isbn, title, authors, coverLink(coverUrl), bookBlurb, bookPages, bookCurrentPage),
+    book = bookId?.let { FeedBook(it, isbn, title.orEmpty(), authors, coverLink(coverUrl), bookBlurb, bookPages, bookCurrentPage) },
     review = review,
     likeCount = likeCount,
     likedByMe = likedByMe,
+    yearReview = reviewSummary?.let { reviewCardData(it.toString()) },
+)
+
+@Serializable
+internal data class CommunityNewsRow(
+    val kind: String,
+    @SerialName("person_id") val personId: String,
+    val username: String,
+    @SerialName("display_name") val displayName: String,
+    @SerialName("avatar_path") val avatarPath: String? = null,
+    @SerialName("activity_id") val activityId: Long? = null,
+    @SerialName("activity_kind") val activityKind: String? = null,
+    val title: String? = null,
+    @SerialName("review_year") val reviewYear: Int? = null,
+    val at: String,
+)
+
+/** Null for a kind this version doesn't know. */
+internal fun CommunityNewsRow.toNews(avatarUrl: (String?) -> String?): CommunityNews? = CommunityNews(
+    kind = when (kind) {
+        "like" -> CommunityNews.Kind.LIKE
+        "accepted" -> CommunityNews.Kind.ACCEPTED
+        else -> return null
+    },
+    person = Person(personId, username, displayName, avatarUrl(avatarPath)),
+    activityId = activityId,
+    activityKind = activityKind?.let { k -> ActivityKind.entries.firstOrNull { it.name == k.uppercase() } },
+    title = title,
+    reviewYear = reviewYear,
+    at = Instant.parse(at),
 )
 
 internal fun ReadingStatus.dbValue() = when (this) {

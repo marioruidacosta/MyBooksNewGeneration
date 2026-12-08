@@ -44,7 +44,11 @@ import { CommunityProvider } from './community/CommunityProvider'
 import { shelfIds } from './physical/model'
 import { bookcasesOf } from './physical/places'
 import { FollowSuggestions, SuggestionBadge } from './community/SuggestionBadge'
-import type { CommunityNav } from './community/useCommunity'
+import { CommunityContext, useOptionalCommunity, type CommunityNav } from './community/useCommunity'
+import { Bell } from './notifications/Bell'
+import { gatherInputs } from './notifications/noticeCenter'
+import type { NoticeTarget } from './notifications/notices'
+import { releasesClient } from './releases/releasesClient'
 import type { ChallengeFocus } from './year/activityCards'
 import { InstallHint } from './pwa/InstallHint'
 import { APP_NAME } from './appName'
@@ -58,7 +62,7 @@ const TidyPage = lazy(() => import('./tidy/TidyPage').then((m) => ({ default: m.
 // The scanner and its readers load only when it opens.
 const ScanPage = lazy(() => import('./scan/ScanPage').then((m) => ({ default: m.ScanPage })))
 const ReaderPage = lazy(() => import('./ebooks/ReaderPage').then((m) => ({ default: m.ReaderPage })))
-const YearPage = lazy(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })))
+const FavouriteAuthorsPage = lazy(() => import('./notifications/FavouriteAuthorsPage').then((m) => ({ default: m.FavouriteAuthorsPage })))
 const QuotesPage = lazy(() => import('./quotes/QuotesPage').then((m) => ({ default: m.QuotesPage })))
 const ReleasesPage = lazy(() => import('./releases/ReleasesPage').then((m) => ({ default: m.ReleasesPage })))
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
@@ -92,6 +96,26 @@ function Jump({ store, compact }: { store: Store; compact: boolean }) {
       onAddIsbn={(isbn) => void navigate({ to: '/add', search: { isbn } })}
     />
   )
+}
+
+/** The bell, made from the library, the community (when joined) and New in Portugal. */
+function NoticesBell({ store }: { store: Store }) {
+  const api = useContext(CommunityContext)?.api ?? null
+  const owner = useContext(CoverContext)?.owner ?? null
+  const navigate = useNavigate()
+  const source = useCallback((now: number) => gatherInputs(store, api, owner, releasesClient(), now), [store, api, owner])
+  const open = (t: NoticeTarget) => {
+    switch (t.to) {
+      case 'year-review': return void navigate({ to: '/review', search: { year: t.year } })
+      case 'suggestions':
+      case 'feed': return void navigate({ to: '/community' })
+      case 'people': return void navigate({ to: '/community/people' })
+      case 'person': return void navigate({ to: '/community/person/$id', params: { id: t.id } })
+      case 'book': return void navigate({ to: '/book/$id', params: { id: t.id } })
+      case 'releases': return void navigate({ to: '/releases' })
+    }
+  }
+  return <Bell source={source} onOpen={open} onFavouriteAuthors={() => void navigate({ to: '/favourite-authors' })} />
 }
 
 /** The community for the signed-in account's pages; its profile is loaded when a page first needs it. */
@@ -139,13 +163,15 @@ function Shell() {
               <Link to="/import">Import</Link>
               <Link to="/tidy">Tidy up</Link>
               <Link to="/quotes">Quotes</Link>
-              <Link to="/year">Year in books</Link>
               <Link to="/news">Book news</Link>
               <Link to="/releases">New in Portugal</Link>
             </nav>
           )}
-          <Jump store={store} compact={phone} />
-          <SaveBadge store={store} />
+          <div className="app-bar__tools">
+            <Jump store={store} compact={phone} />
+            <NoticesBell store={store} />
+            <SaveBadge store={store} />
+          </div>
           {!phone && <ThemeSwitch />}
           {!phone && (
             <button type="button" className="quiet" onClick={() => void signOut()}>
@@ -256,25 +282,6 @@ function TidyRoute() {
   )
 }
 
-function YearRoute() {
-  const store = useStore()
-  const navigate = useNavigate()
-  const { year } = yearRoute.useSearch()
-  return (
-    <PageBoundary>
-      <Suspense fallback={loadingPage}>
-        <YearPage
-          key={year ?? 'now'}
-          year={year}
-          store={store}
-          onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
-          onLibrary={() => void navigate({ to: '/' })}
-        />
-      </Suspense>
-    </PageBoundary>
-  )
-}
-
 function ChallengesRoute() {
   const store = useStore()
   const navigate = useNavigate()
@@ -300,10 +307,18 @@ function YearReviewRoute() {
   const store = useStore()
   const navigate = useNavigate()
   const { year } = yearReviewRoute.useSearch()
+  // Publishing needs a community profile (the person's activity is what friends see).
+  const community = useOptionalCommunity()
+  const api = community?.profile ? community.api : null
   return (
     <PageBoundary>
       <Suspense fallback={loadingPage}>
-        <YearReviewPage store={store} year={year} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+        <YearReviewPage
+          store={store}
+          year={year}
+          onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
+          publish={api ? (card) => api.publishYearReview(card) : undefined}
+        />
       </Suspense>
     </PageBoundary>
   )
@@ -330,6 +345,17 @@ function ReleasesRoute() {
     <PageBoundary>
       <Suspense fallback={loadingPage}>
         <ReleasesPage store={store} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+      </Suspense>
+    </PageBoundary>
+  )
+}
+
+function FavouriteAuthorsRoute() {
+  const store = useStore()
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <FavouriteAuthorsPage store={store} />
       </Suspense>
     </PageBoundary>
   )
@@ -564,17 +590,6 @@ const tidyRoute = createRoute({
   component: TidyRoute,
 })
 
-const yearRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/year',
-  beforeLoad: requireSession,
-  validateSearch: (search: Record<string, unknown>): { year?: number } => {
-    const year = Number(search.year)
-    return Number.isInteger(year) && year >= 1900 && year <= 9999 ? { year } : {}
-  },
-  component: YearRoute,
-})
-
 const challengesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/challenges',
@@ -705,6 +720,13 @@ const quotesRoute = createRoute({
   component: QuotesRoute,
 })
 
+const favouriteAuthorsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/favourite-authors',
+  beforeLoad: requireSession,
+  component: FavouriteAuthorsRoute,
+})
+
 const releasesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/releases',
@@ -712,7 +734,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

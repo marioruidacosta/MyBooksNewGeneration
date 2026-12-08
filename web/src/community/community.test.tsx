@@ -47,7 +47,7 @@ function entry(over: Partial<FeedEntry> = {}): FeedEntry {
   return {
     id, actor: ana, kind: 'finished', rating: null, progress: null, createdAt: at, createdAtText: new Date(at).toISOString(),
     book: { shareId: `s${id}`, isbn: '9780441172719', title: 'Dune', authors: 'Frank Herbert', coverUrl: null, blurb: 'Spice.', pages: 412, currentPage: null },
-    review: null, likeCount: 0, likedByMe: false, ...over,
+    review: null, likeCount: 0, likedByMe: false, yearReview: null, ...over,
   }
 }
 
@@ -239,6 +239,22 @@ describe('coming back online', () => {
 })
 
 describe('the feed', () => {
+  it('aPublishedYearInReviewOpensItsCard', async () => {
+    const user = userEvent.setup()
+    const card = {
+      v: 1 as const, year: 2026, books: 42, pages: 12300, average: 4.1, goal: null, favourites: [], longest: null, shortest: null,
+      busiestMonth: null, topAuthor: null, first: 'Ulysses', latest: 'Dune', mosaic: [],
+    }
+    const api = fakeApi({ feed: vi.fn(async () => ({ entries: [entry({ kind: 'year_review', book: null, yearReview: card })], next: null })) })
+    show(api, <CommunityPage />)
+    expect(await screen.findByText(/published their 2026 in review/)).toBeInTheDocument()
+    expect(screen.getByText('42 books · 12 300 pages · 4.1 ★')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'See the card' }))
+    const dialog = screen.getByRole('dialog')
+    expect(within(dialog).getByRole('article', { name: 'My 2026 in books' })).toBeInTheDocument()
+    expect(within(dialog).getByText('Ulysses')).toBeInTheDocument()
+  })
+
   it('showsAnUpdateWithItsBook', async () => {
     const api = fakeApi({ feed: vi.fn(async () => ({ entries: [entry({ rating: 4, kind: 'rated' })], next: null })) })
     show(api, <CommunityPage />)
@@ -260,7 +276,7 @@ describe('the feed', () => {
   it('showMoreContinuesFromTheLastEntryAndSkipsRepeats', async () => {
     const user = userEvent.setup()
     const first = entry()
-    const second = entry({ book: { ...entry().book, title: 'Emma' } })
+    const second = entry({ book: { ...entry().book!, title: 'Emma' } })
     const cursor = { createdAt: first.createdAtText, id: first.id }
     const feed = vi.fn(async (_s: string, c: unknown) =>
       c ? { entries: [first, second], next: null } : { entries: [first], next: cursor })
@@ -349,7 +365,7 @@ describe('the feed', () => {
   it('friendsReadingShowsOnlyOnTheFriendsTab', async () => {
     const user = userEvent.setup()
     const api = fakeApi({
-      friendsReading: vi.fn(async () => [{ person: ana, book: entry().book, progress: 53, updatedAt: Date.now() }]),
+      friendsReading: vi.fn(async () => [{ person: ana, book: entry().book!, progress: 53, updatedAt: Date.now() }]),
     })
     show(api, <CommunityPage />)
     expect(await screen.findByRole('heading', { name: 'Friends are reading' })).toBeInTheDocument()
@@ -632,6 +648,55 @@ describe('the server calls', () => {
       book: { pages: 300, currentPage: 150, blurb: 'x' },
     })
     expect(page.next).toBeNull()
+  })
+
+  const card = {
+    v: 1, year: 2026, books: 42, pages: 12300, average: 4.1, goal: null, favourites: [], longest: null, shortest: null,
+    busiestMonth: null, topAuthor: null, first: 'Ulysses', latest: null, mosaic: [],
+  }
+
+  it('aPublishedYearInReviewHasItsCardAndNoBook', async () => {
+    const c = client([{ ...feedRow(7), kind: 'year_review', book_id: null, title: null, review_year: 2026, review_summary: card }])
+    const page = await createCommunityApi(c, 'me').feed('friends')
+    expect(c.rpc).toHaveBeenCalledWith('feed_v2', expect.objectContaining({ scope: 'friends' }))
+    expect(page.entries[0]).toMatchObject({ id: 7, kind: 'year_review', book: null, yearReview: { books: 42, pages: 12300 } })
+  })
+
+  it('aBookEntryHasNoCard', async () => {
+    const page = await createCommunityApi(client([{ ...feedRow(1), review_year: null, review_summary: null }]), 'me').feed('friends')
+    expect(page.entries[0]).toMatchObject({ book: { title: 'Dune' }, yearReview: null })
+  })
+
+  it('aCardThisVersionCantReadIsLeftOut', async () => {
+    const rows = [{ ...feedRow(7), kind: 'year_review', book_id: null, title: null, review_year: 2026, review_summary: { v: 9 } }, feedRow(1)]
+    const page = await createCommunityApi(client(rows), 'me').feed('friends')
+    expect(page.entries.map((e) => e.id)).toEqual([1])
+  })
+
+  it('communityNewsTellsLikesAndAcceptedRequests', async () => {
+    const c = client([
+      { kind: 'like', person_id: 'p1', username: 'rui', display_name: 'Rui', avatar_path: null, activity_id: 7, activity_kind: 'finished', title: 'Os Maias', review_year: null, at: '2026-12-28T10:00:00Z' },
+      { kind: 'accepted', person_id: 'p2', username: 'ana', display_name: 'Ana', avatar_path: null, activity_id: null, activity_kind: null, title: null, review_year: null, at: '2026-12-27T09:00:00Z' },
+      { kind: 'something-new', person_id: 'p3', username: 'x', display_name: 'X', avatar_path: null, activity_id: null, activity_kind: null, title: null, review_year: null, at: '2026-12-27T09:00:00Z' },
+    ])
+    const news = await createCommunityApi(c, 'me').communityNews(Date.parse('2026-12-01T00:00:00Z'))
+    expect(c.rpc).toHaveBeenCalledWith('community_news', { since: '2026-12-01T00:00:00.000Z' })
+    expect(news).toMatchObject([
+      { kind: 'like', person: { displayName: 'Rui' }, activityId: 7, activityKind: 'finished', title: 'Os Maias', at: Date.parse('2026-12-28T10:00:00Z') },
+      { kind: 'accepted', person: { displayName: 'Ana' } },
+    ])
+    expect(news).toHaveLength(2)
+  })
+
+  it('publishingAYearInReviewSendsItsCard', async () => {
+    const c = client(7)
+    expect(await createCommunityApi(c, 'me').publishYearReview(card as never)).toBe(7)
+    expect(c.rpc).toHaveBeenCalledWith('publish_year_review', { p_year: 2026, p_summary: card })
+  })
+
+  it('publishingWhileNotSharingSaysSo', async () => {
+    const c = client(null, { code: 'P0403', message: 'sharing_off' })
+    await expect(createCommunityApi(c, 'me').publishYearReview(card as never)).rejects.toMatchObject({ kind: 'sharing_off' })
   })
 
   it('aFullPageContinuesFromTheServersExactTime', async () => {
