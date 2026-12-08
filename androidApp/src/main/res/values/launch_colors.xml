@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The launch screen's background: Paper's paper in light mode (Looks.kt). -->
-    <color name="launch_background">#FFFBF9F4</color>
+    <!-- The launch screen's background: Classic's page, the default look, in light mode (Looks.kt). -->
+    <color name="launch_background">#FFFFFFFF</color>
+    <!-- Paper's paper, light or dark as the phone is (values-night). -->
+    <color name="launch_paper">#FFFBF9F4</color>
     <!-- The other looks' paper (Looks.kt), for their launch screens on Android 13+. -->
+    <color name="launch_classic_light">#FFFFFFFF</color>
+    <color name="launch_classic_dark">#FF1D1915</color>
     <color name="launch_night">#FF0F1C18</color>
-    <color name="launch_midnight">#FF0E1522</color>
     <color name="launch_sepia">#FFF3E9D2</color>
     <color name="launch_ink">#FFFFFFFF</color>
-    <color name="launch_graphite">#FF000000</color>
     <color name="launch_ocean">#FFEEF6F8</color>
-    <color name="launch_dusk">#FFF6F2FA</color>
 </resources>

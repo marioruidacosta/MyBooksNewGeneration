@@ -25,7 +25,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.components.headerRuleColor
+import com.mcosta.mybooks.ui.components.classicStrongInk
+import com.mcosta.mybooks.ui.components.isClassic
 import com.mcosta.mybooks.ui.components.wordmarkColor
+import androidx.compose.ui.graphics.luminance
 import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.WindowInsets
@@ -314,14 +317,14 @@ fun MyBooksNavHost(
                 // As the webapp's bar: 56 high under a thin line, the open tab in the accent, no pill.
                 val look = LocalLook.current
                 val scheme = MaterialTheme.colorScheme
-                Column(Modifier.background(scheme.background).navigationBarsPadding()) {
+                Column(Modifier.background(scheme.surface).navigationBarsPadding()) {
                 HorizontalDivider(thickness = 1.dp, color = headerRuleColor(look, scheme))
                 Row(Modifier.fillMaxWidth().height(56.dp).testTag(TAB_BAR_TAG)) {
                     for (tab in tabs) {
                         val selected = owner == tab.route
                         TabItem(
                             selected = selected,
-                            color = if (selected) selectedTabColor(look, scheme) else scheme.onSurfaceVariant,
+                            color = if (selected) selectedTabColor(look, scheme) else tabColor(look, scheme),
                             // A tab opens its own screen, as the webapp's links do: Home is the bottom of the stack.
                             onClick = {
                                 if (tab.route == Routes.LIBRARY) nav.popBackStack(Routes.LIBRARY, inclusive = false)
@@ -818,9 +821,16 @@ internal fun bottomTabs(community: Boolean) = listOfNotNull(
 
 const val TAB_BAR_TAG = "tab-bar"
 
-/** The open tab's colour, as the webapp's: the night looks' gold, else the accent. */
-internal fun selectedTabColor(look: Look, c: ColorScheme): Color =
-    if (look == Look.NIGHT || look == Look.MIDNIGHT) wordmarkColor(look, c) else c.primary
+/** The open tab's colour, as the webapp's: Night's gold, Classic's strongest ink (as Goodreads), else the accent. */
+internal fun selectedTabColor(look: Look, c: ColorScheme): Color = when {
+    look == Look.NIGHT -> wordmarkColor(look, c)
+    look.isClassic() -> classicStrongInk(c)
+    else -> c.primary
+}
+
+/** The other tabs' colour: Goodreads' grey on Classic's light theme, else the look's soft ink. */
+internal fun tabColor(look: Look, c: ColorScheme): Color =
+    if (look.isClassic() && c.background.luminance() >= 0.5f) Color(0xFF707070) else c.onSurfaceVariant
 
 /** One tab of the bottom bar: its icon over a small label, as the webapp's. */
 @Composable

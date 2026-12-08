@@ -12,15 +12,15 @@ beforeEach(() => {
 })
 
 describe('appearance', () => {
-  it('paperIsTheDefault', () => {
-    expect(loadTheme()).toBe('paper')
+  it('classicIsTheDefault', () => {
+    expect(loadTheme()).toBe('classic')
   })
 
   it('aChosenThemeIsRemembered', () => {
     window.localStorage.setItem(THEME_KEY, 'night')
     expect(loadTheme()).toBe('night')
     window.localStorage.setItem(THEME_KEY, 'something else')
-    expect(loadTheme()).toBe('paper')
+    expect(loadTheme()).toBe('classic')
   })
 
   it('theThemeIsSetOnThePage', () => {
@@ -41,61 +41,51 @@ describe('appearance', () => {
     meta.remove()
   })
 
-  it('eightLooksCanBeChosenInTheAppsOrder', () => {
-    expect(THEMES.map((t) => t.label)).toEqual(['Paper', 'Night', 'Midnight', 'Sepia', 'Ink', 'Graphite', 'Ocean', 'Dusk'])
-    window.localStorage.setItem(THEME_KEY, 'dusk')
-    expect(loadTheme()).toBe('dusk')
+  it('theLooksAreTheAppsInItsOrder', () => {
+    expect(THEMES.map((t) => t.label)).toEqual(['Classic', 'Classic light', 'Classic dark', 'Paper', 'Night', 'Sepia', 'Ink', 'Ocean'])
+    window.localStorage.setItem(THEME_KEY, 'classic-dark')
+    expect(loadTheme()).toBe('classic-dark')
   })
 
-  it('aRemovedLookIsPaper', () => {
-    for (const removed of ['sage', 'bordeaux', 'popart']) {
+  it('aRemovedLookMovesToTheNearestOne', () => {
+    for (const [removed, now] of [['midnight', 'night'], ['graphite', 'classic-dark'], ['dusk', 'paper'], ['sage', 'classic'], ['bordeaux', 'classic']]) {
       window.localStorage.setItem(THEME_KEY, removed)
-      expect(loadTheme(), removed).toBe('paper')
+      expect(loadTheme(), removed).toBe(now)
     }
   })
 
-  it('midnightIsNightInOtherColours', () => {
-    // They keep every Night rule (data-theme) and bring their own colours (data-palette).
-    applyTheme('midnight')
-    expect(document.documentElement.dataset.theme).toBe('night')
-    expect(document.documentElement.dataset.palette).toBe('midnight')
-    applyTheme('sepia')
-    expect(document.documentElement.dataset.theme).toBe('sepia')
-    expect(document.documentElement.dataset.palette).toBeUndefined()
-  })
-
-  it('eachLookPaintsTheBrowsersBarsWithItsPaper', () => {
+  it('eachLookPaintsTheBrowsersBarsWithItsBar', () => {
     expect(themeColor('sepia')).toBe('#f3e9d2')
-    expect(themeColor('midnight')).toBe('#0e1522')
     expect(themeColor('ink')).toBe('#ffffff')
-    expect(themeColor('graphite')).toBe('#000000')
     expect(themeColor('ocean')).toBe('#eef6f8')
-    expect(themeColor('dusk')).toBe('#f6f2fa')
+    // Classic's bars are Goodreads' warm grey, not its white page.
+    expect(themeColor('classic-light')).toBe('#f3f1eb')
+    expect(themeColor('classic-dark')).toBe('#33362e')
   })
 
   it('theFirstPaintShowsTheChosenLook', () => {
-    // index.html's script runs before the app: a Midnight page must not flash Night's green.
+    // index.html's script runs before the app: a dark page must not flash light.
     const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8')
     const script = /<script>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? ''
     const meta = document.createElement('meta')
     meta.name = 'theme-color'
     document.head.append(meta)
-    for (const [look, theme, palette, colour] of [
-      ['midnight', 'night', 'midnight', '#0e1522'],
-      ['sepia', 'sepia', undefined, '#f3e9d2'],
-      ['ink', 'ink', undefined, '#ffffff'],
-      ['graphite', 'graphite', undefined, '#000000'],
-      ['ocean', 'ocean', undefined, '#eef6f8'],
-      ['dusk', 'dusk', undefined, '#f6f2fa'],
-      ['night', 'night', undefined, '#0f1c18'],
-      ['bordeaux', 'paper', undefined, '#fbf9f4'],
-      ['nonsense', 'paper', undefined, '#fbf9f4'],
+    for (const [look, theme, colour] of [
+      ['classic-light', 'classic-light', '#f3f1eb'],
+      ['classic-dark', 'classic-dark', '#33362e'],
+      ['paper', 'paper', '#fbf9f4'],
+      ['sepia', 'sepia', '#f3e9d2'],
+      ['ink', 'ink', '#ffffff'],
+      ['ocean', 'ocean', '#eef6f8'],
+      ['night', 'night', '#0f1c18'],
+      ['midnight', 'night', '#0f1c18'],
+      ['graphite', 'classic-dark', '#33362e'],
+      ['dusk', 'paper', '#fbf9f4'],
+      ['nonsense', 'classic', '#f3f1eb'],
     ] as const) {
       window.localStorage.setItem(THEME_KEY, look)
-      delete document.documentElement.dataset.palette
       new Function(script)()
       expect(document.documentElement.dataset.theme, look).toBe(theme)
-      expect(document.documentElement.dataset.palette, look).toBe(palette)
       expect(meta.content, look).toBe(colour)
     }
     meta.remove()
@@ -105,7 +95,10 @@ describe('appearance', () => {
     applyTheme(loadTheme())
     render(<ThemeSwitch />)
     const select = screen.getByLabelText('Theme')
-    expect(select).toHaveValue('paper')
+    expect(select).toHaveValue('classic')
+    // Classic's three modes, as Goodreads offers them.
+    await userEvent.setup().selectOptions(select, 'Dark')
+    expect(document.documentElement.dataset.theme).toBe('classic-dark')
     await userEvent.setup().selectOptions(select, 'Ocean')
     expect(document.documentElement.dataset.theme).toBe('ocean')
     expect(window.localStorage.getItem(THEME_KEY)).toBe('ocean')

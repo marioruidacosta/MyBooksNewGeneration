@@ -76,7 +76,7 @@ class SettingsViewModel(
     }
 
     /** The app's look, kept on this device. */
-    val look: StateFlow<Look> = appearance?.look ?: MutableStateFlow(Look.PAPER)
+    val look: StateFlow<Look> = appearance?.look ?: MutableStateFlow(Look.CLASSIC)
 
     fun setLook(look: Look) {
         appearance?.setLook(look)

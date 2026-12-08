@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The launch screen's background: Paper's paper in dark mode (Looks.kt). -->
-    <color name="launch_background">#FF1A1A1A</color>
+    <!-- The launch screen's background: Classic's page in dark mode (Looks.kt). -->
+    <color name="launch_background">#FF1D1915</color>
+    <!-- Paper's paper in dark mode. -->
+    <color name="launch_paper">#FF1A1A1A</color>
 </resources>

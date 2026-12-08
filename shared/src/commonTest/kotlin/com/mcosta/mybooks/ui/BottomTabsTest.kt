@@ -52,5 +52,12 @@ class BottomTabsTest {
         assertEquals(paper.primary, selectedTabColor(Look.PAPER, paper))
         val sepia = lookColors(Look.SEPIA, false)
         assertEquals(sepia.primary, selectedTabColor(Look.SEPIA, sepia))
+        // Classic as Goodreads: the open tab in its strongest ink, the others grey.
+        val classic = lookColors(Look.CLASSIC_LIGHT, false)
+        assertEquals(Color(0xFF1D1915), selectedTabColor(Look.CLASSIC_LIGHT, classic))
+        assertEquals(Color(0xFF707070), tabColor(Look.CLASSIC_LIGHT, classic))
+        val classicDark = lookColors(Look.CLASSIC_DARK, false)
+        assertEquals(Color(0xFFF2F2F2), selectedTabColor(Look.CLASSIC_DARK, classicDark))
+        assertEquals(Color(0xFFC3C7CB), tabColor(Look.CLASSIC_DARK, classicDark))
     }
 }

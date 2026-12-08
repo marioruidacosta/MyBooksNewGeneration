@@ -22,17 +22,17 @@ class WordmarkTest {
     @Test
     fun theNameTakesTheLooksWordmarkColour() {
         assertEquals(Color(0xFFF3DCA6), wordmarkColor(Look.NIGHT, lookColors(Look.NIGHT, false)))
-        assertEquals(Color(0xFFF0D9A0), wordmarkColor(Look.MIDNIGHT, lookColors(Look.MIDNIGHT, false)))
+        assertEquals(Color(0xFF1D1915), wordmarkColor(Look.CLASSIC_LIGHT, lookColors(Look.CLASSIC_LIGHT, false)))
+        assertEquals(Color(0xFFF2F2F2), wordmarkColor(Look.CLASSIC, lookColors(Look.CLASSIC, true)))
         assertEquals(Color(0xFF6E2420), wordmarkColor(Look.SEPIA, lookColors(Look.SEPIA, false)))
         val ink = lookColors(Look.INK, false)
         assertEquals(ink.onBackground, wordmarkColor(Look.INK, ink))
     }
 
     @Test
-    fun theBarsLineIsFaintGoldAtNightElseTheRule() {
+    fun theBarsLineIsFaintGoldOnNightElseTheRule() {
         val gold = Color(217, 165, 74, alpha = (0.18f * 255).toInt())
         assertEquals(gold, headerRuleColor(Look.NIGHT, lookColors(Look.NIGHT, false)))
-        assertEquals(gold, headerRuleColor(Look.MIDNIGHT, lookColors(Look.MIDNIGHT, false)))
         val paper = lookColors(Look.PAPER, false)
         assertEquals(paper.outlineVariant, headerRuleColor(Look.PAPER, paper))
     }
