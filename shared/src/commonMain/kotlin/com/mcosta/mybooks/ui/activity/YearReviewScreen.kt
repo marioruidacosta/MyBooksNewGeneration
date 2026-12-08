@@ -49,8 +49,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mcosta.mybooks.domain.YearReview
 import com.mcosta.mybooks.ui.LocalPlatformServices
+import com.mcosta.mybooks.domain.CardBook
+import com.mcosta.mybooks.domain.ReviewCardData
+import com.mcosta.mybooks.domain.cardData
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
 import kotlinx.coroutines.CancellationException
@@ -58,9 +60,6 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.Month
 import kotlin.math.roundToInt
 import com.mcosta.mybooks.ui.components.CountUp
-
-/** How many covers the review's mosaic shows. */
-private const val MOSAIC = 24
 
 /** A year of reading as a single card, made to be shared as a picture. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -112,82 +111,87 @@ fun YearReviewScreen(viewModel: YearReviewViewModel, onOpenBook: (Long) -> Unit)
                     drawLayer(layer)
                 },
             ) {
-                ReviewCard(r, onOpenBook)
+                ReviewCard(remember(r) { cardData(r) }, onOpenBook)
             }
         }
     }
 }
 
+/** A card book's cover: one's own (its photo included), else an https cover, else the generated title cover. */
+@Composable
+private fun CardCover(b: CardBook, modifier: Modifier) = BookCover(b.cover, modifier, title = b.title, authors = "")
+
+/**
+ * A year of reading as a single card, made to be shared as a picture. Drawn from the card's data, so a friend's
+ * published review looks the same; without [onOpenBook] (a friend's card) its books don't open.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun ReviewCard(r: YearReview, onOpenBook: (Long) -> Unit) {
+internal fun ReviewCard(c: ReviewCardData, onOpenBook: ((Long) -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainerLow).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Column {
-            Text("My ${r.year} in books", style = MaterialTheme.typography.headlineMedium)
-            if (r.books.isEmpty()) {
-                Text("No books finished in ${r.year}.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text("My ${c.year} in books", style = MaterialTheme.typography.headlineMedium)
+            if (c.books == 0) {
+                Text("No books finished in ${c.year}.", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
         }
-        if (r.books.isEmpty()) return@Column
+        if (c.books == 0) return@Column
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BigNumber(r.stats.books.toString(), if (r.stats.books == 1) "book" else "books", Modifier.weight(1f), count = r.stats.books)
-            BigNumber(groupedNumber(r.stats.pages), "pages", Modifier.weight(1f), count = r.stats.pages, format = ::groupedNumber)
-            r.stats.averageScore?.let { BigNumber("${(it * 10).roundToInt() / 10.0} ★", "average", Modifier.weight(1f)) }
+            BigNumber(c.books.toString(), if (c.books == 1) "book" else "books", Modifier.weight(1f), count = c.books)
+            BigNumber(groupedNumber(c.pages), "pages", Modifier.weight(1f), count = c.pages, format = ::groupedNumber)
+            c.average?.let { BigNumber("${(it * 10).roundToInt() / 10.0} ★", "average", Modifier.weight(1f)) }
         }
 
-        r.goal?.let { goal ->
+        c.goal?.let { goal ->
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                val percent = r.stats.books * 100 / goal
+                val percent = c.books * 100 / goal
                 Text(
-                    if (r.stats.books >= goal) "Reading challenge done: ${r.stats.books} of $goal 🎉" else "Reading challenge: ${r.stats.books} of $goal ($percent%)",
+                    if (c.books >= goal) "Reading challenge done: ${c.books} of $goal 🎉" else "Reading challenge: ${c.books} of $goal ($percent%)",
                     style = MaterialTheme.typography.titleSmall,
                 )
-                LinearProgressIndicator(progress = { (r.stats.books.toFloat() / goal).coerceAtMost(1f) }, modifier = Modifier.fillMaxWidth())
+                LinearProgressIndicator(progress = { (c.books.toFloat() / goal).coerceAtMost(1f) }, modifier = Modifier.fillMaxWidth())
             }
         }
 
-        if (r.favourites.isNotEmpty()) {
+        if (c.favourites.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Label("Favourites")
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (b in r.favourites) {
-                        Column(Modifier.weight(1f).clickable { onOpenBook(b.id) }, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            BookCover(b.coverUrl, Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(6.dp)), title = b.title, authors = b.authors)
+                    for (b in c.favourites) {
+                        val id = b.bookId
+                        val open = if (onOpenBook != null && id != null) Modifier.clickable { onOpenBook(id) } else Modifier
+                        Column(Modifier.weight(1f).then(open), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            CardCover(b, Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(6.dp)))
                             Text(b.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             RatingStars(b.rating, onRate = null, size = 14.dp)
                         }
                     }
                     // Keep covers the same size when there are fewer than three.
-                    repeat(3 - r.favourites.size) { Box(Modifier.weight(1f)) }
+                    repeat(3 - c.favourites.size) { Box(Modifier.weight(1f)) }
                 }
             }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            r.longest?.let { Fact("Longest", "${it.title} · ${groupedNumber(it.pageCount ?: 0)} pages") }
-            r.shortest?.let { Fact("Shortest", "${it.title} · ${it.pageCount} pages") }
-            r.busiestMonth?.let { m ->
-                val n = r.stats.perMonth[m - 1]
-                Fact("Busiest month", "${reviewMonth(m)} · $n ${if (n == 1) "book" else "books"}")
-            }
-            r.stats.topAuthors.firstOrNull()?.takeIf { it.second > 1 }?.let { (name, n) -> Fact("Most read author", "$name · $n books") }
-            r.first?.let { Fact("First of the year", it.title) }
-            r.last?.takeIf { it != r.first }?.let { Fact("Latest", it.title) }
+            c.longest?.let { Fact("Longest", "${it.title} · ${groupedNumber(it.pages ?: 0)} pages") }
+            c.shortest?.let { Fact("Shortest", "${it.title} · ${it.pages} pages") }
+            c.busiestMonth?.let { (m, n) -> Fact("Busiest month", "${reviewMonth(m)} · $n ${if (n == 1) "book" else "books"}") }
+            c.topAuthor?.let { (name, n) -> Fact("Most read author", "$name · $n books") }
+            c.first?.let { Fact("First of the year", it) }
+            c.latest?.let { Fact("Latest", it) }
         }
 
         HorizontalDivider()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (b in r.books.takeLast(MOSAIC)) {
-                BookCover(b.coverUrl, Modifier.width(44.dp).height(66.dp).clip(RoundedCornerShape(3.dp)), title = b.title, authors = b.authors)
-            }
+            for (b in c.mosaic) CardCover(b, Modifier.width(44.dp).height(66.dp).clip(RoundedCornerShape(3.dp)))
         }
-        if (r.books.size > MOSAIC) {
-            Text("and ${r.books.size - MOSAIC} more", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        if (c.books > c.mosaic.size) {
+            Text("and ${c.books - c.mosaic.size} more", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
         Text(
             APP_NAME,

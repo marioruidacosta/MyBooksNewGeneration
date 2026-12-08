@@ -3,11 +3,10 @@ import { APP_FILE_PREFIX, APP_NAME } from '../appName'
 import { CoverImage } from '../covers/CoverImage'
 import type { LibraryStore } from '../sync/store'
 import { prefersReducedMotion } from '../ui/motion'
-import { groupedNumber, scoreText, yearReview, type YearReview } from './readingStats'
+import { groupedNumber, scoreText, yearReview } from './readingStats'
+import { cardData, type CardBook, type ReviewCardData } from './reviewCard'
 import { cardPicture } from './reviewPicture'
 
-/** How many covers the review's mosaic shows (the app's MOSAIC). */
-const MOSAIC = 24
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** A number counting up from 0 when first shown, as the app's CountUp (800 ms, even pace); at once with reduced motion. */
@@ -46,78 +45,95 @@ function Fact({ label, value }: { label: string; value: string }) {
   )
 }
 
-/** A year of reading as a single card, made to be shared as a picture: the app's ReviewCard. */
-export function ReviewCard({ review: r, onOpen }: { review: YearReview; onOpen: (id: string) => void }) {
-  const topAuthor = r.stats.topAuthors[0]
+/** A card book's cover: one's own (its photo included), else an https cover, else the generated title cover. */
+function CardCover({ book, index, className }: { book: CardBook; index: number; className: string }) {
+  return <CoverImage book={{ id: book.bookId ?? `card-${String(index)}`, coverUrl: book.cover, title: book.title, authors: '' }} className={className} />
+}
+
+/**
+ * A year of reading as a single card, made to be shared as a picture: the app's ReviewCard. Drawn from the card's data,
+ * so a friend's published review looks the same; without [onOpen] (a friend's card) its books don't open.
+ */
+export function ReviewCard({ card: c, onOpen }: { card: ReviewCardData; onOpen?: (id: string) => void }) {
   return (
     <article className="review-card" aria-labelledby="review-title">
       <div>
-        <h2 id="review-title" className="review-card__title">My {r.stats.year} in books</h2>
-        {r.books.length === 0 && <p className="review-card__none">No books finished in {r.stats.year}.</p>}
+        <h2 id="review-title" className="review-card__title">My {c.year} in books</h2>
+        {c.books === 0 && <p className="review-card__none">No books finished in {c.year}.</p>}
       </div>
-      {r.books.length > 0 && (
+      {c.books > 0 && (
         <>
           <div className="review-numbers">
-            <BigNumber label={r.stats.books === 1 ? 'book' : 'books'}><CountUp value={r.stats.books} /></BigNumber>
-            <BigNumber label="pages"><CountUp value={r.stats.pages} format={groupedNumber} /></BigNumber>
-            {r.stats.averageScore !== null && <BigNumber label="average">{`${scoreText(r.stats.averageScore)} ★`}</BigNumber>}
+            <BigNumber label={c.books === 1 ? 'book' : 'books'}><CountUp value={c.books} /></BigNumber>
+            <BigNumber label="pages"><CountUp value={c.pages} format={groupedNumber} /></BigNumber>
+            {c.average !== null && <BigNumber label="average">{`${scoreText(c.average)} ★`}</BigNumber>}
           </div>
 
-          {r.goal !== null && (
+          {c.goal !== null && (
             <div className="review-goal">
               <p className="review-goal__text">
-                {r.stats.books >= r.goal
-                  ? `Reading challenge done: ${String(r.stats.books)} of ${String(r.goal)} 🎉`
-                  : `Reading challenge: ${String(r.stats.books)} of ${String(r.goal)} (${String(Math.floor((r.stats.books * 100) / r.goal))}%)`}
+                {c.books >= c.goal
+                  ? `Reading challenge done: ${String(c.books)} of ${String(c.goal)} 🎉`
+                  : `Reading challenge: ${String(c.books)} of ${String(c.goal)} (${String(Math.floor((c.books * 100) / c.goal))}%)`}
               </p>
               <span className="goal-bar review-goal__bar" aria-hidden="true">
-                <span style={{ width: `${String(Math.min(100, (r.stats.books / r.goal) * 100))}%` }} />
+                <span style={{ width: `${String(Math.min(100, (c.books / c.goal) * 100))}%` }} />
               </span>
             </div>
           )}
 
-          {r.favourites.length > 0 && (
+          {c.favourites.length > 0 && (
             <div className="review-favourites">
               <span className="review-label">Favourites</span>
               <div className="review-favourites__row">
-                {r.favourites.map((b) => (
-                  <button key={b.id} type="button" className="review-favourite" aria-label={b.title} onClick={() => onOpen(b.id)}>
-                    <CoverImage book={b} className="review-favourite__cover" />
-                    <span className="review-favourite__title">{b.title}</span>
-                    <span className="review-favourite__stars" aria-hidden="true">
-                      {[1, 2, 3, 4, 5].map((n) => (
-                        <span key={n} className={n <= (b.rating ?? 0) ? 'review-star review-star--on' : 'review-star'}>★</span>
-                      ))}
-                    </span>
-                  </button>
-                ))}
+                {c.favourites.map((b, i) => {
+                  const inside = (
+                    <>
+                      <CardCover book={b} index={i} className="review-favourite__cover" />
+                      <span className="review-favourite__title">{b.title}</span>
+                      <span className="review-favourite__stars" aria-hidden="true">
+                        {[1, 2, 3, 4, 5].map((n) => (
+                          <span key={n} className={n <= (b.rating ?? 0) ? 'review-star review-star--on' : 'review-star'}>★</span>
+                        ))}
+                      </span>
+                    </>
+                  )
+                  const id = b.bookId
+                  return onOpen && id !== null ? (
+                    <button key={id} type="button" className="review-favourite" aria-label={b.title} onClick={() => onOpen(id)}>
+                      {inside}
+                    </button>
+                  ) : (
+                    <div key={i} className="review-favourite">{inside}</div>
+                  )
+                })}
                 {/* Keep covers the same size when there are fewer than three. */}
-                {Array.from({ length: 3 - r.favourites.length }, (_, i) => <span key={i} />)}
+                {Array.from({ length: 3 - c.favourites.length }, (_, i) => <span key={`gap-${String(i)}`} />)}
               </div>
             </div>
           )}
 
           <div className="review-facts">
-            {r.longest && <Fact label="Longest" value={`${r.longest.title} · ${groupedNumber(r.longest.pageCount ?? 0)} pages`} />}
-            {r.shortest && <Fact label="Shortest" value={`${r.shortest.title} · ${String(r.shortest.pageCount)} pages`} />}
-            {r.busiestMonth !== null && (
+            {c.longest && <Fact label="Longest" value={`${c.longest.title} · ${groupedNumber(c.longest.pages ?? 0)} pages`} />}
+            {c.shortest && <Fact label="Shortest" value={`${c.shortest.title} · ${String(c.shortest.pages)} pages`} />}
+            {c.busiestMonth && (
               <Fact
                 label="Busiest month"
-                value={`${MONTHS[r.busiestMonth - 1]} · ${String(r.stats.perMonth[r.busiestMonth - 1])} ${r.stats.perMonth[r.busiestMonth - 1] === 1 ? 'book' : 'books'}`}
+                value={`${MONTHS[c.busiestMonth.month - 1]} · ${String(c.busiestMonth.books)} ${c.busiestMonth.books === 1 ? 'book' : 'books'}`}
               />
             )}
-            {topAuthor && topAuthor[1] > 1 && <Fact label="Most read author" value={`${topAuthor[0]} · ${String(topAuthor[1])} books`} />}
-            {r.books[0] && <Fact label="First of the year" value={r.books[0].title} />}
-            {r.books.length > 1 && <Fact label="Latest" value={r.books[r.books.length - 1].title} />}
+            {c.topAuthor && <Fact label="Most read author" value={`${c.topAuthor.name} · ${String(c.topAuthor.books)} books`} />}
+            {c.first !== null && <Fact label="First of the year" value={c.first} />}
+            {c.latest !== null && <Fact label="Latest" value={c.latest} />}
           </div>
 
           <hr className="review-card__rule" />
           <div className="review-mosaic">
-            {r.books.slice(-MOSAIC).map((b) => (
-              <CoverImage key={b.id} book={b} className="review-mosaic__cover" />
+            {c.mosaic.map((b, i) => (
+              <CardCover key={b.bookId ?? i} book={b} index={i} className="review-mosaic__cover" />
             ))}
           </div>
-          {r.books.length > MOSAIC && <p className="review-card__more">and {r.books.length - MOSAIC} more</p>}
+          {c.books > c.mosaic.length && <p className="review-card__more">and {c.books - c.mosaic.length} more</p>}
           <p className="review-card__brand">{APP_NAME}</p>
         </>
       )}
@@ -139,7 +155,7 @@ export function YearReviewPage({ store, year, onOpen }: Props) {
     const g = (JSON.parse(goalsText) as { year: number; goal: number }[]).find((c) => c.year === year && c.goal > 0)
     return g ? g.goal : null
   }, [goalsText, year])
-  const review = useMemo(() => yearReview(books, year, goal), [books, year, goal])
+  const review = useMemo(() => cardData(yearReview(books, year, goal)), [books, year, goal])
   const card = useRef<HTMLDivElement>(null)
   const [sharing, setSharing] = useState(false)
   const [problem, setProblem] = useState<string | null>(null)
@@ -182,7 +198,7 @@ export function YearReviewPage({ store, year, onOpen }: Props) {
       </div>
       {problem && <p className="error" role="alert">{problem}</p>}
       <div ref={card}>
-        <ReviewCard review={review} onOpen={onOpen} />
+        <ReviewCard card={review} onOpen={onOpen} />
       </div>
     </main>
   )

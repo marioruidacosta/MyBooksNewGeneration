@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Book } from '../sync/model'
 import { ReviewCard } from './YearReviewPage'
 import { yearReview } from './readingStats'
+import { cardData, forFriends } from './reviewCard'
 
 function book(id: string, over: Partial<Book> = {}): Book {
   return {
@@ -27,7 +28,7 @@ describe('a year in review, as in the app', () => {
     // With reduced motion the numbers show at once instead of counting up.
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query, addEventListener() {}, removeEventListener() {} }))
     const onOpen = vi.fn()
-    render(<ReviewCard review={yearReview(books, 2026, 10)} onOpen={onOpen} />)
+    render(<ReviewCard card={cardData(yearReview(books, 2026, 10))} onOpen={onOpen} />)
     const card = screen.getByRole('article', { name: 'My 2026 in books' })
     expect(within(card).getByText('1 400')).toBeInTheDocument()
     expect(within(card).getByText('books')).toBeInTheDocument()
@@ -46,13 +47,20 @@ describe('a year in review, as in the app', () => {
   })
 
   it('aDoneChallengeCelebrates', () => {
-    render(<ReviewCard review={yearReview(books, 2026, 3)} onOpen={vi.fn()} />)
+    render(<ReviewCard card={cardData(yearReview(books, 2026, 3))} onOpen={vi.fn()} />)
     expect(screen.getByText('Reading challenge done: 3 of 3 🎉')).toBeInTheDocument()
   })
 
   it('aYearWithoutBooksSaysSo', () => {
-    render(<ReviewCard review={yearReview([], 2026, null)} onOpen={vi.fn()} />)
+    render(<ReviewCard card={cardData(yearReview([], 2026, null))} onOpen={vi.fn()} />)
     expect(screen.getByText('No books finished in 2026.')).toBeInTheDocument()
     expect(screen.queryByText('Libravio')).not.toBeInTheDocument()
+  })
+
+  it('aFriendsCardOpensNothing', () => {
+    render(<ReviewCard card={forFriends(cardData(yearReview(books, 2026, 10)))} />)
+    const card = screen.getByRole('article', { name: 'My 2026 in books' })
+    expect(within(card).queryAllByRole('button')).toHaveLength(0)
+    expect(within(card).getByText('Memorial do Convento · 1 200 pages')).toBeInTheDocument()
   })
 })
