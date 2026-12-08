@@ -36,8 +36,8 @@ sealed interface NoticeTarget {
 /** Who a notice is about (their avatar on the row). */
 data class NoticePerson(val name: String, val avatarUrl: String?)
 
-/** Which book a notice is about (its cover on the row; [cover] only when public, http/https). */
-data class NoticeBook(val title: String, val authors: String, val cover: String?)
+/** Which book a notice is about (its cover on the row); [id]: the library's copy, when it is one. */
+data class NoticeBook(val title: String, val authors: String, val cover: String?, val id: Long? = null)
 
 /** One row of the list; [phone]: also worth the phone's notification bar. */
 data class Notice(
@@ -82,9 +82,12 @@ fun ago(at: Instant, now: Instant): String {
 
 private fun Person.asNoticePerson() = NoticePerson(displayName, avatarUrl)
 
-// shortcut: the person's own cover photos aren't http(s) and show as a generated cover; use the library's cover if missed.
-private fun noticeBook(title: String, authors: String, cover: String?) =
-    NoticeBook(title, authors, cover?.takeIf { it.startsWith("https://") || it.startsWith("http://") })
+private fun noticeBook(title: String, authors: String, cover: String?) = NoticeBook(title, authors, cover)
+private fun Book.asNoticeBook() = NoticeBook(title, authors, coverUrl, id)
+
+/** A liked activity's book: one's own, so the library's copy with that title, when there is exactly one. */
+private fun likedBook(title: String, library: List<Book>): NoticeBook =
+    library.filter { searchKey(it.title) == searchKey(title) }.singleOrNull()?.asNoticeBook() ?: noticeBook(title, "", null)
 
 /** What notices are made from. [releases]: New in Portugal's books by month ("2026-11"). */
 data class NoticeInputs(
@@ -185,7 +188,7 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
             }
             val target = n.activityId?.let { NoticeTarget.Activity(it) } ?: NoticeTarget.Feed
             add("like:${n.activityId}:${n.person.id}", NoticeKind.LIKE, "${n.person.displayName} liked $what", n.at, target, true,
-                n.person.asNoticePerson(), n.title?.let { noticeBook(it, "", null) })
+                n.person.asNoticePerson(), n.title?.let { likedBook(it, inputs.library) })
         }
     }
 
@@ -205,7 +208,7 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
         val days = (now - seen.since).inWholeDays
         val sinceDay = seen.since.toEpochMilliseconds() / 86_400_000
         add("stalled:${b.id}:$sinceDay", NoticeKind.STALLED, "No progress on \"${b.title}\" for $days days", seen.since + STALL_DAYS.days, NoticeTarget.Book(b.id), true,
-            null, noticeBook(b.title, b.authors, b.coverUrl))
+            null, b.asNoticeBook())
     }
 
     val favourites = inputs.favouriteAuthors.associateBy { authorKey(it) }

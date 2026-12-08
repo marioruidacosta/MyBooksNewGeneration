@@ -18,9 +18,9 @@ export type NoticeTarget =
   | { to: 'book'; id: string }
   | { to: 'releases'; month: string }
 
-/** Who a notice is about (their avatar on the row), and which book (its cover; `cover` only when public, http/https). */
+/** Who a notice is about (their avatar on the row), and which book (its cover); `id`: the library's copy, when it is one. */
 export type NoticePerson = { name: string; avatarUrl: string | null }
-export type NoticeBook = { title: string; authors: string; cover: string | null }
+export type NoticeBook = { id: string | null; title: string; authors: string; cover: string | null }
 
 /** One row of the list; `at` in ms; `phone`: worth the app's phone notification (the webapp has none). */
 export type Notice = {
@@ -59,9 +59,13 @@ export const STALL_DAYS = 14
 const DAY = 86_400_000
 
 const personOf = (p: Person): NoticePerson => ({ name: p.displayName, avatarUrl: p.avatarUrl })
-// shortcut: the person's own cover photos aren't http(s) and show as a generated cover; use the library's cover if missed.
-const publicCover = (url: string | null) => (url !== null && /^https?:\/\//.test(url) ? url : null)
-const bookOf = (title: string, authors: string, cover: string | null): NoticeBook => ({ title, authors, cover: publicCover(cover) })
+const bookOf = (title: string, authors: string, cover: string | null): NoticeBook => ({ id: null, title, authors, cover })
+const libraryBook = (b: Book): NoticeBook => ({ id: b.id, title: b.title, authors: b.authors, cover: b.coverUrl })
+/** A liked activity's book: one's own, so the library's copy with that title, when there is exactly one. */
+const likedBook = (title: string, library: Book[]): NoticeBook => {
+  const same = library.filter((b) => !b.deleted && searchKey(b.title) === searchKey(title))
+  return same.length === 1 ? libraryBook(same[0]) : bookOf(title, '', null)
+}
 
 /** The row's text in pieces: the person's name (leading) and the book's title (in quotes, shown without) are bold. */
 export function noticeParts(n: Pick<Notice, 'text' | 'who' | 'book'>): { text: string; strong: boolean }[] {
@@ -168,7 +172,7 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
       const what = n.reviewYear !== null ? `your ${String(n.reviewYear)} in review` : n.title !== null ? `your activity on "${n.title}"` : 'your activity'
       const target: NoticeTarget = n.activityId !== null ? { to: 'activity', id: n.activityId } : { to: 'feed' }
       add(`like:${String(n.activityId)}:${n.person.id}`, 'like', `${n.person.displayName} liked ${what}`, n.at, target, true,
-        personOf(n.person), n.title !== null ? bookOf(n.title, '', null) : null)
+        personOf(n.person), n.title !== null ? likedBook(n.title, inputs.library) : null)
     }
   }
 
@@ -189,7 +193,7 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
     if (!seen || b.deleted || b.status !== 'READING' || now - seen.since < STALL_DAYS * DAY) continue
     const days = Math.floor((now - seen.since) / DAY)
     add(`stalled:${b.id}:${String(Math.floor(seen.since / DAY))}`, 'stalled', `No progress on "${b.title}" for ${String(days)} days`,
-      seen.since + STALL_DAYS * DAY, { to: 'book', id: b.id }, true, null, bookOf(b.title, b.authors, b.coverUrl))
+      seen.since + STALL_DAYS * DAY, { to: 'book', id: b.id }, true, null, libraryBook(b))
   }
 
   const favourites = new Map(inputs.favouriteAuthors.map((a) => [authorKey(a), a]))

@@ -19,8 +19,12 @@ class NoticeCenter(
         val tracked = before.copy(progress = trackProgress(inputs.library, before.progress, now))
         val all = allNotices(inputs, tracked, now, zone())
         store.save(tracked.remember(all, now).trimmed(now, all.map { it.id }.toSet()))
-        return shown(all, now)
+        return shown(all, now).also { last = it }
     }
+
+    /** The list as last made (null before the first), so the page opens with it while a fresh one loads. */
+    var last: List<Notice>? = null
+        private set
 
     val read: Set<String> get() = store.load().read
 

@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.NewReleases
@@ -23,7 +22,6 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -57,15 +55,17 @@ import kotlin.time.Instant
 /**
  * The notifications page: one row per notice, newest first, with who it is about, when, and the book's cover; unread
  * rows tinted with a dot. Tapping a row reads only it and opens what it is about (back comes here); Mark all read.
+ * A page under More, as Quotes and Book news: a plain title, no back arrow.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoticesScreen(
-    viewModel: NoticesViewModel, onBack: () -> Unit, onOpen: (NoticeTarget) -> Unit, onOpenFavouriteAuthors: () -> Unit,
+    viewModel: NoticesViewModel, onOpen: (NoticeTarget) -> Unit, onOpenFavouriteAuthors: () -> Unit,
     now: () -> Instant = { Clock.System.now() },
 ) {
     val notices by viewModel.notices.collectAsStateWithLifecycle()
     val read by viewModel.read.collectAsStateWithLifecycle()
+    val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     val at = remember(notices) { now() }
 
@@ -73,16 +73,15 @@ fun NoticesScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Notifications") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = { if (notices.any { it.id !in read }) TextButton(onClick = viewModel::markAllRead) { Text("Mark all read") } },
             )
         },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
-            if (notices.isEmpty()) item { Text("Nothing new", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge) }
+            if (loaded && notices.isEmpty()) item { Text("Nothing new", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge) }
             items(notices, key = { it.id }) { n ->
                 NoticeRow(n, unread = n.id !in read, time = ago(n.at, maxOf(at, n.at))) { viewModel.read(n); onOpen(n.target) }
-                HorizontalDivider()
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
             }
             item {
                 Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
@@ -105,7 +104,8 @@ private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> U
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth()
-            .background(if (unread) colors.primaryContainer.copy(alpha = 0.35f) else colors.surface)
+            // Unread: tinted, in full ink, with a dot; read: plain and a little grey.
+            .background(if (unread) colors.primaryContainer else colors.surface)
             .clickable(onClick = onClick)
             .padding(16.dp, 12.dp)
             .then(if (unread) Modifier.testTag("notice-unread") else Modifier),
@@ -127,9 +127,10 @@ private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> U
                     }
                 },
                 style = MaterialTheme.typography.bodyLarge,
+                color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant,
             )
             Spacer(Modifier.size(2.dp))
-            Text(time, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(time, style = MaterialTheme.typography.bodySmall, color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant)
         }
         if (n.book != null) {
             BookCover(n.book.cover, Modifier.size(40.dp, 60.dp).clip(MaterialTheme.shapes.extraSmall), title = n.book.title, authors = n.book.authors)

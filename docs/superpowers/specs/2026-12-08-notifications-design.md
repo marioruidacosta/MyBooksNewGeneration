@@ -16,7 +16,9 @@ community, not only share as a picture.
   Saved (`.app-bar__tools`, added for this). Its badge counts unread notifications.
 - Tapping the bell opens the Notifications page (changed 2026-12-08, laid out like Goodreads'), newest first. Each row:
   the person's avatar (an icon when not about a person), the text with the name and book title bold, when ("2 hours
-  ago") below, and the book's cover on the right when it is about one; unread rows tinted, with a dot. Tapping a row
+  ago") below, and the book's real cover on the right when it is about one (a like's and a stalled book's from the
+  library, one's own photos included); unread rows tinted in full ink with a dot, read rows plain and a little grey.
+  On Android it is a page under More (no back arrow), opened by the More row or the bell. Tapping a row
   marks only that one read and opens what it is about (in context), on top of the page, so back returns to it;
   "Mark all read" in the page's header marks the rest.
 - Six kinds of notification, below. On Android some also go to the phone's notification bar, each with its own switch

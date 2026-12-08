@@ -171,18 +171,21 @@ class NoticesTest {
         val s = BookSuggestion(9, kat, FeedBook("s", null, "Ensaio sobre a Cegueira", "José Saramago", "https://c/e.jpg"), "", at("2026-12-05T10:00"), seen = false)
         val like = CommunityNews(CommunityNews.Kind.LIKE, ana, 7, ActivityKind.FINISHED, "Os Maias", null, at("2026-12-05T11:00"))
         val ulysses = Book(id = 3, title = "Ulysses", authors = "James Joyce", status = ReadingStatus.READING, currentPage = 120, coverUrl = "https://c/u.jpg")
-        val photo = Book(id = 4, title = "Mine", status = ReadingStatus.READING, currentPage = 3, coverUrl = "covers/4.jpg")
+        val photo = Book(id = 4, title = "Mine", status = ReadingStatus.READING, currentPage = 3, coverUrl = "cover:4.jpg")
+        val maias = Book(id = 5, title = "Os Maias", authors = "Eça de Queirós", status = ReadingStatus.READ, coverUrl = "cover:5.jpg")
         val since = at("2026-11-01T10:00")
         val state = NoticeState(progress = mapOf("3" to ProgressSeen("120", since), "4" to ProgressSeen("3", since)))
-        val all = allNotices(inputs(suggestions = listOf(s), news = listOf(like), requests = listOf(rui), library = listOf(ulysses, photo)), state, at("2026-12-06T10:00"), zone)
+        val all = allNotices(inputs(suggestions = listOf(s), news = listOf(like), requests = listOf(rui), library = listOf(ulysses, photo, maias)), state, at("2026-12-06T10:00"), zone)
         fun one(prefix: String) = all.single { it.id.startsWith(prefix) }
         assertEquals(NoticePerson("Kat Almeida", "https://x/kat.png"), one("suggestion").who)
         assertEquals(NoticeBook("Ensaio sobre a Cegueira", "José Saramago", "https://c/e.jpg"), one("suggestion").book)
-        assertEquals(NoticePerson("Ana", null) to NoticeBook("Os Maias", "", null), one("like").who to one("like").book)
+        // A like is on one's own activity: its book is the library's, with its real cover (one's own photo too).
+        assertEquals(NoticePerson("Ana", null) to NoticeBook("Os Maias", "Eça de Queirós", "cover:5.jpg", 5), one("like").who to one("like").book)
         assertEquals(NoticePerson("Rui", null) to null, one("request").who to one("request").book)
-        assertEquals(null to NoticeBook("Ulysses", "James Joyce", "https://c/u.jpg"), one("stalled:3").who to one("stalled:3").book)
-        // The person's own photo is private: no cover, a generated one shows instead.
-        assertEquals(NoticeBook("Mine", "", null), one("stalled:4").book)
+        assertEquals(null to NoticeBook("Ulysses", "James Joyce", "https://c/u.jpg", 3), one("stalled:3").who to one("stalled:3").book)
+        assertEquals(NoticeBook("Mine", "", "cover:4.jpg", 4), one("stalled:4").book)
+        // A liked book no longer in the library: its title, with a drawn cover.
+        assertEquals(NoticeBook("Os Maias", "", null), allNotices(inputs(news = listOf(like)), empty, at("2026-12-06T10:00"), zone).single().book)
     }
 
     @Test

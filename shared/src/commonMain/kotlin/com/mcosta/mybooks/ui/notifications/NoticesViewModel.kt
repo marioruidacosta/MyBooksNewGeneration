@@ -11,8 +11,12 @@ import kotlinx.coroutines.launch
 
 /** The bell: its list and what is read. [askPermission]: asks to notify on the phone, at the first opening. */
 class NoticesViewModel(private val center: NoticeCenter, private val askPermission: (suspend () -> Boolean)? = null) : ViewModel() {
-    private val _notices = MutableStateFlow<List<Notice>>(emptyList())
+    private val _notices = MutableStateFlow(center.last.orEmpty())
     val notices: StateFlow<List<Notice>> = _notices.asStateFlow()
+
+    /** A list was made at least once (here or before): until then an empty one isn't "Nothing new". */
+    private val _loaded = MutableStateFlow(center.last != null)
+    val loaded: StateFlow<Boolean> = _loaded.asStateFlow()
 
     private val _read = MutableStateFlow(center.read)
     val read: StateFlow<Set<String>> = _read.asStateFlow()
@@ -21,6 +25,7 @@ class NoticesViewModel(private val center: NoticeCenter, private val askPermissi
         viewModelScope.launch {
             _notices.value = center.refresh()
             _read.value = center.read
+            _loaded.value = true
         }
     }
 

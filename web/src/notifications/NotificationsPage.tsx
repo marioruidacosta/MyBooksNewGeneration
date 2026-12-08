@@ -1,4 +1,5 @@
 import { Avatar, CommunityCover } from '../community/ui'
+import { CoverImage } from '../covers/CoverImage'
 import { ago, noticeParts, type Notice, type NoticeKind, type NoticeTarget } from './notices'
 import { useNotices } from './useNotices'
 
@@ -27,7 +28,9 @@ function Row({ n, unread, now, onClick }: { n: Notice; unread: boolean; now: num
           </span>
           <span className="notice-row__when">{ago(n.at, Math.max(now, n.at))}</span>
         </span>
-        {n.book && <CommunityCover title={n.book.title} authors={n.book.authors} url={n.book.cover} className="notice-row__cover" />}
+        {n.book && (n.book.id !== null
+          ? <CoverImage book={{ id: n.book.id, coverUrl: n.book.cover, title: n.book.title, authors: n.book.authors }} className="notice-row__cover" />
+          : <CommunityCover title={n.book.title} authors={n.book.authors} url={n.book.cover} className="notice-row__cover" />)}
         {unread && <span className="notice-row__dot" aria-label="Unread" />}
       </button>
     </li>

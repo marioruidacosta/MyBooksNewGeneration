@@ -405,7 +405,14 @@ fun MyBooksNavHost(
                     onOpenSearch = { nav.navigate(Routes.SEARCH) },
                     bell = {
                         val notices = viewModel { NoticesViewModel(container.noticeCenter, services.notices?.let { p -> { p.enable() } }) }
-                        NoticesBell(notices, onOpenList = { nav.navigate(Routes.NOTIFICATIONS) })
+                        // The page lives under More, as the More row opens it.
+                        NoticesBell(notices, onOpenList = {
+                            nav.navigate(Routes.MORE) {
+                                popUpTo(Routes.LIBRARY)
+                                launchSingleTop = true
+                            }
+                            nav.navigate(Routes.NOTIFICATIONS)
+                        })
                     },
                     onOpenReadingActivity = { nav.navigate(Routes.readingActivity(it)) },
                     suggestions = suggestions,
@@ -689,6 +696,7 @@ fun MyBooksNavHost(
                     onOpenNews = { nav.navigate(Routes.NEWS) },
                     onOpenQuotes = { nav.navigate(Routes.QUOTES) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
+                    onOpenNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
                     signOut = social?.let { s ->
                         {
                             com.mcosta.mybooks.ui.social.SignOutRow(
@@ -778,7 +786,6 @@ fun MyBooksNavHost(
             screen(Routes.NOTIFICATIONS) {
                 NoticesScreen(
                     viewModel = viewModel { NoticesViewModel(container.noticeCenter) },
-                    onBack = { nav.popBackStack() },
                     onOpen = { target ->
                         if (target is NoticeTarget.FriendsDay) feedFocus.value = target.entryId
                         nav.navigate(noticeRoute(target))
