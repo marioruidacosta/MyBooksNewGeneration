@@ -127,6 +127,7 @@ import com.mcosta.mybooks.ui.settings.SettingsScreen
 import com.mcosta.mybooks.ui.notifications.FavouriteAuthorsScreen
 import com.mcosta.mybooks.ui.notifications.authorNames
 import com.mcosta.mybooks.ui.notifications.NoticesBell
+import com.mcosta.mybooks.ui.notifications.NoticesScreen
 import com.mcosta.mybooks.ui.social.ActivityEntryScreen
 import com.mcosta.mybooks.ui.social.ActivityEntryViewModel
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
@@ -222,6 +223,7 @@ object Routes {
     const val ACTIVITY_ENTRY = "activity/entry/{id}"
     fun activityEntry(id: Long) = "activity/entry/$id"
     const val FAVOURITE_AUTHORS = "favourite-authors"
+    const val NOTIFICATIONS = "notifications"
     const val FRIENDS = "friends?tab={tab}"
     const val ACTIVITY = "activity"
     const val RELEASES = "releases"
@@ -403,10 +405,7 @@ fun MyBooksNavHost(
                     onOpenSearch = { nav.navigate(Routes.SEARCH) },
                     bell = {
                         val notices = viewModel { NoticesViewModel(container.noticeCenter, services.notices?.let { p -> { p.enable() } }) }
-                        NoticesBell(notices, onOpen = { target ->
-                            if (target is NoticeTarget.FriendsDay) feedFocus.value = target.entryId
-                            nav.navigate(noticeRoute(target))
-                        }, onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) })
+                        NoticesBell(notices, onOpenList = { nav.navigate(Routes.NOTIFICATIONS) })
                     },
                     onOpenReadingActivity = { nav.navigate(Routes.readingActivity(it)) },
                     suggestions = suggestions,
@@ -772,6 +771,18 @@ fun MyBooksNavHost(
                     viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts, noticeSwitches = container.noticeSwitches, noticePlatform = services.notices) },
                     accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
+                    onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
+                )
+            }
+            // Each row opens its page on top of this one, so back comes here.
+            screen(Routes.NOTIFICATIONS) {
+                NoticesScreen(
+                    viewModel = viewModel { NoticesViewModel(container.noticeCenter) },
+                    onBack = { nav.popBackStack() },
+                    onOpen = { target ->
+                        if (target is NoticeTarget.FriendsDay) feedFocus.value = target.entryId
+                        nav.navigate(noticeRoute(target))
+                    },
                     onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
                 )
             }

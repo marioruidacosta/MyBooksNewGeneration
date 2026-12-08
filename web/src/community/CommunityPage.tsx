@@ -81,7 +81,12 @@ function Feed({ focusEntry = null, onFocused }: FocusProps) {
   const feed = useFeed((cursor) => api.feed(scope, cursor), scope)
   const { loading, loadingMore, hasMore, error, more, items } = feed
   useEffect(() => {
-    if (focusEntry === null || loading || loadingMore) return
+    if (focusEntry === null) return
+    if (scope !== 'friends') {   // a notification about friends while the feed shows everyone
+      setScope('friends')
+      return
+    }
+    if (loading || loadingMore) return
     const card = document.querySelector(`[data-entry~="${String(focusEntry)}"]`)
     if (card) {
       card.scrollIntoView({ block: 'start' })
@@ -91,7 +96,7 @@ function Feed({ focusEntry = null, onFocused }: FocusProps) {
     } else {
       onFocused?.()   // no longer in the feed: it stays at the top
     }
-  }, [focusEntry, onFocused, loading, loadingMore, hasMore, error, more, items])
+  }, [focusEntry, onFocused, scope, loading, loadingMore, hasMore, error, more, items])
   const { data: requests } = useLoaded(() => api.incomingRequests(), 'requests')
   const choose = (next: FeedScope) => {
     setScope(next)

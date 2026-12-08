@@ -17,7 +17,7 @@ function ActivityEntry({ id }: { id: number }) {
   useEffect(() => setEntry(data?.entry ?? null), [data])
 
   return (
-    <main className="community-page">
+    <main className="community-page activity-page">
       <h1>Activity</h1>
       {loading && <p className="loading-inline">Loading…</p>}
       {error && <p className="error" role="alert">{error}</p>}

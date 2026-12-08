@@ -14,8 +14,11 @@ community, not only share as a picture.
 
 - A bell beside search: Android on Home's top bar (left of Search), the webapp in the top bar group with search and
   Saved (`.app-bar__tools`, added for this). Its badge counts unread notifications.
-- Tapping the bell opens a list, newest first; unread ones bold. Tapping a row marks only that one read and opens
-  what it is about (in context); "Mark all read" in the list's header marks the rest.
+- Tapping the bell opens the Notifications page (changed 2026-12-08, laid out like Goodreads'), newest first. Each row:
+  the person's avatar (an icon when not about a person), the text with the name and book title bold, when ("2 hours
+  ago") below, and the book's cover on the right when it is about one; unread rows tinted, with a dot. Tapping a row
+  marks only that one read and opens what it is about (in context), on top of the page, so back returns to it;
+  "Mark all read" in the page's header marks the rest.
 - Six kinds of notification, below. On Android some also go to the phone's notification bar, each with its own switch
   in Settings › Notifications.
 - "Publish to community" on the year in review, beside Share.

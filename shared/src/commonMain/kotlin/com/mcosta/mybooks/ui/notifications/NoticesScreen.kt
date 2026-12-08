@@ -1,0 +1,139 @@
+package com.mcosta.mybooks.ui.notifications
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Celebration
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mcosta.mybooks.notifications.Notice
+import com.mcosta.mybooks.notifications.NoticeKind
+import com.mcosta.mybooks.notifications.NoticeTarget
+import com.mcosta.mybooks.notifications.ago
+import com.mcosta.mybooks.notifications.noticeParts
+import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.social.PersonAvatar
+import kotlin.time.Clock
+import kotlin.time.Instant
+
+/**
+ * The notifications page: one row per notice, newest first, with who it is about, when, and the book's cover; unread
+ * rows tinted with a dot. Tapping a row reads only it and opens what it is about (back comes here); Mark all read.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NoticesScreen(
+    viewModel: NoticesViewModel, onBack: () -> Unit, onOpen: (NoticeTarget) -> Unit, onOpenFavouriteAuthors: () -> Unit,
+    now: () -> Instant = { Clock.System.now() },
+) {
+    val notices by viewModel.notices.collectAsStateWithLifecycle()
+    val read by viewModel.read.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.refresh() }
+    val at = remember(notices) { now() }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("Notifications") },
+                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                actions = { if (notices.any { it.id !in read }) TextButton(onClick = viewModel::markAllRead) { Text("Mark all read") } },
+            )
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding)) {
+            if (notices.isEmpty()) item { Text("Nothing new", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge) }
+            items(notices, key = { it.id }) { n ->
+                NoticeRow(n, unread = n.id !in read, time = ago(n.at, maxOf(at, n.at))) { viewModel.read(n); onOpen(n.target) }
+                HorizontalDivider()
+            }
+            item {
+                Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                    TextButton(onClick = onOpenFavouriteAuthors) { Text("Favourite authors") }
+                }
+            }
+        }
+    }
+}
+
+private fun NoticeKind.icon(): ImageVector = when (this) {
+    NoticeKind.YEAR_REVIEW -> Icons.Filled.Celebration
+    NoticeKind.STALLED -> Icons.Filled.AutoStories
+    NoticeKind.FAVOURITE_AUTHOR -> Icons.Filled.NewReleases
+    else -> Icons.Outlined.Notifications
+}
+
+@Composable
+private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth()
+            .background(if (unread) colors.primaryContainer.copy(alpha = 0.35f) else colors.surface)
+            .clickable(onClick = onClick)
+            .padding(16.dp, 12.dp)
+            .then(if (unread) Modifier.testTag("notice-unread") else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        if (n.who != null) {
+            PersonAvatar(n.who.avatarUrl, size = 48.dp)
+        } else {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(colors.secondaryContainer), contentAlignment = Alignment.Center) {
+                Icon(n.kind.icon(), contentDescription = null, tint = colors.onSecondaryContainer)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                buildAnnotatedString {
+                    for (p in noticeParts(n.text, n.who, n.book)) {
+                        if (p.strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(p.text) } else append(p.text)
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Spacer(Modifier.size(2.dp))
+            Text(time, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        if (n.book != null) {
+            BookCover(n.book.cover, Modifier.size(40.dp, 60.dp).clip(MaterialTheme.shapes.extraSmall), title = n.book.title, authors = n.book.authors)
+        }
+        if (unread) Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(colors.primary))
+    }
+}
