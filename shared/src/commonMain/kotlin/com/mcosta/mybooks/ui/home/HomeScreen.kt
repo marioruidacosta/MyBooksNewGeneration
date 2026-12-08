@@ -75,6 +75,10 @@ import com.mcosta.mybooks.ui.activity.focus
 import com.mcosta.mybooks.ui.activity.text
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.OwlTitle
+import com.mcosta.mybooks.ui.components.Wordmark
+import com.mcosta.mybooks.ui.components.headerRuleColor
+import com.mcosta.mybooks.ui.components.wordmarkColor
+import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.ui.components.SyncRefreshBox
 import com.mcosta.mybooks.ui.components.ProgressField
 import com.mcosta.mybooks.ui.components.CoverFan
@@ -134,18 +138,23 @@ fun HomeScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        OwlTitle()
-                        Spacer(Modifier.width(8.dp))
-                        Text(APP_NAME, style = MaterialTheme.typography.headlineSmall)
-                    }
-                },
-                actions = {
-                    if (onOpenSearch != null) IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, "Search") }
-                },
-            )
+            // As the webapp's bar: a 48 high row over a thin line, the name set as its wordmark.
+            Column {
+                TopAppBar(
+                    title = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            OwlTitle()
+                            Spacer(Modifier.width(8.dp))
+                            Text(APP_NAME, style = Wordmark, color = wordmarkColor(LocalLook.current, MaterialTheme.colorScheme))
+                        }
+                    },
+                    actions = {
+                        if (onOpenSearch != null) IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, "Search") }
+                    },
+                    expandedHeight = 48.dp,
+                )
+                HorizontalDivider(thickness = 1.dp, color = headerRuleColor(LocalLook.current, MaterialTheme.colorScheme))
+            }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {

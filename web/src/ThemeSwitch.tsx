@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { chooseTheme, loadTheme, THEMES, type Theme } from './appearance'
+import { chooseTheme, CLASSIC_MODES, loadTheme, THEMES, type Theme } from './appearance'
 
-/** The look (Paper, Night, Midnight, Sepia, Ink, Graphite, Ocean or Dusk), from the top bar; the choice stays in this browser. */
+/**
+ * The look, from the top bar: Classic in Goodreads' three modes (light, dark, or as the system is), then Paper, Night,
+ * Sepia, Ink and Ocean; the choice stays in this browser.
+ */
 export function ThemeSwitch() {
   const [theme, setTheme] = useState<Theme>(loadTheme)
   return (
@@ -10,12 +13,19 @@ export function ThemeSwitch() {
       aria-label="Theme"
       value={theme}
       onChange={(e) => {
-        const next = THEMES.find((t) => t.id === e.target.value)?.id ?? 'paper'
+        const next = THEMES.find((t) => t.id === e.target.value)?.id ?? 'classic'
         setTheme(next)
         chooseTheme(next)
       }}
     >
-      {THEMES.map((t) => (
+      <optgroup label="Classic">
+        {CLASSIC_MODES.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.label}
+          </option>
+        ))}
+      </optgroup>
+      {THEMES.filter((t) => !t.id.startsWith('classic')).map((t) => (
         <option key={t.id} value={t.id}>
           {t.label}
         </option>

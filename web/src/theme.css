@@ -23,6 +23,8 @@
   --gold: #9a7400;
   --error: #b3261e;
   --on-cloth: #f7f1e6;
+  /* The top and bottom bars: the paper, except where a look gives them their own (Classic's warm grey). */
+  --bar: var(--paper);
 
   /* Status tabs, from the cloth bindings. */
   --status-reading: #2f5d50;
@@ -146,7 +148,7 @@ button:disabled { opacity: 0.45; cursor: default; }
   display: flex; align-items: center; gap: 2rem;
   /* The installed app draws under the status bar (black-translucent): the bar pads for it and its own paper shows through. */
   padding: calc(0.75rem + env(safe-area-inset-top)) max(2rem, env(safe-area-inset-right)) 0.75rem max(2rem, env(safe-area-inset-left));
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  background: color-mix(in srgb, var(--bar) 92%, transparent);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--rule);
 }
@@ -826,16 +828,6 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.22), 3px 8px 18px -8px rgb(0 0 0 / 0.5);
 }
-/* Graphite: true black (saves battery on OLED), white text, cyan accent. Dark whatever the system says. */
-:root[data-theme='graphite'] {
-  color-scheme: dark;
-  --paper: #000000; --paper-low: #0b0b0b; --paper-deep: #161616; --paper-deeper: #222222; --field: #0a0a0a;
-  --ink: #ffffff; --ink-soft: #b5b5b5; --rule: #333333; --rule-strong: #8a8a8a; --star-empty: #8a8a8a;
-  --teal: #4dd0e1; --on-teal: #00262b; --teal-soft: #0e3a40; --on-teal-soft: #c8f4fa;
-  --gold: #e8c06a; --error: #f2a39b;
-  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
-  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
-}
 /* Ocean: light sea blue, navy text, teal accent. Light whatever the system says. */
 :root[data-theme='ocean'] {
   color-scheme: light;
@@ -846,42 +838,45 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(13 42 58 / 0.22), 3px 8px 18px -8px rgb(13 42 58 / 0.5);
 }
-/* Dusk: soft lilac, plum text, violet accent. Light whatever the system says. */
-:root[data-theme='dusk'] {
+/* Classic: Goodreads' app, colour for colour (taken from its screens): a white page under warm grey bars, dark grey
+ * text, teal-green links; in its dark theme, a brown-black page under olive-grey bars. Its empty stars and field borders
+ * take its own grey (#707070), as its lighter ones are under 3:1. Light, dark, or as the system is (data-theme classic). */
+:root[data-theme='classic-light'], :root[data-theme='classic'] {
   color-scheme: light;
-  --paper: #f6f2fa; --paper-low: #f0eaf6; --paper-deep: #eae2f3; --paper-deeper: #ded3ec; --field: #fcfafe;
-  --ink: #2a1b3d; --ink-soft: #5d4e70; --rule: #d3c6e3; --rule-strong: #857899; --star-empty: #857899;
-  --teal: #6a3fb5; --on-teal: #ffffff; --teal-soft: #e0d2f5; --on-teal-soft: #45207f;
-  --gold: #8c6d00; --error: #b3261e;
+  --paper: #ffffff; --paper-low: #f3f1eb; --paper-deep: #ebebeb; --paper-deeper: #d5d0c5; --field: #ffffff;
+  --ink: #333333; --ink-soft: #4f4f4d; --rule: #e9e9e9; --rule-strong: #707070; --star-empty: #707070;
+  --teal: #29615d; --on-teal: #ffffff; --teal-soft: #e3edec; --on-teal-soft: #29615d;
+  --gold: #edab41; --error: #b3261e;
+  --bar: #f3f1eb; --strong-ink: #1d1915; --tab-ink: #707070;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
-  --book-shadow: 0 1px 1px rgb(42 27 61 / 0.22), 3px 8px 18px -8px rgb(42 27 61 / 0.5);
+  --book-shadow: 0 1px 1px rgb(29 25 21 / 0.2), 3px 8px 18px -8px rgb(29 25 21 / 0.45);
 }
-
-/* Midnight (ink blue): Night's room in other colours. data-theme stays night, so every Night rule
- * applies; data-palette brings the colours, and these replace the few that Night writes out. */
-:root[data-theme='night'][data-palette='midnight'] {
-  --paper: #0e1522; --paper-low: #121b2b; --paper-deep: #172236; --paper-deeper: #1d2a42; --field: #0a101b;
-  --ink: #e9ecf2; --ink-soft: #a3aec0; --rule: #24314a; --rule-strong: #5a6782; --star-empty: #7d8aa3;
-  --teal: #d9a54a; --on-teal: #1b1305; --teal-soft: #2b3448; --on-teal-soft: #f0d9a0; --gold: #e8c06a;
-  --status-reading: #7fc4c0; --status-to-read: #d9a54a; --status-read: #9db8e0; --status-wishlist: #c3a6dd;
+:root[data-theme='classic-dark'] {
+  color-scheme: dark;
+  --paper: #1d1915; --paper-low: #424242; --paper-deep: #33362e; --paper-deeper: #4f4f4d; --field: #33362e;
+  --ink: #f2f2f2; --ink-soft: #c3c7cb; --rule: #4f4f4d; --rule-strong: #ceccc9; --star-empty: #ceccc9;
+  --teal: #8ab0ad; --on-teal: #1d1915; --teal-soft: #2e4644; --on-teal-soft: #d3e4e2;
+  --gold: #edab41; --error: #f2b8b5;
+  --bar: #33362e; --strong-ink: #f2f2f2; --tab-ink: #c3c7cb;
+  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
+  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
 }
-[data-theme='night'][data-palette='midnight'] body {
-  background: radial-gradient(70rem 40rem at 12% -12rem, rgb(150 175 230 / 0.1), transparent 70%), var(--paper);
-  background-attachment: fixed;
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='classic'] {
+  color-scheme: dark;
+  --paper: #1d1915; --paper-low: #424242; --paper-deep: #33362e; --paper-deeper: #4f4f4d; --field: #33362e;
+  --ink: #f2f2f2; --ink-soft: #c3c7cb; --rule: #4f4f4d; --rule-strong: #ceccc9; --star-empty: #ceccc9;
+  --teal: #8ab0ad; --on-teal: #1d1915; --teal-soft: #2e4644; --on-teal-soft: #d3e4e2;
+  --gold: #edab41; --error: #f2b8b5;
+  --bar: #33362e; --strong-ink: #f2f2f2; --tab-ink: #c3c7cb;
+  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
+  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
+  }
 }
-[data-theme='night'][data-palette='midnight'] :is(
-  .wordmark, .app-bar nav a[aria-current='page'], .app-bar nav a[data-status='active'], .book-section legend,
-  .book-section h2, .glance h2, .where-it-is h3, .quote-day blockquote, .news-title a:hover,
-  .bottom-bar button[data-current='true'], .bottom-bar button[aria-expanded='true']
-) { color: #f0d9a0; }
-[data-theme='night'][data-palette='midnight'] :is(h1, .book-hero h1) { color: #f1f3f8; text-shadow: 0 0 40px rgb(150 175 230 / 0.18); }
-[data-theme='night'][data-palette] :is(input, select, textarea) { border-color: var(--rule-strong); }
-[data-theme='night'][data-palette] .field textarea { background: var(--field); }
-[data-theme='night'][data-palette] :is(button.chip, .tag-chip, .news-calendar) { background: var(--paper-low); border-color: var(--rule); }
-[data-theme='night'][data-palette] :is(.goal-bar, .shelf-progress) { background: var(--paper-deeper); }
-[data-theme='night'][data-palette] .library-table th { color: var(--ink-soft); }
-[data-theme='night'][data-palette] .library-table td { border-bottom-color: var(--rule); }
-[data-theme='night'][data-palette] :is(.library-table td a, .news-title a) { color: var(--ink); }
+/* As Goodreads: the name and the open tab in its strongest ink, the other tabs in its grey. */
+:root[data-theme^='classic'] .wordmark { color: var(--strong-ink); }
+:root[data-theme^='classic'] .bottom-bar :is(a, button) { color: var(--tab-ink); }
+:root[data-theme^='classic'] .bottom-bar :is(a[aria-current='page'], a[data-status='active'], button[data-current='true'], button[aria-expanded='true']) { color: var(--strong-ink); }
 
 /* ---------- The quote of the day ---------- */
 
@@ -1216,7 +1211,7 @@ html, body { overscroll-behavior-y: none; }
   .bottom-bar {
     position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; display: flex;
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-    background: var(--paper);
+    background: var(--bar);
     border-top: 1px solid var(--rule);
   }
   [data-theme='night'] .bottom-bar { background: var(--paper); border-top-color: rgb(217 165 74 / 0.18); }
@@ -1272,18 +1267,18 @@ html, body { overscroll-behavior-y: none; }
 }
 .check-hit { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; }
 
-/* The installed app draws under the status bar (black-translucent), whose text is white. On light Paper that would be
+/* The installed app draws under the status bar (black-translucent), whose text is white. On light Paper (or Classic) that would be
  * white on cream: a dark strip, as tall as the status bar, sits behind it. Night and dark Paper are dark already. */
 @media (display-mode: standalone) and (prefers-color-scheme: light) {
-  :root[data-theme='paper'] body::before {
+  :root[data-theme='paper'] body::before, :root[data-theme='classic'] body::before {
     content: ''; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
     background: #1e1b16; pointer-events: none;
   }
 }
-/* Sepia, Ink, Ocean and Dusk are light whatever the system says, so they always need the strip. */
+/* Sepia, Ink, Ocean and Classic light are light whatever the system says, so they always need the strip. */
 @media (display-mode: standalone) {
   :root[data-theme='sepia'] body::before, :root[data-theme='ink'] body::before, :root[data-theme='ocean'] body::before,
-  :root[data-theme='dusk'] body::before {
+  :root[data-theme='classic-light'] body::before {
     content: ''; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
     background: #1e1b16; pointer-events: none;
   }
@@ -1489,6 +1484,70 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .challenge-card__bar { width: 100%; max-width: none; margin-bottom: 0.375rem; }
 .challenge-card__pace { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.875rem; color: var(--ink-soft); }
 .challenge-list { list-style: none; margin: 0 0 1rem; padding: 0; }
+
+/* A year's statistics on its challenge, as the app's: chips, three boxes of one height, books per month, top names. */
+.stats { display: grid; gap: 0.75rem; }
+.stats__years { display: flex; gap: 0.5rem; overflow-x: auto; }
+.stats__none { margin: 0; color: var(--ink-soft); }
+.stats__tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; align-items: stretch; }
+.stat-tile { display: flex; flex-direction: column; gap: 2px; padding: 0.75rem; border-radius: 12px; background: var(--paper-low); }
+.stat-tile__label { font-size: 0.75rem; font-weight: 500; color: var(--ink-soft); }
+.stat-tile__value { font-size: 1.5rem; line-height: 2rem; display: flex; align-items: center; }
+.stat-tile__star { font-size: 1.25rem; margin-left: 2px; color: var(--ink-soft); }
+.stat-tile__note { font-size: 0.6875rem; font-weight: 500; color: var(--ink-soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.stats h3 { margin: 0; font-family: inherit; font-size: 0.875rem; font-weight: 500; letter-spacing: 0; }
+.month-bars { display: grid; gap: 4px; }
+.month-bars__hint { margin: 0; font-size: 0.75rem; color: var(--ink-soft); }
+.month-bars__plot { display: flex; height: 140px; border-bottom: 1px solid var(--rule); }
+.month-bars__slot {
+  flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: none;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.month-bars__slot:hover:not(:disabled) { background: none; }
+.month-bars__bar { position: relative; width: 60%; border-radius: 4px 4px 0 0; background: var(--teal); }
+.month-bars__value { position: absolute; bottom: calc(100% + 2px); left: 50%; transform: translateX(-50%); font-size: 0.6875rem; color: var(--ink-soft); }
+.month-bars__months { display: flex; }
+.month-bars__months span { flex: 1; text-align: center; font-size: 0.6875rem; color: var(--ink-soft); }
+.month-bars__months span[data-selected='true'] { color: var(--ink); }
+.stats__tops { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.top-list { display: grid; gap: 4px; align-content: start; }
+.top-list ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.top-list li, .top-list p { margin: 0; font-size: 0.75rem; overflow-wrap: anywhere; }
+button.tonal { background: var(--teal-soft); color: var(--on-teal-soft); border-color: transparent; font-weight: 500; }
+button.tonal:hover:not(:disabled) { background: var(--teal-soft); filter: brightness(0.97); }
+.stats__review { width: 100%; margin-top: 0.5rem; border-radius: 999px; }
+
+/* A year in review: the app's card, made to be shared as a picture. */
+main.review-page { max-width: 40rem; }
+.review-page__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.review-page__head h1 { margin: 0; }
+.review-page__head button { display: inline-flex; padding: 0.5rem; }
+.review-card { display: grid; gap: 20px; margin-top: 1rem; padding: 20px; border-radius: 24px; background: var(--paper-low); color: var(--ink); }
+.review-card__title { margin: 0; font-size: 1.75rem; line-height: 2.25rem; font-weight: 400; }
+.review-card__none { margin: 0; color: var(--ink-soft); }
+.review-numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.review-number { display: flex; flex-direction: column; }
+.review-number__value { font-size: 1.5rem; line-height: 2rem; font-weight: 600; white-space: nowrap; }
+.review-number__label, .review-card__more { font-size: 0.75rem; font-weight: 500; color: var(--ink-soft); margin: 0; }
+.review-goal { display: grid; gap: 6px; }
+.review-goal__text { margin: 0; font-size: 0.875rem; font-weight: 500; }
+.review-goal__bar { width: 100%; max-width: none; }
+.review-label { font-size: 0.875rem; font-weight: 500; color: var(--teal); }
+.review-favourites { display: grid; gap: 8px; }
+.review-favourites__row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+button.review-favourite { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; text-align: left; color: inherit; }
+button.review-favourite:hover:not(:disabled) { background: none; }
+.review-favourite__cover { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; }
+.review-favourite__title { font-size: 0.875rem; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.review-favourite__stars { font-size: 14px; line-height: 1; color: var(--star-empty); }
+.review-star--on { color: var(--gold); }
+.review-facts { display: grid; gap: 10px; }
+.review-fact { display: flex; flex-direction: column; }
+.review-fact__value { font-size: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.review-card__rule { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--rule); }
+.review-mosaic { display: flex; flex-wrap: wrap; gap: 6px; }
+.review-mosaic__cover { width: 44px; height: 66px; object-fit: cover; border-radius: 3px; }
+.review-card__brand { margin: 0; text-align: right; font-size: 0.875rem; font-weight: 500; color: var(--teal); }
 .challenge-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
 .challenge-list__text { display: grid; min-width: 0; justify-items: start; }
 button.challenge-list__open { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }

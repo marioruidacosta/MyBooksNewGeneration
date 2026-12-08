@@ -34,6 +34,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.lookColors
 import com.mcosta.mybooks.ui.theme.offeredLooks
+import androidx.compose.material3.FilterChip
+import com.mcosta.mybooks.ui.theme.CLASSIC_MODES
+import com.mcosta.mybooks.ui.theme.offeredLook
 import com.mcosta.mybooks.ui.theme.shownLook
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.selectableGroup
@@ -88,10 +91,13 @@ fun SettingsScreen(
             Text("Appearance", style = MaterialTheme.typography.titleMedium)
             Text("Theme", style = MaterialTheme.typography.labelLarge)
             val systemDark = isSystemInDarkTheme()
-            val shown = shownLook(look, supportsWallpaperColors)
+            val shown = offeredLook(shownLook(look, supportsWallpaperColors))
             Column(Modifier.selectableGroup()) { for (option in offeredLooks(supportsWallpaperColors)) {
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(shown == option, role = Role.RadioButton) { viewModel.setLook(option) },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(shown == option, role = Role.RadioButton) {
+                        // Classic chosen again keeps its mode.
+                        if (shown != option) viewModel.setLook(option)
+                    },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     RadioButton(selected = shown == option, onClick = null)
@@ -100,6 +106,14 @@ fun SettingsScreen(
                         // The look's paper, ringed in its accent.
                         val colors = lookColors(option, systemDark)
                         Box(Modifier.size(24.dp).clip(CircleShape).background(colors.background).border(4.dp, colors.primary, CircleShape))
+                    }
+                }
+                // As Goodreads' theme choice: light, dark, or as the phone is set.
+                if (option == Look.CLASSIC && shown == Look.CLASSIC) {
+                    Row(Modifier.fillMaxWidth().padding(start = 36.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        for ((mode, label) in CLASSIC_MODES) {
+                            FilterChip(selected = look == mode, onClick = { viewModel.setLook(mode) }, label = { Text(label) })
+                        }
                     }
                 }
             } }

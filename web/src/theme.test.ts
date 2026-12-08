@@ -86,7 +86,7 @@ describe('phone layout rules', () => {
   it('theBottomBarIsOpaqueInBothThemes', () => {
     // Page text showed through the labels of a translucent bar.
     const base = inMedia(PHONE, '.bottom-bar {')
-    expect(base).toMatch(/background:\s*var\(--paper\)/)
+    expect(base).toMatch(/background:\s*var\(--bar\)/)
     expect(base).not.toMatch(/color-mix|backdrop-filter/)
     const night = inMedia(PHONE, "[data-theme='night'] .bottom-bar {")
     expect(night).toMatch(/background:\s*var\(--paper\)/)
@@ -151,12 +151,25 @@ describe('the looks', () => {
     paper: tokens(':root {'),
     paperDark: tokens('@media (prefers-color-scheme: dark) {\n  :root'),
     sepia: tokens(":root[data-theme='sepia'] {"),
-    midnight: tokens(":root[data-theme='night'][data-palette='midnight'] {"),
     ink: tokens(":root[data-theme='ink'] {"),
-    graphite: tokens(":root[data-theme='graphite'] {"),
     ocean: tokens(":root[data-theme='ocean'] {"),
-    dusk: tokens(":root[data-theme='dusk'] {"),
+    classicLight: tokens(":root[data-theme='classic-light'], :root[data-theme='classic'] {"),
+    classicDark: tokens(":root[data-theme='classic-dark'] {"),
+    classicAsTheSystemDark: tokens("@media (prefers-color-scheme: dark) {\n  :root[data-theme='classic']"),
   }
+
+  // Goodreads' app, colour for colour (taken from its screens); the empty stars and field borders in its grey, for 3:1.
+  it('classicIsGoodreads', () => {
+    expect(looks.classicLight).toMatchObject({
+      '--paper': '#ffffff', '--bar': '#f3f1eb', '--ink': '#333333', '--ink-soft': '#4f4f4d', '--rule': '#e9e9e9',
+      '--rule-strong': '#707070', '--teal': '#29615d', '--paper-low': '#f3f1eb',
+    })
+    expect(looks.classicDark).toMatchObject({
+      '--paper': '#1d1915', '--bar': '#33362e', '--ink': '#f2f2f2', '--ink-soft': '#c3c7cb', '--rule': '#4f4f4d',
+      '--rule-strong': '#ceccc9', '--teal': '#8ab0ad', '--paper-low': '#424242',
+    })
+    expect(looks.classicAsTheSystemDark).toEqual(looks.classicDark)
+  })
 
   it('paperIsWarmIvory', () => {
     expect(looks.paper['--paper']).toBe('#fbf9f4')
@@ -166,7 +179,8 @@ describe('the looks', () => {
   })
 
   it('theRemovedLooksAreGone', () => {
-    expect(css).not.toMatch(/'(sage|bordeaux|popart)'/)
+    expect(css).not.toMatch(/'(sage|bordeaux|popart|midnight|graphite|dusk)'/)
+    expect(css).not.toMatch(/data-palette/)
   })
 
   it('everyLookIsReadable', () => {
@@ -184,15 +198,16 @@ describe('the looks', () => {
   })
 
   it('fixedLooksKeepTheirSchemeWhateverTheSystemSays', () => {
-    for (const look of ['sepia', 'ink', 'ocean', 'dusk']) {
+    for (const look of ['sepia', 'ink', 'ocean']) {
       expect(css, look).toMatch(new RegExp(`:root\\[data-theme='${look}'\\] \\{\\s*color-scheme: light;`))
     }
-    expect(css).toMatch(/:root\[data-theme='graphite'\] \{\s*color-scheme: dark;/)
+    expect(css).toMatch(/:root\[data-theme='classic-light'\], :root\[data-theme='classic'\] \{\s*color-scheme: light;/)
+    expect(css).toMatch(/:root\[data-theme='classic-dark'\] \{\s*color-scheme: dark;/)
   })
 
   it('lightFixedLooksGetTheDarkStatusStripInTheInstalledApp', () => {
     // Always light, so the white status text always needs it (Paper only when the system is light).
-    for (const look of ['sepia', 'ink', 'ocean', 'dusk']) {
+    for (const look of ['sepia', 'ink', 'ocean', 'classic-light']) {
       const strip = inMediaOf('@media (display-mode: standalone) {', `[data-theme='${look}'] body::before`)
       expect(strip, look).toMatch(/height:\s*env\(safe-area-inset-top\)/)
     }

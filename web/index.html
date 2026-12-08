@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#fbf9f4" />
+    <meta name="theme-color" content="#f3f1eb" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Libravio" />
@@ -18,15 +18,16 @@
       // and the colours of themeColor() there).
       try {
         var look = localStorage.getItem('mybooks.theme')
-        var papers = { night: '#0f1c18', midnight: '#0e1522', sepia: '#f3e9d2', ink: '#ffffff', graphite: '#000000', ocean: '#eef6f8', dusk: '#f6f2fa' }
-        if (look !== 'paper' && !Object.prototype.hasOwnProperty.call(papers, look)) look = 'paper'
-        var palette = look === 'midnight'
-        document.documentElement.dataset.theme = palette ? 'night' : look
-        if (palette) document.documentElement.dataset.palette = look
+        var moved = { midnight: 'night', graphite: 'classic-dark', dusk: 'paper' }
+        if (Object.prototype.hasOwnProperty.call(moved, look)) look = moved[look]
+        var bars = { 'classic-light': '#f3f1eb', 'classic-dark': '#33362e', night: '#0f1c18', sepia: '#f3e9d2', ink: '#ffffff', ocean: '#eef6f8' }
+        if (look !== 'classic' && look !== 'paper' && !Object.prototype.hasOwnProperty.call(bars, look)) look = 'classic'
+        document.documentElement.dataset.theme = look
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', papers[look] || (dark ? '#1a1a1a' : '#fbf9f4'))
+        var follows = look === 'classic' ? (dark ? '#33362e' : '#f3f1eb') : (dark ? '#1a1a1a' : '#fbf9f4')
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', bars[look] || follows)
       } catch (e) {
-        document.documentElement.dataset.theme = 'paper'
+        document.documentElement.dataset.theme = 'classic'
       }
     </script>
   </head>

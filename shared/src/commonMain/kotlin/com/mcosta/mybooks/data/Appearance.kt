@@ -5,7 +5,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * How the app looks: one of the website's looks, Paper by default, or the wallpaper's colours (Android 12+); kept on
+ * How the app looks: one of the website's looks, Classic by default, or the wallpaper's colours (Android 12+); kept on
  * this device (never synced). A phone that had "Follow my wallpaper's colours" on keeps the wallpaper's look.
  */
 class Appearance(private val prefs: Preferences?) {
@@ -18,8 +18,8 @@ class Appearance(private val prefs: Preferences?) {
     }
 
     private fun stored(): Look {
-        val name = prefs?.get(LOOK) ?: return if (prefs?.get(FOLLOW_WALLPAPER) == "true") Look.WALLPAPER else Look.PAPER
-        return Look.entries.firstOrNull { it.name == name } ?: Look.PAPER
+        val name = prefs?.get(LOOK) ?: return if (prefs?.get(FOLLOW_WALLPAPER) == "true") Look.WALLPAPER else Look.CLASSIC
+        return Look.entries.firstOrNull { it.name == name } ?: RETIRED_LOOKS[name] ?: Look.CLASSIC
     }
 
     private companion object {

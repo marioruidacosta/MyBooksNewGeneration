@@ -63,6 +63,7 @@ const QuotesPage = lazy(() => import('./quotes/QuotesPage').then((m) => ({ defau
 const ReleasesPage = lazy(() => import('./releases/ReleasesPage').then((m) => ({ default: m.ReleasesPage })))
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
 const ChallengesPage = lazy(() => import('./year/ChallengesPage').then((m) => ({ default: m.ChallengesPage })))
+const YearReviewPage = lazy(() => import('./year/YearReviewPage').then((m) => ({ default: m.YearReviewPage })))
 const CommunityPage = lazy(() => import('./community/CommunityPage').then((m) => ({ default: m.CommunityPage })))
 const PeoplePage = lazy(() => import('./community/PeoplePage').then((m) => ({ default: m.PeoplePage })))
 const PersonPage = lazy(() => import('./community/PersonPage').then((m) => ({ default: m.PersonPage })))
@@ -123,7 +124,7 @@ function Shell() {
       {store && (
         <header className="app-bar">
           <div className="brand">
-            <img src={svgUrl(seasonalOwlSvg(currentOccasion()))} alt="" width={28} height={28} />
+            <img src={svgUrl(seasonalOwlSvg(currentOccasion()))} alt="" width={32} height={32} />
             <span className="wordmark">{APP_NAME}</span>
           </div>
           {!phone && (
@@ -288,7 +289,21 @@ function ChallengesRoute() {
           focus={'challenge' in search || 'year' in search ? (search as ChallengeFocus) : undefined}
           onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
           onOpenChallenge={(focus) => void navigate({ to: '/challenges', search: focus })}
+          onOpenReview={(year) => void navigate({ to: '/review', search: { year } })}
         />
+      </Suspense>
+    </PageBoundary>
+  )
+}
+
+function YearReviewRoute() {
+  const store = useStore()
+  const navigate = useNavigate()
+  const { year } = yearReviewRoute.useSearch()
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <YearReviewPage store={store} year={year} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
       </Suspense>
     </PageBoundary>
   )
@@ -573,6 +588,18 @@ const challengesRoute = createRoute({
   component: ChallengesRoute,
 })
 
+// A year's review: ?year=2026, else this year's.
+const yearReviewRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/review',
+  beforeLoad: requireSession,
+  validateSearch: (search: Record<string, unknown>): { year: number } => {
+    const year = Number(search.year)
+    return { year: Number.isInteger(year) && year >= 1900 && year <= 9999 ? year : new Date().getFullYear() }
+  },
+  component: YearReviewRoute,
+})
+
 const communityRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/community',
@@ -685,7 +712,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

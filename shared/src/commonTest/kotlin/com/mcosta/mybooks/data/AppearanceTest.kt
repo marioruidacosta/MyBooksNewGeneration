@@ -11,9 +11,9 @@ class AppearanceTest {
     }
 
     @Test
-    fun paperByDefaultAndTheChoiceIsRemembered() {
+    fun classicByDefaultAndTheChoiceIsRemembered() {
         val prefs = MemoryPreferences()
-        assertEquals(Look.PAPER, Appearance(prefs).look.value)
+        assertEquals(Look.CLASSIC, Appearance(prefs).look.value)
         Appearance(prefs).setLook(Look.SEPIA)
         assertEquals(Look.SEPIA, Appearance(prefs).look.value)
         assertEquals("SEPIA", prefs.values["appearance.look"])
@@ -24,7 +24,7 @@ class AppearanceTest {
         val prefs = MemoryPreferences().apply { values["appearance.followWallpaper"] = "true" }
         assertEquals(Look.WALLPAPER, Appearance(prefs).look.value)
         val off = MemoryPreferences().apply { values["appearance.followWallpaper"] = "false" }
-        assertEquals(Look.PAPER, Appearance(off).look.value)
+        assertEquals(Look.CLASSIC, Appearance(off).look.value)
     }
 
     @Test
@@ -37,9 +37,17 @@ class AppearanceTest {
     }
 
     @Test
-    fun anUnknownStoredLookIsPaper() {
+    fun anUnknownStoredLookIsClassic() {
         val prefs = MemoryPreferences().apply { values["appearance.look"] = "CHARTREUSE" }
-        assertEquals(Look.PAPER, Appearance(prefs).look.value)
+        assertEquals(Look.CLASSIC, Appearance(prefs).look.value)
+    }
+
+    @Test
+    fun aLookNoLongerOfferedMovesToTheNearestOne() {
+        for ((old, now) in listOf("MIDNIGHT" to Look.NIGHT, "GRAPHITE" to Look.CLASSIC_DARK, "DUSK" to Look.PAPER)) {
+            val prefs = MemoryPreferences().apply { values["appearance.look"] = old }
+            assertEquals(now, Appearance(prefs).look.value, old)
+        }
     }
 
     @Test

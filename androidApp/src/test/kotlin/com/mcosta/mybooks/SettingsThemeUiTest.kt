@@ -78,12 +78,19 @@ class SettingsThemeUiTest {
                 SettingsScreen(vm)
             }
         }
-        val names = listOf("Paper", "Night", "Midnight", "Sepia", "Ink", "Graphite", "Ocean", "Dusk", "My wallpaper's colours")
+        val names = listOf("Classic", "Paper", "Night", "Sepia", "Ink", "Ocean", "My wallpaper's colours")
         val tops = names.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.sorted(), tops)
         assertTrue(tops.zipWithNext().all { (a, b) -> a < b })
-        compose.onNodeWithText("Paper").assertIsSelected()
+        // Classic by default, as the phone is set, with Goodreads' three choices beside it.
+        compose.onNodeWithText("Classic").assertIsSelected()
+        compose.onNodeWithText("Use system setting").assertIsSelected()
         compose.onNodeWithText("Night").assertIsNotSelected()
+        compose.onNodeWithText("Dark").performClick()
+        compose.waitForIdle()
+        assertEquals("CLASSIC_DARK", prefs.values["appearance.look"])
+        assertEquals(Color(0xFF1D1915), background)
+        compose.onNodeWithText("Classic").assertIsSelected()
         compose.onNodeWithText("Follow my wallpaper's colours").assertDoesNotExist()
 
         compose.onNodeWithText("Night").performScrollTo().performClick()

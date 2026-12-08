@@ -12,10 +12,9 @@ class LooksTest {
     @Test
     fun everyWebsiteLookHasItsPaperAndAccent() {
         val expected = mapOf(
-            Look.NIGHT to (0xFF0F1C18 to 0xFFD9A54A), Look.MIDNIGHT to (0xFF0E1522 to 0xFFD9A54A),
+            Look.NIGHT to (0xFF0F1C18 to 0xFFD9A54A),
             Look.SEPIA to (0xFFF3E9D2 to 0xFF8B2E2A), Look.INK to (0xFFFFFFFF to 0xFFC62828),
-            Look.GRAPHITE to (0xFF000000 to 0xFF4DD0E1), Look.OCEAN to (0xFFEEF6F8 to 0xFF00695C),
-            Look.DUSK to (0xFFF6F2FA to 0xFF6A3FB5),
+            Look.OCEAN to (0xFFEEF6F8 to 0xFF00695C),
         )
         for ((look, colors) in expected) for (systemDark in listOf(false, true)) {
             val scheme = lookColors(look, systemDark)
@@ -36,8 +35,8 @@ class LooksTest {
     @Test
     fun darkLooksAreDarkWhateverThePhoneSays() {
         assertTrue(Look.NIGHT.isDark(systemDark = false))
-        assertTrue(Look.GRAPHITE.isDark(systemDark = false))
-        for (light in listOf(Look.SEPIA, Look.INK, Look.OCEAN, Look.DUSK)) assertFalse(light.isDark(systemDark = true), "$light")
+        assertTrue(Look.CLASSIC_DARK.isDark(systemDark = false))
+        for (light in listOf(Look.SEPIA, Look.INK, Look.OCEAN, Look.CLASSIC_LIGHT)) assertFalse(light.isDark(systemDark = true), "$light")
         assertTrue(Look.PAPER.isDark(systemDark = true))
         assertFalse(Look.PAPER.isDark(systemDark = false))
     }
@@ -59,9 +58,58 @@ class LooksTest {
     @Test
     fun theListIsInTheWebsitesOrder() {
         assertEquals(
-            listOf("Paper", "Night", "Midnight", "Sepia", "Ink", "Graphite", "Ocean", "Dusk", "My wallpaper's colours"),
+            listOf("Classic", "Classic light", "Classic dark", "Paper", "Night", "Sepia", "Ink", "Ocean", "My wallpaper's colours"),
             Look.entries.map { it.label },
         )
+    }
+
+    // Goodreads' app, light and dark, colour for colour (taken from its screens).
+    @Test
+    fun classicIsGoodreadsLight() {
+        for ((look, systemDark) in listOf(Look.CLASSIC_LIGHT to true, Look.CLASSIC to false)) {
+            val c = lookColors(look, systemDark)
+            assertEquals(Color(0xFFFFFFFF), c.background, "$look page")
+            assertEquals(Color(0xFFF3F1EB), c.surface, "$look bars")
+            assertEquals(Color(0xFF333333), c.onBackground)
+            assertEquals(Color(0xFF4F4F4D), c.onSurfaceVariant)
+            assertEquals(Color(0xFFE9E9E9), c.outlineVariant)
+            // Goodreads' own grey: its #B7AB9A field border is under 3:1 on white.
+            assertEquals(Color(0xFF707070), c.outline)
+            assertEquals(Color(0xFF29615D), c.primary)
+            assertEquals(Color(0xFFFFFFFF), c.surfaceContainerLowest)
+        }
+    }
+
+    @Test
+    fun classicIsGoodreadsDark() {
+        for ((look, systemDark) in listOf(Look.CLASSIC_DARK to false, Look.CLASSIC to true)) {
+            val c = lookColors(look, systemDark)
+            assertEquals(Color(0xFF1D1915), c.background, "$look page")
+            assertEquals(Color(0xFF33362E), c.surface, "$look bars")
+            assertEquals(Color(0xFFF2F2F2), c.onBackground)
+            assertEquals(Color(0xFFC3C7CB), c.onSurfaceVariant)
+            assertEquals(Color(0xFF4F4F4D), c.outlineVariant)
+            assertEquals(Color(0xFFCECCC9), c.outline)
+            assertEquals(Color(0xFF8AB0AD), c.primary)
+            assertEquals(Color(0xFF424242), c.surfaceContainerLow)
+        }
+    }
+
+    @Test
+    fun classicIsLightDarkOrAsThePhone() {
+        assertFalse(Look.CLASSIC_LIGHT.isDark(systemDark = true))
+        assertTrue(Look.CLASSIC_DARK.isDark(systemDark = false))
+        assertTrue(Look.CLASSIC.isDark(systemDark = true))
+        assertFalse(Look.CLASSIC.isDark(systemDark = false))
+    }
+
+    @Test
+    fun classicIsOfferedOnceWithItsModeBeside() {
+        assertEquals(Look.CLASSIC, offeredLook(Look.CLASSIC_DARK))
+        assertEquals(Look.CLASSIC, offeredLook(Look.CLASSIC_LIGHT))
+        assertEquals(Look.NIGHT, offeredLook(Look.NIGHT))
+        assertEquals(listOf(Look.CLASSIC_LIGHT, Look.CLASSIC_DARK, Look.CLASSIC), CLASSIC_MODES.map { it.first })
+        assertEquals(listOf("Light", "Dark", "Use system setting"), CLASSIC_MODES.map { it.second })
     }
 
     @Test
@@ -75,8 +123,10 @@ class LooksTest {
 
     @Test
     fun theWallpaperLookIsOfferedOnlyWithWallpaperColours() {
-        assertEquals(Look.entries.toList(), offeredLooks(supportsWallpaper = true))
-        assertEquals(Look.entries - Look.WALLPAPER, offeredLooks(supportsWallpaper = false))
+        // Classic once: its light, dark or the phone's is chosen beside it.
+        val all = listOf(Look.CLASSIC, Look.PAPER, Look.NIGHT, Look.SEPIA, Look.INK, Look.OCEAN, Look.WALLPAPER)
+        assertEquals(all, offeredLooks(supportsWallpaper = true))
+        assertEquals(all - Look.WALLPAPER, offeredLooks(supportsWallpaper = false))
     }
 
     @Test

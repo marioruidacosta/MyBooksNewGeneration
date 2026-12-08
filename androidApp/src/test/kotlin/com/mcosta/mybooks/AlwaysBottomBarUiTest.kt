@@ -2,11 +2,14 @@ package com.mcosta.mybooks
 
 import android.content.Context
 import android.os.Looper
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.covers.PhotoShrinker
@@ -24,6 +27,7 @@ import com.mcosta.mybooks.platform.ScanOutcome
 import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.ui.App
 import com.mcosta.mybooks.ui.Routes
+import com.mcosta.mybooks.ui.TAB_BAR_TAG
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
@@ -92,6 +96,8 @@ class AlwaysBottomBarUiTest {
         compose.setContent { App(container(), services, openRoute = Routes.READING_ACTIVITY) }
         waitFor { shown("New books") && shown("Your reading activity") && !shown("Shelves") }
         compose.onNodeWithText("Home").assertIsSelected()
+        // As thin as the webapp's: 56 high, no taller Material bar.
+        compose.onNodeWithTag(TAB_BAR_TAG).assertHeightIsEqualTo(56.dp)
         assertTrue(compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().isEmpty())
 
         // Its tab goes back to the tab's own screen.

@@ -1,5 +1,35 @@
 package com.mcosta.mybooks.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.components.headerRuleColor
+import com.mcosta.mybooks.ui.components.classicStrongInk
+import com.mcosta.mybooks.ui.components.isClassic
+import com.mcosta.mybooks.ui.components.wordmarkColor
+import androidx.compose.ui.graphics.luminance
+import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -11,8 +41,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -286,10 +314,17 @@ fun MyBooksNavHost(
     Scaffold(
         bottomBar = {
             if (backStack.isNotEmpty()) {
-                NavigationBar {
+                // As the webapp's bar: 56 high under a thin line, the open tab in the accent, no pill.
+                val look = LocalLook.current
+                val scheme = MaterialTheme.colorScheme
+                Column(Modifier.background(scheme.surface).navigationBarsPadding()) {
+                HorizontalDivider(thickness = 1.dp, color = headerRuleColor(look, scheme))
+                Row(Modifier.fillMaxWidth().height(56.dp).testTag(TAB_BAR_TAG)) {
                     for (tab in tabs) {
-                        NavigationBarItem(
-                            selected = owner == tab.route,
+                        val selected = owner == tab.route
+                        TabItem(
+                            selected = selected,
+                            color = if (selected) selectedTabColor(look, scheme) else tabColor(look, scheme),
                             // A tab opens its own screen, as the webapp's links do: Home is the bottom of the stack.
                             onClick = {
                                 if (tab.route == Routes.LIBRARY) nav.popBackStack(Routes.LIBRARY, inclusive = false)
@@ -305,11 +340,12 @@ fun MyBooksNavHost(
                                         val described = if (badge == 1) "1 new book suggestion" else "$badge new book suggestions"
                                         Badge(Modifier.semantics { contentDescription = described }) { Text(if (badge > 9) "9+" else "$badge") }
                                     }
-                                }) { Icon(tab.icon, null) }
+                                }) { Icon(tab.icon, null, Modifier.size(24.dp)) }
                             },
-                            label = { Text(tab.label) },
+                            label = tab.label,
                         )
                     }
+                }
                 }
             }
         },
@@ -782,6 +818,34 @@ internal fun bottomTabs(community: Boolean) = listOfNotNull(
     BottomTab(Routes.ACTIVITY, "Community", Icons.Filled.Groups).takeIf { community },
     BottomTab(Routes.MORE, "More", Icons.Filled.MoreHoriz),
 )
+
+const val TAB_BAR_TAG = "tab-bar"
+
+/** The open tab's colour, as the webapp's: Night's gold, Classic's strongest ink (as Goodreads), else the accent. */
+internal fun selectedTabColor(look: Look, c: ColorScheme): Color = when {
+    look == Look.NIGHT -> wordmarkColor(look, c)
+    look.isClassic() -> classicStrongInk(c)
+    else -> c.primary
+}
+
+/** The other tabs' colour: Goodreads' grey on Classic's light theme, else the look's soft ink. */
+internal fun tabColor(look: Look, c: ColorScheme): Color =
+    if (look.isClassic() && c.background.luminance() >= 0.5f) Color(0xFF707070) else c.onSurfaceVariant
+
+/** One tab of the bottom bar: its icon over a small label, as the webapp's. */
+@Composable
+private fun RowScope.TabItem(selected: Boolean, color: Color, onClick: () -> Unit, icon: @Composable () -> Unit, label: String) {
+    Column(
+        Modifier.weight(1f).fillMaxHeight().selectable(selected = selected, role = Role.Tab, onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+    ) {
+        CompositionLocalProvider(LocalContentColor provides color) {
+            icon()
+            Text(label, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        }
+    }
+}
 
 /** The tab a screen belongs to: the last tab opened below it ([routes] is the back stack, bottom first), else Home. */
 internal fun owningTab(routes: List<String?>, tabs: List<BottomTab>): String =
