@@ -68,6 +68,7 @@ const ReleasesPage = lazy(() => import('./releases/ReleasesPage').then((m) => ({
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
 const ChallengesPage = lazy(() => import('./year/ChallengesPage').then((m) => ({ default: m.ChallengesPage })))
 const YearReviewPage = lazy(() => import('./year/YearReviewPage').then((m) => ({ default: m.YearReviewPage })))
+const ActivityEntryPage = lazy(() => import('./community/ActivityEntryPage').then((m) => ({ default: m.ActivityEntryPage })))
 const CommunityPage = lazy(() => import('./community/CommunityPage').then((m) => ({ default: m.CommunityPage })))
 const PeoplePage = lazy(() => import('./community/PeoplePage').then((m) => ({ default: m.PeoplePage })))
 const PersonPage = lazy(() => import('./community/PersonPage').then((m) => ({ default: m.PersonPage })))
@@ -109,6 +110,8 @@ function NoticesBell({ store }: { store: Store }) {
       case 'year-review': return void navigate({ to: '/review', search: { year: t.year } })
       case 'suggestions':
       case 'feed': return void navigate({ to: '/community' })
+      case 'activity': return void navigate({ to: '/community/activity/$id', params: { id: String(t.id) } })
+      case 'friends-day': return void navigate({ to: '/community', search: { entry: t.entryId } })
       case 'people': return void navigate({ to: '/community/people' })
       case 'person': return void navigate({ to: '/community/person/$id', params: { id: t.id } })
       case 'book': return void navigate({ to: '/book/$id', params: { id: t.id } })
@@ -331,6 +334,19 @@ function CommunityRoutePage({ children }: { children: ReactNode }) {
       <Suspense fallback={loadingPage}>{children}</Suspense>
     </PageBoundary>
   )
+}
+
+function CommunityFeedRoute() {
+  const { entry } = communityRoute.useSearch()
+  const navigate = useNavigate()
+  // Shown once: back to the plain feed, so a later visit starts at the top.
+  const onFocused = useCallback(() => void navigate({ to: '/community', search: {}, replace: true }), [navigate])
+  return <CommunityRoutePage><CommunityPage focusEntry={entry ?? null} onFocused={onFocused} /></CommunityRoutePage>
+}
+
+function ActivityEntryRoute() {
+  const { id } = activityEntryRoute.useParams()
+  return <CommunityRoutePage><ActivityEntryPage id={Number(id)} /></CommunityRoutePage>
 }
 
 function PersonRoute() {
@@ -615,11 +631,23 @@ const yearReviewRoute = createRoute({
   component: YearReviewRoute,
 })
 
+// ?entry=7: a notification about friends' activity that day opens the feed at that entry.
 const communityRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/community',
   beforeLoad: requireSession,
-  component: () => <CommunityRoutePage><CommunityPage /></CommunityRoutePage>,
+  validateSearch: (search: Record<string, unknown>): { entry?: number } => {
+    const entry = Number(search.entry)
+    return Number.isSafeInteger(entry) && entry > 0 ? { entry } : {}
+  },
+  component: CommunityFeedRoute,
+})
+
+const activityEntryRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/community/activity/$id',
+  beforeLoad: requireSession,
+  component: ActivityEntryRoute,
 })
 
 const peopleRoute = createRoute({
@@ -734,7 +762,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useCommunity } from './useCommunity'
 import { FeedList } from './FeedCard'
 import { JoinCommunity } from './JoinCommunity'
@@ -72,10 +72,26 @@ function FriendsReadingRow() {
   )
 }
 
-function Feed() {
+/** [focusEntry]: a friends' entry to scroll to (a notification about that day), loading more pages until it is found. */
+type FocusProps = { focusEntry?: number | null; onFocused?: () => void }
+
+function Feed({ focusEntry = null, onFocused }: FocusProps) {
   const { api, nav } = useCommunity()
-  const [scope, setScope] = useState<FeedScope>(loadScope)
+  const [scope, setScope] = useState<FeedScope>(() => (focusEntry !== null ? 'friends' : loadScope()))
   const feed = useFeed((cursor) => api.feed(scope, cursor), scope)
+  const { loading, loadingMore, hasMore, error, more, items } = feed
+  useEffect(() => {
+    if (focusEntry === null || loading || loadingMore) return
+    const card = document.querySelector(`[data-entry~="${String(focusEntry)}"]`)
+    if (card) {
+      card.scrollIntoView({ block: 'start' })
+      onFocused?.()
+    } else if (hasMore && !error) {
+      more()
+    } else {
+      onFocused?.()   // no longer in the feed: it stays at the top
+    }
+  }, [focusEntry, onFocused, loading, loadingMore, hasMore, error, more, items])
   const { data: requests } = useLoaded(() => api.incomingRequests(), 'requests')
   const choose = (next: FeedScope) => {
     setScope(next)
@@ -120,6 +136,6 @@ function Feed() {
   )
 }
 
-export function CommunityPage() {
-  return <NeedsProfile><Feed /></NeedsProfile>
+export function CommunityPage(props: FocusProps = {}) {
+  return <NeedsProfile><Feed {...props} /></NeedsProfile>
 }

@@ -25,6 +25,10 @@ sealed interface NoticeTarget {
     data object People : NoticeTarget
     data class Person(val id: String) : NoticeTarget
     data object Feed : NoticeTarget
+    /** One activity (a like on it), on its own page. */
+    data class Activity(val id: Long) : NoticeTarget
+    /** The friends' feed, at a day's newest entry. */
+    data class FriendsDay(val entryId: Long) : NoticeTarget
     data class Book(val id: Long) : NoticeTarget
     data class Releases(val month: String) : NoticeTarget
 }
@@ -69,7 +73,7 @@ data class NoticeState(
 }
 
 /** How long notices stay in the list, and how many at most. */
-const val KEEP_DAYS = 30
+const val KEEP_DAYS = 7
 const val MAX_NOTICES = 50
 
 /** Days without progress before a reading book is called stalled. */
@@ -128,7 +132,8 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
                 n.title != null -> "your activity on \"${n.title}\""
                 else -> "your activity"
             }
-            add("like:${n.activityId}:${n.person.id}", NoticeKind.LIKE, "${n.person.displayName} liked $what", n.at, NoticeTarget.Feed, true)
+            val target = n.activityId?.let { NoticeTarget.Activity(it) } ?: NoticeTarget.Feed
+            add("like:${n.activityId}:${n.person.id}", NoticeKind.LIKE, "${n.person.displayName} liked $what", n.at, target, true)
         }
     }
 
@@ -138,7 +143,7 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
             val actors = entries.map { it.actor.displayName }.distinct()
             val who = if (actors.size <= 2) actors.joinToString(" and ") else "${actors[0]} and ${actors.size - 1} others"
             val count = if (entries.size == 1) "1 update" else "${entries.size} updates"
-            add("friends:$day", NoticeKind.FRIENDS_ACTIVITY, "$who: $count", entries.first().createdAt, NoticeTarget.Feed, false)
+            add("friends:$day", NoticeKind.FRIENDS_ACTIVITY, "$who: $count", entries.first().createdAt, NoticeTarget.FriendsDay(entries.first().id), false)
         }
 
     for (b in inputs.library) {

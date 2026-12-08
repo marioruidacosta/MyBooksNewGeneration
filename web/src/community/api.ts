@@ -383,6 +383,11 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
       return page((await run(() => client.rpc('person_activity_v2', { person: id, ...cursorArgs(cursor) }))) as FeedRow[] | null)
     },
 
+    /** One activity, as the feed shows it; null when it is gone or the caller may not see it. */
+    async activityEntry(id: number): Promise<FeedEntry | null> {
+      return page((await run(() => client.rpc('activity_entry_v2', { p_id: id }))) as FeedRow[] | null).entries[0] ?? null
+    },
+
     /** Likes on the signed-in person's activity and their friend requests accepted, after [since] (ms), newest first. */
     async communityNews(since: number): Promise<CommunityNews[]> {
       const rows = ((await run(() => client.rpc('community_news', { since: new Date(since).toISOString() }))) ?? []) as NewsRow[]

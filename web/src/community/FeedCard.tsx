@@ -207,7 +207,7 @@ function EntryCard({ entry, onChange, now }: { entry: FeedEntry; onChange: (entr
   }
 
   return (
-    <li className="feed-card">
+    <li className="feed-card" data-entry={entry.id}>
       <div className="feed-card__head">
         <Avatar person={entry.actor} />
         <p className="feed-card__line">
@@ -263,7 +263,7 @@ function GroupCard({ item, now }: { item: Extract<FeedItem, { type: 'group' }>; 
   const shown = open ? item.entries : item.entries.slice(0, 4)
   const more = item.entries.length - shown.length
   return (
-    <li className="feed-card">
+    <li className="feed-card" data-entry={item.entries.map((e) => e.id).join(' ')}>
       <div className="feed-card__head">
         <Avatar person={item.actor} />
         <p className="feed-card__line">

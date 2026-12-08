@@ -412,6 +412,14 @@ class SupabaseSocialTest : MainDispatcherTest() {
     }
 
     @Test
+    fun oneActivityByItsIdOrNullWhenNotVisible() = runTest {
+        val social = social(mapOf("/rest/v1/rpc/activity_entry_v2" to listOf(200 to "[${feedRow(42)}]", 200 to "[]")))
+        assertEquals(42L, social.services.activity.activityEntry(42)?.id)
+        assertEquals("42", Json.parseToJsonElement(bodyOf("/rest/v1/rpc/activity_entry_v2")).jsonObject["p_id"]!!.jsonPrimitive.content)
+        assertEquals(null, social.services.activity.activityEntry(43))
+    }
+
+    @Test
     fun theSuggestionLimitMapsToTooMany() = runTest {
         val social = social(
             mapOf("/rest/v1/rpc/suggest_book" to listOf(400 to """{"code":"P0429","message":"too many","details":null,"hint":null}""")),

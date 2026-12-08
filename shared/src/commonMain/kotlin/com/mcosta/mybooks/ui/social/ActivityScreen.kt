@@ -61,7 +61,12 @@ fun ActivityScreen(
     inbox: SuggestionInbox? = null,
     /** Where "Suggest to a friend" sends from; null hides it. */
     suggestServices: SocialServices? = null,
+    /** A friends' entry to show (from a notification); cleared once shown. */
+    focusEntry: MutableStateFlow<Long?>? = null,
 ) {
+    val noFocus = remember { MutableStateFlow<Long?>(null) }
+    val focus by (focusEntry ?: noFocus).collectAsStateWithLifecycle()
+    LaunchedEffect(focus) { if (focus != null) viewModel.selectScope(FeedScope.FRIENDS) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val noSuggestions = remember { MutableStateFlow(emptyList<BookSuggestion>()) }
     val suggestions by (inbox?.items ?: noSuggestions).collectAsStateWithLifecycle()
@@ -151,6 +156,8 @@ fun ActivityScreen(
                             onSuggest = suggestServices?.let { { book -> suggesting = book } },
                         ),
                         header = suggestedHeader,
+                        focusEntry = focus,
+                        onFocused = { focusEntry?.value = null },
                     )
                 }
             }

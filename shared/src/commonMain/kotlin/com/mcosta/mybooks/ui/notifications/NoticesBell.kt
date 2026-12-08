@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.ui.notifications
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -33,36 +35,38 @@ import com.mcosta.mybooks.notifications.NoticeTarget
 /** "9+" above nine. */
 internal fun badgeText(unread: Int): String = if (unread > 9) "9+" else unread.toString()
 
-/** The bell beside Search: unread count as its badge; tapping opens the list and marks it all read. */
+/** The bell beside Search: unread count as its badge. A row read is a row tapped, or all with Mark all read. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NoticesBell(viewModel: NoticesViewModel, onOpen: (NoticeTarget) -> Unit, onOpenFavouriteAuthors: () -> Unit) {
     val notices by viewModel.notices.collectAsStateWithLifecycle()
     val read by viewModel.read.collectAsStateWithLifecycle()
     val unread = notices.count { it.id !in read }
-    // What was unread when the list opened (bold); null while it is closed.
-    var bold by remember { mutableStateOf<Set<String>?>(null) }
+    var open by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { viewModel.refresh() }
 
-    IconButton(onClick = { bold = viewModel.open() }, modifier = Modifier.testTag("notices-bell")) {
+    IconButton(onClick = { open = true; viewModel.open() }, modifier = Modifier.testTag("notices-bell")) {
         BadgedBox(badge = { if (unread > 0) Badge { Text(badgeText(unread)) } }) {
             Icon(Icons.Outlined.Notifications, "Notifications")
         }
     }
-    val shownBold = bold ?: return
-    ModalBottomSheet(onDismissRequest = { bold = null }) {
-        Text("Notifications", Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.titleMedium)
+    if (!open) return
+    ModalBottomSheet(onDismissRequest = { open = false }) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("Notifications", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            if (unread > 0) TextButton(onClick = viewModel::markAllRead) { Text("Mark all read") }
+        }
         LazyColumn(Modifier.weight(1f, fill = false)) {
             if (notices.isEmpty()) item { Text("Nothing new", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge) }
             items(notices, key = { it.id }) { n ->
                 Text(
                     n.text,
-                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { bold = null; onOpen(n.target) }.padding(16.dp, 12.dp),
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { open = false; viewModel.read(n); onOpen(n.target) }.padding(16.dp, 12.dp),
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (n.id in shownBold) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (n.id in read) FontWeight.Normal else FontWeight.Bold,
                 )
             }
         }
-        TextButton(onClick = { bold = null; onOpenFavouriteAuthors() }, Modifier.padding(8.dp)) { Text("Favourite authors") }
+        TextButton(onClick = { open = false; onOpenFavouriteAuthors() }, Modifier.padding(8.dp)) { Text("Favourite authors") }
     }
 }

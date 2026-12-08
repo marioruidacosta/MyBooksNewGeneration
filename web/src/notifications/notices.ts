@@ -13,6 +13,8 @@ export type NoticeTarget =
   | { to: 'people' }
   | { to: 'person'; id: string }
   | { to: 'feed' }
+  | { to: 'activity'; id: number }
+  | { to: 'friends-day'; entryId: number }
   | { to: 'book'; id: string }
   | { to: 'releases'; month: string }
 
@@ -44,7 +46,7 @@ export type NoticeState = {
 export const emptyState: NoticeState = { firstSeen: {}, read: [], progress: {} }
 
 /** How long notices stay in the list, and how many at most; days without progress before a book is stalled. */
-export const KEEP_DAYS = 30
+export const KEEP_DAYS = 7
 export const MAX_NOTICES = 50
 export const STALL_DAYS = 14
 const DAY = 86_400_000
@@ -120,7 +122,8 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
       add(`accepted:${n.person.id}`, 'request-accepted', `${n.person.displayName} accepted your friend request`, n.at, { to: 'person', id: n.person.id }, true)
     } else {
       const what = n.reviewYear !== null ? `your ${String(n.reviewYear)} in review` : n.title !== null ? `your activity on "${n.title}"` : 'your activity'
-      add(`like:${String(n.activityId)}:${n.person.id}`, 'like', `${n.person.displayName} liked ${what}`, n.at, { to: 'feed' }, true)
+      const target: NoticeTarget = n.activityId !== null ? { to: 'activity', id: n.activityId } : { to: 'feed' }
+      add(`like:${String(n.activityId)}:${n.person.id}`, 'like', `${n.person.displayName} liked ${what}`, n.at, target, true)
     }
   }
 
@@ -133,7 +136,7 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
     const actors = [...new Set(entries.map((e) => e.actor.displayName))]
     const who = actors.length <= 2 ? actors.join(' and ') : `${actors[0]} and ${String(actors.length - 1)} others`
     const count = entries.length === 1 ? '1 update' : `${String(entries.length)} updates`
-    add(`friends:${day}`, 'friends-activity', `${who}: ${count}`, entries[0].createdAt, { to: 'feed' }, false)
+    add(`friends:${day}`, 'friends-activity', `${who}: ${count}`, entries[0].createdAt, { to: 'friends-day', entryId: entries[0].id }, false)
   }
 
   for (const b of inputs.library) {

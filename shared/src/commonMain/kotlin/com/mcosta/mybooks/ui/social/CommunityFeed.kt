@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -44,9 +45,26 @@ fun CommunityFeed(
     modifier: Modifier = Modifier,
     /** "Suggested to you", above everything else. */
     header: (@Composable () -> Unit)? = null,
+    /** An entry to scroll to (a notification about that day), loading more pages until it is found; then [onFocused]. */
+    focusEntry: Long? = null,
+    onFocused: () -> Unit = {},
 ) {
     val items = state.items
-    LazyColumn(modifier.fillMaxSize()) {
+    val list = rememberLazyListState()
+    if (focusEntry != null) LaunchedEffect(focusEntry, items, state.loading, state.loadingMore, state.next) {
+        val at = items.indexOfFirst { it.has(focusEntry) }
+        when {
+            at >= 0 -> {
+                val above = (if (header != null) 1 else 0) + (if (state.scope == FeedScope.FRIENDS && state.reading.isNotEmpty()) 1 else 0)
+                list.scrollToItem(above + at)
+                onFocused()
+            }
+            state.loading || state.loadingMore -> Unit
+            state.next == null -> onFocused()     // no longer in the feed: it stays at the top
+            else -> callbacks.onLoadMore()
+        }
+    }
+    LazyColumn(modifier.fillMaxSize(), state = list) {
         if (header != null) item(key = "suggestions", contentType = "suggestions") { header() }
         if (state.scope == FeedScope.FRIENDS && state.reading.isNotEmpty()) {
             item(key = "reading", contentType = "reading") {
@@ -86,4 +104,9 @@ fun CommunityFeed(
             }
         }
     }
+}
+
+private fun FeedItem.has(entryId: Long): Boolean = when (this) {
+    is FeedItem.Single -> entry.id == entryId
+    is FeedItem.Group -> entries.any { it.id == entryId }
 }

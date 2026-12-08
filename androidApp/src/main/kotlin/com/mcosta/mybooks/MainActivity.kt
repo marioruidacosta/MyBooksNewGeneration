@@ -84,11 +84,11 @@ class MainActivity : ComponentActivity() {
 
         /**
          * The routes another app's intent may open: New in Portugal, reading activity, a book, a shelf, adding an ebook,
-         * and where notices go: a year in review, friend requests, a person.
+         * and where notices go: a year in review, friend requests, a person, an activity.
          */
         internal val OPENABLE = Regex(
             """releases|reading-activity|activity|book/\d{1,18}|shelf/[A-Z_]{1,20}\?search=false|add-ebook/[a-z0-9]{1,20}""" +
-                """|year-review/\d{4}|friends\?tab=1|profile/[0-9a-f-]{36}""",
+                """|year-review/\d{4}|friends\?tab=1|profile/[0-9a-f-]{36}|activity/entry/\d{1,18}""",
         )
 
         private val BOOK_TYPES = setOf("application/epub+zip", "application/pdf", "application/vnd.adobe.adept+xml")

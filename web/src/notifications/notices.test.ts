@@ -55,7 +55,7 @@ describe('the bell', () => {
       ['suggestion:9', 'Rui suggested "Ensaio sobre a Cegueira"'],
     ])
     expect(all.map((n) => n.phone)).toEqual([true, true, true, true, false])
-    expect(all.map((n) => n.target)).toEqual([{ to: 'people' }, { to: 'person', id: 'eva' }, { to: 'feed' }, { to: 'feed' }, { to: 'suggestions' }])
+    expect(all.map((n) => n.target)).toEqual([{ to: 'people' }, { to: 'person', id: 'eva' }, { to: 'activity', id: 8 }, { to: 'activity', id: 7 }, { to: 'suggestions' }])
   })
 
   const entry = (id: number, who: Person, time: string): FeedEntry => ({
@@ -75,6 +75,8 @@ describe('the bell', () => {
       ['friends:2026-12-05', 'Rui: 1 update'],
     ])
     expect(all.every((n) => !n.phone)).toBe(true)
+    // Each day opens the friends' feed at that day's newest entry.
+    expect(all.map((n) => n.target)).toEqual([{ to: 'friends-day', entryId: 1 }, { to: 'friends-day', entryId: 6 }])
     expect(notices(inputs({ friendsFeed: feed.slice(0, 2) }), emptyState, at('2026-12-07T10:00'), opts)[0].text).toBe('Ana and Rui: 2 updates')
   })
 
@@ -110,14 +112,14 @@ describe('the bell', () => {
     expect(many[0].text).toBe('4 new books by Afonso Cruz, Eca de Queiros and 1 more')
   })
 
-  it('onlyTheLast30DaysNewestFirstAndRememberedTimes', () => {
+  it('onlyTheLast7DaysNewestFirstAndRememberedTimes', () => {
     const now = at('2026-12-07T10:00')
-    const all = notices(inputs({ friendsFeed: [entry(2, ana, '2026-12-06T10:00'), entry(1, ana, '2026-11-01T10:00')], requests: [rui] }), emptyState, now, opts)
+    const all = notices(inputs({ friendsFeed: [entry(2, ana, '2026-12-06T10:00'), entry(1, ana, '2026-11-29T10:00')], requests: [rui] }), emptyState, now, opts)
     expect(all.map((n) => n.id)).toEqual(['request:rui', 'friends:2026-12-06'])
     const state = remember(emptyState, all, now)
     expect(state.firstSeen['request:rui']).toBe(now)
     expect(remember(state, all, now + 3_600_000).firstSeen['request:rui']).toBe(now)
-    expect(trimmed({ ...state, firstSeen: { x: now - 31 * DAY } }, now).firstSeen).toEqual({})
+    expect(trimmed({ ...state, firstSeen: { x: now - 8 * DAY } }, now).firstSeen).toEqual({})
   })
 
   it('aLongPendingRequestStaysSeenInsteadOfComingBackNew', () => {
