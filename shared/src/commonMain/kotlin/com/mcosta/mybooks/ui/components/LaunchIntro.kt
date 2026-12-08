@@ -42,7 +42,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.APP_NAME
-import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.domain.Occasion
 import com.mcosta.mybooks.domain.currentOccasion
@@ -80,13 +79,7 @@ internal class IntroColors(val background: Color, val word: Color, val ink: Colo
 @Composable
 internal fun introColors(): IntroColors {
     val c = MaterialTheme.colorScheme
-    val word = when (LocalLook.current) {
-        Look.NIGHT -> Color(0xFFF3DCA6)
-        Look.MIDNIGHT -> Color(0xFFF0D9A0)
-        Look.SEPIA -> Color(0xFF6E2420)
-        else -> c.onBackground
-    }
-    return IntroColors(c.background, word, c.onBackground, c.onSurfaceVariant, c.primary)
+    return IntroColors(c.background, wordmarkColor(LocalLook.current, c), c.onBackground, c.onSurfaceVariant, c.primary)
 }
 
 /**

@@ -123,7 +123,7 @@ function Shell() {
       {store && (
         <header className="app-bar">
           <div className="brand">
-            <img src={svgUrl(seasonalOwlSvg(currentOccasion()))} alt="" width={28} height={28} />
+            <img src={svgUrl(seasonalOwlSvg(currentOccasion()))} alt="" width={32} height={32} />
             <span className="wordmark">{APP_NAME}</span>
           </div>
           {!phone && (

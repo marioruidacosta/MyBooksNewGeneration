@@ -54,5 +54,8 @@ describe('App', () => {
     expect(owl?.getAttribute('src')).toBe(svgUrl(seasonalOwlSvg(currentOccasion())))
     expect(owl?.getAttribute('alt')).toBe('')
     expect(owl?.nextElementSibling?.textContent).toBe('Libravio')
+    // The same size as the Android app's top bar.
+    expect(owl?.getAttribute('width')).toBe('32')
+    expect(owl?.getAttribute('height')).toBe('32')
   })
 })
