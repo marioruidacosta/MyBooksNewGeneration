@@ -81,6 +81,12 @@ describe('phone layout rules', () => {
   })
 
   const PHONE = '@media (max-width: 52rem), (pointer: coarse) and (max-height: 30rem) {'
+
+  it('keepsTheSearchBesideSaved', () => {
+    // The bar's tools sit together; on a phone the owl and name take the free space, pushing them right.
+    expect(css).toMatch(/\.app-bar__tools \{[^}]*display:\s*flex;[^}]*gap:\s*0\.75rem/)
+    expect(inMedia(PHONE, '.app-bar .brand {')).toMatch(/flex:\s*1/)
+  })
   const COARSE = '@media (pointer: coarse) {'
 
   it('theBottomBarIsOpaqueInBothThemes', () => {

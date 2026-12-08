@@ -58,7 +58,6 @@ const TidyPage = lazy(() => import('./tidy/TidyPage').then((m) => ({ default: m.
 // The scanner and its readers load only when it opens.
 const ScanPage = lazy(() => import('./scan/ScanPage').then((m) => ({ default: m.ScanPage })))
 const ReaderPage = lazy(() => import('./ebooks/ReaderPage').then((m) => ({ default: m.ReaderPage })))
-const YearPage = lazy(() => import('./year/YearPage').then((m) => ({ default: m.YearPage })))
 const QuotesPage = lazy(() => import('./quotes/QuotesPage').then((m) => ({ default: m.QuotesPage })))
 const ReleasesPage = lazy(() => import('./releases/ReleasesPage').then((m) => ({ default: m.ReleasesPage })))
 const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.NewsPage })))
@@ -139,13 +138,14 @@ function Shell() {
               <Link to="/import">Import</Link>
               <Link to="/tidy">Tidy up</Link>
               <Link to="/quotes">Quotes</Link>
-              <Link to="/year">Year in books</Link>
               <Link to="/news">Book news</Link>
               <Link to="/releases">New in Portugal</Link>
             </nav>
           )}
-          <Jump store={store} compact={phone} />
-          <SaveBadge store={store} />
+          <div className="app-bar__tools">
+            <Jump store={store} compact={phone} />
+            <SaveBadge store={store} />
+          </div>
           {!phone && <ThemeSwitch />}
           {!phone && (
             <button type="button" className="quiet" onClick={() => void signOut()}>
@@ -250,25 +250,6 @@ function TidyRoute() {
           owner={covers.owner}
           storage={supabase.storage}
           onOpenBook={(id) => void navigate({ to: '/book/$id', params: { id }, search: { from: 'tidy' } })}
-        />
-      </Suspense>
-    </PageBoundary>
-  )
-}
-
-function YearRoute() {
-  const store = useStore()
-  const navigate = useNavigate()
-  const { year } = yearRoute.useSearch()
-  return (
-    <PageBoundary>
-      <Suspense fallback={loadingPage}>
-        <YearPage
-          key={year ?? 'now'}
-          year={year}
-          store={store}
-          onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
-          onLibrary={() => void navigate({ to: '/' })}
         />
       </Suspense>
     </PageBoundary>
@@ -564,17 +545,6 @@ const tidyRoute = createRoute({
   component: TidyRoute,
 })
 
-const yearRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/year',
-  beforeLoad: requireSession,
-  validateSearch: (search: Record<string, unknown>): { year?: number } => {
-    const year = Number(search.year)
-    return Number.isInteger(year) && year >= 1900 && year <= 9999 ? { year } : {}
-  },
-  component: YearRoute,
-})
-
 const challengesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/challenges',
@@ -712,7 +682,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, yearRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,
