@@ -65,12 +65,19 @@ The existing monthly New in Portugal alert (Android) stays as it is, and also sh
   - RPC `community_news(since timestamptz)`: likes on my activities (liker, activity kind, book title, time) and my
     sent requests accepted since `since` (person, `responded_at`). Security definer, respects blocks, like `likers`.
   - `activity_kind` gains `year_review`; `activities.book` becomes nullable; `activities` gains `year int` and
-    `summary jsonb` (`{books, pages, average}`), with a check that a `year_review` row has a year and no book and
-    every other kind has a book.
+    `summary jsonb` (the card snapshot, below; capped at 64 KB), with a check that a `year_review` row has a year and
+    no book and every other kind has a book.
   - RPC `publish_year_review(year int, summary jsonb)`: replaces my earlier entry for that year. It obeys the
     person's activity-sharing setting; if sharing is off, the button says so instead of publishing.
 - **Year in review in the feed:** "Ana published her 2026 in review · 42 books · 12 300 pages · 4.1 ★". It can be
-  liked and reported like other entries. Both apps' feed cards learn it.
+  liked and reported like other entries. Both apps' feed cards learn it. Tapping it opens Ana's full card.
+- **The card snapshot** (added at the person's request): publishing saves everything the card shows — the numbers,
+  the challenge goal, the favourites (title, stars, cover), longest/shortest (title, pages), busiest month, most read
+  author, first and latest book, and the mosaic (up to 24 covers, plus "and N more"). Each book is `{title, cover?}`;
+  a cover is kept only when it is a public URL (http/https from a cover source), never the person's own photos, which
+  are private: those show as a title tile. Both apps draw the card from this snapshot, for one's own year and for a
+  friend's, so the two can't differ. A friend's card has no Share/Publish buttons and its books don't open. Who may
+  open it follows the activity-sharing setting, as for any entry.
 - **Publish button:** next to Share on the year in review page (both apps). After publishing it reads "Published ·
   Update"; publishing again replaces the entry.
 
