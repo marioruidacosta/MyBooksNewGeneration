@@ -1,0 +1,162 @@
+package com.mcosta.mybooks.notifications
+
+import com.mcosta.mybooks.data.authors.LibraryIndex
+import com.mcosta.mybooks.data.releases.ReleaseBook
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.authorKey
+import com.mcosta.mybooks.domain.searchKey
+import com.mcosta.mybooks.social.model.BookSuggestion
+import com.mcosta.mybooks.social.model.CommunityNews
+import com.mcosta.mybooks.social.model.FeedEntry
+import com.mcosta.mybooks.social.model.Person
+import kotlinx.datetime.Month
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Instant
+
+enum class NoticeKind { YEAR_REVIEW, SUGGESTION, FRIEND_REQUEST, REQUEST_ACCEPTED, LIKE, FRIENDS_ACTIVITY, STALLED, FAVOURITE_AUTHOR }
+
+/** Where tapping a notice goes. */
+sealed interface NoticeTarget {
+    data class YearReview(val year: Int) : NoticeTarget
+    data object Suggestions : NoticeTarget
+    data object People : NoticeTarget
+    data class Person(val id: String) : NoticeTarget
+    data object Feed : NoticeTarget
+    data class Book(val id: Long) : NoticeTarget
+    data class Releases(val month: String) : NoticeTarget
+}
+
+/** One row of the bell's list; [phone]: also worth the phone's notification bar. */
+data class Notice(val id: String, val kind: NoticeKind, val text: String, val at: Instant, val target: NoticeTarget, val phone: Boolean)
+
+/** What notices are made from. [releases]: New in Portugal's books by month ("2026-11"). */
+data class NoticeInputs(
+    val library: List<Book>,
+    val suggestions: List<BookSuggestion>,
+    val requests: List<Person>,
+    val news: List<CommunityNews>,
+    val friendsFeed: List<FeedEntry>,
+    val me: String?,
+    val releases: Map<String, List<ReleaseBook>>,
+    val favouriteAuthors: List<String>,
+)
+
+/** A reading book's progress as last seen ("120", "40%", or "-" without either) and since when it has been so. */
+data class ProgressSeen(val value: String, val since: Instant)
+
+/**
+ * What one device remembers: when it first saw each notice (for those without a time of their own), which are read,
+ * each reading book's progress, and which went to the phone's notification bar.
+ */
+data class NoticeState(
+    val firstSeen: Map<String, Instant> = emptyMap(),
+    val read: Set<String> = emptySet(),
+    val progress: Map<String, ProgressSeen> = emptyMap(),
+    val told: Set<String> = emptySet(),
+) {
+    /** [shown]'s first sightings recorded (kept times stay). */
+    fun remember(shown: List<Notice>, now: Instant): NoticeState =
+        copy(firstSeen = firstSeen + shown.filter { it.id !in firstSeen }.associate { it.id to now })
+
+    /** Without what is older than [KEEP_DAYS] (ids no longer shown drop out of read and told with them). */
+    fun trimmed(now: Instant): NoticeState {
+        val kept = firstSeen.filterValues { now - it <= KEEP_DAYS.days }
+        return copy(firstSeen = kept, read = read.filterTo(mutableSetOf()) { it in kept }, told = told.filterTo(mutableSetOf()) { it in kept })
+    }
+}
+
+/** How long notices stay in the list, and how many at most. */
+const val KEEP_DAYS = 30
+const val MAX_NOTICES = 50
+
+/** Days without progress before a reading book is called stalled. */
+const val STALL_DAYS = 14
+
+private fun Book.progressValue(): String = currentPage?.toString() ?: progressPercent?.let { "$it%" } ?: "-"
+
+/** The reading books' progress: unchanged ones keep their time, changed or new ones start now; others are dropped. */
+fun trackProgress(library: List<Book>, seen: Map<String, ProgressSeen>, now: Instant): Map<String, ProgressSeen> =
+    library.filter { it.status == ReadingStatus.READING }.associate { b ->
+        val value = b.progressValue()
+        val before = seen[b.id.toString()]
+        b.id.toString() to if (before?.value == value) before else ProgressSeen(value, now)
+    }
+
+/** "Ana", "Ana and Rui", "Ana, Rui and 2 more" (as many as [two] names shown). */
+private fun names(list: List<String>, more: (Int) -> String): String = when (list.size) {
+    1 -> list[0]
+    2 -> "${list[0]} and ${list[1]}"
+    else -> "${list[0]}, ${list[1]} and ${more(list.size - 2)}"
+}
+
+/** The bell's list: newest first, the last [KEEP_DAYS] days, at most [MAX_NOTICES]. The same rules as the webapp's. */
+fun notices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZone): List<Notice> {
+    val out = mutableListOf<Notice>()
+    fun add(id: String, kind: NoticeKind, text: String, at: Instant?, target: NoticeTarget, phone: Boolean) {
+        out += Notice(id, kind, text, at ?: state.firstSeen[id] ?: now, target, phone)
+    }
+
+    val today = now.toLocalDateTime(zone).date
+    if (today.month == Month.DECEMBER && today.day >= 25 &&
+        inputs.library.any { b -> b.status == ReadingStatus.READ && b.dateRead?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).year } == today.year }
+    ) {
+        add("year:${today.year}", NoticeKind.YEAR_REVIEW, "Your ${today.year} in review is ready", null, NoticeTarget.YearReview(today.year), true)
+    }
+
+    for (s in inputs.suggestions) {
+        add("suggestion:${s.id}", NoticeKind.SUGGESTION, "${s.sender.displayName} suggested \"${s.book.title}\"", s.createdAt, NoticeTarget.Suggestions, false)
+    }
+    for (p in inputs.requests) add("request:${p.id}", NoticeKind.FRIEND_REQUEST, "${p.displayName} wants to be friends", null, NoticeTarget.People, true)
+    for (n in inputs.news) when (n.kind) {
+        CommunityNews.Kind.ACCEPTED ->
+            add("accepted:${n.person.id}", NoticeKind.REQUEST_ACCEPTED, "${n.person.displayName} accepted your friend request", n.at, NoticeTarget.Person(n.person.id), true)
+        CommunityNews.Kind.LIKE -> {
+            val what = when {
+                n.reviewYear != null -> "your ${n.reviewYear} in review"
+                n.title != null -> "your activity on \"${n.title}\""
+                else -> "your activity"
+            }
+            add("like:${n.activityId}:${n.person.id}", NoticeKind.LIKE, "${n.person.displayName} liked $what", n.at, NoticeTarget.Feed, true)
+        }
+    }
+
+    inputs.friendsFeed.filter { it.actor.id != inputs.me }.sortedByDescending { it.createdAt }
+        .groupBy { it.createdAt.toLocalDateTime(zone).date }
+        .forEach { (day, entries) ->
+            val actors = entries.map { it.actor.displayName }.distinct()
+            val who = if (actors.size <= 2) actors.joinToString(" and ") else "${actors[0]} and ${actors.size - 1} others"
+            val count = if (entries.size == 1) "1 update" else "${entries.size} updates"
+            add("friends:$day", NoticeKind.FRIENDS_ACTIVITY, "$who: $count", entries.first().createdAt, NoticeTarget.Feed, false)
+        }
+
+    for (b in inputs.library) {
+        val seen = state.progress[b.id.toString()] ?: continue
+        if (b.status != ReadingStatus.READING || now - seen.since < STALL_DAYS.days) continue
+        val days = (now - seen.since).inWholeDays
+        val sinceDay = seen.since.toEpochMilliseconds() / 86_400_000
+        add("stalled:${b.id}:$sinceDay", NoticeKind.STALLED, "No progress on \"${b.title}\" for $days days", seen.since + STALL_DAYS.days, NoticeTarget.Book(b.id), true)
+    }
+
+    val favourites = inputs.favouriteAuthors.associateBy { authorKey(it) }
+    if (favourites.isNotEmpty()) {
+        val owned = LibraryIndex(inputs.library)
+        for ((month, books) in inputs.releases) {
+            val matched = books.mapNotNull { b ->
+                if (owned.contains(b.isbn.takeIf { it.isNotBlank() }, b.title, b.authors.joinToString(", "))) return@mapNotNull null
+                b.authors.firstNotNullOfOrNull { favourites[authorKey(it)] }
+            }
+            if (matched.isEmpty()) continue
+            val ranked = matched.groupingBy { it }.eachCount().entries
+                .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { searchKey(it.key) }).map { it.key }
+            val books = if (matched.size == 1) "1 new book" else "${matched.size} new books"
+            add("authors:$month", NoticeKind.FAVOURITE_AUTHOR, "$books by ${names(ranked) { "$it more" }}", null, NoticeTarget.Releases(month), true)
+        }
+    }
+
+    return out.filter { now - it.at <= KEEP_DAYS.days }
+        .sortedWith(compareByDescending<Notice> { it.at }.thenBy { it.id })
+        .take(MAX_NOTICES)
+}

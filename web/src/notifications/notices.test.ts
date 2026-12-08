@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest'
+import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
+import type { ReleaseBook } from '../releases/releasesClient'
+import type { Book } from '../sync/model'
+import { emptyState, notices, remember, trackProgress, trimmed, type NoticeInputs, type NoticeState } from './notices'
+
+// The same cases as the app's NoticesTest.
+const at = (text: string) => Date.parse(`${text}:00Z`)
+const DAY = 86_400_000
+const person = (id: string, name: string): Person => ({ id, username: id, displayName: name, avatarUrl: null, visibility: 'friends' })
+const ana = person('ana', 'Ana')
+const rui = person('rui', 'Rui')
+const eva = person('eva', 'Eva')
+const me = person('me', 'Me')
+function book(id: string, over: Partial<Book> = {}): Book {
+  return {
+    id, isbn: null, title: id, authors: '', publisher: null, publishedYear: null, pageCount: null, coverUrl: null,
+    description: null, status: 'TO_READ', rating: null, notes: '', dateAdded: 0, dateRead: null, dateStarted: null,
+    currentPage: null, progressPercent: null, review: '', tags: [], series: null, seriesNumber: null, lentTo: null,
+    lentOn: null, shelfId: null, shelfPosition: null, edition: null, translator: null, medium: null, deleted: false, ...over,
+  }
+}
+const read2026 = book('1', { title: 'Stoner', status: 'READ', dateRead: at('2026-03-01T12:00') })
+const inputs = (over: Partial<NoticeInputs> = {}): NoticeInputs => ({
+  library: [], suggestions: [], requests: [], news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], ...over,
+})
+const opts = { timeZone: 'UTC' }
+
+describe('the bell', () => {
+  it('theYearInReviewComesInItsLastWeek', () => {
+    const lib = inputs({ library: [read2026] })
+    expect(notices(lib, emptyState, at('2026-12-24T23:00'), opts).some((n) => n.kind === 'year-review')).toBe(false)
+    const n = notices(lib, emptyState, at('2026-12-25T08:00'), opts).find((x) => x.kind === 'year-review')
+    expect(n).toMatchObject({ id: 'year:2026', text: 'Your 2026 in review is ready', target: { to: 'year-review', year: 2026 }, phone: true })
+    expect(notices(inputs(), emptyState, at('2026-12-28T08:00'), opts)).toEqual([])
+  })
+
+  it('suggestionsRequestsLikesAndAcceptedRequests', () => {
+    const s: BookSuggestion = {
+      id: 9, sender: rui, note: '', createdAt: at('2026-12-01T10:00'), seen: false,
+      book: { shareId: 's', isbn: null, title: 'Ensaio sobre a Cegueira', authors: 'José Saramago', coverUrl: null, blurb: null, pages: null, currentPage: null },
+    }
+    const news: CommunityNews[] = [
+      { kind: 'like', person: ana, activityId: 7, activityKind: 'finished', title: 'Os Maias', reviewYear: null, at: at('2026-12-02T10:00') },
+      { kind: 'like', person: rui, activityId: 8, activityKind: 'year_review', title: null, reviewYear: 2026, at: at('2026-12-03T10:00') },
+      { kind: 'accepted', person: eva, activityId: null, activityKind: null, title: null, reviewYear: null, at: at('2026-12-04T10:00') },
+    ]
+    const state: NoticeState = { ...emptyState, firstSeen: { 'request:ana': at('2026-12-05T10:00') } }
+    const all = notices(inputs({ suggestions: [s], requests: [ana], news }), state, at('2026-12-06T10:00'), opts)
+    expect(all.map((n) => [n.id, n.text])).toEqual([
+      ['request:ana', 'Ana wants to be friends'],
+      ['accepted:eva', 'Eva accepted your friend request'],
+      ['like:8:rui', 'Rui liked your 2026 in review'],
+      ['like:7:ana', 'Ana liked your activity on "Os Maias"'],
+      ['suggestion:9', 'Rui suggested "Ensaio sobre a Cegueira"'],
+    ])
+    expect(all.map((n) => n.phone)).toEqual([true, true, true, true, false])
+    expect(all.map((n) => n.target)).toEqual([{ to: 'people' }, { to: 'person', id: 'eva' }, { to: 'feed' }, { to: 'feed' }, { to: 'suggestions' }])
+  })
+
+  const entry = (id: number, who: Person, time: string): FeedEntry => ({
+    id, actor: who, kind: 'finished', rating: null, progress: null, createdAt: at(time), createdAtText: '', review: null,
+    likeCount: 0, likedByMe: false, yearReview: null,
+    book: { shareId: `b${String(id)}`, isbn: null, title: `T${String(id)}`, authors: 'A', coverUrl: null, blurb: null, pages: null, currentPage: null },
+  })
+
+  it('friendsActivityIsOneLinePerDayInTheBellOnly', () => {
+    const feed = [
+      entry(1, ana, '2026-12-06T20:00'), entry(2, rui, '2026-12-06T18:00'), entry(3, ana, '2026-12-06T09:00'),
+      entry(4, eva, '2026-12-06T08:00'), entry(5, me, '2026-12-06T07:00'), entry(6, rui, '2026-12-05T10:00'),
+    ]
+    const all = notices(inputs({ friendsFeed: feed }), emptyState, at('2026-12-07T10:00'), opts)
+    expect(all.map((n) => [n.id, n.text])).toEqual([
+      ['friends:2026-12-06', 'Ana and 2 others: 4 updates'],
+      ['friends:2026-12-05', 'Rui: 1 update'],
+    ])
+    expect(all.every((n) => !n.phone)).toBe(true)
+    expect(notices(inputs({ friendsFeed: feed.slice(0, 2) }), emptyState, at('2026-12-07T10:00'), opts)[0].text).toBe('Ana and Rui: 2 updates')
+  })
+
+  it('aStalledBookRemindsOnceAfterTwoWeeks', () => {
+    const ulysses = book('3', { title: 'Ulysses', status: 'READING', currentPage: 120 })
+    const start = at('2026-12-01T10:00')
+    let progress = trackProgress([ulysses], {}, start)
+    expect(progress['3']).toEqual({ value: '120', since: start })
+    const lib = inputs({ library: [ulysses] })
+    expect(notices(lib, { ...emptyState, progress }, start + 13 * DAY, opts)).toEqual([])
+    const [n] = notices(lib, { ...emptyState, progress }, start + 16 * DAY, opts)
+    expect(n.text).toBe('No progress on "Ulysses" for 16 days')
+    expect(n.target).toEqual({ to: 'book', id: '3' })
+    progress = trackProgress([{ ...ulysses, currentPage: 130 }], progress, start + 17 * DAY)
+    expect(notices(lib, { ...emptyState, progress }, start + 18 * DAY, opts)).toEqual([])
+    expect(trackProgress([{ ...ulysses, currentPage: null }], {}, start)['3'].value).toBe('-')
+    expect(trackProgress([{ ...ulysses, currentPage: null, progressPercent: 40 }], {}, start)['3'].value).toBe('40%')
+    expect(trackProgress([read2026], {}, start)).toEqual({})
+  })
+
+  it('favouriteAuthorsNewBooksIgnoringAccentsAndOrder', () => {
+    const r = (id: string, title: string, ...authors: string[]) => ({ id, isbn: '', title, authors }) as unknown as ReleaseBook
+    const month = [r('1', 'Novo', 'Cruz, Afonso'), r('2', 'Outro', 'Afonso Cruz'), r('3', 'Mãe', 'valter hugo mãe'), r('4', 'Stoner', 'Someone'), r('5', 'Já tenho', 'Afonso Cruz')]
+    const owned = book('9', { title: 'Já tenho', authors: 'Afonso Cruz', status: 'READ' })
+    const [n] = notices(inputs({ library: [owned], releases: { '2026-11': month }, favouriteAuthors: ['Afonso Cruz', 'Valter Hugo Mae'] }), emptyState, at('2026-12-07T10:00'), opts)
+    expect([n.id, n.text]).toEqual(['authors:2026-11', '3 new books by Afonso Cruz and Valter Hugo Mae'])
+    expect(n.target).toEqual({ to: 'releases', month: '2026-11' })
+    expect(notices(inputs({ releases: { '2026-11': month.slice(0, 1) }, favouriteAuthors: ['Afonso Cruz'] }), emptyState, at('2026-12-07T10:00'), opts)[0].text).toBe('1 new book by Afonso Cruz')
+    const many = notices(
+      inputs({ releases: { '2026-11': [...month.slice(0, 3), r('6', 'X', 'Eça de Queirós')] }, favouriteAuthors: ['Afonso Cruz', 'Valter Hugo Mae', 'Eca de Queiros'] }),
+      emptyState, at('2026-12-07T10:00'), opts,
+    )
+    expect(many[0].text).toBe('4 new books by Afonso Cruz, Eca de Queiros and 1 more')
+  })
+
+  it('onlyTheLast30DaysNewestFirstAndRememberedTimes', () => {
+    const now = at('2026-12-07T10:00')
+    const all = notices(inputs({ friendsFeed: [entry(2, ana, '2026-12-06T10:00'), entry(1, ana, '2026-11-01T10:00')], requests: [rui] }), emptyState, now, opts)
+    expect(all.map((n) => n.id)).toEqual(['request:rui', 'friends:2026-12-06'])
+    const state = remember(emptyState, all, now)
+    expect(state.firstSeen['request:rui']).toBe(now)
+    expect(remember(state, all, now + 3_600_000).firstSeen['request:rui']).toBe(now)
+    expect(trimmed({ ...state, firstSeen: { x: now - 31 * DAY } }, now).firstSeen).toEqual({})
+  })
+})
