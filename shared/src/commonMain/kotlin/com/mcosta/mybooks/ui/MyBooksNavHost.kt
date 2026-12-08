@@ -537,7 +537,12 @@ fun MyBooksNavHost(
             screen(Routes.YEAR_REVIEW, arguments = listOf(navArgument("year") { type = NavType.IntType })) { entry ->
                 val year = entry.savedStateHandle.get<Int>("year")!!
                 YearReviewScreen(
-                    viewModel = viewModel { YearReviewViewModel(container.repository, container.challenges, year) },
+                    viewModel = viewModel {
+                        // Publishing needs a community profile (the person's activity is what friends see).
+                        val publisher: (suspend (com.mcosta.mybooks.domain.ReviewCardData) -> Unit)? =
+                            social?.takeIf { sharing.hasProfile }?.let { s -> { card -> s.activity.publishYearReview(card) } }
+                        YearReviewViewModel(container.repository, container.challenges, year, publisher = publisher, prefs = container.preferences)
+                    },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )
             }

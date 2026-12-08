@@ -44,7 +44,7 @@ import { CommunityProvider } from './community/CommunityProvider'
 import { shelfIds } from './physical/model'
 import { bookcasesOf } from './physical/places'
 import { FollowSuggestions, SuggestionBadge } from './community/SuggestionBadge'
-import { CommunityContext, type CommunityNav } from './community/useCommunity'
+import { CommunityContext, useOptionalCommunity, type CommunityNav } from './community/useCommunity'
 import { Bell } from './notifications/Bell'
 import { gatherInputs } from './notifications/noticeCenter'
 import type { NoticeTarget } from './notifications/notices'
@@ -307,10 +307,18 @@ function YearReviewRoute() {
   const store = useStore()
   const navigate = useNavigate()
   const { year } = yearReviewRoute.useSearch()
+  // Publishing needs a community profile (the person's activity is what friends see).
+  const community = useOptionalCommunity()
+  const api = community?.profile ? community.api : null
   return (
     <PageBoundary>
       <Suspense fallback={loadingPage}>
-        <YearReviewPage store={store} year={year} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+        <YearReviewPage
+          store={store}
+          year={year}
+          onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
+          publish={api ? (card) => api.publishYearReview(card) : undefined}
+        />
       </Suspense>
     </PageBoundary>
   )

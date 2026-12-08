@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { APP_FILE_PREFIX, APP_NAME } from '../appName'
 import { CoverImage } from '../covers/CoverImage'
+import { communityMessage } from '../community/api'
 import type { LibraryStore } from '../sync/store'
 import { prefersReducedMotion } from '../ui/motion'
 import { groupedNumber, scoreText, yearReview } from './readingStats'
-import { cardData, type CardBook, type ReviewCardData } from './reviewCard'
+import { cardData, forFriends, type CardBook, type ReviewCardData } from './reviewCard'
 import { cardPicture } from './reviewPicture'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -141,14 +142,56 @@ export function ReviewCard({ card: c, onOpen }: { card: ReviewCardData; onOpen?:
   )
 }
 
+const publishedKey = (year: number) => `libravio.review.published.${String(year)}`
+const wasPublished = (year: number) => {
+  try {
+    return localStorage.getItem(publishedKey(year)) === '1'
+  } catch {
+    return false
+  }
+}
+
+/** Publishes (or replaces) the year's card for friends: public covers only, books that don't open. */
+export function PublishReview({ year, card, publish }: { year: number; card: ReviewCardData; publish: (card: ReviewCardData) => Promise<unknown> }) {
+  const [published, setPublished] = useState(() => wasPublished(year))
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const go = async () => {
+    setBusy(true)
+    setNote(null)
+    try {
+      await publish(forFriends(card))
+      setPublished(true)
+      setNote('Published to the community')
+      try {
+        localStorage.setItem(publishedKey(year), '1')
+      } catch {
+        // A private window: the button then offers Publish again, which replaces the entry.
+      }
+    } catch (e) {
+      setNote(communityMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <>
+      <button type="button" disabled={busy} onClick={() => void go()}>{published ? 'Published · Update' : 'Publish to community'}</button>
+      {note && <p className="hint review-page__note" role="status">{note}</p>}
+    </>
+  )
+}
+
 type Props = {
   store: LibraryStore
   year: number
   onOpen: (id: string) => void
+  /** Publishes the card to the community; absent when signed out of it (no button). */
+  publish?: (card: ReviewCardData) => Promise<unknown>
 }
 
 /** "2026 in review": the year's card, with a button that shares it as a picture (or saves it where sharing can't). */
-export function YearReviewPage({ store, year, onOpen }: Props) {
+export function YearReviewPage({ store, year, onOpen, publish }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
   const goal = useMemo(() => {
@@ -195,6 +238,7 @@ export function YearReviewPage({ store, year, onOpen }: Props) {
             <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
           </svg>
         </button>
+        {publish && <PublishReview year={year} card={review} publish={publish} />}
       </div>
       {problem && <p className="error" role="alert">{problem}</p>}
       <div ref={card}>

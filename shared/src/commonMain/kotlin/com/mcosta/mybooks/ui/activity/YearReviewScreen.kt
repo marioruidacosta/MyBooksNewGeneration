@@ -32,6 +32,8 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -71,6 +73,15 @@ fun YearReviewScreen(viewModel: YearReviewViewModel, onOpenBook: (Long) -> Unit)
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var sharing by remember { mutableStateOf(false) }
+    val published by viewModel.published.collectAsStateWithLifecycle()
+    val publishing by viewModel.publishing.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    LaunchedEffect(message) {
+        message?.let {
+            snackbar.showSnackbar(it)
+            viewModel.messageShown()
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -104,6 +115,12 @@ fun YearReviewScreen(viewModel: YearReviewViewModel, onOpenBook: (Long) -> Unit)
             return@Scaffold
         }
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            // Beside Share (in the bar): the card for friends, in the community.
+            if (viewModel.canPublish) {
+                OutlinedButton(onClick = viewModel::publish, enabled = !publishing, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Text(if (published) "Published · Update" else "Publish to community")
+                }
+            }
             // Drawn into [layer] too, which Share turns into the picture.
             Box(
                 Modifier.drawWithContent {
