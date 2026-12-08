@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -43,7 +42,7 @@ import com.mcosta.mybooks.data.releases.monthLabel
 /** Search all months; [onOpen] gets the kind of result (Genre, Author or Publisher) and its key. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReleasesSearchScreen(viewModel: ReleasesSearchViewModel, onBack: () -> Unit, onOpen: (view: ReleaseView, key: String) -> Unit) {
+fun ReleasesSearchScreen(viewModel: ReleasesSearchViewModel, onOpen: (view: ReleaseView, key: String) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
@@ -51,7 +50,6 @@ fun ReleasesSearchScreen(viewModel: ReleasesSearchViewModel, onBack: () -> Unit,
         topBar = {
             TopAppBar(
                 title = { Text("Search all months") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->

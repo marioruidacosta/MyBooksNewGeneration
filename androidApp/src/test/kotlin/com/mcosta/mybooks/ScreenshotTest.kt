@@ -222,7 +222,7 @@ class ScreenshotTest {
         sampleLibrary()
         val vm = LibraryViewModel(repo, null, ReadingStatus.READ)
         shoot("shelf-read", dark, ready = { vm.state.value.books.isNotEmpty() }) {
-            LibraryScreen(vm, title = "Read", onBack = {}, onOpenBook = {})
+            LibraryScreen(vm, title = "Read", onOpenBook = {})
         }
     }
 
@@ -322,7 +322,7 @@ class ScreenshotTest {
         vm.search("queirós")
         vm.download(found[1])
         shoot("classics", dark, ready = { found[1].id in vm.state.value.downloaded }) {
-            ClassicsScreen(vm, onBack = {}, onOpenBook = {}, onRead = {})
+            ClassicsScreen(vm, onOpenBook = {}, onRead = {})
         }
     }
 
@@ -343,7 +343,7 @@ class ScreenshotTest {
         sampleLibrary()
         val vm = YearReviewViewModel(repo, challenges, 2026)
         shoot("year-review", dark, ready = { vm.review.value != null }) {
-            YearReviewScreen(vm, onBack = {}, onOpenBook = {})
+            YearReviewScreen(vm, onOpenBook = {})
         }
     }
 
@@ -364,7 +364,7 @@ class ScreenshotTest {
         vm.setStatus(ReadingStatus.WISHLIST)
         vm.scanned("9789722036504")
         shoot("scan-several", dark, ready = { vm.state.value.items.none { it.result == ScanResult.Looking } }) {
-            BatchScanScreen(vm, onBack = {}, onAddManually = {}, onOpenBook = {})
+            BatchScanScreen(vm, onAddManually = {}, onOpenBook = {})
         }
     }
 
@@ -383,7 +383,7 @@ class ScreenshotTest {
         sampleLibrary()
         val vm = LibraryViewModel(repo, filter = BookFilter.Tag("favourites"), pinnedTags = PinnedTags(null))
         shoot("tag", dark, ready = { vm.state.value.books.size == 3 }) {
-            LibraryScreen(vm, title = "favourites", onBack = {}, onOpenBook = {})
+            LibraryScreen(vm, title = "favourites", onOpenBook = {})
         }
     }
 
@@ -391,7 +391,7 @@ class ScreenshotTest {
         sampleLibrary()
         val vm = ReadingActivityViewModel(repo, challenges, today = { today })
         shoot("reading-activity", dark, ready = { vm.state.value.loaded }) {
-            ReadingActivityScreen(vm, onBack = {}, onOpenBook = {}, onOpenYear = {})
+            ReadingActivityScreen(vm, onOpenBook = {}, onOpenYear = {})
         }
     }
 
@@ -418,7 +418,7 @@ class ScreenshotTest {
             ready = { outside.state.value.online is Section.Results && outside.state.value.releases is Section.Results && outside.state.value.library != null },
             act = { compose.onNodeWithText("Search title, author or ISBN").performTextInput("saramago") },
         ) {
-            LibraryScreen(vm, title = "Search", onBack = null, onOpenBook = {}, outside = outside)
+            LibraryScreen(vm, title = "Search", onOpenBook = {}, outside = outside)
         }
         for (text in listOf("In your library (2)", "New in Portugal", "Public sources", "✓ In your library")) compose.onNodeWithText(text).assertExists()
     }
@@ -451,7 +451,7 @@ class ScreenshotTest {
         )
         val vm = com.mcosta.mybooks.ui.releases.ReleaseBookViewModel(releases, repo, "2026-11", "7", authors = { bio })
         shoot("release-book-author", dark, ready = { vm.author.value?.loading == false }, act = { swipeHeader(2) }) {
-            com.mcosta.mybooks.ui.releases.ReleaseBookScreen(vm, onBack = {})
+            com.mcosta.mybooks.ui.releases.ReleaseBookScreen(vm)
         }
         for (text in listOf("Memorial do Convento", "Where to buy")) compose.onNodeWithText(text, substring = true).assertExists()
     }
@@ -462,7 +462,7 @@ class ScreenshotTest {
         val book = AuthorBook("Ensaio sobre a Lucidez", "José Saramago", 2004, "Caminho", "9789722116959", null, "Num país sem nome, a maioria dos eleitores vota em branco.", 336)
         val vm = com.mcosta.mybooks.ui.detail.CatalogBookViewModel(repo, book, authors = { null })
         shoot("catalog-book-details", dark, ready = { vm.state.value.loaded }, act = { swipeHeader(1) }) {
-            com.mcosta.mybooks.ui.detail.CatalogBookScreen(vm, onBack = {}, onOpenBook = {})
+            com.mcosta.mybooks.ui.detail.CatalogBookScreen(vm, onOpenBook = {})
         }
         for (text in listOf("Publisher", "Caminho", "Pages", "336")) compose.onNodeWithText(text).assertExists()
     }
@@ -580,7 +580,7 @@ class ScreenshotTest {
         }
         val vm = com.mcosta.mybooks.ui.quotes.QuotesViewModel(quotes, repo)
         shoot("quotes", dark, ready = { vm.state.value != null }) {
-            com.mcosta.mybooks.ui.quotes.QuotesScreen(vm, onBack = {}, onOpenBook = {})
+            com.mcosta.mybooks.ui.quotes.QuotesScreen(vm, onOpenBook = {})
         }
         compose.onNodeWithText("Quotes · 4").assertExists()
     }
@@ -667,7 +667,7 @@ class ScreenshotTest {
         val releases = com.mcosta.mybooks.data.releases.ReleasesRepository(com.mcosta.mybooks.data.releases.ReleasesClient(http), FileSystem.SYSTEM, dir)
         val vm = com.mcosta.mybooks.ui.releases.ReleasesViewModel(releases)
         shoot("releases-month", dark, ready = { compose.onAllNodesWithText("Novel", substring = true).fetchSemanticsNodes().isNotEmpty() }) {
-            com.mcosta.mybooks.ui.releases.ReleasesScreen(vm, onBack = null, onOpenGenre = { _, _ -> }, onOpenName = { _, _, _ -> }, onSearch = {})
+            com.mcosta.mybooks.ui.releases.ReleasesScreen(vm, onOpenGenre = { _, _ -> }, onOpenName = { _, _, _ -> }, onSearch = {})
         }
     }
 

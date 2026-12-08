@@ -77,7 +77,7 @@ class HomeAndMoreUiTest {
         compose.waitForIdle()
 
         val activity = compose.onNodeWithText("Your reading activity").getUnclippedBoundsInRoot().top
-        val reading = compose.onNodeWithText("Reading · 1").getUnclippedBoundsInRoot().top
+        val reading = compose.onNodeWithText("Reading now").getUnclippedBoundsInRoot().top
         assertTrue("activity at $activity, Reading at $reading", activity < reading)
     }
 
@@ -185,7 +185,7 @@ class HomeAndMoreUiTest {
         }
         val vm = com.mcosta.mybooks.ui.settings.SettingsViewModel(repo, documents)
         compose.setContent {
-            MyBooksTheme { com.mcosta.mybooks.ui.settings.SettingsScreen(vm, onBack = null, accountLabel = "Your account", onOpenAccount = {}) }
+            MyBooksTheme { com.mcosta.mybooks.ui.settings.SettingsScreen(vm, accountLabel = "Your account", onOpenAccount = {}) }
         }
         compose.onNodeWithText("Account").assertExists()
         compose.onNodeWithText("Community").assertDoesNotExist()

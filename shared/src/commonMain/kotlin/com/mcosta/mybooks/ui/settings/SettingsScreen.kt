@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Upload
@@ -58,7 +57,6 @@ import androidx.compose.ui.semantics.Role
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     /** Null when opened from the bottom bar: no back arrow. */
-    onBack: (() -> Unit)?,
     accountLabel: String? = null,
     onOpenAccount: (() -> Unit)? = null,
 ) {
@@ -72,9 +70,6 @@ fun SettingsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Settings") },
-                navigationIcon = {
-                    if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-                },
             )
         },
     ) { padding ->

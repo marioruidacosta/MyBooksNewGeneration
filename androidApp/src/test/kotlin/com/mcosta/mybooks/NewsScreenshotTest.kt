@@ -49,13 +49,13 @@ class NewsScreenshotTest {
 
     private fun stories(dark: Boolean) {
         val vm = NewsHarness(context).viewModel()
-        shoot("news-stories", dark, ready = { vm.state.value.items.isNotEmpty() }) { NewsScreen(vm, onBack = {}) }
+        shoot("news-stories", dark, ready = { vm.state.value.items.isNotEmpty() }) { NewsScreen(vm) }
     }
 
     private fun calendar(dark: Boolean) {
         val vm = NewsHarness(context).viewModel()
         shoot("news-calendar", dark, ready = { !vm.state.value.eventsLoading }, act = { compose.onNodeWithText("Book calendar").performClick() }) {
-            NewsScreen(vm, onBack = {})
+            NewsScreen(vm)
         }
     }
 

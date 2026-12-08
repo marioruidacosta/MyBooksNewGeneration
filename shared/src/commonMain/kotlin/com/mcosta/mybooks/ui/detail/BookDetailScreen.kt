@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.AlertDialog
@@ -94,6 +93,8 @@ import com.mcosta.mybooks.ui.social.toSuggestedBook
 fun BookDetailScreen(
     viewModel: BookDetailViewModel,
     onBack: () -> Unit,
+    /** Where [onBack] goes, as the webapp says it: "Back to the library", "Back to the shelf"... */
+    backLabel: String = "Back to the library",
     onEdit: () -> Unit,
     /** Community sharing: the Review field needs a profile, "Don't share this book" needs sharing on. */
     sharing: SharingState = SharingState(),
@@ -160,7 +161,7 @@ fun BookDetailScreen(
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
+                    TextButton(onClick = onBack) { Text(backLabel) }
                 },
                 actions = {
                     IconButton(onClick = { viewModel.saveNotes(); viewModel.saveReview(); onEdit() }) { Icon(Icons.Filled.Edit, "Edit") }

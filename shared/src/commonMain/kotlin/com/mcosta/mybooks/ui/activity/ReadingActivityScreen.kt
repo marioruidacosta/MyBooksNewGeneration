@@ -31,7 +31,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
@@ -83,7 +82,6 @@ private data class DatedEdit(val challenge: DatedChallenge?)
 @Composable
 fun ReadingActivityScreen(
     viewModel: ReadingActivityViewModel,
-    onBack: () -> Unit,
     onOpenBook: (Long) -> Unit,
     /** The books read in a year; null for read books without a read date. */
     onOpenYear: (Int?) -> Unit,
@@ -100,7 +98,6 @@ fun ReadingActivityScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Your reading activity") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->

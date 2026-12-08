@@ -77,7 +77,7 @@ class ReadingActivityFocusUiTest {
         val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate(2026, 11, 3) }, timeZone = utc, dated = dated, focus = focus)
         compose.setContent {
             CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
-                MyBooksTheme { ReadingActivityScreen(vm, onBack = {}, onOpenBook = {}, onOpenYear = {}, onOpenChallenge = { opened += it }) }
+                MyBooksTheme { ReadingActivityScreen(vm, onOpenBook = {}, onOpenYear = {}, onOpenChallenge = { opened += it }) }
             }
         }
         compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }

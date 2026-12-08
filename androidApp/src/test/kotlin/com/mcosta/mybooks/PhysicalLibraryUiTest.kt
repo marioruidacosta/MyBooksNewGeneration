@@ -123,7 +123,7 @@ class PhysicalLibraryUiTest {
     }
 
     private fun home(vm: PhysicalLibraryViewModel) = compose.setContent {
-        MyBooksTheme { PhysicalLibraryScreen(vm, onBack = {}, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = {}) }
+        MyBooksTheme { PhysicalLibraryScreen(vm, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = {}) }
     }
 
     private fun editor(vm: PhysicalLibraryViewModel, id: String?, onDone: () -> Unit = {}) = compose.setContent {
@@ -159,7 +159,7 @@ class PhysicalLibraryUiTest {
         var shown by mutableStateOf(true)
         compose.setContent {
             MyBooksTheme {
-                if (shown) PhysicalLibraryScreen(vm, onBack = {}, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = {})
+                if (shown) PhysicalLibraryScreen(vm, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = {})
             }
         }
         vm.takeOff(a)
@@ -227,7 +227,7 @@ class PhysicalLibraryUiTest {
         val vm = vmWith(1)
         var opened: Long? = null
         compose.setContent {
-            MyBooksTheme { PhysicalLibraryScreen(vm, onBack = {}, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = { opened = it }) }
+            MyBooksTheme { PhysicalLibraryScreen(vm, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = { opened = it }) }
         }
         compose.onNodeWithText(findLabel).performTextInput("stoner")
         compose.onNodeWithText("Stoner").performClick()
@@ -518,7 +518,7 @@ class PhysicalLibraryUiTest {
     }
 
     private fun withoutPlace(vm: PhysicalLibraryViewModel) = compose.setContent {
-        MyBooksTheme { WithoutPlaceScreen(vm, onBack = {}, onOpenBook = {}) }
+        MyBooksTheme { WithoutPlaceScreen(vm, onOpenBook = {}) }
     }
 
     @Test
@@ -567,7 +567,7 @@ class PhysicalLibraryUiTest {
         val a = addBook("Alpha")
         val b = addBook("Beta")
         val vm = vmWith(2)
-        compose.setContent { MyBooksTheme { WithoutPlaceScreen(vm, onBack = {}, onOpenBook = {}) } }
+        compose.setContent { MyBooksTheme { WithoutPlaceScreen(vm, onOpenBook = {}) } }
         compose.onNodeWithContentDescription("Select Alpha").performClick()
         compose.onNodeWithContentDescription("Select Beta").performClick()
         compose.onNodeWithText("Put 2 on a shelf").performClick()

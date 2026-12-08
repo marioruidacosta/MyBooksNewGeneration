@@ -55,8 +55,7 @@ internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: (ActivityCard)
     Column(modifier.fillMaxWidth()) {
         Text(
             "Your reading activity",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            style = SectionHeading,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
         )
         HorizontalPager(

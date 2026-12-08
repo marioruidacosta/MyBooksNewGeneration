@@ -59,7 +59,7 @@ class PinFeedbackTest {
         runBlocking { repo.save(Book(title = "Dune", tags = listOf("favourites"))) }
         val pinned = PinnedTags(null)
         val vm = LibraryViewModel(repo, filter = BookFilter.Tag("favourites"), pinnedTags = pinned)
-        compose.setContent { MyBooksTheme { LibraryScreen(vm, title = "favourites", onBack = {}, onOpenBook = {}) } }
+        compose.setContent { MyBooksTheme { LibraryScreen(vm, title = "favourites", onOpenBook = {}) } }
         waitFor { vm.state.value.books.isNotEmpty() }
 
         compose.onNodeWithContentDescription("Show on Home").performClick()

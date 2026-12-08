@@ -19,7 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,7 +65,7 @@ private const val MOSAIC = 24
 /** A year of reading as a single card, made to be shared as a picture. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun YearReviewScreen(viewModel: YearReviewViewModel, onBack: () -> Unit, onOpenBook: (Long) -> Unit) {
+fun YearReviewScreen(viewModel: YearReviewViewModel, onOpenBook: (Long) -> Unit) {
     val review by viewModel.review.collectAsStateWithLifecycle()
     val sharer = LocalPlatformServices.current.imageSharer
     val layer = rememberGraphicsLayer()
@@ -79,7 +78,6 @@ fun YearReviewScreen(viewModel: YearReviewViewModel, onBack: () -> Unit, onOpenB
         topBar = {
             TopAppBar(
                 title = { Text("${viewModel.year} in review") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     if (sharer != null && review != null) {
                         IconButton(enabled = !sharing, onClick = {

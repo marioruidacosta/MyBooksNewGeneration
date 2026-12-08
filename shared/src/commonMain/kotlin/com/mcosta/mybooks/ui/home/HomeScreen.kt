@@ -59,8 +59,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
@@ -192,9 +197,9 @@ fun HomeScreen(
                 }
                 item {
                     if (state.reading.isEmpty()) {
-                        SectionTitle("Reading")
+                        SectionTitle("Reading now")
                     } else {
-                        SectionTitle("Reading · ${state.reading.size}", onClick = { onOpenShelf(ReadingStatus.READING) })
+                        SectionTitle("Reading now", onClick = { onOpenShelf(ReadingStatus.READING) })
                     }
                 }
                 item {
@@ -267,6 +272,9 @@ private fun OpenFailureBanner(text: String, onClick: (() -> Unit)?) {
     if (onClick != null) OutlinedCard(onClick = onClick, modifier = modifier) { content() } else OutlinedCard(modifier) { content() }
 }
 
+/** Home's headings, as the webapp's (theme.css h2 on its home page): the serif, semi-bold, 18, in the look's ink. */
+internal val SectionHeading = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.01).em)
+
 /** A section heading; with [onClick] it opens the section's full list. */
 @Composable
 private fun SectionTitle(text: String, onClick: (() -> Unit)? = null) {
@@ -275,7 +283,7 @@ private fun SectionTitle(text: String, onClick: (() -> Unit)? = null) {
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+        Text(text, style = SectionHeading, modifier = Modifier.weight(1f))
         if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "See all")
     }
 }
