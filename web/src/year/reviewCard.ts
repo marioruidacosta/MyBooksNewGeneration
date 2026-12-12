@@ -4,8 +4,8 @@ import type { YearReview } from './readingStats'
 /** How many covers the card's mosaic shows (the app's MOSAIC). */
 export const MOSAIC = 24
 
-/** How many of the mosaic's covers the shared picture shows (its last row), as the app's PICTURE_MOSAIC. */
-export const PICTURE_MOSAIC = 6
+/** How many of the mosaic's covers the shared picture shows (the last ones read, two rows), as the app's PICTURE_MOSAIC. */
+export const PICTURE_MOSAIC = 14
 
 /** A fact of the card the shared picture can show. */
 export type ReviewFact = 'longest' | 'busiestMonth' | 'topAuthor' | 'shortest' | 'first'

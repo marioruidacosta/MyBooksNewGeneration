@@ -1715,7 +1715,7 @@ button.bookcase__shelf:hover:not(:disabled) { background: #2a1b10; }
 /* The year in review's picture to share (1080 × 1350 when drawn twice as large): always the paper look, as the app's. */
 .review-picture-stage { position: fixed; left: -10000px; top: 0; width: max-content; pointer-events: none; }
 .review-picture {
-  display: flex; flex-direction: column; gap: 17px; padding: 32px 36px 28px; box-sizing: border-box; overflow: hidden;
+  display: flex; flex-direction: column; gap: 14px; padding: 32px 36px 28px; box-sizing: border-box; overflow: hidden;
   background: #f6f3ec; color: #222222; font-family: var(--sans);
 }
 .review-picture p { margin: 0; }
@@ -1730,14 +1730,15 @@ button.bookcase__shelf:hover:not(:disabled) { background: #2a1b10; }
 .review-picture__bar { display: block; height: 8px; margin-top: 7px; border-radius: 4px; background: #e8e3d8; overflow: hidden; }
 .review-picture__bar > span { display: block; height: 100%; border-radius: 4px; background: #b3462e; }
 .review-picture__label { font-size: 14px; font-weight: 600; color: #b3462e; }
-.review-picture__favourites { display: grid; grid-template-columns: repeat(3, 125px); justify-content: space-between; margin-top: 7px; }
+.review-picture__favourites { display: grid; grid-template-columns: repeat(3, 112px); justify-content: space-between; margin-top: 7px; }
 .review-picture__favourites > div { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.review-picture__cover { width: 125px; height: 170px; object-fit: cover; border-radius: 4px; }
+.review-picture__cover { width: 112px; height: 153px; object-fit: cover; border-radius: 4px; }
 .review-picture__name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .review-picture__stars { font-size: 13px; line-height: 1; color: #cfc8ba; }
 .review-picture__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 17px; }
 .review-picture__fact { font-size: 15px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .review-picture__foot { display: flex; align-items: flex-end; gap: 6px; margin-top: auto; }
-.review-picture__mosaic { display: flex; gap: 6px; }
-.review-picture__tile { width: 52px; height: 78px; object-fit: cover; border-radius: 3px; }
+/* Two rows of 7, the newest last. */
+.review-picture__mosaic { display: grid; grid-template-columns: repeat(7, 42px); gap: 6px; }
+.review-picture__tile { width: 42px; height: 63px; object-fit: cover; border-radius: 3px; }
 .review-picture__brand { margin-left: auto; font: 600 17px var(--serif); color: #b3462e; }

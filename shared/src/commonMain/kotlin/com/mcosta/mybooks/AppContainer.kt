@@ -410,7 +410,7 @@ internal fun sharingFor(
     val lock = ShareLock()
     val publisher = Publisher(
         dao, loadBook, social.activity, activeOwner, scope, lock = lock, covers = social.sharedCovers, coverStore = coverStore,
-        prefs = prefs,
+        prefs = prefs, uuidOf = uuidOf,
     )
     val tracker = ShareTracker(
         dao, activeOwner, onPending = publisher::requestSync, lock = lock, uuidOf = uuidOf,

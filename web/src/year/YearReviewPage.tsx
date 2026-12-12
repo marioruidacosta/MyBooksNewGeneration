@@ -236,8 +236,8 @@ export function PublishReview({ year, card, publish, photoCopy }: {
   year: number
   card: ReviewCardData
   publish: (card: ReviewCardData) => Promise<unknown>
-  /** The public copy of a shared book's cover photo ("shared-covers/…"), by book id; null when it has none. */
-  photoCopy?: (bookId: string) => string | null
+  /** The public copy of a book's cover photo ("shared-covers/…"), by book id, made if missing; null when it has none. */
+  photoCopy?: (bookId: string) => Promise<string | null>
 }) {
   const [published, setPublished] = useState(() => wasPublished(year))
   const [busy, setBusy] = useState(false)
@@ -246,7 +246,9 @@ export function PublishReview({ year, card, publish, photoCopy }: {
     setBusy(true)
     setNote(null)
     try {
-      await publish(forFriends(card, photoCopy))
+      const ids = [...new Set([...card.favourites, ...card.mosaic, card.longest, card.shortest].flatMap((b) => (b?.bookId ? [b.bookId] : [])))]
+      const copies = new Map(await Promise.all(ids.map(async (id) => [id, photoCopy ? await photoCopy(id) : null] as const)))
+      await publish(forFriends(card, (id) => copies.get(id) ?? null))
       setPublished(true)
       setNote('Published to the community')
       try {
@@ -275,7 +277,7 @@ type Props = {
   /** Publishes the card to the community; absent when signed out of it (no button). */
   publish?: (card: ReviewCardData) => Promise<unknown>
   /** The public copy of a shared book's cover photo, sent in its place. */
-  photoCopy?: (bookId: string) => string | null
+  photoCopy?: (bookId: string) => Promise<string | null>
 }
 
 /** "2026 in review": the year's card, with a button that shares it as a picture (or saves it where sharing can't). */

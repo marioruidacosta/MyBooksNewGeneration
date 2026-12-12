@@ -183,6 +183,22 @@ describe('cover photos (shared copies)', () => {
     expect((rpc.of('publish_book')[0].args.book as { cover_url: string }).cover_url).toBe('shared-covers/u1/b1.jpg')
   }, T)
 
+  it('aBookNeverSharedGetsItsPhotoCopyForTheYearInReviewWithoutAnyActivity', async () => {
+    const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
+    const books = [book('b1', { coverUrl: 'photo' }), book('kept', { coverUrl: 'photo' }), book('web', { coverUrl: 'https://covers.example/w.jpg' })]
+    const { rpc, store, publisher } = await setup({ books, sharePhoto })
+    store.setPref('share_excluded.kept', '1')
+    await publisher.idle()
+    const before = rpc.of('publish_book').length
+    expect(await publisher.reviewPhotoCopy('b1')).toBe('shared-covers/u1/b1.jpg')
+    // Kept private ("Don't share"), or a web cover (it goes as its link): no copy.
+    expect(await publisher.reviewPhotoCopy('kept')).toBeNull()
+    expect(await publisher.reviewPhotoCopy('web')).toBeNull()
+    expect(sharePhoto.mock.calls).toEqual([['b1']])
+    await publisher.idle()
+    expect(rpc.of('publish_book')).toHaveLength(before)
+  }, T)
+
   it('whenTheCopyFailsTheBookIsStillPublishedWithoutACover', async () => {
     const sharePhoto = vi.fn(async () => {
       throw new Error('Object not found')

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Book } from '../sync/model'
@@ -89,8 +89,11 @@ describe('publishing the year in review', () => {
     localStorage.clear()
     const publish = vi.fn(async () => 7)
     const user = userEvent.setup()
-    render(<PublishReview year={2026} card={card} publish={publish} photoCopy={(id) => (id === 'Stoner' ? 'shared-covers/me/Stoner.jpg' : null)} />)
+    // Made as Publish is pressed (a book never shared gets its copy then).
+    const photoCopy = vi.fn(async (id: string) => (id === 'Stoner' ? 'shared-covers/me/Stoner.jpg' : null))
+    render(<PublishReview year={2026} card={card} publish={publish} photoCopy={photoCopy} />)
     await user.click(screen.getByRole('button', { name: 'Publish to community' }))
+    await waitFor(() => expect(publish).toHaveBeenCalled())
     const sent = (publish.mock.calls[0] as unknown[])[0] as typeof card
     expect(Object.fromEntries(sent.mosaic.map((b) => [b.title, b.cover]))).toEqual({
       Stoner: 'shared-covers/me/Stoner.jpg', 'Os Maias': 'https://covers.example/maias.jpg',
@@ -107,7 +110,7 @@ describe('publishing the year in review', () => {
 })
 
 describe('the picture to share', () => {
-  const many = Array.from({ length: 10 }, (_, i) =>
+  const many = Array.from({ length: 20 }, (_, i) =>
     book(`Book ${String(i)}`, { dateRead: day(2026, 3, 1 + i), pageCount: 100 + i, rating: i % 5 + 1 }))
 
   it('isMadeForChats', () => {
@@ -116,12 +119,13 @@ describe('the picture to share', () => {
     // 540 × 675, drawn twice as large: 1080 × 1350, a 4:5 picture a chat shows whole.
     expect([picture.style.width, picture.style.height]).toEqual(['540px', '675px'])
     expect(within(picture).getByText('My 2026 in books')).toBeInTheDocument()
-    expect(within(picture).getByText('Reading challenge: 10 of 12 (83%)')).toBeInTheDocument()
+    expect(within(picture).getByText('Reading challenge done: 20 of 12 🎉')).toBeInTheDocument()
     expect(within(picture).getByText('Longest')).toBeInTheDocument()
     expect(within(picture).getByText('Busiest month')).toBeInTheDocument()
     expect(within(picture).queryByText('Shortest')).toBeNull()
     expect(within(picture).queryByText('First of the year')).toBeNull()
-    expect(picture.querySelectorAll('.review-picture__mosaic > *')).toHaveLength(6)
-    expect(within(picture).getByText('+4')).toBeInTheDocument()
+    // The last 14 read, in two rows of 7.
+    expect(picture.querySelectorAll('.review-picture__mosaic > *')).toHaveLength(14)
+    expect(within(picture).getByText('+6')).toBeInTheDocument()
   })
 })

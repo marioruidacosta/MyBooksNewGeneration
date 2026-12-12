@@ -42,7 +42,6 @@ class SharedCoversTest {
         override suspend fun remove(shareId: String) {
             removed += shareId
         }
-        override fun pathOf(owner: String, shareId: String) = "shared-covers/$owner/$shareId.jpg"
     }
 
     init {
@@ -52,6 +51,7 @@ class SharedCoversTest {
     private fun TestScope.publisher() = Publisher(
         shares, loadBook = { books.getById(it)?.toBook() }, activity = fake.activityService,
         activeOwner = { ana }, scope = backgroundScope, covers = covers, coverStore = coverStore, prefs = prefs,
+        uuidOf = { "u$it" },
     )
 
     private suspend fun book(cover: String?): Long =
@@ -121,15 +121,28 @@ class SharedCoversTest {
         row(photo, pending = false)
         val web = book("https://covers.example/dune.jpg")
         row(web, pending = false)
-        val unshared = book(coverStore.save(byteArrayOf(4)))
         val kept = book(coverStore.save(byteArrayOf(5)))
         row(kept, pending = false).also { shares.upsert(it.copy(excluded = true)) }
         val publisher = publisher()
         assertEquals("shared-covers/$ana/s$photo.jpg", publisher.photoCopyPath(photo))
-        // A web cover goes as its link; a book not shared, or kept private, has no public copy.
+        // A web cover goes as its link; a book kept private has no public copy.
         assertNull(publisher.photoCopyPath(web))
-        assertNull(publisher.photoCopyPath(unshared))
         assertNull(publisher.photoCopyPath(kept))
+        assertEquals(listOf("s$photo"), covers.uploaded)
+    }
+
+    @Test
+    fun aBookNeverSharedGetsItsPublicCopyForTheYearInReviewWithoutAnyActivity() = runTest {
+        val unshared = book(coverStore.save(byteArrayOf(4)))
+        val publisher = publisher()
+        // Under the book's public id, where sharing it would put the copy too.
+        assertEquals("shared-covers/$ana/u$unshared.jpg", publisher.photoCopyPath(unshared))
+        assertEquals(listOf("u$unshared"), covers.uploaded)
+        assertTrue(fake.published.isEmpty())
+        assertNull(shares.get(unshared))
+        // Asked again (Update), the same photo isn't sent twice.
+        publisher.photoCopyPath(unshared)
+        assertEquals(1, covers.uploaded.size)
     }
 
     @Test

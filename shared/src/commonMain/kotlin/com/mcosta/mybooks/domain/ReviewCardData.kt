@@ -7,8 +7,11 @@ import kotlinx.serialization.json.Json
 /** How many covers the card's mosaic shows. */
 const val REVIEW_MOSAIC = 24
 
-/** How many of the mosaic's covers the shared picture shows (its last row). */
-const val PICTURE_MOSAIC = 6
+/** How many of the mosaic's covers the shared picture shows (the last ones read), in rows of [PICTURE_ROW]. */
+const val PICTURE_MOSAIC = 14
+
+/** Covers in each of the picture's rows. */
+const val PICTURE_ROW = 7
 
 /** A fact of the card the shared picture can show. */
 enum class ReviewFact { LONGEST, BUSIEST_MONTH, TOP_AUTHOR, SHORTEST, FIRST }
