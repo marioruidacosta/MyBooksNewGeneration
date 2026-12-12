@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { coverLink } from './coverLink'
-import { parseCardData, type ReviewCardData } from '../year/reviewCard'
+import { parseCardData, withCoverLinks, type ReviewCardData } from '../year/reviewCard'
 import type { Status } from '../sync/model'
 import {
   FEED_PAGE_SIZE, NO_SCORE, type ActivityKind, type BookReview, type CommunityNews, type BookScore, type BookSuggestion, type FeedBook, type FeedCursor,
@@ -146,6 +146,9 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     shareActivity: row.share_activity ?? true,
   })
 
+  /** A received card, its shared photos linked to this server's copies. */
+  const linkedCard = (c: ReviewCardData | null) => c && withCoverLinks(c, (url) => coverLink(url))
+
   const entry = (row: FeedRow): FeedEntry => ({
     id: row.id,
     actor: person(row.actor_id, row),
@@ -161,7 +164,7 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     review: row.review ?? null,
     likeCount: row.like_count ?? 0,
     likedByMe: row.liked_by_me ?? false,
-    yearReview: row.review_summary == null ? null : parseCardData(row.review_summary),
+    yearReview: row.review_summary == null ? null : linkedCard(parseCardData(row.review_summary)),
   })
 
   const page = (rows: FeedRow[] | null): FeedPage => {

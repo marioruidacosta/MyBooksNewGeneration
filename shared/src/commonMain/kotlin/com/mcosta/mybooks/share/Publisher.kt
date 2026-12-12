@@ -139,6 +139,18 @@ class Publisher(
         }
     }
 
+    /**
+     * The public copy's path of [bookId]'s cover photo, for the year in review: only a shared book's (not kept private)
+     * photo has one. Null for a web cover (it goes as its link), an unshared book, or where copies aren't kept.
+     */
+    suspend fun photoCopyPath(bookId: Long): String? {
+        val owner = activeOwner() ?: return null
+        val row = dao.get(bookId)?.takeIf { it.owner == owner && !it.excluded && !it.deleted } ?: return null
+        val cover = loadBook(bookId)?.coverUrl
+        if (coverStore?.isLocal(cover) != true) return null
+        return covers?.pathOf(owner, row.shareId)
+    }
+
     /** Takes down the public copy of an unpublished book's photo; one left behind is only reachable by its link. */
     private suspend fun removeCopy(shareId: String) {
         copies.remove(shareId)

@@ -558,7 +558,10 @@ fun MyBooksNavHost(
                         // Publishing needs a community profile (the person's activity is what friends see).
                         val publisher: (suspend (com.mcosta.mybooks.domain.ReviewCardData) -> Unit)? =
                             social?.takeIf { sharing.hasProfile }?.let { s -> { card -> s.activity.publishYearReview(card) } }
-                        YearReviewViewModel(container.repository, container.challenges, year, publisher = publisher, prefs = container.preferences)
+                        YearReviewViewModel(
+                            container.repository, container.challenges, year, publisher = publisher, prefs = container.preferences,
+                            photoCopy = container::photoCopyPath,
+                        )
                     },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                 )

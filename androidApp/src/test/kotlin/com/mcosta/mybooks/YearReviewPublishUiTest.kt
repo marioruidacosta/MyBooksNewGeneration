@@ -30,6 +30,10 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.social.SocialException
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import com.mcosta.mybooks.ui.activity.REVIEW_PICTURE_TAG
 import com.mcosta.mybooks.ui.activity.YearReviewScreen
 import com.mcosta.mybooks.ui.activity.YearReviewViewModel
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
@@ -85,8 +89,13 @@ class YearReviewPublishUiTest {
         repo.save(Book(title = "Os Maias", authors = "Eça de Queirós", status = ReadingStatus.READ, dateRead = read, rating = 4, coverUrl = "https://covers.example/maias.jpg"))
     }
 
-    private fun show(publisher: (suspend (ReviewCardData) -> Unit)?): YearReviewViewModel {
-        val vm = YearReviewViewModel(repo, ChallengeRepository(db.challengeDao()), 2026, TimeZone.UTC, publisher = publisher, prefs = prefs)
+    private fun show(
+        publisher: (suspend (ReviewCardData) -> Unit)?,
+        photoCopy: (suspend (Long) -> String?)? = null,
+    ): YearReviewViewModel {
+        val vm = YearReviewViewModel(
+            repo, ChallengeRepository(db.challengeDao()), 2026, TimeZone.UTC, publisher = publisher, prefs = prefs, photoCopy = photoCopy,
+        )
         compose.setContent {
             CompositionLocalProvider(
                 LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers"),
@@ -109,7 +118,7 @@ class YearReviewPublishUiTest {
     fun publishingSendsTheFriendsSnapshotAndThenOffersAnUpdate() {
         library()
         val sent = mutableListOf<ReviewCardData>()
-        show { sent += it }
+        show(publisher = { sent += it })
         compose.onNodeWithText("Publish to community").performClick()
         settle { sent.isNotEmpty() }
         settle { compose.onAllNodes(hasText("Published · Update")).fetchSemanticsNodes().isNotEmpty() }
@@ -122,9 +131,33 @@ class YearReviewPublishUiTest {
     }
 
     @Test
+    fun aSharedPhotoGoesAsItsPublicCopy() {
+        library()
+        val sent = mutableListOf<ReviewCardData>()
+        show(publisher = { sent += it }, photoCopy = { id -> "shared-covers/me/s$id.jpg" })
+        compose.onNodeWithText("Publish to community").performClick()
+        settle { sent.isNotEmpty() }
+        val covers = sent.single().mosaic.associate { it.title to it.cover }
+        assertEquals(true, covers["Stoner"]?.startsWith("shared-covers/me/s"))
+        assertEquals("https://covers.example/maias.jpg", covers["Os Maias"])
+    }
+
+    @Test
+    fun thePictureToShareIsMadeForChats() {
+        library()
+        show(null)
+        // Share draws this hidden copy, so its size is the picture's: 1080 × 1350 px on any phone.
+        settle { compose.onAllNodesWithTag(REVIEW_PICTURE_TAG, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        val picture = compose.onNodeWithTag(REVIEW_PICTURE_TAG, useUnmergedTree = true).fetchSemanticsNode()
+        assertEquals(1080 to 1350, picture.size.width to picture.size.height)
+        // Screen readers read the card once, not its hidden copy too.
+        assertEquals(1, compose.onAllNodesWithText("My 2026 in books").fetchSemanticsNodes().size)
+    }
+
+    @Test
     fun withSharingOffItSaysWhatToTurnOn() {
         library()
-        show { throw SocialException(SocialException.Kind.SHARING_OFF, "sharing_off") }
+        show(publisher = { throw SocialException(SocialException.Kind.SHARING_OFF, "sharing_off") })
         compose.onNodeWithText("Publish to community").performClick()
         settle { compose.onAllNodes(hasText("Turn on sharing your activity to publish")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Publish to community").assertExists()

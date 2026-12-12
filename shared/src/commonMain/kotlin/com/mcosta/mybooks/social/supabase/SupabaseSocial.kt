@@ -546,6 +546,8 @@ internal class SupabaseSocial(
             return "$SHARED_COVERS/$path"
         }
 
+        override fun pathOf(owner: String, shareId: String) = "$SHARED_COVERS/$owner/$shareId.jpg"
+
         override suspend fun remove(shareId: String) {
             client.storage.from(SHARED_COVERS).delete("${me()}/$shareId.jpg")
         }

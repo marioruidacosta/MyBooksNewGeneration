@@ -4,6 +4,12 @@ import type { YearReview } from './readingStats'
 /** How many covers the card's mosaic shows (the app's MOSAIC). */
 export const MOSAIC = 24
 
+/** How many of the mosaic's covers the shared picture shows (its last row), as the app's PICTURE_MOSAIC. */
+export const PICTURE_MOSAIC = 6
+
+/** A fact of the card the shared picture can show. */
+export type ReviewFact = 'longest' | 'busiestMonth' | 'topAuthor' | 'shortest' | 'first'
+
 /** A book as the card shows it. [bookId] only on one's own card (its books open, its photo covers show). */
 export type CardBook = { title: string; cover: string | null; rating: number | null; pages: number | null; bookId: string | null }
 
@@ -50,17 +56,37 @@ export function cardData(r: YearReview): ReviewCardData {
   }
 }
 
-/** Only covers anyone may load (https links); one's own photos are private, so friends see a title tile there. */
-const shared = (b: CardBook): CardBook => ({ ...b, cover: b.cover?.startsWith('https://') ? b.cover : null, bookId: null })
+/** Every card book through [f]. */
+const mapBooks = (c: ReviewCardData, f: (b: CardBook) => CardBook): ReviewCardData => ({
+  ...c,
+  favourites: c.favourites.map(f),
+  longest: c.longest && f(c.longest),
+  shortest: c.shortest && f(c.shortest),
+  mosaic: c.mosaic.map(f),
+})
 
-export function forFriends(c: ReviewCardData): ReviewCardData {
-  return {
-    ...c,
-    favourites: c.favourites.map(shared),
-    longest: c.longest && shared(c.longest),
-    shortest: c.shortest && shared(c.shortest),
-    mosaic: c.mosaic.map(shared),
-  }
+/**
+ * Only covers anyone may load: https links, and the public copies of shared books' photos ([photoCopy], by book id, as
+ * "shared-covers/…" paths). Other photos are private, so friends see a title tile there.
+ */
+export function forFriends(c: ReviewCardData, photoCopy: (bookId: string) => string | null = () => null): ReviewCardData {
+  return mapBooks(c, (b) => ({
+    ...b,
+    cover: b.cover?.startsWith('https://') ? b.cover : b.bookId === null ? null : photoCopy(b.bookId),
+    bookId: null,
+  }))
+}
+
+/** Every cover through [link]: a received card's "shared-covers/…" paths become links to the server's copies. */
+export const withCoverLinks = (c: ReviewCardData, link: (url: string | null) => string | null): ReviewCardData =>
+  mapBooks(c, (b) => ({ ...b, cover: link(b.cover) }))
+
+/** The two facts the shared picture shows: Longest and Busiest month, else the next ones this card has. */
+export function pictureFacts(c: ReviewCardData): ReviewFact[] {
+  const has: [ReviewFact, unknown][] = [
+    ['longest', c.longest], ['busiestMonth', c.busiestMonth], ['topAuthor', c.topAuthor], ['shortest', c.shortest], ['first', c.first],
+  ]
+  return has.filter(([, value]) => value !== null).map(([fact]) => fact).slice(0, 2)
 }
 
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Book } from '../sync/model'
 import { CommunityError } from '../community/api'
-import { PublishReview, ReviewCard } from './YearReviewPage'
+import { PublishReview, ReviewCard, ReviewPicture } from './YearReviewPage'
 import { yearReview } from './readingStats'
 import { cardData, forFriends } from './reviewCard'
 
@@ -85,11 +85,43 @@ describe('publishing the year in review', () => {
     expect(await screen.findByRole('button', { name: 'Published · Update' })).toBeTruthy()
   })
 
+  it('aSharedPhotoGoesAsItsPublicCopy', async () => {
+    localStorage.clear()
+    const publish = vi.fn(async () => 7)
+    const user = userEvent.setup()
+    render(<PublishReview year={2026} card={card} publish={publish} photoCopy={(id) => (id === 'Stoner' ? 'shared-covers/me/Stoner.jpg' : null)} />)
+    await user.click(screen.getByRole('button', { name: 'Publish to community' }))
+    const sent = (publish.mock.calls[0] as unknown[])[0] as typeof card
+    expect(Object.fromEntries(sent.mosaic.map((b) => [b.title, b.cover]))).toEqual({
+      Stoner: 'shared-covers/me/Stoner.jpg', 'Os Maias': 'https://covers.example/maias.jpg',
+    })
+  })
+
   it('withSharingOffSaysWhatToTurnOn', async () => {
     localStorage.clear()
     const user = userEvent.setup()
     render(<PublishReview year={2026} card={card} publish={() => Promise.reject(new CommunityError('sharing_off', 'sharing_off'))} />)
     await user.click(screen.getByRole('button', { name: 'Publish to community' }))
     expect(await screen.findByText('Turn on sharing your activity to publish')).toBeTruthy()
+  })
+})
+
+describe('the picture to share', () => {
+  const many = Array.from({ length: 10 }, (_, i) =>
+    book(`Book ${String(i)}`, { dateRead: day(2026, 3, 1 + i), pageCount: 100 + i, rating: i % 5 + 1 }))
+
+  it('isMadeForChats', () => {
+    render(<ReviewPicture card={cardData(yearReview(many, 2026, 12))} />)
+    const picture = screen.getByTestId('review-picture')
+    // 540 × 675, drawn twice as large: 1080 × 1350, a 4:5 picture a chat shows whole.
+    expect([picture.style.width, picture.style.height]).toEqual(['540px', '675px'])
+    expect(within(picture).getByText('My 2026 in books')).toBeInTheDocument()
+    expect(within(picture).getByText('Reading challenge: 10 of 12 (83%)')).toBeInTheDocument()
+    expect(within(picture).getByText('Longest')).toBeInTheDocument()
+    expect(within(picture).getByText('Busiest month')).toBeInTheDocument()
+    expect(within(picture).queryByText('Shortest')).toBeNull()
+    expect(within(picture).queryByText('First of the year')).toBeNull()
+    expect(picture.querySelectorAll('.review-picture__mosaic > *')).toHaveLength(6)
+    expect(within(picture).getByText('+4')).toBeInTheDocument()
   })
 })

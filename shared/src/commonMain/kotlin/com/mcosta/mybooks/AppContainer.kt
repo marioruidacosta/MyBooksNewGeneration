@@ -284,6 +284,9 @@ class AppContainer(
     /** Whether the signed-in user shares their reading activity; null without the community. */
     val sharingStatus: SharingStatus? get() = space.sharingStatus
 
+    /** The public copy of a shared book's cover photo ("shared-covers/…"); null when it has none. */
+    suspend fun photoCopyPath(bookId: Long): String? = space.photoCopyPath(bookId)
+
     /** Books marked "Not interested" in suggestions. */
     val hiddenSuggestions get() = space.hiddenSuggestions
 

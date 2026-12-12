@@ -27,6 +27,21 @@ class YearReviewRowsTest {
     }
 
     @Test
+    fun aPublishedCardsSharedPhotosComeFromThisServer() {
+        val row = json.decodeFromString<FeedRow>(
+            """{"id":9,"kind":"year_review","created_at":"2026-12-28T10:00:00Z",$person,"book_id":null,"title":null,
+            "review_year":2026,"review_summary":{"v":1,"year":2026,"books":1,"pages":0,"average":null,"goal":null,
+            "favourites":[{"title":"Stoner","cover":"shared-covers/a1/s1.jpg","rating":5,"pages":null,"bookId":null}],
+            "longest":null,"shortest":null,"busiestMonth":null,"topAuthor":null,"first":"Stoner","latest":null,
+            "mosaic":[{"title":"Stoner","cover":"shared-covers/a1/s1.jpg","rating":5,"pages":null,"bookId":null}]}}""",
+        )
+        val e = row.toEntry({ it }) { coverLink(it, "https://x.supabase.co") }
+        val link = "https://x.supabase.co/storage/v1/object/public/shared-covers/a1/s1.jpg"
+        assertEquals(link, e.yearReview?.favourites?.single()?.cover)
+        assertEquals(link, e.yearReview?.mosaic?.single()?.cover)
+    }
+
+    @Test
     fun aBookEntryIsAsBefore() {
         val row = json.decodeFromString<FeedRow>(
             """{"id":8,"kind":"finished","created_at":"2026-12-28T10:00:00Z",$person,"book_id":"b1","title":"Os Maias",

@@ -1,5 +1,13 @@
 package com.mcosta.mybooks.ui.activity
 
+import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import com.mcosta.mybooks.APP_FILE_PREFIX
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.background
@@ -44,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -121,18 +128,26 @@ fun YearReviewScreen(viewModel: YearReviewViewModel, onOpenBook: (Long) -> Unit)
                     Text(if (published) "Published · Update" else "Publish to community")
                 }
             }
-            // Drawn into [layer] too, which Share turns into the picture.
-            Box(
-                Modifier.drawWithContent {
-                    layer.record { this@drawWithContent.drawContent() }
-                    drawLayer(layer)
-                },
-            ) {
-                ReviewCard(remember(r) { cardData(r) }, onOpenBook)
+            val card = remember(r) { cardData(r) }
+            // The picture Share sends: drawn off screen into [layer] only, at 1080 × 1350 whatever the phone.
+            Box(Modifier.size(0.dp)) {
+                CompositionLocalProvider(LocalDensity provides Density(PICTURE_DENSITY, fontScale = 1f)) {
+                    Box(
+                        Modifier.wrapContentSize(Alignment.TopStart, unbounded = true)
+                            .requiredSize(PICTURE_WIDTH_DP.dp, PICTURE_HEIGHT_DP.dp)
+                            // A copy of the card, never seen: screen readers skip it.
+                            .clearAndSetSemantics { testTag = REVIEW_PICTURE_TAG }
+                            .drawWithContent { layer.record { this@drawWithContent.drawContent() } },
+                    ) { ReviewPicture(card) }
+                }
             }
+            ReviewCard(card, onOpenBook)
         }
     }
 }
+
+/** Tags the hidden picture Share draws. */
+const val REVIEW_PICTURE_TAG = "review-picture"
 
 /** A card book's cover: one's own (its photo included), else an https cover, else the generated title cover. */
 @Composable
@@ -243,4 +258,4 @@ private fun Fact(label: String, value: String) {
 }
 
 
-private fun reviewMonth(month: Int): String = Month(month).name.lowercase().replaceFirstChar { it.uppercase() }
+internal fun reviewMonth(month: Int): String = Month(month).name.lowercase().replaceFirstChar { it.uppercase() }

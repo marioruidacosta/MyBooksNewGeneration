@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Book } from '../sync/model'
 import { yearReview } from './readingStats'
-import { cardData, forFriends, parseCardData } from './reviewCard'
+import { PICTURE_MOSAIC, cardData, forFriends, parseCardData, pictureFacts, withCoverLinks } from './reviewCard'
 
 function book(id: string, over: Partial<Book> = {}): Book {
   return {
@@ -37,6 +37,29 @@ describe('the year in review as a card', () => {
     expect(f.mosaic.map((b) => b.cover)).toEqual(['https://covers.example/m.jpg', null, null])
     expect(f.mosaic.every((b) => b.bookId === null)).toBe(true)
     expect([f.longest?.bookId, f.shortest?.bookId]).toEqual([null, null])
+  })
+
+  it('forFriendsSendsThePublicCopiesOfSharedPhotos', () => {
+    const f = forFriends(cardData(yearReview(books, 2026, null)), (id) => (id === 'Os Maias' ? 'shared-covers/ana/s2.jpg' : null))
+    expect(f.mosaic.map((b) => b.cover)).toEqual(['https://covers.example/m.jpg', 'shared-covers/ana/s2.jpg', null])
+    expect(f.shortest?.cover).toBe('shared-covers/ana/s2.jpg')
+    expect(f.favourites.map((b) => b.cover)).toEqual(['https://covers.example/m.jpg', 'shared-covers/ana/s2.jpg'])
+  })
+
+  it('aFriendsCardLinksTheSharedCopies', () => {
+    const f = forFriends(cardData(yearReview(books, 2026, null)), (id) => (id === 'Os Maias' ? 'shared-covers/ana/s2.jpg' : null))
+    const linked = withCoverLinks(f, (u) => (u?.startsWith('shared-covers/') ? `https://server/${u}` : u))
+    expect(linked.mosaic.map((b) => b.cover)).toEqual(['https://covers.example/m.jpg', 'https://server/shared-covers/ana/s2.jpg', null])
+    expect(linked.shortest?.cover).toBe('https://server/shared-covers/ana/s2.jpg')
+    expect(linked.favourites[1].cover).toBe('https://server/shared-covers/ana/s2.jpg')
+  })
+
+  it('thePictureShowsTwoFactsAndSixCovers', () => {
+    const c = cardData(yearReview(books, 2026, null))
+    expect(pictureFacts(c)).toEqual(['longest', 'busiestMonth'])
+    expect(pictureFacts({ ...c, longest: null, busiestMonth: null })).toEqual(['topAuthor', 'shortest'])
+    expect(pictureFacts({ ...c, longest: null, busiestMonth: null, topAuthor: null, shortest: null })).toEqual(['first'])
+    expect(PICTURE_MOSAIC).toBe(6)
   })
 
   it('travelsAsJson', () => {
