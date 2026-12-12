@@ -14,8 +14,10 @@ class YearReviewRowsTest {
     @Test
     fun aPublishedYearInReviewHasItsCardAndNoBook() {
         val row = json.decodeFromString<FeedRow>(
-            """{"id":7,"kind":"year_review","created_at":"2026-12-28T10:00:00Z",$person,"book_id":null,"title":null,
-            "like_count":2,"liked_by_me":true,"review_year":2026,"review_summary":{"v":1,"year":2026,"books":42,"pages":12300,
+            // As the server sends it: a review has no book, so the book's fields are all null (authors too).
+            """{"id":7,"kind":"year_review","rating":null,"progress":null,"created_at":"2026-12-28T10:00:00Z",$person,
+            "book_id":null,"isbn":null,"title":null,"authors":null,"cover_url":null,"review":null,"book_blurb":null,
+            "book_pages":null,"book_current_page":null,"like_count":2,"liked_by_me":true,"review_year":2026,"review_summary":{"v":1,"year":2026,"books":42,"pages":12300,
             "average":4.1,"goal":null,"favourites":[],"longest":null,"shortest":null,"busiestMonth":null,"topAuthor":null,
             "first":"Ulysses","latest":null,"mosaic":[]}}""",
         )

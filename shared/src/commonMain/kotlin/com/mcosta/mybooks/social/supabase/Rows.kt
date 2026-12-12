@@ -39,7 +39,8 @@ internal data class FeedRow(
     @SerialName("book_id") val bookId: String? = null,
     val isbn: String? = null,
     val title: String? = null,
-    val authors: String = "",
+    /** Null for a year in review (no book). */
+    val authors: String? = null,
     @SerialName("cover_url") val coverUrl: String? = null,
     val review: String? = null,
     @SerialName("like_count") val likeCount: Int = 0,
@@ -58,7 +59,7 @@ internal fun FeedRow.toEntry(avatarUrl: (String?) -> String?, coverLink: (String
     rating = rating,
     progress = progress,
     createdAt = Instant.parse(createdAt),
-    book = bookId?.let { FeedBook(it, isbn, title.orEmpty(), authors, coverLink(coverUrl), bookBlurb, bookPages, bookCurrentPage) },
+    book = bookId?.let { FeedBook(it, isbn, title.orEmpty(), authors.orEmpty(), coverLink(coverUrl), bookBlurb, bookPages, bookCurrentPage) },
     review = review,
     likeCount = likeCount,
     likedByMe = likedByMe,
