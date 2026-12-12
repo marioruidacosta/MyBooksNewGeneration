@@ -25,9 +25,11 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
 
 ### Before Play: email
 
-1. **The app's Gmail.** The app's Gmail is `libravio.app@gmail.com`; it is the contact address strangers see. It no
-   longer sends the sign-in codes: Google locked it on 2026-12-12 for sending them (a new Gmail sending automated mail
-   gets flagged), so the codes go through Brevo (step 2).
+1. **The contact address** is `mario.rui.dacosta@gmail.com`: on the privacy policy, account deletion, community rules
+   and test pages, and in the store listing. It used to be the app's own Gmail, which also
+   sent the sign-in codes until Google locked it on 2026-12-12 (a new Gmail sending automated mail gets flagged). That
+   account is retired: the codes go through Brevo (step 2), and Play Console's contact email must be changed by hand
+   (Grow users › Store presence › Store settings › Store listing contact details).
 2. **Sign-in codes through Brevo** (free: 300 emails a day).
    - Create a free account at https://www.brevo.com. Brevo checks new accounts and may ask what you send before it
      lets you send; that can take a day.
@@ -103,7 +105,7 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    - News app: no. ("Book news" links to other sites' articles; Libravio doesn't publish news.)
    - Government app, financial features, health: no.
    - Child safety (if asked, for example under Social): the standards are the child-safety rule in the community
-     rules (the URL below), and the contact is the app's Gmail.
+     rules (the URL below), and the contact is the contact address (step 1).
    - User-generated content (if asked): the community rules are at
      https://marioruidacosta.github.io/MyBooksNewGeneration/community-rules.html; people agree to them when they
      create a profile; profiles, shared books with their reviews, and suggestions can be reported and people blocked;
@@ -112,7 +114,7 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
    - Account deletion: the URL above.
 9. **Store listing**: the texts in `store-listing/paste/` (English and Portuguese; paste them from there, not from the
    README, which wraps lines), the icon, the feature graphic
-   and the seven screenshots in `store-listing/screenshots/`, in their order. The contact email is the app's Gmail.
+   and the seven screenshots in `store-listing/screenshots/`, in their order. The contact email is the contact address (step 1).
 10. **Closed testing** › Create track:
     - Add the testers: an email list, or a Google Group, of at least 12 people who will keep the app installed for 14
       days.
