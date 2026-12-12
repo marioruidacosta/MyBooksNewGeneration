@@ -163,10 +163,11 @@ After that, the **Friends** icon appears in the library's top bar, and **Setting
 ## 5. Before opening it to everyone
 
 - **Email sending**: Supabase's built-in email sends only a few messages per hour, which is fine
-  for testing with friends. For a public launch, send the codes through a Gmail account made for the app
-  (an app password in **Authentication → Emails → SMTP Settings**, `smtp.gmail.com`, port 465): free, about
-  500 a day, and Gmail sends from its own address. Brevo and the like rewrite a Gmail sender unless you own
-  a domain. The steps are in [play-release.md](play-release.md#before-play-email).
+  for testing with friends. For a public launch, send the codes through Brevo (**Authentication → Emails →
+  SMTP Settings**, `smtp-relay.brevo.com`, port 587, an SMTP key): free, 300 a day. Libravio did so from
+  2026-12-12, after Google locked the app's Gmail (now retired) for sending them through `smtp.gmail.com`. Without a domain
+  of your own, Brevo sends a Gmail sender from its own domain. The steps are in
+  [play-release.md](play-release.md#before-play-email).
 - **Privacy policy**: both app stores require a public page saying what you store (email,
   username, name, photo, friendships, reports) and how to delete it (Settings → Account →
   Delete account in the app).

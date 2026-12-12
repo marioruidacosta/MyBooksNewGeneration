@@ -159,6 +159,6 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 ## Other Play Console answers
 
 - Category: Books & Reference. Tags: reading, books, library.
-- Contact email: libravio.app@gmail.com. Website: https://marioruidacosta.github.io/MyBooksNewGeneration/
+- Contact email: mario.rui.dacosta@gmail.com. Website: https://marioruidacosta.github.io/MyBooksNewGeneration/
 - Privacy policy: https://marioruidacosta.github.io/MyBooksNewGeneration/privacy.html
 - Data safety and account deletion: see [../docs/play-release.md](../docs/play-release.md).

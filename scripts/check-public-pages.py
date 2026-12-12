@@ -11,9 +11,9 @@ import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-# The developer's own address stays off public pages; APP_EMAIL_HERE waits for the app's address; the app's old
-# Shelfie address was replaced by libravio.app@gmail.com.
-FORBIDDEN = ('mario.rui.dacosta', 'APP_EMAIL_HERE', 'shelfiethebooklibrarymanager')
+# APP_EMAIL_HERE waits for the app's address; the app's old addresses are gone: Shelfie's, then libravio.app@gmail.com
+# (locked by Google on 2026-12-12). The contact is now the developer's own address, by the developer's choice.
+FORBIDDEN = ('libravio.app@gmail', 'APP_EMAIL_HERE', 'shelfiethebooklibrarymanager')
 # The app is Libravio on the website's pages: "MyBooks" may only stay in the site's address and the Android app id.
 OLD_NAME = re.compile(r'MyBooks(?!NewGeneration)')
 # The Android app requires an account (like the website): no text may promise use without one, or call it optional.
