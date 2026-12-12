@@ -10,9 +10,9 @@ const site = (globalThis as unknown as { libravioOccasion: typeof app }).libravi
 
 // The same table as the Android app's OccasionTest: the apps and the website dress the owl on the same days.
 describe.each([['webapp', app], ['website', site]])('the occasion (%s)', (_, o) => {
-  const on = (date: string, southern = false) => {
+  const on = (date: string, southern = false, portugal = false) => {
     const [y, m, d] = date.split('-').map(Number)
-    return o.occasionOn(new Date(y, m - 1, d, 12), southern)
+    return o.occasionOn(new Date(y, m - 1, d, 12), southern, portugal)
   }
 
   it('easterFollowsTheChurchCalendar', () => {
@@ -25,8 +25,8 @@ describe.each([['webapp', app], ['website', site]])('the occasion (%s)', (_, o) 
   it('specialDaysWinOverTheSeasons', () => {
     expect(on('2026-11-30')).toBe('autumn')
     expect(on('2026-12-01')).toBe('christmas')
-    expect(on('2026-12-31', true)).toBe('christmas')
-    expect(on('2027-01-01')).toBe('three-kings')
+    expect(on('2026-12-30', true)).toBe('christmas')
+    expect(on('2027-01-02')).toBe('three-kings')
     expect(on('2027-01-06', true)).toBe('three-kings')
     expect(on('2027-01-07')).toBe('winter')
     expect(on('2026-02-13')).toBe('winter')
@@ -39,6 +39,39 @@ describe.each([['webapp', app], ['website', site]])('the occasion (%s)', (_, o) 
     expect(on('2026-04-07')).toBe('spring')
     expect(on('2025-03-01')).toBe('carnival')
     expect(on('2025-03-05')).toBe('spring')
+  })
+
+  it('theNewYearIsEverywhere', () => {
+    expect(on('2026-12-30')).toBe('christmas')
+    expect(on('2026-12-31')).toBe('new-year')
+    expect(on('2026-12-31', false, true)).toBe('new-year')
+    expect(on('2027-01-01', true)).toBe('new-year')
+    expect(on('2027-01-02')).toBe('three-kings')
+  })
+
+  it('portugueseHolidaysOnlyInPortugal', () => {
+    const days: [string, string][] = [
+      ['2026-04-25', 'freedom-day'], ['2026-05-01', 'workers-day'], ['2026-06-04', 'corpus-christi'],
+      ['2027-05-27', 'corpus-christi'], ['2026-06-10', 'portugal-day'], ['2026-08-15', 'assumption'],
+      ['2026-10-05', 'republic-day'], ['2026-11-01', 'all-saints'], ['2026-12-01', 'restoration-day'],
+      ['2026-12-08', 'immaculate-conception'],
+    ]
+    for (const [date, occasion] of days) expect(on(date, false, true), date).toBe(occasion)
+    expect(on('2026-12-02', false, true)).toBe('christmas')
+    expect(on('2026-12-09', false, true)).toBe('christmas')
+    expect(on('2026-06-05', false, true)).toBe('summer')
+    expect(on('2026-04-25')).toBe('spring')
+    expect(on('2026-06-04')).toBe('summer')
+    expect(on('2026-12-08')).toBe('christmas')
+    expect(on('2038-04-25', false, true)).toBe('easter')
+    expect(on('2004-06-10', false, true)).toBe('portugal-day')
+  })
+
+  it('theTimeZoneTellsPortugal', () => {
+    for (const zone of ['Europe/Lisbon', 'Atlantic/Madeira', 'Atlantic/Azores']) expect(o.isPortugueseTimeZone(zone), zone).toBe(true)
+    for (const zone of ['Europe/Madrid', 'America/Sao_Paulo', 'Atlantic/Canary', 'UTC', '']) {
+      expect(o.isPortugueseTimeZone(zone), zone).toBe(false)
+    }
   })
 
   it('seasonsFollowWholeMonthsAndFlipInTheSouth', () => {
@@ -67,22 +100,35 @@ describe('the occasions', () => {
   it('eachOccasionHasItsGreeting', () => {
     expect(app.OCCASIONS.map((x) => [x, app.GREETING[x]])).toEqual([
       ['christmas', 'Merry Christmas, happy reading'],
-      ['three-kings', "Happy Three Kings' Day"],
-      ['carnival', 'Happy Carnival!'],
+      ['three-kings', "Happy Three Kings' Day, happy reading"],
+      ['carnival', 'Happy Carnival, happy reading'],
       ['easter', 'Happy Easter, happy reading'],
       ['winter', 'Cosy winter reading'],
       ['spring', 'Spring is here, happy reading'],
       ['summer', 'Happy summer reading'],
       ['autumn', 'Autumn reading weather'],
+      ['new-year', 'Happy New Year, happy reading'],
+      ['freedom-day', 'Happy Freedom Day, happy reading'],
+      ['workers-day', "Happy Workers' Day, happy reading"],
+      ['corpus-christi', 'Happy Corpus Christi, happy reading'],
+      ['portugal-day', 'Happy Portugal Day, happy reading'],
+      ['assumption', 'Happy Assumption Day, happy reading'],
+      ['republic-day', 'Happy Republic Day, happy reading'],
+      ['all-saints', "All Saints' Day"],
+      ['restoration-day', 'Happy Restoration Day, happy reading'],
+      ['immaculate-conception', 'Immaculate Conception Day'],
     ])
   })
 
   it('theWebsiteAndTheAndroidAppListTheSameZones', () => {
     expect(site.SOUTHERN_ZONES).toEqual(app.SOUTHERN_ZONES)
     expect(site.SOUTHERN_PREFIXES).toEqual(app.SOUTHERN_PREFIXES)
+    expect(site.PORTUGUESE_ZONES).toEqual(app.PORTUGUESE_ZONES)
+    expect(site.OCCASIONS).toEqual(app.OCCASIONS)
     const kotlin = readFileSync(join(__dirname, '..', '..', '..', 'shared/src/commonMain/kotlin/com/mcosta/mybooks/domain/Occasion.kt'), 'utf8')
     const list = (name: string) => [...(new RegExp(`${name} = (?:setOf|listOf)\\(([^)]*)\\)`).exec(kotlin)?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((m) => m[1])
     expect(list('SOUTHERN_ZONES')).toEqual([...app.SOUTHERN_ZONES])
     expect(list('SOUTHERN_PREFIXES')).toEqual([...app.SOUTHERN_PREFIXES])
+    expect(list('PORTUGUESE_ZONES')).toEqual([...app.PORTUGUESE_ZONES])
   })
 })

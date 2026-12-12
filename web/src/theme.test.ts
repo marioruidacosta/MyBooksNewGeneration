@@ -99,6 +99,11 @@ describe('phone layout rules', () => {
     expect(night).not.toMatch(/color-mix/)
   })
 
+  it('aShortPageStillFillsThePhoneScreen', () => {
+    // On the installed iPhone app the bottom bar rose above the screen's edge on pages shorter than the screen.
+    expect(inMedia(PHONE, 'body {')).toMatch(/min-height:\s*100dvh/)
+  })
+
   it('touchTargetsReach44Pixels', () => {
     expect(inMedia(COARSE, 'button, select {')).toMatch(/min-height:\s*2\.75rem/)
     expect(inMedia(COARSE, 'button.chip')).toMatch(/min-height:\s*2\.75rem/)

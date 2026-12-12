@@ -1176,7 +1176,8 @@ html, body { overscroll-behavior-y: none; }
 /* The wide table is poor on a phone; the page is made for thumbs: a fixed bar at the bottom for the main pages. */
 @media (max-width: 52rem), (pointer: coarse) and (max-height: 30rem) {
   :root { --tabbar-h: 3.5rem; }
-  body { padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
+  /* At least the screen's height: on the installed iPhone app a shorter page lifted the fixed bottom bar off the edge. */
+  body { min-height: 100vh; min-height: 100dvh; padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); }
   main { padding-bottom: 2rem; }
   .app-bar { gap: 0.75rem; flex-wrap: nowrap; justify-content: space-between; }
   .app-bar .brand { flex: 1; }

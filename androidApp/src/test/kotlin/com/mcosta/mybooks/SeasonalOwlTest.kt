@@ -11,7 +11,9 @@ class SeasonalOwlTest {
     fun eachOccasionDressesTheOwlItsOwnWay() {
         assertEquals(
             listOf("OwlFaceChristmas", "OwlFaceThreeKings", "OwlFaceCarnival", "OwlFaceEaster", "OwlFaceWinter",
-                "OwlFaceSpring", "OwlFaceSummer", "OwlFaceAutumn"),
+                "OwlFaceSpring", "OwlFaceSummer", "OwlFaceAutumn", "OwlFaceNewYear", "OwlFaceFreedomDay", "OwlFaceWorkersDay",
+                "OwlFaceCorpusChristi", "OwlFacePortugalDay", "OwlFaceAssumption", "OwlFaceRepublicDay", "OwlFaceAllSaints",
+                "OwlFaceRestorationDay", "OwlFaceImmaculateConception"),
             Occasion.entries.map { it.owlFace.name },
         )
     }
@@ -20,7 +22,9 @@ class SeasonalOwlTest {
     fun signInsOwlKeepsItsBookInEverySeason() {
         assertEquals(
             listOf("OwlReadingChristmas", "OwlReadingThreeKings", "OwlReadingCarnival", "OwlReadingEaster", "OwlReadingWinter",
-                "OwlReadingSpring", "OwlReadingSummer", "OwlReadingAutumn"),
+                "OwlReadingSpring", "OwlReadingSummer", "OwlReadingAutumn", "OwlReadingNewYear", "OwlReadingFreedomDay",
+                "OwlReadingWorkersDay", "OwlReadingCorpusChristi", "OwlReadingPortugalDay", "OwlReadingAssumption",
+                "OwlReadingRepublicDay", "OwlReadingAllSaints", "OwlReadingRestorationDay", "OwlReadingImmaculateConception"),
             Occasion.entries.map { it.readingOwl.name },
         )
     }

@@ -98,6 +98,11 @@ LEAF_RED = '#C0392B'
 LEAF_YELLOW = '#E0A030'
 VEIN = '#7A3F12'
 SHINE = '#8A8A8A'
+FLAG_GREEN = '#046A38'
+FLAG_RED = '#DA291C'
+CANDLE = '#FFF4DC'
+FLAME = '#F28C28'
+GLOW = '#FFE9A8'
 
 
 def outline(points, stroke, width, closed=True):
@@ -156,6 +161,50 @@ def snowflake(x, y, s):
 def square(x, y, size, deg, fill):
     h = size / 2
     return polygon(_placed([(-h, -h), (h, -h), (h, h), (-h, h)], x + h, y + h, deg, 1), fill)
+
+
+def star(x, y, r, fill):
+    """A five-pointed star of outer radius r centred at (x, y)."""
+    pts = []
+    for i in range(10):
+        a = _math.radians(-90 + 36 * i)
+        rr = r if i % 2 == 0 else r * 0.45
+        pts.append((x + rr * _math.cos(a), y + rr * _math.sin(a)))
+    return polygon(pts, fill)
+
+
+def carnation(x, y, s):
+    """A red carnation (25 April): ruffled head on a green calyx."""
+    head = [circle(x + 20 * s * _math.cos(_math.radians(a)), y - 6 * s + 12 * s * _math.sin(_math.radians(a)), 16 * s,
+                   fill=RED if i % 2 else LEAF_RED) for i, a in enumerate(range(180, 361, 30))]
+    return [polygon([(x - 14 * s, y + 4 * s), (x + 14 * s, y + 4 * s), (x + 6 * s, y + 34 * s), (x - 6 * s, y + 34 * s)], GREEN)] + \
+        head + [circle(x, y - 14 * s, 14 * s, fill=RED)]
+
+
+def broom(x, y, deg, s):
+    """A sprig of yellow broom (the "maias" of 1 May): a stem with small flowers along it."""
+    stem = _placed([(0, 60), (0, -60)], x, y, deg, s)
+    side = [_placed([(0, 10), (26, -26)], x, y, deg, s), _placed([(0, -14), (-24, -48)], x, y, deg, s)]
+    blooms = [(0, -60), (8, -38), (-8, -18), (26, -26), (-24, -48), (6, 4), (-6, 24), (18, -6)]
+    return [outline(stem, GREEN, 6 * s, closed=False)] + [outline(b, GREEN, 5 * s, closed=False) for b in side] + \
+        [tilted_ellipse(*_placed([(bx, by)], x, y, deg, s)[0], 9 * s, 13 * s, deg + 20, YELLOW) for bx, by in blooms]
+
+
+def firework(x, y, r, fill):
+    """A firework burst: rays out from (x, y), each with a spark at its tip."""
+    rays = [outline(_placed([(0, -r * 0.35), (0, -r)], x, y, a, 1), fill, 6, closed=False) for a in range(0, 360, 30)]
+    return rays + [circle(*_placed([(0, -r - 9)], x, y, a, 1)[0], 5, fill=fill) for a in range(15, 360, 30)]
+
+
+STEEL = '#6E7681'
+WOOD = '#C68642'
+
+
+def hammer(x, y, deg, s):
+    """A hammer standing on (x, y), turned by deg: a wooden handle and a steel head."""
+    handle = _placed([(-9, 0), (9, 0), (9, -200), (-9, -200)], x, y, deg, s)
+    head = _placed([(-44, -236), (40, -236), (40, -196), (-30, -196), (-44, -210)], x, y, deg, s)
+    return [polygon(handle, WOOD), outline(handle, BROWN_DARK, 5), polygon(head, STEEL), outline(head, INK, 5)]
 
 
 _MASK = ('M108 228C108 166 170 156 256 194C342 156 404 166 404 228C404 290 330 302 256 262C182 302 108 290 108 228Z'
@@ -239,6 +288,104 @@ SEASONAL = {
         'back': leaf(440, 300, 40, 0.6, LEAF_RED) + leaf(70, 400, -30, 0.5, LEAF_YELLOW),
         'front': leaf(256, 96, -35, 0.9, LEAF_ORANGE),
     },
+    # New Year's Eve and Day: a party hat, fireworks behind and confetti.
+    'new-year': {
+        'back': firework(86, 92, 58, PINK) + firework(432, 80, 50, SUN) + firework(458, 300, 34, BLUE)
+                + [square(60, 330, 14, 40, GREEN), circle(54, 230, 8, fill=YELLOW), square(440, 420, 16, 10, PURPLE)],
+        'front': [
+            polygon([(206, 140), (306, 140), (262, 20)], PURPLE),
+            outline([(206, 140), (306, 140), (262, 20)], BROWN_DARK, 6),
+            circle(240, 112, 9, fill=SUN), circle(276, 98, 8, fill=PINK), circle(258, 68, 7, fill=SUN),
+            path('M198 132H314A10 10 0 0 1 314 152H198A10 10 0 0 1 198 132Z', SUN),
+            circle(262, 20, 16, fill=SUN),
+        ],
+    },
+    # 25 April, Freedom Day: a red carnation.
+    'freedom-day': {
+        'back': [],
+        'front': [stroke_path('M392 370Q404 270 424 186', GREEN, 8), tilted_ellipse(404, 290, 10, 26, 40, GREEN)]
+                 + carnation(426, 160, 1.3),
+    },
+    # 1 May, Workers' Day: a hard hat and a hammer.
+    'workers-day': {
+        'back': [],
+        'front': [
+            path('M168 146C168 82 208 52 256 52C304 52 344 82 344 146Z', YELLOW),
+            path('M244 54Q256 50 268 54L272 146H240Z', LEAF_YELLOW),
+            stroke_path('M168 146C168 82 208 52 256 52C304 52 344 82 344 146Z', BROWN_DARK, 6),
+            path('M140 136H372A11 11 0 0 1 372 158H140A11 11 0 0 1 140 136Z', YELLOW),
+            stroke_path('M140 136H372A11 11 0 0 1 372 158H140A11 11 0 0 1 140 136Z', BROWN_DARK, 6),
+        ] + hammer(416, 476, 12, 1),
+    },
+    # Corpus Christi: a monstrance, the gold sunburst holding the white Host with its cross.
+    'corpus-christi': {
+        'back': [],
+        'front': [outline(_placed([(0, -30), (0, -60 if a % 30 == 0 else -46)], 436, 196, a, 1), CROWN, 6, closed=False)
+                  for a in range(0, 360, 15)] + [
+            polygon([(429, 226), (443, 226), (441, 400), (431, 400)], CROWN),
+            ellipse(436, 312, 14, 10, CROWN),
+            polygon([(406, 420), (466, 420), (450, 396), (422, 396)], CROWN),
+            outline([(406, 420), (466, 420), (450, 396), (422, 396)], CROWN_EDGE, 4),
+            circle(436, 196, 30, fill=CROWN),
+            circle(436, 196, 30, stroke=CROWN_EDGE, width=4),
+            circle(436, 196, 20, fill=EYE),
+            outline([(436, 184), (436, 208)], CROWN_EDGE, 4, closed=False),
+            outline([(426, 193), (446, 193)], CROWN_EDGE, 4, closed=False),
+        ],
+    },
+    # 10 June, Portugal Day: a scarf in the flag's green and red, with its gold sphere.
+    'portugal-day': {
+        'back': [],
+        'front': [
+            path('M118 368Q256 428 394 368L400 410Q256 472 112 410Z', FLAG_RED),
+            path('M118 368Q166 387 220 396L218 439Q164 433 112 410Z', FLAG_GREEN),
+            circle(219, 418, 17, stroke=CROWN, width=5),
+            line(203, 418, 235, 418, CROWN, 4),
+        ],
+    },
+    # 15 August, Assumption: a crown of small stars.
+    'assumption': {
+        'back': [],
+        'front': [star(256 + 150 * _math.cos(_math.radians(a)), 236 - 150 * _math.sin(_math.radians(a)) - 70, 15, CROWN)
+                  for a in (35, 55, 75, 90, 105, 125, 145)],
+    },
+    # 5 October, Republic Day: a sash in the flag's green and red.
+    'republic-day': {
+        'back': [],
+        'front': [
+            polygon([(104, 318), (396, 440), (388, 460), (96, 338)], FLAG_GREEN),
+            polygon([(96, 338), (388, 460), (380, 480), (88, 358)], FLAG_RED),
+        ],
+    },
+    # 1 November, All Saints: a lit candle.
+    'all-saints': {
+        'back': [circle(432, 330, 46, fill=GLOW)],
+        'front': [
+            polygon([(414, 360), (450, 360), (450, 480), (414, 480)], CANDLE),
+            outline([(414, 360), (450, 360), (450, 480), (414, 480)], BROWN_DARK, 5),
+            line(432, 360, 432, 346, INK, 4),
+            path('M432 300Q452 326 444 340Q438 350 432 350Q426 350 420 340Q412 326 432 300Z', FLAME),
+            path('M432 318Q440 332 436 340Q432 346 428 340Q424 332 432 318Z', SUN),
+        ],
+    },
+    # 1 December, Restoration of Independence: a small gold crown.
+    'restoration-day': {
+        'back': [],
+        'front': [
+            path('M214 126Q256 40 298 126Z', RED),
+            stroke_path('M214 126Q256 40 298 126', CROWN, 8),
+            polygon([(206, 120), (306, 120), (300, 150), (212, 150)], CROWN),
+            outline([(206, 120), (306, 120), (300, 150), (212, 150)], CROWN_EDGE, 5),
+            circle(236, 135, 6, fill=RED), circle(256, 135, 6, fill=BLUE), circle(276, 135, 6, fill=GREEN),
+            line(256, 40, 256, 70, CROWN, 7), line(244, 52, 268, 52, CROWN, 7),
+        ],
+    },
+    # 8 December, Immaculate Conception: a blue mantle with stars.
+    'immaculate-conception': {
+        'back': [path('M84 340Q64 54 256 44Q448 54 428 340Z', BLUE)],
+        'front': [star(118, 200, 12, SUN), star(150, 112, 12, SUN), star(256, 70, 13, SUN), star(362, 112, 12, SUN),
+                  star(394, 200, 12, SUN)],
+    },
 }
 
 # The reading owl's own extras where the face's would cover its book (in its 512 space, after its move): the scarf
@@ -261,5 +408,20 @@ SEASONAL_READING = {
             outline([(410, 392), (420, 382), (430, 392), (440, 382), (450, 392), (460, 382), (470, 392)], PURPLE, 7, closed=False),
             circle(426, 418, 5, fill=GREEN), circle(440, 424, 5, fill=YELLOW), circle(454, 418, 5, fill=GREEN),
         ] + flower(78, 410, 0.7, PETAL),
+    },
+    # The scarf and the sash sit higher, above the book.
+    'portugal-day': {
+        'front': [
+            path('M126 304Q256 346 386 304L390 334Q256 378 122 334Z', FLAG_RED),
+            path('M126 304Q170 320 220 327L219 359Q168 352 122 334Z', FLAG_GREEN),
+            circle(219, 343, 14, stroke=CROWN, width=4),
+            line(206, 343, 232, 343, CROWN, 3),
+        ],
+    },
+    'republic-day': {
+        'front': [
+            polygon([(118, 236), (392, 314), (387, 332), (113, 254)], FLAG_GREEN),
+            polygon([(113, 254), (387, 332), (382, 350), (108, 272)], FLAG_RED),
+        ],
     },
 }

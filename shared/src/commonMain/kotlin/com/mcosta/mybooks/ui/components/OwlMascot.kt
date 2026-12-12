@@ -41,6 +41,16 @@ val Occasion.owlFace: ImageVector
         Occasion.SPRING -> OwlFaceSpring
         Occasion.SUMMER -> OwlFaceSummer
         Occasion.AUTUMN -> OwlFaceAutumn
+        Occasion.NEW_YEAR -> OwlFaceNewYear
+        Occasion.FREEDOM_DAY -> OwlFaceFreedomDay
+        Occasion.WORKERS_DAY -> OwlFaceWorkersDay
+        Occasion.CORPUS_CHRISTI -> OwlFaceCorpusChristi
+        Occasion.PORTUGAL_DAY -> OwlFacePortugalDay
+        Occasion.ASSUMPTION -> OwlFaceAssumption
+        Occasion.REPUBLIC_DAY -> OwlFaceRepublicDay
+        Occasion.ALL_SAINTS -> OwlFaceAllSaints
+        Occasion.RESTORATION_DAY -> OwlFaceRestorationDay
+        Occasion.IMMACULATE_CONCEPTION -> OwlFaceImmaculateConception
     }
 
 /** The reading owl, with its book, dressed for [this] occasion. */
@@ -54,4 +64,14 @@ val Occasion.readingOwl: ImageVector
         Occasion.SPRING -> OwlReadingSpring
         Occasion.SUMMER -> OwlReadingSummer
         Occasion.AUTUMN -> OwlReadingAutumn
+        Occasion.NEW_YEAR -> OwlReadingNewYear
+        Occasion.FREEDOM_DAY -> OwlReadingFreedomDay
+        Occasion.WORKERS_DAY -> OwlReadingWorkersDay
+        Occasion.CORPUS_CHRISTI -> OwlReadingCorpusChristi
+        Occasion.PORTUGAL_DAY -> OwlReadingPortugalDay
+        Occasion.ASSUMPTION -> OwlReadingAssumption
+        Occasion.REPUBLIC_DAY -> OwlReadingRepublicDay
+        Occasion.ALL_SAINTS -> OwlReadingAllSaints
+        Occasion.RESTORATION_DAY -> OwlReadingRestorationDay
+        Occasion.IMMACULATE_CONCEPTION -> OwlReadingImmaculateConception
     }
