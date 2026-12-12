@@ -44,6 +44,32 @@ class ReviewCardDataTest {
     }
 
     @Test
+    fun forFriendsSendsThePublicCopiesOfSharedPhotos() {
+        val f = cardData(yearReview(books, 2026, utc)).forFriends(mapOf(2L to "shared-covers/ana/s2.jpg"))
+        assertEquals(listOf("https://covers.example/m.jpg", "shared-covers/ana/s2.jpg", null), f.mosaic.map { it.cover })
+        assertEquals("shared-covers/ana/s2.jpg", f.shortest?.cover)
+        assertEquals(listOf("https://covers.example/m.jpg", "shared-covers/ana/s2.jpg"), f.favourites.map { it.cover })
+    }
+
+    @Test
+    fun aFriendsCardLinksTheSharedCopies() {
+        val f = cardData(yearReview(books, 2026, utc)).forFriends(mapOf(2L to "shared-covers/ana/s2.jpg"))
+        val linked = f.withCoverLinks { u -> if (u != null && u.startsWith("shared-covers/")) "https://server/$u" else u }
+        assertEquals(listOf("https://covers.example/m.jpg", "https://server/shared-covers/ana/s2.jpg", null), linked.mosaic.map { it.cover })
+        assertEquals("https://server/shared-covers/ana/s2.jpg", linked.shortest?.cover)
+        assertEquals("https://server/shared-covers/ana/s2.jpg", linked.favourites[1].cover)
+    }
+
+    @Test
+    fun thePictureShowsTwoFactsAndSixCovers() {
+        val c = cardData(yearReview(books, 2026, utc))
+        assertEquals(listOf(ReviewFact.LONGEST, ReviewFact.BUSIEST_MONTH), c.pictureFacts())
+        assertEquals(listOf(ReviewFact.TOP_AUTHOR, ReviewFact.SHORTEST), c.copy(longest = null, busiestMonth = null).pictureFacts())
+        assertEquals(listOf(ReviewFact.FIRST), c.copy(longest = null, busiestMonth = null, topAuthor = null, shortest = null).pictureFacts())
+        assertEquals(6, PICTURE_MOSAIC)
+    }
+
+    @Test
     fun travelsAsJsonTheWebappReads() {
         val c = cardData(yearReview(books, 2026, utc, goal = 10)).forFriends()
         assertEquals(c, reviewCardData(c.toJson()))

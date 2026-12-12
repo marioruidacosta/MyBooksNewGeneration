@@ -663,6 +663,15 @@ describe('the server calls', () => {
     expect(page.entries[0]).toMatchObject({ id: 7, kind: 'year_review', book: null, yearReview: { books: 42, pages: 12300 } })
   })
 
+  it('aPublishedCardsSharedPhotosComeFromThisServer', async () => {
+    const photo = { title: 'Stoner', cover: 'shared-covers/a1/s1.jpg', rating: 5, pages: null, bookId: null }
+    const summary = { ...card, favourites: [photo], mosaic: [photo] }
+    const c = client([{ ...feedRow(7), kind: 'year_review', book_id: null, title: null, review_year: 2026, review_summary: summary }])
+    const review = (await createCommunityApi(c, 'me').feed('friends')).entries[0].yearReview
+    expect(review?.favourites[0].cover).toMatch(/\/storage\/v1\/object\/public\/shared-covers\/a1\/s1\.jpg$/)
+    expect(review?.mosaic[0].cover).toMatch(/\/storage\/v1\/object\/public\/shared-covers\/a1\/s1\.jpg$/)
+  })
+
   it('aBookEntryHasNoCard', async () => {
     const page = await createCommunityApi(client([{ ...feedRow(1), review_year: null, review_summary: null }]), 'me').feed('friends')
     expect(page.entries[0]).toMatchObject({ book: { title: 'Dune' }, yearReview: null })

@@ -32,6 +32,8 @@ class YearReviewViewModel(
     private val publisher: (suspend (ReviewCardData) -> Unit)? = null,
     /** Remembers on this device that the year was published. */
     private val prefs: Preferences? = null,
+    /** The public copy of a shared book's cover photo ("shared-covers/…"), by book id; null when it has none. */
+    private val photoCopy: (suspend (Long) -> String?)? = null,
 ) : ViewModel() {
     val canPublish: Boolean get() = publisher != null
 
@@ -54,7 +56,10 @@ class YearReviewViewModel(
         _publishing.value = true
         viewModelScope.launch {
             try {
-                send(cardData(r).forFriends())
+                val card = cardData(r)
+                val ids = (card.favourites + card.mosaic + listOfNotNull(card.longest, card.shortest)).mapNotNull { it.bookId }.toSet()
+                val copies = photoCopy?.let { copyOf -> ids.mapNotNull { id -> copyOf(id)?.let { id to it } }.toMap() }.orEmpty()
+                send(card.forFriends(copies))
                 prefs?.set(publishedKey, "true")
                 _published.value = true
                 _message.value = "Published to the community"

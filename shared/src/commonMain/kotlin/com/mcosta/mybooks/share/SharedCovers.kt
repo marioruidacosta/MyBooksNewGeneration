@@ -11,6 +11,9 @@ interface SharedCovers {
     /** Uploads [jpeg] as the copy for shared book [shareId], replacing any; returns its path ("shared-covers/…"). */
     suspend fun upload(shareId: String, jpeg: ByteArray): String
 
+    /** Where [owner]'s copy for shared book [shareId] is kept ("shared-covers/…"); null where copies aren't kept. */
+    fun pathOf(owner: String, shareId: String): String? = null
+
     /** Removes the copy for [shareId]; none is fine. */
     suspend fun remove(shareId: String)
 

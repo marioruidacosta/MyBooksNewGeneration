@@ -166,6 +166,9 @@ class LibrarySpace(
     /** Whether this account shares its reading activity; null for the no-account library (it never publishes) and without the community. */
     val sharingStatus: SharingStatus? = sharing?.status
 
+    /** The public copy of a shared book's cover photo ("shared-covers/…"); null when it has none. */
+    suspend fun photoCopyPath(bookId: Long): String? = sharing?.publisher?.photoCopyPath(bookId)
+
     /** Books marked "Not interested" in suggestions. */
     val hiddenSuggestions = HiddenSuggestions(libraryPrefs, prefChanged, prefScope)
 

@@ -3,7 +3,7 @@ import { shelfFor } from './ebooks/shelf'
 import { isInstalled } from './pwa/installed'
 import { Suspense, lazy, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { findShelf } from './physical/model'
-import { photoCopies } from './share/photoCopies'
+import { photoCopies, photoCopyPath } from './share/photoCopies'
 import {
   Link,
   Outlet,
@@ -335,6 +335,15 @@ function YearReviewRoute() {
   // Publishing needs a community profile (the person's activity is what friends see).
   const community = useOptionalCommunity()
   const api = community?.profile ? community.api : null
+  // A shared book's photo goes as its public copy, so friends see it.
+  const publisher = useContext(SharingContext)
+  const owner = useContext(CoverContext)?.owner
+  const photoCopy = publisher && owner
+    ? (id: string) => {
+      const book = store.book(id)
+      return book ? photoCopyPath(owner, book, (b) => publisher.isShared(b)) : null
+    }
+    : undefined
   return (
     <PageBoundary>
       <Suspense fallback={loadingPage}>
@@ -343,6 +352,7 @@ function YearReviewRoute() {
           year={year}
           onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
           publish={api ? (card) => api.publishYearReview(card) : undefined}
+          photoCopy={photoCopy}
         />
       </Suspense>
     </PageBoundary>

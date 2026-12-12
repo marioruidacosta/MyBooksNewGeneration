@@ -35,3 +35,11 @@ export function photoCopies(storage: CopyStorage, owner: string, coverTime: (id:
     },
   }
 }
+
+/**
+ * The public copy's path of a book's cover photo, for the year in review: only a shared book's photo has one (the
+ * publisher copies it when sharing). Null for a web cover (it goes as its link) or a book not shared.
+ */
+export function photoCopyPath(owner: string, book: { id: string; coverUrl: string | null }, isShared: (id: string) => boolean | null): string | null {
+  return book.coverUrl === 'photo' && isShared(book.id) === true ? `${SHARED_COVERS}/${photoPath(owner, book.id)}` : null
+}

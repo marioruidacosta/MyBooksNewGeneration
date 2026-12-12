@@ -7,6 +7,12 @@ import kotlinx.serialization.json.Json
 /** How many covers the card's mosaic shows. */
 const val REVIEW_MOSAIC = 24
 
+/** How many of the mosaic's covers the shared picture shows (its last row). */
+const val PICTURE_MOSAIC = 6
+
+/** A fact of the card the shared picture can show. */
+enum class ReviewFact { LONGEST, BUSIEST_MONTH, TOP_AUTHOR, SHORTEST, FIRST }
+
 /** A book as the card shows it. [bookId] only on one's own card (its books open, its photo covers show). */
 @Serializable
 data class CardBook(val title: String, val cover: String?, val rating: Int?, val pages: Int?, val bookId: Long?)
@@ -38,14 +44,32 @@ data class ReviewCardData(
     val latest: String?,
     val mosaic: List<CardBook>,
 ) {
-    /** Only covers anyone may load (https links); one's own photos are private, so friends see a title cover there. */
-    fun forFriends(): ReviewCardData {
-        fun CardBook.shared() = copy(cover = cover?.takeIf { it.startsWith("https://") }, bookId = null)
+    /**
+     * Only covers anyone may load: https links, and the public copies of shared books' photos ([photoCopies], by book id,
+     * as "shared-covers/…" paths). Other photos are private, so friends see a title cover there.
+     */
+    fun forFriends(photoCopies: Map<Long, String> = emptyMap()): ReviewCardData {
+        fun CardBook.shared() = copy(cover = cover?.takeIf { it.startsWith("https://") } ?: bookId?.let { photoCopies[it] }, bookId = null)
         return copy(
             favourites = favourites.map { it.shared() }, longest = longest?.shared(), shortest = shortest?.shared(),
             mosaic = mosaic.map { it.shared() },
         )
     }
+
+    /** Every cover through [link]: a received card's "shared-covers/…" paths become links to the server's copies. */
+    fun withCoverLinks(link: (String?) -> String?): ReviewCardData {
+        fun CardBook.linked() = copy(cover = link(cover))
+        return copy(
+            favourites = favourites.map { it.linked() }, longest = longest?.linked(), shortest = shortest?.linked(),
+            mosaic = mosaic.map { it.linked() },
+        )
+    }
+
+    /** The two facts the shared picture shows: Longest and Busiest month, else the next ones this card has. */
+    fun pictureFacts(): List<ReviewFact> = listOfNotNull(
+        longest?.let { ReviewFact.LONGEST }, busiestMonth?.let { ReviewFact.BUSIEST_MONTH }, topAuthor?.let { ReviewFact.TOP_AUTHOR },
+        shortest?.let { ReviewFact.SHORTEST }, first?.let { ReviewFact.FIRST },
+    ).take(2)
 
     fun toJson(): String = JSON.encodeToString(serializer(), this)
 }

@@ -42,6 +42,7 @@ class SharedCoversTest {
         override suspend fun remove(shareId: String) {
             removed += shareId
         }
+        override fun pathOf(owner: String, shareId: String) = "shared-covers/$owner/$shareId.jpg"
     }
 
     init {
@@ -112,6 +113,23 @@ class SharedCoversTest {
 
         publisher.syncNow()
         assertEquals(1, fake.published.size)
+    }
+
+    @Test
+    fun aSharedBooksPhotoHasItsPublicCopyForTheYearInReview() = runTest {
+        val photo = book(coverStore.save(byteArrayOf(1, 2, 3)))
+        row(photo, pending = false)
+        val web = book("https://covers.example/dune.jpg")
+        row(web, pending = false)
+        val unshared = book(coverStore.save(byteArrayOf(4)))
+        val kept = book(coverStore.save(byteArrayOf(5)))
+        row(kept, pending = false).also { shares.upsert(it.copy(excluded = true)) }
+        val publisher = publisher()
+        assertEquals("shared-covers/$ana/s$photo.jpg", publisher.photoCopyPath(photo))
+        // A web cover goes as its link; a book not shared, or kept private, has no public copy.
+        assertNull(publisher.photoCopyPath(web))
+        assertNull(publisher.photoCopyPath(unshared))
+        assertNull(publisher.photoCopyPath(kept))
     }
 
     @Test

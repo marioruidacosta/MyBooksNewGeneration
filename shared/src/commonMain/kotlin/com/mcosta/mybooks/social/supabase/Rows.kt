@@ -62,7 +62,7 @@ internal fun FeedRow.toEntry(avatarUrl: (String?) -> String?, coverLink: (String
     review = review,
     likeCount = likeCount,
     likedByMe = likedByMe,
-    yearReview = reviewSummary?.let { reviewCardData(it.toString()) },
+    yearReview = reviewSummary?.let { reviewCardData(it.toString()) }?.withCoverLinks(coverLink),
 )
 
 @Serializable
