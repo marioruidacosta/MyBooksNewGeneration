@@ -65,7 +65,7 @@ export async function cardPicture(card: HTMLElement, scale = 2): Promise<Blob> {
     if (!parent) continue
     // Hidden words aren't drawn (the stars are); a picture laid out off screen is hidden as a whole, which doesn't count.
     const hidden = parent.closest('[aria-hidden="true"]:not(.review-favourite__stars)')
-    if (hidden && card.contains(hidden)) continue
+    if (hidden && hidden !== card && card.contains(hidden)) continue
     const style = getComputedStyle(parent)
     // Lines cut off (two lines at most, or an ellipsis) end where their box does.
     const clip = parent.closest<HTMLElement>('.review-fact__value, .review-favourite__title, .review-picture__clip')?.getBoundingClientRect()
