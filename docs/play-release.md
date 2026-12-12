@@ -25,38 +25,42 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
 
 ### Before Play: email
 
-1. **The app's Gmail.**
-   - The app's Gmail is `libravio.app@gmail.com`; it is the address strangers see. Turn on 2-Step Verification
-     (Google Account › Security).
-   - Then create an **app password** at https://myaccount.google.com/apppasswords (it is often missing from the
-     Security menu), named "Supabase". Google shows it as four groups of four letters: use the 16 letters without the
-     spaces.
-   - Keep the app password in your password manager; it goes only into Supabase.
-2. **Sign-in codes through that Gmail.** Supabase › Authentication › Emails › SMTP Settings › enable custom SMTP:
+1. **The app's Gmail.** The app's Gmail is `libravio.app@gmail.com`; it is the contact address strangers see. It no
+   longer sends the sign-in codes: Google locked it on 2026-12-12 for sending them (a new Gmail sending automated mail
+   gets flagged), so the codes go through Brevo (step 2).
+2. **Sign-in codes through Brevo** (free: 300 emails a day).
+   - Create a free account at https://www.brevo.com. Brevo checks new accounts and may ask what you send before it
+     lets you send; that can take a day.
+   - Senders, domains & dedicated IPs › Senders: add the sender address and confirm it from the email Brevo sends.
+   - SMTP & API › SMTP: generate an **SMTP key**, named "Supabase". Keep it in your password manager; it goes only
+     into Supabase. The same page shows your SMTP login.
+   - Supabase › Authentication › Emails › SMTP Settings › enable custom SMTP:
 
    | Field | Value |
    |---|---|
-   | Host | `smtp.gmail.com` |
-   | Port | `465` |
-   | Username | the app's Gmail address |
-   | Password | the app password |
-   | Sender email | the app's Gmail address |
+   | Host | `smtp-relay.brevo.com` |
+   | Port | `587` |
+   | Username | the SMTP login from Brevo (like `xxxx@smtp-brevo.com`) |
+   | Password | the SMTP key |
+   | Sender email | the sender confirmed in Brevo |
    | Sender name | `Libravio` |
 
-   Then go to Authentication › Rate Limits and set **emails per hour** to about 30 at first. A brand-new Gmail that
-   sends a lot at once can be blocked for a while. Raise it towards 100 once it has been sending for a few weeks;
-   Gmail allows about 500 a day.
+   With a `@gmail.com` sender, Brevo sends from one of its own domains instead (Gmail's anti-spoofing rules would
+   reject it otherwise): people see "Libravio" as the name, with a Brevo address under it. A domain of your own,
+   with the DNS records Brevo gives (DKIM, DMARC), lets the codes come from that domain.
+   Then go to Authentication › Rate Limits and set **emails per hour** to about 30; Brevo's free plan allows 300 a
+   day. Brevo › Transactional › Logs shows each email sent, delivered or bounced.
    Then Authentication › Emails › Templates: in **Magic Link** and **Confirm signup**, change the subject and the
    heading from MyBooks to Libravio (`<h2>Your Libravio code</h2>`, as in `docs/social-setup.md` step 2). The sender
    name alone doesn't change the email's text.
-   Test it: sign in on the website with an address you own, and the code should arrive from the app's Gmail.
+   Test it: sign in on the website with an address you own, and the code should arrive from Libravio.
 3. **A review mailbox for Google's reviewers.** Create a free Outlook.com address; not a Gmail, which often blocks
    sign-ins from unknown computers. Its password goes only into Play Console (step 8). Then prepare it, so reviewers
    don't get stuck:
    - Add only what Outlook requires: no extra phone number or authenticator. A reviewer signing in from another
      country can't answer a challenge sent to your phone.
-   - In Outlook, add the app's Gmail address to **Safe senders** (Settings › Mail › Junk email). Mail from a new
-     sender often lands in Junk.
+   - In Outlook, add the address the codes arrive from (see step 2's test) to **Safe senders** (Settings › Mail ›
+     Junk email). Mail from a new sender often lands in Junk.
    - Sign in to Libravio once with the review address (website or a test phone) and create its profile, for example
      username `playreview`. Then a reviewer goes straight in, without the username step.
 
