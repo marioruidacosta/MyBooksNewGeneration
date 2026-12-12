@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cardPicture } from './reviewPicture'
+import { cardPicture, pictureSources } from './reviewPicture'
 
 // jsdom has no canvas and no text layout: a pretend 2D context that notes the words drawn, and boxes for every word.
 function drawnWords(): string[] {
@@ -37,5 +37,18 @@ describe('cardPicture', () => {
     const words = drawnWords()
     await cardPicture(card('<div id="card"><p>Shown</p><p aria-hidden="true">Hidden</p></div>'))
     expect(words).toEqual(['Shown'])
+  })
+})
+
+describe('pictureSources', () => {
+  it('triesACoverBlockingPagesThroughTheImageProxy', () => {
+    // Google Books doesn't let pages read its images: the proxy (as for the National Library's covers) does.
+    const google = 'https://books.google.com/books/content?id=Q0nFDAAAQBAJ&printsec=frontcover&img=1'
+    expect(pictureSources(google)).toEqual([google, `https://wsrv.nl/?url=${encodeURIComponent(google)}&output=jpg`])
+  })
+
+  it('readsTheAppsOwnPhotosDirectly', () => {
+    expect(pictureSources('blob:https://app/1')).toEqual(['blob:https://app/1'])
+    expect(pictureSources('data:image/png;base64,AA')).toEqual(['data:image/png;base64,AA'])
   })
 })
