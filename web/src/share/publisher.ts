@@ -242,6 +242,16 @@ export class Publisher {
     return this.idsKnown ? this.ids.has(id) : null
   }
 
+  /**
+   * The public copy of book [id]'s cover photo, for the year in review published to friends: made now if it isn't
+   * there yet, a book never shared included (no activity is posted for it). Null for a web cover (it goes as its link),
+   * a book kept private ("Don't share"), sharing off, or a failed copy (the card shows its title cover).
+   */
+  async reviewPhotoCopy(id: string): Promise<string | null> {
+    if (this.sharing === false || this.isExcluded(id) || this.store.book(id)?.coverUrl !== 'photo') return null
+    return this.photoCopy(id)
+  }
+
   /** Reads what the server has shared again (sharing was just turned on or off). */
   async refresh(): Promise<void> {
     await this.refreshSharing()

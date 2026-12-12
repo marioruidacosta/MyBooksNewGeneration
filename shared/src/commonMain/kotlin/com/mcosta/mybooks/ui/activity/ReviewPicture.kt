@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.domain.CardBook
 import com.mcosta.mybooks.domain.PICTURE_MOSAIC
+import com.mcosta.mybooks.domain.PICTURE_ROW
 import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.domain.ReviewFact
 import com.mcosta.mybooks.APP_NAME
@@ -64,10 +65,10 @@ internal fun factText(c: ReviewCardData, fact: ReviewFact): Pair<String, String>
  * the favourites, two facts and the last covers; the full card stays in the app and in the community.
  */
 @Composable
-internal fun ReviewPicture(c: ReviewCardData) {
+fun ReviewPicture(c: ReviewCardData) {
     Column(
         Modifier.size(PICTURE_WIDTH_DP.dp, PICTURE_HEIGHT_DP.dp).background(PAPER).padding(start = 24.dp, end = 24.dp, top = 21.dp, bottom = 19.dp),
-        verticalArrangement = Arrangement.spacedBy(11.dp),
+        verticalArrangement = Arrangement.spacedBy(9.dp),
     ) {
         Text("My ${c.year} in books", style = style(26.sp, serif = true))
         if (c.books == 0) {
@@ -96,7 +97,7 @@ internal fun ReviewPicture(c: ReviewCardData) {
                 Text("Favourites", style = style(9.5.sp, ACCENT, FontWeight.SemiBold))
                 Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                     for (b in c.favourites) Favourite(b)
-                    repeat(3 - c.favourites.size) { Spacer(Modifier.width(83.dp)) }
+                    repeat(3 - c.favourites.size) { Spacer(Modifier.width(FAVOURITE_WIDTH)) }
                 }
             }
         }
@@ -115,7 +116,14 @@ internal fun ReviewPicture(c: ReviewCardData) {
         Spacer(Modifier.weight(1f))
         val shown = c.mosaic.takeLast(PICTURE_MOSAIC)
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for (b in shown) Cover(b, Modifier.width(35.dp).height(52.dp).clip(RoundedCornerShape(2.dp)))
+            // Two rows of [PICTURE_ROW], the newest last.
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                for (row in shown.chunked(PICTURE_ROW)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        for (b in row) Cover(b, Modifier.width(28.dp).height(42.dp).clip(RoundedCornerShape(2.dp)))
+                    }
+                }
+            }
             if (c.books > shown.size) Text("+${c.books - shown.size}", style = style(9.sp, INK_SOFT, FontWeight.Medium), modifier = Modifier.padding(start = 4.dp))
             Spacer(Modifier.weight(1f))
             Text(APP_NAME, style = style(12.sp, ACCENT, FontWeight.SemiBold, serif = true))
@@ -134,10 +142,12 @@ private fun Number(value: String, label: String, modifier: Modifier, star: Boole
     }
 }
 
+private val FAVOURITE_WIDTH = 75.dp
+
 @Composable
 private fun Favourite(b: CardBook) {
-    Column(Modifier.width(83.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Cover(b, Modifier.width(83.dp).height(113.dp).clip(RoundedCornerShape(3.dp)))
+    Column(Modifier.width(FAVOURITE_WIDTH), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Cover(b, Modifier.width(FAVOURITE_WIDTH).height(102.dp).clip(RoundedCornerShape(3.dp)))
         Text(b.title, style = style(9.5.sp, weight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row { for (n in 1..5) Text("★", style = style(9.sp, if (n <= (b.rating ?: 0)) GOLD else STAR_OFF)) }
     }

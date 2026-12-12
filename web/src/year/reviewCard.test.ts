@@ -54,12 +54,12 @@ describe('the year in review as a card', () => {
     expect(linked.favourites[1].cover).toBe('https://server/shared-covers/ana/s2.jpg')
   })
 
-  it('thePictureShowsTwoFactsAndSixCovers', () => {
+  it('thePictureShowsTwoFactsAndTwoRowsOfCovers', () => {
     const c = cardData(yearReview(books, 2026, null))
     expect(pictureFacts(c)).toEqual(['longest', 'busiestMonth'])
     expect(pictureFacts({ ...c, longest: null, busiestMonth: null })).toEqual(['topAuthor', 'shortest'])
     expect(pictureFacts({ ...c, longest: null, busiestMonth: null, topAuthor: null, shortest: null })).toEqual(['first'])
-    expect(PICTURE_MOSAIC).toBe(6)
+    expect(PICTURE_MOSAIC).toBe(14)
   })
 
   it('travelsAsJson', () => {

@@ -44,6 +44,8 @@ class Publisher(
     private val coverStore: CoverStore? = null,
     /** Remembers that the books shared before were sent again with their photos ([SHARED_PHOTO_COVERS]). */
     private val prefs: Preferences? = null,
+    /** A book's sync uuid, its public id: where a book never shared keeps the public copy of its photo. */
+    private val uuidOf: suspend (Long) -> String? = { null },
 ) {
     private var timer: Job? = null
     private val running = Mutex()
@@ -140,15 +142,18 @@ class Publisher(
     }
 
     /**
-     * The public copy's path of [bookId]'s cover photo, for the year in review: only a shared book's (not kept private)
-     * photo has one. Null for a web cover (it goes as its link), an unshared book, or where copies aren't kept.
+     * The public copy of [bookId]'s cover photo, for the year in review published to friends: uploaded now if it isn't
+     * there yet, a book never shared included (no activity is posted for it). Null for a web cover (it goes as its
+     * link), a book kept private ("Don't share"), or when the upload fails (the card shows its title cover).
      */
-    suspend fun photoCopyPath(bookId: Long): String? {
+    suspend fun photoCopyPath(bookId: Long): String? = running.withLock {
         val owner = activeOwner() ?: return null
-        val row = dao.get(bookId)?.takeIf { it.owner == owner && !it.excluded && !it.deleted } ?: return null
-        val cover = loadBook(bookId)?.coverUrl
-        if (coverStore?.isLocal(cover) != true) return null
-        return covers?.pathOf(owner, row.shareId)
+        val row = dao.get(bookId)?.takeIf { it.owner == owner }
+        if (row != null && (row.excluded || row.deleted)) return null
+        val book = loadBook(bookId)?.takeIf { coverStore?.isLocal(it.coverUrl) == true } ?: return null
+        // Sharing the book later gives it this same id (its uuid), so it keeps this one copy.
+        val shareId = row?.shareId ?: uuidOf(bookId) ?: return null
+        sharedPhoto(shareId, book)
     }
 
     /** Takes down the public copy of an unpublished book's photo; one left behind is only reachable by its link. */

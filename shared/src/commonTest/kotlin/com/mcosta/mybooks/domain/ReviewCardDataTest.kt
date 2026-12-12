@@ -61,12 +61,12 @@ class ReviewCardDataTest {
     }
 
     @Test
-    fun thePictureShowsTwoFactsAndSixCovers() {
+    fun thePictureShowsTwoFactsAndTwoRowsOfCovers() {
         val c = cardData(yearReview(books, 2026, utc))
         assertEquals(listOf(ReviewFact.LONGEST, ReviewFact.BUSIEST_MONTH), c.pictureFacts())
         assertEquals(listOf(ReviewFact.TOP_AUTHOR, ReviewFact.SHORTEST), c.copy(longest = null, busiestMonth = null).pictureFacts())
         assertEquals(listOf(ReviewFact.FIRST), c.copy(longest = null, busiestMonth = null, topAuthor = null, shortest = null).pictureFacts())
-        assertEquals(6, PICTURE_MOSAIC)
+        assertEquals(14 to 7, PICTURE_MOSAIC to PICTURE_ROW)
     }
 
     @Test
