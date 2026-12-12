@@ -1,23 +1,48 @@
 import { OWL_FACE_SEASONAL_SVG, OWL_READING_SEASONAL_SVG } from './owl'
 
 /**
- * What the owl dresses for: special days first, else the season. The same rule as the Android app's Occasion.kt and
+ * What the owl dresses for: special days first (Portugal's holidays only in Portugal), else the season. The same rule as the Android app's Occasion.kt and
  * the website's docs/occasion.js (their tests share one table of dates).
  */
 export type Occasion = keyof typeof OWL_FACE_SEASONAL_SVG
 
-export const OCCASIONS: readonly Occasion[] = ['christmas', 'three-kings', 'carnival', 'easter', 'winter', 'spring', 'summer', 'autumn']
+export const OCCASIONS: readonly Occasion[] = [
+  'christmas', 'three-kings', 'carnival', 'easter', 'winter', 'spring', 'summer', 'autumn', 'new-year', 'freedom-day',
+  'workers-day', 'corpus-christi', 'portugal-day', 'assumption', 'republic-day', 'all-saints', 'restoration-day',
+  'immaculate-conception',
+]
 
 /** The line under the launch intro. */
 export const GREETING: Record<Occasion, string> = {
   christmas: 'Merry Christmas, happy reading',
-  'three-kings': "Happy Three Kings' Day",
-  carnival: 'Happy Carnival!',
+  'three-kings': "Happy Three Kings' Day, happy reading",
+  carnival: 'Happy Carnival, happy reading',
   easter: 'Happy Easter, happy reading',
   winter: 'Cosy winter reading',
   spring: 'Spring is here, happy reading',
   summer: 'Happy summer reading',
   autumn: 'Autumn reading weather',
+  'new-year': 'Happy New Year, happy reading',
+  'freedom-day': 'Happy Freedom Day, happy reading',
+  'workers-day': "Happy Workers' Day, happy reading",
+  'corpus-christi': 'Happy Corpus Christi, happy reading',
+  'portugal-day': 'Happy Portugal Day, happy reading',
+  assumption: 'Happy Assumption Day, happy reading',
+  'republic-day': 'Happy Republic Day, happy reading',
+  'all-saints': "All Saints' Day",
+  'restoration-day': 'Happy Restoration Day, happy reading',
+  'immaculate-conception': 'Immaculate Conception Day',
+}
+
+/** Portugal's time zones: the mainland, Madeira and the Azores. */
+export const PORTUGUESE_ZONES: readonly string[] = ['Europe/Lisbon', 'Atlantic/Madeira', 'Atlantic/Azores']
+
+export const isPortugueseTimeZone = (zone: string): boolean => PORTUGUESE_ZONES.includes(zone)
+
+/** Portugal's national holidays on fixed dates ("month-day"); Good Friday and Easter keep the Easter owl. */
+const PORTUGUESE_HOLIDAYS: Record<string, Occasion> = {
+  '4-25': 'freedom-day', '5-1': 'workers-day', '6-10': 'portugal-day', '8-15': 'assumption', '10-5': 'republic-day',
+  '11-1': 'all-saints', '12-1': 'restoration-day', '12-8': 'immaculate-conception',
 }
 
 /** Time zones south of the equator, where the seasons are the other way round. */
@@ -51,16 +76,22 @@ export function easterSunday(year: number): { month: number; day: number } {
 
 const SEASONS: readonly Occasion[] = ['winter', 'spring', 'summer', 'autumn']
 
-/** What the owl wears on [date] (its local day), in the south when [southern]. */
-export function occasionOn(date: Date, southern: boolean): Occasion {
+/** What the owl wears on [date] (its local day), in the south when [southern], with Portugal's holidays when [portugal]. */
+export function occasionOn(date: Date, southern: boolean, portugal = false): Occasion {
   const year = date.getFullYear(), month = date.getMonth() + 1, day = date.getDate()
-  if (month === 12) return 'christmas'
-  if (month === 1 && day <= 6) return 'three-kings'
+  if ((month === 12 && day === 31) || (month === 1 && day === 1)) return 'new-year'
   const dayNumber = (m: number, d: number) => Date.UTC(year, m - 1, d) / 86_400_000
   const easter = easterSunday(year)
   const fromEaster = dayNumber(month, day) - dayNumber(easter.month, easter.day)
-  if (fromEaster >= -50 && fromEaster <= -47) return 'carnival'
   if (fromEaster >= -2 && fromEaster <= 1) return 'easter'
+  if (portugal) {
+    const holiday = PORTUGUESE_HOLIDAYS[`${month}-${day}`]
+    if (holiday) return holiday
+    if (fromEaster === 60) return 'corpus-christi'
+  }
+  if (month === 12) return 'christmas'
+  if (month === 1 && day <= 6) return 'three-kings'
+  if (fromEaster >= -50 && fromEaster <= -47) return 'carnival'
   const season = Math.floor((month % 12) / 3)
   return SEASONS[southern ? (season + 2) % 4 : season]
 }
@@ -73,7 +104,7 @@ export function currentOccasion(now: Date = new Date()): Occasion {
   } catch {
     // No time zone known: the north's seasons.
   }
-  return occasionOn(now, isSouthernTimeZone(zone))
+  return occasionOn(now, isSouthernTimeZone(zone), isPortugueseTimeZone(zone))
 }
 
 /** The owl's face dressed for [occasion]. */
