@@ -1,7 +1,32 @@
 /**
+ * Where a cover is read from for the picture, in turn: its own address, then (for a site that doesn't let pages read
+ * its pictures, as Google Books) through the wsrv.nl image proxy, as the National Library's covers are kept.
+ */
+export function pictureSources(src: string): string[] {
+  if (src.startsWith('blob:') || src.startsWith('data:')) return [src]
+  return [src, `https://wsrv.nl/?url=${encodeURIComponent(src)}&output=jpg`]
+}
+
+/** [src] loaded so it can be drawn into a picture that is then read (shared), or null when no source allows that. */
+async function readableImage(src: string): Promise<HTMLImageElement | null> {
+  for (const source of pictureSources(src)) {
+    const copy = new Image()
+    if (!source.startsWith('blob:') && !source.startsWith('data:')) copy.crossOrigin = 'anonymous'
+    copy.src = source
+    try {
+      await copy.decode()
+      return copy
+    } catch {
+      // Not readable from here: the next source.
+    }
+  }
+  return null
+}
+
+/**
  * The review card as a PNG, drawn from the card as it shows: each box's colour, each picture and each word where the
- * page put it. A cover whose site doesn't let pages read its pictures is left out (drawing it would make the whole
- * picture unreadable to the page, so it couldn't be shared).
+ * page put it. A cover no source lets pages read is left out (drawing it would make the whole picture unreadable to
+ * the page, so it couldn't be shared).
  */
 export async function cardPicture(card: HTMLElement, scale = 2): Promise<Blob> {
   const origin = card.getBoundingClientRect()
@@ -35,15 +60,8 @@ export async function cardPicture(card: HTMLElement, scale = 2): Promise<Blob> {
     [...card.querySelectorAll('img')].map(async (img) => {
       const src = img.currentSrc || img.src
       if (!src) return
-      const copy = new Image()
-      // A picture from another site is drawn only when that site allows it; otherwise it is left out.
-      if (!src.startsWith('blob:') && !src.startsWith('data:')) copy.crossOrigin = 'anonymous'
-      copy.src = src
-      try {
-        await copy.decode()
-      } catch {
-        return
-      }
+      const copy = await readableImage(src)
+      if (!copy) return
       const { x, y, w, h } = at(img.getBoundingClientRect())
       const radius = parseFloat(getComputedStyle(img).borderTopLeftRadius) || 0
       // As object-fit: cover — the middle of the picture, filling the box.
