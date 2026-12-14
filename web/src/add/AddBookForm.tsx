@@ -1,0 +1,275 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
+import type { CoverStorage } from '../covers/storage'
+import { STATUS_LABELS } from '../library/filters'
+import { IsbnKeypad } from '../scan/IsbnKeypad'
+import { supabase } from '../supabase'
+import { BOOK_LIMITS } from '../sync/limits'
+import type { Status } from '../sync/model'
+import type { LibraryStore } from '../sync/store'
+import { ADD_TO, authorsText, createBook } from './addBook'
+import { normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from './lookup'
+
+type Form = {
+  title: string
+  authors: string
+  isbn: string
+  publisher: string
+  edition: string
+  translator: string
+  series: string
+  seriesNumber: string
+  year: string
+  pages: string
+  coverUrl: string
+  description: string
+  notes: string
+  rating: number | null
+}
+
+const EMPTY: Form = {
+  title: '', authors: '', isbn: '', publisher: '', edition: '', translator: '', series: '', seriesNumber: '', year: '',
+  pages: '', coverUrl: '', description: '', notes: '', rating: null,
+}
+
+const NOT_FOUND = 'Book not found — enter the details manually'
+
+/** This form with its empty fields taken from [found]; what was typed stays (as the app's `fillBlanks`). */
+function fillBlanks(form: Form, found: Found, authors: string): Form {
+  const or = (typed: string, from: string | number | null | undefined) => (typed.trim() !== '' || from == null ? typed : String(from))
+  return {
+    ...form,
+    title: or(form.title, found.title),
+    authors: or(form.authors, authors),
+    publisher: or(form.publisher, found.publisher),
+    edition: or(form.edition, found.edition),
+    translator: or(form.translator, found.translator),
+    year: or(form.year, found.year),
+    pages: or(form.pages, found.pages),
+    coverUrl: or(form.coverUrl, found.coverUrl),
+    description: or(form.description, found.description),
+  }
+}
+
+const text = (s: string, limit?: number): string | null => {
+  const t = s.trim()
+  return t === '' ? null : limit === undefined ? t : t.slice(0, limit)
+}
+const whole = (s: string): number | null => (/^\d+$/.test(s.trim()) ? Number.parseInt(s.trim(), 10) : null)
+
+type Props = {
+  store: LibraryStore
+  lookup: Lookup
+  onOpen: (id: string) => void
+  /** An ISBN to look up as the form opens (from the jump box). */
+  initialIsbn?: string
+  /** Where cover photos go; the real storage unless a test brings its own. */
+  storage?: CoverStorage
+  shrink?: (file: Blob) => Promise<Blob>
+}
+
+/**
+ * A new book, as the app's Add book: a complete ISBN (typed, or from the keypad) is looked up and what's found fills
+ * only the fields still empty; then To read, To buy or Read adds it and opens it.
+ */
+export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
+  const [form, setForm] = useState<Form>(EMPTY)
+  const [looking, setLooking] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [keypad, setKeypad] = useState(false)
+  const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
+  const [adding, setAdding] = useState(false)
+  // The last ISBN looked up, so the same one isn't asked again.
+  const filledFrom = useRef<string | null>(null)
+  const addingRef = useRef(false)
+
+  useEffect(() => () => {
+    if (photo) URL.revokeObjectURL(photo.url)
+  }, [photo])
+
+  const update = (change: Partial<Form>) => {
+    setForm((f) => ({ ...f, ...change }))
+    setError('')
+  }
+
+  const isbnChanged = (value: string) => {
+    update({ isbn: value })
+    const isbn = normalizeIsbn(value)
+    if (!isbn || isbn === filledFrom.current) return
+    filledFrom.current = isbn
+    setMessage('')
+    setLooking(true)
+    lookup.lookupIsbn(isbn).then(
+      (found) => {
+        if (found) setForm((f) => fillBlanks(f, found, authorsText(found, store.books())))
+        else setMessage(NOT_FOUND)
+      },
+      (e: unknown) => setMessage(
+        e instanceof NotFoundWithErrors
+          ? "Book not found, and a book database couldn't be checked — enter the details manually"
+          : "Couldn't reach the book databases — enter the details manually",
+      ),
+    ).finally(() => setLooking(false))
+  }
+
+  // An ISBN from the jump box is looked up once, as the form opens (StrictMode runs this twice; the ref remembers).
+  const started = useRef(false)
+  useEffect(() => {
+    if (!initialIsbn || started.current) return
+    started.current = true
+    if (normalizeIsbn(initialIsbn)) isbnChanged(initialIsbn)
+    else setError("That ISBN isn't valid. Check the digits.")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialIsbn])
+
+  const choosePhoto = async (file: File | undefined) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      setError('That file is not a picture.')
+      return
+    }
+    try {
+      const blob = await shrink(file)
+      setPhoto({ blob, url: URL.createObjectURL(blob) })
+      setError('')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That picture could not be used.')
+    }
+  }
+
+  const takeRef = useRef<HTMLInputElement>(null)
+  const chooseRef = useRef<HTMLInputElement>(null)
+  const picked = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    void choosePhoto(file)
+  }
+
+  const add = async (status: Status) => {
+    if (addingRef.current) return
+    if (form.title.trim() === '') return setError('Title is required')
+    const typed = form.isbn.trim()
+    const isbn = typed === '' ? null : normalizeIsbn(typed)
+    if (typed !== '' && !isbn) return setError('Invalid ISBN')
+    if (isbn && store.books().some((b) => b.isbn === isbn)) return setError('This ISBN is already in your library')
+    addingRef.current = true
+    setAdding(true)
+    const found: Found = {
+      isbn, title: form.title.trim(), authors: form.authors.split(',').map((a) => a.trim()).filter((a) => a !== ''),
+      publisher: text(form.publisher), year: whole(form.year), pages: whole(form.pages),
+      coverUrl: photo ? null : text(form.coverUrl), description: text(form.description),
+      edition: text(form.edition), translator: text(form.translator),
+    }
+    // As Read, with no read date (createBook leaves the dates empty).
+    const id = createBook(store, found, {
+      status, rating: form.rating, notes: form.notes.slice(0, BOOK_LIMITS.notes),
+      series: text(form.series, BOOK_LIMITS.series), seriesNumber: text(form.seriesNumber, BOOK_LIMITS.series_number),
+    })
+    // The book is added either way; a photo that can't be uploaded can be added again from the book's page.
+    if (photo) await uploadCover(store.owner, id, photo.blob, store, storage).catch(() => undefined)
+    onOpen(id)
+  }
+
+  const field = (label: string, key: keyof Omit<Form, 'rating'>, opts: { limit?: number; type?: string; area?: boolean } = {}) => (
+    <label className={opts.area ? 'field field--wide' : 'field'}>
+      <span>{label}</span>
+      {opts.area ? (
+        <textarea value={form[key]} maxLength={opts.limit} rows={4} onChange={(e) => update({ [key]: e.target.value })} />
+      ) : (
+        <input type={opts.type ?? 'text'} value={form[key]} maxLength={opts.limit} onChange={(e) => update({ [key]: e.target.value })} />
+      )}
+    </label>
+  )
+
+  const cover = photo?.url ?? (/^https:\/\//.test(form.coverUrl) ? form.coverUrl : null)
+  return (
+    <section className="add-form" aria-label="Book details">
+      {looking && (
+        <p className="loading" role="status">
+          Looking up book…
+        </p>
+      )}
+      {message && <p className="hint">{message}</p>}
+      <div className="add-form__top">
+        <div className="add-form__cover">
+          {cover && <img src={cover} alt="Cover" />}
+          <button type="button" onClick={() => takeRef.current?.click()}>
+            Take photo
+          </button>
+          <button type="button" onClick={() => chooseRef.current?.click()}>
+            Choose photo
+          </button>
+          {/* Hidden: the buttons open them. "Take photo" asks a phone for its camera. */}
+          <input ref={takeRef} type="file" accept="image/*" capture="environment" hidden aria-label="Take photo" onChange={picked} />
+          <input ref={chooseRef} type="file" accept="image/*" hidden aria-label="Choose photo" onChange={picked} />
+        </div>
+        <div className="book-fields">
+          {field('Title *', 'title', { limit: BOOK_LIMITS.title })}
+          {field('Authors', 'authors', { limit: BOOK_LIMITS.authors })}
+        </div>
+      </div>
+      <div className="field" role="group" aria-label="Score">
+        <span>Score</span>
+        <span className="stars">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button
+              key={n}
+              type="button"
+              className={`star ${form.rating !== null && n <= form.rating ? 'star--on' : ''}`}
+              aria-label={n === 1 ? '1 star' : `${n} stars`}
+              aria-pressed={form.rating === n}
+              onClick={() => update({ rating: form.rating === n ? null : n })}
+            >
+              ★
+            </button>
+          ))}
+        </span>
+      </div>
+      <div className="add-form__isbn">
+        <label className="field">
+          <span>ISBN</span>
+          <input inputMode="numeric" value={form.isbn} maxLength={BOOK_LIMITS.isbn + 4} onChange={(e) => isbnChanged(e.target.value)} />
+        </label>
+        <button type="button" onClick={() => setKeypad(true)}>
+          Enter ISBN manually
+        </button>
+      </div>
+      {keypad && <IsbnKeypad onLookUp={(isbn) => isbnChanged(isbn)} onClose={() => setKeypad(false)} />}
+      <div className="book-fields">
+        {field('Publisher', 'publisher')}
+        {field('Edition', 'edition', { limit: BOOK_LIMITS.edition })}
+        {field('Translator', 'translator', { limit: BOOK_LIMITS.translator })}
+        {field('Series', 'series', { limit: BOOK_LIMITS.series })}
+        {field('#', 'seriesNumber', { limit: BOOK_LIMITS.series_number })}
+        {field('Year', 'year', { type: 'number' })}
+        {field('Pages', 'pages', { type: 'number' })}
+        {photo ? (
+          <div className="field">
+            <span>Cover photo</span>
+            <button type="button" onClick={() => setPhoto(null)}>
+              Remove
+            </button>
+          </div>
+        ) : (
+          field('Cover URL', 'coverUrl', { type: 'url', limit: BOOK_LIMITS.cover_url })
+        )}
+        {field('Description', 'description', { area: true, limit: BOOK_LIMITS.description })}
+        {field('Notes (private)', 'notes', { area: true, limit: BOOK_LIMITS.notes })}
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="add-to" role="group" aria-label="Add to">
+        <span>Add to:</span>
+        {ADD_TO.map((status, i) => (
+          <button key={status} type="button" className={i === 0 ? 'primary' : undefined} disabled={looking || adding} onClick={() => void add(status)}>
+            {STATUS_LABELS[status]}
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}

@@ -8,11 +8,14 @@ import com.mcosta.mybooks.ui.scan.IsbnKeypadSheet
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -41,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -49,11 +53,12 @@ import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.ui.components.rememberCoverPhotoChooser
 import com.mcosta.mybooks.ui.components.rememberCoverPhotoTaker
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mcosta.mybooks.ui.components.AddToChoices
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.components.StatusSelector
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun EditBookScreen(
     viewModel: EditBookViewModel,
@@ -88,12 +93,25 @@ fun EditBookScreen(
                     TextButton(onClick = onBack) { Text("Cancel") }
                 },
                 actions = {
-                    TextButton(
+                    // A new book is added with one of the choices at the bottom instead.
+                    if (!isNew) TextButton(
                         onClick = viewModel::save,
                         enabled = !state.loading && !state.saving && state.savedId == null,
                     ) { Text("Save") }
                 },
             )
+        },
+        bottomBar = {
+            if (isNew) Surface(tonalElevation = 3.dp) {
+                FlowRow(
+                    Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Add to:", style = MaterialTheme.typography.labelLarge)
+                    AddToChoices(viewModel.onShelf, enabled = !state.loading && !state.saving && state.savedId == null, onAdd = viewModel::add)
+                }
+            }
         },
     ) { padding ->
         Column(
@@ -126,7 +144,7 @@ fun EditBookScreen(
                     Field("Authors", f.authors) { v -> viewModel.update { it.copy(authors = v) } }
                 }
             }
-            StatusSelector(f.status, { s -> viewModel.update { it.copy(status = s) } }, Modifier.fillMaxWidth())
+            if (!isNew) StatusSelector(f.status, { s -> viewModel.update { it.copy(status = s) } }, Modifier.fillMaxWidth())
             RatingStars(f.rating, onRate = { r -> viewModel.update { it.copy(rating = r) } })
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Field("ISBN", f.isbn, modifier = Modifier.weight(1f), keyboardOptions = isbnKeyboardOptions) { v -> viewModel.isbnChanged(v) }

@@ -125,7 +125,19 @@ class EditBookViewModel(
         _state.update { it.copy(form = transform(it.form), error = null) }
     }
 
-    fun save() {
+    /** Onto a physical shelf: the book is in your hands, so To buy isn't offered. */
+    val onShelf: Boolean get() = placeOnShelf != null
+
+    /** A new book, added to [status] (To read, To buy or Read; as Read, with no read date). */
+    fun add(status: ReadingStatus) {
+        if (_state.value.saving || _state.value.savedId != null) return
+        update { it.copy(status = status) }
+        save(readUndated = true)
+    }
+
+    fun save() = save(readUndated = false)
+
+    private fun save(readUndated: Boolean) {
         // Ignore repeat taps: a second insert would duplicate a book without an ISBN.
         if (_state.value.saving || _state.value.savedId != null) return
         _state.update { it.copy(saving = true) }
@@ -151,7 +163,7 @@ class EditBookViewModel(
         )
         viewModelScope.launch {
             // Only what the form changed is saved: a change synced in while it was open stays.
-            val error = when (val r = repo.save(book, base = original)) {
+            val error = when (val r = repo.save(book, base = original, readUndated = readUndated)) {
                 is SaveResult.Saved -> {
                     if (placeOnShelf != null && original == null) repo.placeAtEnd(r.id, placeOnShelf)
                     _state.update { it.copy(savedId = r.id, error = null, saving = false) }

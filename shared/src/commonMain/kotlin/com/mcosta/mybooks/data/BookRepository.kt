@@ -185,8 +185,10 @@ class BookRepository(
      * Adds [book] (id 0) or stores it over the saved one. [base] is the book as the edit form loaded it: then only the
      * fields the user changed (book vs base) are applied, to the book as it is stored now, so a change that arrived
      * meanwhile (synced from another device) isn't reverted by a form opened before it.
+     * [readUndated]: a new book saved as Read gets no read date (books added as Read were mostly read long ago, and
+     * today's date would count them in this year).
      */
-    suspend fun save(book: Book, base: Book? = null): SaveResult {
+    suspend fun save(book: Book, base: Book? = null, readUndated: Boolean = false): SaveResult {
         val current = if (base != null && book.id != 0L) dao.getById(book.id)?.toBook() else null
         val wanted = if (current != null && base != null) current.withEdits(base, book) else book
         val validated = when (val v = validate(wanted)) {
@@ -198,7 +200,11 @@ class BookRepository(
             if (existing != null && existing.id != validated.id) return SaveResult.DuplicateIsbn
         }
         return if (validated.id == 0L) {
-            val inserted = withStatusDates(validated.copy(authors = inLibrarySpelling(validated.authors), dateAdded = clock()))
+            val inserted = withStatusDates(
+                validated.copy(authors = inLibrarySpelling(validated.authors), dateAdded = clock()),
+                // As if it had been Read all along: no date is stamped.
+                previous = if (readUndated) validated.status else null,
+            )
             val id = dao.insert(inserted.toEntity())
             shareTracker?.changed(null, inserted.copy(id = id))
             if (isUnreliableCover(inserted.coverUrl)) keeperScope?.launch { keepCovers() }

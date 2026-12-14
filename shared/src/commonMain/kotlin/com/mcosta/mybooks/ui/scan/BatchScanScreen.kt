@@ -65,6 +65,7 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.platform.ScanOutcome
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.components.AddToChoices
 import com.mcosta.mybooks.ui.library.label
 import kotlinx.coroutines.launch
 
@@ -272,21 +273,10 @@ private fun CoverReviewCard(
             OutlinedTextField(review.author, { onChange(review.with(author = it)) }, label = { Text("Author") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             // Beside the photo the three buttons may not fit on one line: they wrap.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AddChoices(onShelf, enabled = review.title.isNotBlank(), onAdd = onAdd)
+                AddToChoices(onShelf, enabled = review.title.isNotBlank(), onAdd = onAdd)
                 TextButton(onClick = onRetake) { Text("Retake") }
             }
         }
-    }
-}
-
-/** Add to To read or To buy (onto a shelf, its books are To read: just Add). */
-@Composable
-private fun AddChoices(onShelf: Boolean, enabled: Boolean = true, onAdd: (ReadingStatus) -> Unit) {
-    if (onShelf) {
-        Button(onClick = { onAdd(ReadingStatus.TO_READ) }, enabled = enabled) { Text("Add") }
-    } else {
-        Button(onClick = { onAdd(ReadingStatus.TO_READ) }, enabled = enabled) { Text(ReadingStatus.TO_READ.label()) }
-        OutlinedButton(onClick = { onAdd(ReadingStatus.WISHLIST) }, enabled = enabled) { Text(ReadingStatus.WISHLIST.label()) }
     }
 }
 
@@ -365,7 +355,7 @@ private fun ScanRow(
             // A book waiting for the reader: its choices on a line of their own, under the book.
             if (result is ScanResult.Found || result == ScanResult.Printed) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AddChoices(onShelf, onAdd = onConfirm)
+                    AddToChoices(onShelf, onAdd = onConfirm)
                     TextButton(onClick = onSkip) { Text("Skip") }
                 }
             }
