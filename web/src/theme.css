@@ -629,18 +629,40 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 /* ---------- Add, Import, Tidy ---------- */
 
 .add-page h1, .import-page h1, .tidy-page h1 { margin-bottom: 1.25rem; }
-/* The Add page's three ways to add, each a block of its own. */
+/* The Add page's ways to add, each a block of its own. */
 .add-ways { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
 .add-way { display: grid; gap: 0.375rem; justify-items: start; padding: 0.875rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius); }
 .add-way .hint { margin: 0; }
-/* A book's details, as the app's Add book: the cover beside title and authors, then the rest, then where it goes. */
-.add-form { display: grid; gap: 1rem; margin-bottom: 1.5rem; padding: 0.875rem 1rem; border: 1px solid var(--rule); border-radius: var(--radius); }
+/* The book's details, laid out as the app's Add book: the cover (a photo, or the generated one) with Take photo and Choose
+   photo under it beside Title and Authors, the stars, then one field a row (Series with #, Year with Pages, share one). */
+.add-form { display: grid; gap: 0.875rem; margin-bottom: 1.5rem; padding: 1rem 1rem 0; border: 1px solid var(--rule); border-radius: var(--radius); }
+.add-form .field input, .add-form .field textarea { width: 100%; }
 .add-form__top { display: flex; gap: 1rem; align-items: flex-start; }
-.add-form__top .book-fields { flex: 1; }
-.add-form__cover { display: grid; gap: 0.375rem; justify-items: start; }
-.add-form__cover img { width: 5rem; height: 7.5rem; object-fit: cover; border-radius: 3px; }
-.add-form__isbn { display: flex; gap: 0.5rem; align-items: flex-end; flex-wrap: wrap; }
+/* Scrolled to when it opens, it stops below the sticky top bar. */
+.add-form-anchor { scroll-margin-top: 4.5rem; }
+.add-form__cover { flex: none; min-width: 5rem; display: grid; justify-items: center; gap: 0.125rem; }
+.add-form__cover img, .add-form__cover .generated-cover { width: 5rem; height: 7.5rem; object-fit: cover; border-radius: 3px; margin-bottom: 0.25rem; }
+.add-form__cover button { padding: 0.25rem 0.375rem; font-size: 0.8125rem; min-height: 0; white-space: nowrap; }
+.add-form__names { flex: 1; min-width: 0; display: grid; gap: 0.75rem; }
+.add-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+.add-form__row--series { grid-template-columns: 1fr 5.5rem; }
+.add-form__isbn { display: flex; gap: 0.25rem; align-items: flex-end; }
+.add-form__isbn .field { flex: 1; }
+.add-form__keypad { display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; padding: 0.5rem; }
+.add-form__photo { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+/* The stars elsewhere sit on the book page's dark header; here they sit on the page, coloured as the app's RatingStars:
+   the theme's main colour when set, its outline grey when not. */
+.add-form .stars button.star { font-size: 2rem; color: var(--star-empty); }
+.add-form .stars button.star.star--on { color: var(--teal); text-shadow: none; }
+/* Add to stays at the bottom of the screen while the form scrolls (above the phone's tab bar), as the app's bottom bar. */
 .add-to { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.add-form .add-to {
+  position: sticky; bottom: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom)); z-index: 2;
+  flex-wrap: nowrap; gap: 0.375rem;
+  margin: 0 -1rem; padding: 0.75rem; background: var(--paper); border-top: 1px solid var(--rule); border-radius: 0 0 var(--radius) var(--radius);
+}
+/* One row on a phone, as the app's: the three buttons share what's left after "Add to:". */
+.add-form .add-to button { flex: 1; padding-inline: 0.5rem; white-space: nowrap; }
 /* The ebook picked: what it is, then what to do with it. */
 .add-ebook { display: grid; gap: 0.5rem; overflow-wrap: anywhere; }
 .add-ebook:empty { display: none; }

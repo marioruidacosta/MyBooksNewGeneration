@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
+import { GeneratedCover } from '../covers/generated'
 import type { CoverStorage } from '../covers/storage'
 import { STATUS_LABELS } from '../library/filters'
 import { IsbnKeypad } from '../scan/IsbnKeypad'
@@ -172,7 +173,7 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supa
   }
 
   const field = (label: string, key: keyof Omit<Form, 'rating'>, opts: { limit?: number; type?: string; area?: boolean } = {}) => (
-    <label className={opts.area ? 'field field--wide' : 'field'}>
+    <label className="field">
       <span>{label}</span>
       {opts.area ? (
         <textarea value={form[key]} maxLength={opts.limit} rows={4} onChange={(e) => update({ [key]: e.target.value })} />
@@ -191,77 +192,84 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supa
         </p>
       )}
       {message && <p className="hint">{message}</p>}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="add-form__top">
         <div className="add-form__cover">
-          {cover && <img src={cover} alt="Cover" />}
-          <button type="button" onClick={() => takeRef.current?.click()}>
+          {cover ? (
+            <img src={cover} alt="Cover" />
+          ) : (
+            <GeneratedCover title={form.title.trim() || 'New book'} authors={form.authors} />
+          )}
+          <button type="button" className="quiet" onClick={() => takeRef.current?.click()}>
             Take photo
           </button>
-          <button type="button" onClick={() => chooseRef.current?.click()}>
+          <button type="button" className="quiet" onClick={() => chooseRef.current?.click()}>
             Choose photo
           </button>
           {/* Hidden: the buttons open them. "Take photo" asks a phone for its camera. */}
           <input ref={takeRef} type="file" accept="image/*" capture="environment" hidden aria-label="Take photo" onChange={picked} />
           <input ref={chooseRef} type="file" accept="image/*" hidden aria-label="Choose photo" onChange={picked} />
         </div>
-        <div className="book-fields">
+        <div className="add-form__names">
           {field('Title *', 'title', { limit: BOOK_LIMITS.title })}
           {field('Authors', 'authors', { limit: BOOK_LIMITS.authors })}
         </div>
       </div>
-      <div className="field" role="group" aria-label="Score">
-        <span>Score</span>
-        <span className="stars">
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              className={`star ${form.rating !== null && n <= form.rating ? 'star--on' : ''}`}
-              aria-label={n === 1 ? '1 star' : `${n} stars`}
-              aria-pressed={form.rating === n}
-              onClick={() => update({ rating: form.rating === n ? null : n })}
-            >
-              ★
-            </button>
-          ))}
-        </span>
-      </div>
+      <span className="stars" role="group" aria-label="Score">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <button
+            key={n}
+            type="button"
+            className={`star ${form.rating !== null && n <= form.rating ? 'star--on' : ''}`}
+            aria-label={n === 1 ? '1 star' : `${n} stars`}
+            aria-pressed={form.rating === n}
+            onClick={() => update({ rating: form.rating === n ? null : n })}
+          >
+            ★
+          </button>
+        ))}
+      </span>
       <div className="add-form__isbn">
         <label className="field">
           <span>ISBN</span>
           <input inputMode="numeric" value={form.isbn} maxLength={BOOK_LIMITS.isbn + 4} onChange={(e) => isbnChanged(e.target.value)} />
         </label>
-        <button type="button" onClick={() => setKeypad(true)}>
-          Enter ISBN manually
+        <button type="button" className="quiet add-form__keypad" aria-label="Enter ISBN with the keypad" onClick={() => setKeypad(true)}>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
+            {/* A phone's dial pad, as the app's icon: three rows of three, and the 0. */}
+            {[3, 9, 15].flatMap((y) => [6, 12, 18].map((x) => <circle key={`${String(x)}-${String(y)}`} cx={x} cy={y} r="2" />))}
+            <circle cx="12" cy="21" r="2" />
+          </svg>
         </button>
       </div>
       {keypad && <IsbnKeypad onLookUp={(isbn) => isbnChanged(isbn)} onClose={() => setKeypad(false)} />}
-      <div className="book-fields">
-        {field('Publisher', 'publisher')}
-        {field('Edition', 'edition', { limit: BOOK_LIMITS.edition })}
-        {field('Translator', 'translator', { limit: BOOK_LIMITS.translator })}
+      {field('Publisher', 'publisher')}
+      {field('Edition', 'edition', { limit: BOOK_LIMITS.edition })}
+      {field('Translator', 'translator', { limit: BOOK_LIMITS.translator })}
+      <div className="add-form__row add-form__row--series">
         {field('Series', 'series', { limit: BOOK_LIMITS.series })}
         {field('#', 'seriesNumber', { limit: BOOK_LIMITS.series_number })}
+      </div>
+      <div className="add-form__row">
         {field('Year', 'year', { type: 'number' })}
         {field('Pages', 'pages', { type: 'number' })}
-        {photo ? (
-          <div className="field">
-            <span>Cover photo</span>
-            <button type="button" onClick={() => setPhoto(null)}>
-              Remove
-            </button>
-          </div>
-        ) : (
-          field('Cover URL', 'coverUrl', { type: 'url', limit: BOOK_LIMITS.cover_url })
-        )}
-        {field('Description', 'description', { area: true, limit: BOOK_LIMITS.description })}
-        {field('Notes (private)', 'notes', { area: true, limit: BOOK_LIMITS.notes })}
       </div>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
+      {photo ? (
+        <div className="add-form__photo">
+          <span>Cover photo</span>
+          <button type="button" className="quiet" onClick={() => setPhoto(null)}>
+            Remove
+          </button>
+        </div>
+      ) : (
+        field('Cover URL', 'coverUrl', { type: 'url', limit: BOOK_LIMITS.cover_url })
       )}
+      {field('Description', 'description', { area: true, limit: BOOK_LIMITS.description })}
+      {field('Notes (private)', 'notes', { area: true, limit: BOOK_LIMITS.notes })}
       <div className="add-to" role="group" aria-label="Add to">
         <span>Add to:</span>
         {ADD_TO.map((status, i) => (
