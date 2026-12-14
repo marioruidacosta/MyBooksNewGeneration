@@ -153,6 +153,14 @@ class BookRepositoryTest {
         assertEquals(1000L, get(id).dateRead)
     }
 
+    /** Added as Read (read long ago, most likely): no date, so it doesn't count in this year. */
+    @Test
+    fun addingAsReadUndatedLeavesNoDateRead() = runTest {
+        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READ), readUndated = true) as SaveResult.Saved).id
+        assertNull(get(id).dateRead)
+        assertEquals(ReadingStatus.READ, get(id).status)
+    }
+
     @Test
     fun markReadKeepsExistingDateRead() = runTest {
         val id = saveOk(Book(title = "Dune", status = ReadingStatus.READ, dateRead = 42L))

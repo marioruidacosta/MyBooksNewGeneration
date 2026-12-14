@@ -111,6 +111,25 @@ class EditBookViewModelTest : MainDispatcherTest() {
         assertEquals("Invalid ISBN", vm.state.value.error)
     }
 
+    /** A new book goes to the choice tapped; as Read, with no read date (read long ago, most likely). */
+    @Test
+    fun addingToReadSavesItUndated() = runTest {
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        vm.update { it.copy(title = "Dune") }
+        vm.add(ReadingStatus.READ)
+        val saved = repo.observeBook(assertNotNull(vm.state.value.savedId)).first()!!
+        assertEquals(ReadingStatus.READ, saved.status)
+        assertNull(saved.dateRead)
+    }
+
+    @Test
+    fun addingToToBuySavesItThere() = runTest {
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        vm.update { it.copy(title = "Dune") }
+        vm.add(ReadingStatus.WISHLIST)
+        assertEquals(ReadingStatus.WISHLIST, repo.observeBook(assertNotNull(vm.state.value.savedId)).first()!!.status)
+    }
+
     @Test
     fun saveSuccessSetsSavedId() = runTest {
         val vm = EditBookViewModel(repo, bookId = null, isbn = null)

@@ -170,6 +170,22 @@ class ShelfScanTest : MainDispatcherTest() {
         assertEquals(4.0, repo.getBook(id)?.shelfPosition)
     }
 
+    /** Read, from the book's row: no read date. Onto a shelf, Read stays Read (only To buy becomes To read). */
+    @Test
+    fun aBookAddedAsReadHasNoReadDate() = runTest {
+        for (shelf in listOf(null, "s1")) {
+            dao.getAll().forEach { dao.delete(it.id) }
+            val vm = BatchScanViewModel(repo, shelf)
+            vm.scanned(emma)
+            advanceUntilIdle()
+            vm.confirm(emma, ReadingStatus.READ)
+            advanceUntilIdle()
+            val book = all().single()
+            assertEquals(ReadingStatus.READ, book.status, "shelf $shelf")
+            assertNull(book.dateRead, "shelf $shelf")
+        }
+    }
+
     @Test
     fun withoutAShelfScanningIsUnchanged() = runTest {
         val vm = BatchScanViewModel(repo)

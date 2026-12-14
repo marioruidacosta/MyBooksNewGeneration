@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import type { Book } from '../sync/model'
+import { STATUS_LABELS } from '../library/filters'
+import type { Book, Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
-import { addBook, authorsText, inLibrary } from './addBook'
+import { ADD_TO, addBook, authorsText, inLibrary } from './addBook'
 import { normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from './lookup'
 
 export const PASTE_CONCURRENCY = 4
@@ -27,7 +28,7 @@ async function inParallel<T>(items: T[], limit: number, task: (item: T, index: n
 
 type Props = { store: LibraryStore; lookup: Lookup; books: Book[] }
 
-/** One ISBN per line, each looked up and shown; "Add N books" adds the ones found and new. */
+/** One ISBN per line, each looked up and shown; then the ones found and new are added to To read, To buy or Read. */
 export function PasteIsbns({ store, lookup, books }: Props) {
   const [textValue, setText] = useState('')
   const [lines, setLines] = useState<Line[]>([])
@@ -79,14 +80,15 @@ export function PasteIsbns({ store, lookup, books }: Props) {
     batch.push({ id: l.raw, isbn: l.found.isbn, title: l.found.title, authors: authorsText(l.found, books) } as Book)
   }
 
-  const addAll = () => {
+  /** Adds the books found and new to [status] (as Read, with no read date). */
+  const addAll = (status: Status) => {
     if (addingRef.current) return
     addingRef.current = true
     // Shown at once, before the work: the button really is disabled while the books are added.
     flushSync(() => setAdding(true))
     try {
       let n = 0
-      for (const l of toAdd) if (addBook(store, l.found).added) n += 1
+      for (const l of toAdd) if (addBook(store, l.found, Date.now(), status).added) n += 1
       setMessage(n === 1 ? 'Added 1 book' : `Added ${String(n)} books`)
     } finally {
       addingRef.current = false
@@ -133,9 +135,14 @@ export function PasteIsbns({ store, lookup, books }: Props) {
         </ul>
       )}
       {toAdd.length > 0 && !busy && (
-        <button type="button" className="primary" onClick={addAll} disabled={adding}>
-          {toAdd.length === 1 ? 'Add 1 book' : `Add ${String(toAdd.length)} books`}
-        </button>
+        <div className="add-to" role="group" aria-label={toAdd.length === 1 ? 'Add 1 book to' : `Add ${String(toAdd.length)} books to`}>
+          <span>{toAdd.length === 1 ? 'Add 1 book to:' : `Add ${String(toAdd.length)} books to:`}</span>
+          {ADD_TO.map((status, i) => (
+            <button key={status} type="button" className={i === 0 ? 'primary' : undefined} onClick={() => addAll(status)} disabled={adding}>
+              {STATUS_LABELS[status]}
+            </button>
+          ))}
+        </div>
       )}
       {message && <p role="status">{message}</p>}
     </section>

@@ -149,7 +149,7 @@ class BatchScanViewModel(
                 viewModelScope.launch {
                     val shelf = shelfId
                     if (shelf == null) set(isbn, save(isbn, result.book.copy(status = status)))
-                    else inOrder.withLock { set(isbn, onShelf(save(isbn, result.book.copy(status = ReadingStatus.TO_READ)), shelf)) }
+                    else inOrder.withLock { set(isbn, onShelf(save(isbn, result.book.copy(status = status.inHand())), shelf)) }
                 }
             }
             ScanResult.Printed -> {
@@ -170,7 +170,7 @@ class BatchScanViewModel(
     private suspend fun resolve(isbn: String, status: ReadingStatus, ask: Boolean = true) {
         val shelf = shelfId
         if (shelf == null) set(isbn, add(isbn, status, ask))
-        else inOrder.withLock { set(isbn, onShelf(add(isbn, ReadingStatus.TO_READ, ask), shelf)) }
+        else inOrder.withLock { set(isbn, onShelf(add(isbn, status.inHand(), ask), shelf)) }
     }
 
     /** What was found, put at the end of [shelf]. A To buy book in your hands is now yours: it becomes To read. */
@@ -207,7 +207,11 @@ class BatchScanViewModel(
         }
     }
 
-    private suspend fun save(isbn: String, book: Book): ScanResult = when (val saved = repo.save(book)) {
+    /** A book onto a shelf is in your hands: To buy becomes To read. */
+    private fun ReadingStatus.inHand() = if (this == ReadingStatus.WISHLIST) ReadingStatus.TO_READ else this
+
+    // Added as Read: no read date (see BookRepository.save).
+    private suspend fun save(isbn: String, book: Book): ScanResult = when (val saved = repo.save(book, readUndated = true)) {
         is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.Added(it) } ?: ScanResult.NotFound
         SaveResult.DuplicateIsbn -> repo.findByIsbn(isbn)?.let { ScanResult.AlreadyHave(it) } ?: ScanResult.NotFound
         else -> ScanResult.NotFound
@@ -226,7 +230,7 @@ class BatchScanViewModel(
         viewModelScope.launch {
             val shelf = shelfId
             val added = if (shelf == null) fromCover(title.trim(), authors.trim(), photo, status)
-            else inOrder.withLock { onShelf(fromCover(title.trim(), authors.trim(), photo, ReadingStatus.TO_READ), shelf) }
+            else inOrder.withLock { onShelf(fromCover(title.trim(), authors.trim(), photo, status.inHand()), shelf) }
             set(key, added)
             if (added is ScanResult.CoverAdded) {
                 val match = catalogueMatch(added.book) ?: return@launch
@@ -274,7 +278,7 @@ class BatchScanViewModel(
             .firstOrNull { catalogTitleKey(it.title) == titleKey && authorKey(it.authors.substringBefore(',').trim()) == author }
             ?.let { return ScanResult.AlreadyHave(it) }
         val cover = savePhoto?.invoke(photo)
-        return when (val saved = repo.save(Book(title = title, authors = authors, coverUrl = cover, status = status))) {
+        return when (val saved = repo.save(Book(title = title, authors = authors, coverUrl = cover, status = status), readUndated = true)) {
             is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.CoverAdded(it) } ?: ScanResult.NotFound
             else -> ScanResult.NotFound
         }

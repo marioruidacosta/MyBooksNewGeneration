@@ -6,6 +6,9 @@ import type { Found } from './lookup'
 
 export type Added = { id: string; added: boolean }
 
+/** Where a new book can go, as the app: To read, To buy, Read (as Read with no read date: read long ago, most likely). */
+export const ADD_TO: Status[] = ['TO_READ', 'WISHLIST', 'READ']
+
 /** The library's spelling of each author, by `authorKey`. */
 function libraryAuthors(books: Book[]): Map<string, string> {
   const spelling = new Map<string, string>()

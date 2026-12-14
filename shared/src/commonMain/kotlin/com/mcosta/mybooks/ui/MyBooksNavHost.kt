@@ -95,6 +95,8 @@ import com.mcosta.mybooks.data.suggestions.Suggestion
 import com.mcosta.mybooks.data.suggestions.suggestionKey
 import com.mcosta.mybooks.ui.suggestions.SuggestionsScreen
 import com.mcosta.mybooks.ui.suggestions.SuggestionsViewModel
+import com.mcosta.mybooks.ui.add.PasteIsbnsScreen
+import com.mcosta.mybooks.ui.add.PasteIsbnsViewModel
 import com.mcosta.mybooks.ui.edit.EditBookScreen
 import com.mcosta.mybooks.ui.edit.EditBookViewModel
 import com.mcosta.mybooks.domain.BookFilter
@@ -181,6 +183,8 @@ object Routes {
     const val LENT = "lent"
     /** Scanning several books in a row. */
     const val SCAN_SEVERAL = "scan-several"
+    /** Pasting a list of ISBNs, each looked up, then added together. */
+    const val PASTE_ISBNS = "paste-isbns"
     /** Adding the books on a shelf from a photo of their spines. */
     const val SHELF_PHOTO = "shelf-photo"
     /** Adding an ebook file: {key} finds it in [com.mcosta.mybooks.AppContainer.pendingFiles]; {book} when from a book's page. */
@@ -428,6 +432,7 @@ fun MyBooksNavHost(
                     openFailure = openFailed?.let { OPEN_FAILED },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                     onAddManually = { nav.navigate(Routes.add()) },
+                    onPasteIsbns = { nav.navigate(Routes.PASTE_ISBNS) },
                     // One scan screen: the live camera, or Google's scanner opened again after each book.
                     onScan = { nav.navigate(Routes.SCAN_SEVERAL) },
                 )
@@ -493,6 +498,9 @@ fun MyBooksNavHost(
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onRead = ebookPlatform?.let { p -> { id: Long -> p.openReader(id) } },
                 )
+            }
+            screen(Routes.PASTE_ISBNS) {
+                PasteIsbnsScreen(viewModel = viewModel { PasteIsbnsViewModel(container.repository) }, onBack = { nav.popBackStack() })
             }
             screen(Routes.SCAN_SEVERAL) {
                 BatchScanScreen(

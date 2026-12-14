@@ -4,6 +4,7 @@ import { StrictMode } from 'react'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { CoverStorage } from '../covers/storage'
 import { rowKey, type SyncApi } from '../sync/api'
 import type { Book } from '../sync/model'
 import { LibraryStore } from '../sync/store'
@@ -46,6 +47,15 @@ function lookupOf(over: Partial<Lookup> = {}): Lookup {
   return { lookupIsbn: () => Promise.resolve(null), searchTitle: () => Promise.resolve([]), ...over }
 }
 
+/** The form's To read, To buy or Read button. */
+const addTo = (label: string) => within(screen.getByRole('group', { name: 'Add to' })).getByRole('button', { name: label })
+
+/** The pasted list's To read, To buy or Read button, once [n] books are found. */
+async function pasteAdd(n: number, label: string) {
+  const group = await screen.findByRole('group', { name: n === 1 ? 'Add 1 book to' : `Add ${String(n)} books to` })
+  return within(group).getByRole('button', { name: label })
+}
+
 beforeEach(() => {
   globalThis.indexedDB = new IDBFactory()
 })
@@ -56,28 +66,17 @@ afterEach(async () => {
 })
 
 describe('AddPage', () => {
-  it('addingAnExistingBookOpensIt', async () => {
+  it('anIsbnAlreadyInTheLibraryIsNotAddedAgain', async () => {
     const user = userEvent.setup({ delay: null })
     const lookup = lookupOf({ lookupIsbn: () => Promise.resolve(found()) })
-
-    // Same ISBN.
-    const store = await open([book('a', { isbn: '9789722015981', title: 'Ensaio sobre a Cegueira' })])
+    const store = await open([book('a', { isbn: ISBN, title: 'Ensaio sobre a Cegueira' })])
     const onOpen = vi.fn()
-    const first = render(<AddPage store={store} lookup={lookup} onOpen={onOpen} initialIsbn={ISBN} />)
-    expect(await screen.findByText('Already in your library')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Open' }))
-    expect(onOpen).toHaveBeenCalledWith('a')
+    render(<AddPage store={store} lookup={lookup} onOpen={onOpen} initialIsbn={ISBN} />)
+    expect(await screen.findByDisplayValue('Blindness')).toBeInTheDocument()
+    await user.click(addTo('To read'))
+    expect(screen.getByRole('alert')).toHaveTextContent('This ISBN is already in your library')
+    expect(onOpen).not.toHaveBeenCalled()
     expect(store.books()).toHaveLength(1)
-    first.unmount()
-    globalThis.indexedDB = new IDBFactory()
-
-    // Same title and author, another ISBN.
-    const store2 = await open([book('b', { isbn: '9780140449136', title: 'Blindness: a novel', authors: 'José Saramago' })])
-    const onOpen2 = vi.fn()
-    render(<AddPage store={store2} lookup={lookup} onOpen={onOpen2} initialIsbn={ISBN} />)
-    await user.click(await screen.findByRole('button', { name: 'Open' }))
-    expect(onOpen2).toHaveBeenCalledWith('b')
-    expect(store2.books()).toHaveLength(1)
   })
 
   it('authorsTakeTheLibrarySpelling', async () => {
@@ -87,9 +86,11 @@ describe('AddPage', () => {
       lookupIsbn: () => Promise.resolve(found({ isbn: null, title: 'The Vegetarian', authors: ['Kang Han'] })),
     })
     render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
-    await user.click(await screen.findByRole('button', { name: 'Add' }))
+    expect(await screen.findByDisplayValue('The Vegetarian')).toBeInTheDocument()
+    await user.click(addTo('To read'))
     const added = store.books().find((b) => b.title === 'The Vegetarian')
-    expect(added).toMatchObject({ authors: 'Han Kang', status: 'TO_READ', isbn: null })
+    // The ISBN typed stays, though the source had none.
+    expect(added).toMatchObject({ authors: 'Han Kang', status: 'TO_READ', isbn: ISBN })
     expect(added?.dateAdded).toBeGreaterThan(1_000_000_000_000)
   })
 
@@ -121,7 +122,7 @@ describe('AddPage', () => {
     await waitFor(() => expect(release).toHaveLength(4))
     expect(peak).toBe(4)
     while (release.length > 0) release.shift()?.()
-    expect(await screen.findByRole('button', { name: 'Add 5 books' })).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Add 5 books to' })).toBeInTheDocument()
   })
 
   it('pasteAddsOnlyFoundAndNew', async () => {
@@ -145,7 +146,7 @@ describe('AddPage', () => {
     expect(screen.getAllByText('Already in your library')).toHaveLength(1)
     expect(screen.getByText('Not found')).toBeInTheDocument()
     expect(screen.getByText("Couldn't look this up")).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Add 1 book' }))
+    await user.click(within(screen.getByRole('group', { name: 'Add 1 book to' })).getByRole('button', { name: 'To read' }))
     expect(store.books().map((b) => b.title).sort()).toEqual(['Blindness', 'The Odyssey'])
     expect(screen.getByText('Added 1 book')).toBeInTheDocument()
   })
@@ -156,7 +157,7 @@ describe('AddPage', () => {
       lookupIsbn: () => Promise.resolve(found({ description: '<img src=x onerror=alert(1)> hello' })),
     })
     render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
-    expect(await screen.findByText('<img src=x onerror=alert(1)> hello')).toBeInTheDocument()
+    expect(await screen.findByDisplayValue('<img src=x onerror=alert(1)> hello')).toBeInTheDocument()
     expect(document.querySelector('img')).toBeNull()
   })
   it('pasteTreatsTwoSpellingsOfOneIsbnAsOne', async () => {
@@ -173,7 +174,7 @@ describe('AddPage', () => {
     )
     await user.click(screen.getByRole('button', { name: 'Look up' }))
     // The third is the same title and author under another ISBN: one book in the batch.
-    await user.click(await screen.findByRole('button', { name: 'Add 1 book' }))
+    await user.click(await pasteAdd(1, 'To read'))
     expect(store.books()).toHaveLength(1)
     expect(screen.getByText('Added 1 book')).toBeInTheDocument()
   })
@@ -183,10 +184,10 @@ describe('AddPage', () => {
     const store = await open()
     const lookup = lookupOf({ lookupIsbn: () => Promise.reject(new NotFoundWithErrors()) })
     render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
-    expect(await screen.findByText(/source couldn.t be reached/)).toBeInTheDocument()
+    expect(await screen.findByText(/a book database couldn.t be checked/)).toBeInTheDocument()
     await user.type(screen.getByLabelText('ISBNs, one per line'), '9789722015981')
     await user.click(screen.getByRole('button', { name: 'Look up' }))
-    expect(await screen.findAllByText(/source couldn.t be reached/)).toHaveLength(2)
+    expect(await screen.findByText(/source couldn.t be reached/)).toBeInTheDocument()
   })
 
   it('aDoubleClickOnAddBooksAddsOnce', async () => {
@@ -198,7 +199,7 @@ describe('AddPage', () => {
     render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
     await user.type(screen.getByLabelText('ISBNs, one per line'), ['9789722015981', '9780140449136'].join('{Enter}'))
     await user.click(screen.getByRole('button', { name: 'Look up' }))
-    const add = await screen.findByRole('button', { name: 'Add 2 books' })
+    const add = await pasteAdd(2, 'To read')
     // Two clicks before React can re-render (a fast double click).
     act(() => {
       fireEvent.click(add)
@@ -219,14 +220,14 @@ describe('AddPage', () => {
     const box = screen.getByLabelText('ISBNs, one per line')
     await user.type(box, '9789722015981')
     await user.click(screen.getByRole('button', { name: 'Look up' }))
-    await user.click(await screen.findByRole('button', { name: 'Add 1 book' }))
+    await user.click(await pasteAdd(1, 'To read'))
     expect(store.books()).toHaveLength(1)
 
     // Another list afterwards: the same page adds again.
     await user.clear(box)
     await user.type(box, '9780140449136')
     await user.click(screen.getByRole('button', { name: 'Look up' }))
-    const add = await screen.findByRole('button', { name: 'Add 1 book' })
+    const add = await pasteAdd(1, 'To read')
     expect(add).toBeEnabled()
     await user.click(add)
     expect(store.books()).toHaveLength(2)
@@ -241,7 +242,7 @@ describe('AddPage', () => {
     render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
     await user.type(screen.getByLabelText('ISBNs, one per line'), '9789722015981')
     await user.click(screen.getByRole('button', { name: 'Look up' }))
-    const add = await screen.findByRole('button', { name: 'Add 1 book' })
+    const add = await pasteAdd(1, 'To read')
     // Seen from inside the store's first write, the button is already disabled.
     let during: boolean | undefined
     const create = store.create.bind(store)
@@ -251,29 +252,6 @@ describe('AddPage', () => {
     })
     await user.click(add)
     expect(during).toBe(true)
-  })
-
-  it('longDescriptionsAreClampedWithMore', async () => {
-    const user = userEvent.setup({ delay: null })
-    const store = await open()
-    const long = 'A long story. '.repeat(60).trim()
-    let description = long
-    const lookup = lookupOf({ lookupIsbn: () => Promise.resolve(found({ description })) })
-    const first = render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
-    const text = await screen.findByText(long)
-    expect(text).toHaveClass('clamped')
-    expect(screen.getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'false')
-    await user.click(screen.getByRole('button', { name: 'More' }))
-    expect(text).not.toHaveClass('clamped')
-    expect(screen.getByRole('button', { name: 'Less' })).toHaveAttribute('aria-expanded', 'true')
-    await user.click(screen.getByRole('button', { name: 'Less' }))
-    expect(text).toHaveClass('clamped')
-    // A short one gets no toggle.
-    first.unmount()
-    description = 'Brief.'
-    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} initialIsbn={ISBN} />)
-    expect(await screen.findByText('Brief.')).not.toHaveClass('clamped')
-    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
   })
 
   it('anIsbnThatIsNotOneSaysSo', async () => {
@@ -303,7 +281,7 @@ describe('AddPage', () => {
     const store = await open()
     const lookupIsbn = vi.fn().mockResolvedValue(found())
     render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} initialIsbn="9789722015981" />)
-    expect(await screen.findByText('Blindness')).toBeInTheDocument()
+    expect(await screen.findByDisplayValue('Blindness')).toBeInTheDocument()
     expect(lookupIsbn).toHaveBeenCalledWith('9789722015981')
   })
 
@@ -315,7 +293,7 @@ describe('AddPage', () => {
         <AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} initialIsbn="9789722015981" />
       </StrictMode>,
     )
-    expect(await screen.findByText('Blindness')).toBeInTheDocument()
+    expect(await screen.findByDisplayValue('Blindness')).toBeInTheDocument()
     expect(lookupIsbn).toHaveBeenCalledTimes(1)
   })
 
@@ -323,15 +301,15 @@ describe('AddPage', () => {
     const store = await open()
     render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} onScan={vi.fn()} />)
     const ways = screen.getAllByRole('region').filter((r) => r.classList.contains('add-way'))
-    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Enter ISBN manually', 'Add an ebook'])
-    expect(within(ways[0]).getByRole('button', { name: 'Scan with the camera' })).toBeInTheDocument()
-    expect(within(ways[1]).getByRole('button', { name: 'Enter ISBN manually' })).toBeInTheDocument()
-    expect(within(ways[2]).getByRole('button', { name: 'Add an ebook' })).toBeDisabled()
+    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Add an ebook'])
+    expect(within(ways[1]).getByRole('button', { name: 'Add an ebook' })).toBeDisabled()
+    const form = screen.getByRole('region', { name: 'Book details' })
     const paste = screen.getByLabelText('ISBNs, one per line')
-    expect(ways[2].compareDocumentPosition(paste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ways[1].compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(form.compareDocumentPosition(paste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(form).getByRole('button', { name: 'Enter ISBN manually' })).toBeInTheDocument()
     // No search box on this page.
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('ISBN or title')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
   })
 
@@ -354,7 +332,8 @@ describe('AddPage', () => {
     expect(within(pad).getByLabelText('The check digit is right')).toBeInTheDocument()
     await user.click(within(pad).getByRole('button', { name: 'Look up' }))
     expect(lookupIsbn).toHaveBeenCalledWith('9789720047144')
-    expect(await screen.findByText('O Primo Basílio')).toBeInTheDocument()
+    expect(await screen.findByDisplayValue('O Primo Basílio')).toBeInTheDocument()
+    expect(screen.getByLabelText('ISBN')).toHaveValue('9789720047144')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
@@ -373,5 +352,76 @@ describe('AddPage', () => {
     await user.click(within(pad).getByRole('button', { name: 'Delete last digit' }))
     expect(within(pad).queryByRole('alert')).not.toBeInTheDocument()
     expect(lookupIsbn).not.toHaveBeenCalled()
+  })
+  it('aFoundBookFillsOnlyTheEmptyFields', async () => {
+    const user = userEvent.setup({ delay: null })
+    const store = await open()
+    const lookupIsbn = vi.fn(() => Promise.resolve(found({ publisher: 'Caminho', translator: 'X' })))
+    render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} />)
+    await user.type(screen.getByLabelText('Title *'), 'Ensaio sobre a Cegueira')
+    await user.type(screen.getByLabelText('ISBN'), ISBN)
+    expect(await screen.findByDisplayValue('Caminho')).toBeInTheDocument()
+    // What was typed stays; the rest is filled in.
+    expect(screen.getByLabelText('Title *')).toHaveValue('Ensaio sobre a Cegueira')
+    expect(screen.getByLabelText('Authors')).toHaveValue('José Saramago')
+    expect(screen.getByLabelText('Year')).toHaveValue(1995)
+    // A complete ISBN is asked for once, however it was typed.
+    expect(lookupIsbn).toHaveBeenCalledTimes(1)
+  })
+
+  it('aBookNotFoundIsTypedInAndAddedToToBuy', async () => {
+    const user = userEvent.setup({ delay: null })
+    const store = await open()
+    const onOpen = vi.fn()
+    render(<AddPage store={store} lookup={lookupOf({})} onOpen={onOpen} />)
+    await user.type(screen.getByLabelText('ISBN'), ISBN)
+    expect(await screen.findByText('Book not found — enter the details manually')).toBeInTheDocument()
+    await user.click(addTo('To buy'))
+    expect(screen.getByRole('alert')).toHaveTextContent('Title is required')
+    await user.type(screen.getByLabelText('Title *'), 'Blindness')
+    await user.type(screen.getByLabelText('Notes (private)'), 'From the fair')
+    await user.click(screen.getByRole('button', { name: '4 stars' }))
+    await user.click(addTo('To buy'))
+    const added = store.books()[0]
+    expect(added).toMatchObject({ title: 'Blindness', isbn: ISBN, status: 'WISHLIST', notes: 'From the fair', rating: 4 })
+    expect(onOpen).toHaveBeenCalledWith(added.id)
+  })
+
+  it('aBookAddedAsReadHasNoReadDate', async () => {
+    const user = userEvent.setup({ delay: null })
+    const store = await open()
+    render(<AddPage store={store} lookup={lookupOf({ lookupIsbn: () => Promise.resolve(found()) })} onOpen={vi.fn()} initialIsbn={ISBN} />)
+    expect(await screen.findByDisplayValue('Blindness')).toBeInTheDocument()
+    await user.click(addTo('Read'))
+    expect(store.books()[0]).toMatchObject({ status: 'READ', dateRead: null, dateStarted: null })
+  })
+
+  it('aChosenPhotoBecomesTheCover', async () => {
+    const user = userEvent.setup({ delay: null })
+    const store = await open()
+    const upload = vi.fn(async () => ({ error: null as { message: string } | null }))
+    const storage: CoverStorage = { from: () => ({ upload, createSignedUrls: vi.fn() }) }
+    const shrink = vi.fn(async (f: Blob) => f)
+    globalThis.URL.createObjectURL ??= () => 'blob:x'
+    globalThis.URL.revokeObjectURL ??= () => {}
+    render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} storage={storage} shrink={shrink} />)
+    await user.type(screen.getByLabelText('Title *'), 'Mine')
+    await user.upload(screen.getByLabelText('Choose photo'), new File(['x'], 'c.jpg', { type: 'image/jpeg' }))
+    expect(await screen.findByText('Cover photo')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Cover URL')).not.toBeInTheDocument()
+    await user.click(addTo('To read'))
+    await waitFor(() => expect(store.books()[0].coverUrl).toBe('photo'))
+    expect(upload).toHaveBeenCalledWith(`u1/${store.books()[0].id}.jpg`, expect.any(Blob), expect.anything())
+  })
+
+  it('pastedBooksGoToTheShelfChosen', async () => {
+    const user = userEvent.setup({ delay: null })
+    const store = await open()
+    const lookup = lookupOf({ lookupIsbn: (isbn) => Promise.resolve(found({ isbn, title: `T${isbn}`, authors: [`A${isbn}`] })) })
+    render(<AddPage store={store} lookup={lookup} onOpen={vi.fn()} />)
+    await user.type(screen.getByLabelText('ISBNs, one per line'), ['9789722015981', '9780140449136'].join('{Enter}'))
+    await user.click(screen.getByRole('button', { name: 'Look up' }))
+    await user.click(await pasteAdd(2, 'Read'))
+    expect(store.books().map((b) => [b.status, b.dateRead])).toEqual([['READ', null], ['READ', null]])
   })
 })

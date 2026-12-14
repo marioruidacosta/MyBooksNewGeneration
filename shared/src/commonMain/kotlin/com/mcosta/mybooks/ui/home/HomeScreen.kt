@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -114,6 +115,8 @@ fun HomeScreen(
     onNotInterested: (String) -> Unit = {},
     onSeeAllSuggestions: () -> Unit = {},
     onAddManually: () -> Unit,
+    /** Paste a list of ISBNs; left out, the menu hasn't it. */
+    onPasteIsbns: (() -> Unit)? = null,
     /** Scan books, one or several in a row. */
     onScan: () -> Unit,
     /** A pinned tag's books. */
@@ -181,6 +184,13 @@ fun HomeScreen(
                         leadingIcon = { Icon(Icons.Filled.Edit, null) },
                         onClick = { addMenuOpen = false; onAddManually() },
                     )
+                    onPasteIsbns?.let { paste ->
+                        DropdownMenuItem(
+                            text = { Text("Paste ISBNs") },
+                            leadingIcon = { Icon(Icons.Filled.ContentPaste, null) },
+                            onClick = { addMenuOpen = false; paste() },
+                        )
+                    }
                     if (onAddEbook != null) DropdownMenuItem(
                         text = { Text("Add an ebook") },
                         leadingIcon = { Icon(Icons.Filled.FileOpen, null) },
