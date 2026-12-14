@@ -301,13 +301,16 @@ describe('AddPage', () => {
     const store = await open()
     render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} onScan={vi.fn()} />)
     const ways = screen.getAllByRole('region').filter((r) => r.classList.contains('add-way'))
-    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Add an ebook'])
-    expect(within(ways[1]).getByRole('button', { name: 'Add an ebook' })).toBeDisabled()
+    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Enter ISBN manually', 'Add an ebook'])
+    expect(within(ways[2]).getByRole('button', { name: 'Add an ebook' })).toBeDisabled()
+    // The book's details open only when asked for, as the app's Enter manually.
+    expect(screen.queryByRole('region', { name: 'Book details' })).not.toBeInTheDocument()
+    await userEvent.setup().click(within(ways[1]).getByRole('button', { name: 'Enter ISBN manually' }))
     const form = screen.getByRole('region', { name: 'Book details' })
     const paste = screen.getByLabelText('ISBNs, one per line')
-    expect(ways[1].compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(ways[2].compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(form.compareDocumentPosition(paste) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(form).getByRole('button', { name: 'Enter ISBN manually' })).toBeInTheDocument()
+    expect(within(form).getByRole('button', { name: 'Enter ISBN with the keypad' })).toBeInTheDocument()
     // No search box on this page.
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
@@ -325,6 +328,7 @@ describe('AddPage', () => {
     const user = userEvent.setup()
     render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN with the keypad' }))
     const pad = screen.getByRole('dialog', { name: 'Enter ISBN' })
     await user.click(within(pad).getByRole('button', { name: '978-' }))
     for (const d of '9720047144') await user.click(within(pad).getByRole('button', { name: d }))
@@ -343,6 +347,7 @@ describe('AddPage', () => {
     const user = userEvent.setup()
     render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} />)
     await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN with the keypad' }))
     const pad = screen.getByRole('dialog', { name: 'Enter ISBN' })
     await user.click(within(pad).getByRole('button', { name: '979-' }))
     await user.click(within(pad).getByRole('button', { name: '978-' }))
@@ -358,6 +363,7 @@ describe('AddPage', () => {
     const store = await open()
     const lookupIsbn = vi.fn(() => Promise.resolve(found({ publisher: 'Caminho', translator: 'X' })))
     render(<AddPage store={store} lookup={lookupOf({ lookupIsbn })} onOpen={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
     await user.type(screen.getByLabelText('Title *'), 'Ensaio sobre a Cegueira')
     await user.type(screen.getByLabelText('ISBN'), ISBN)
     expect(await screen.findByDisplayValue('Caminho')).toBeInTheDocument()
@@ -374,6 +380,7 @@ describe('AddPage', () => {
     const store = await open()
     const onOpen = vi.fn()
     render(<AddPage store={store} lookup={lookupOf({})} onOpen={onOpen} />)
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
     await user.type(screen.getByLabelText('ISBN'), ISBN)
     expect(await screen.findByText('Book not found — enter the details manually')).toBeInTheDocument()
     await user.click(addTo('To buy'))
@@ -396,6 +403,19 @@ describe('AddPage', () => {
     expect(store.books()[0]).toMatchObject({ status: 'READ', dateRead: null, dateStarted: null })
   })
 
+  it('theCoverPlaceholderShowsTheTitleTyped', async () => {
+    const user = userEvent.setup({ delay: null })
+    const store = await open()
+    render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    expect(screen.getByRole('img', { name: 'Cover of New book' })).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Title *'), 'Mine')
+    expect(screen.getByRole('img', { name: 'Cover of Mine' })).toBeInTheDocument()
+    // Take photo and Choose photo sit under the cover.
+    const cover = screen.getByRole('img', { name: 'Cover of Mine' })
+    expect(cover.compareDocumentPosition(screen.getByRole('button', { name: 'Take photo' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('aChosenPhotoBecomesTheCover', async () => {
     const user = userEvent.setup({ delay: null })
     const store = await open()
@@ -405,6 +425,7 @@ describe('AddPage', () => {
     globalThis.URL.createObjectURL ??= () => 'blob:x'
     globalThis.URL.revokeObjectURL ??= () => {}
     render(<AddPage store={store} lookup={lookupOf({})} onOpen={vi.fn()} storage={storage} shrink={shrink} />)
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
     await user.type(screen.getByLabelText('Title *'), 'Mine')
     await user.upload(screen.getByLabelText('Choose photo'), new File(['x'], 'c.jpg', { type: 'image/jpeg' }))
     expect(await screen.findByText('Cover photo')).toBeInTheDocument()
