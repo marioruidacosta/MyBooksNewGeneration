@@ -47,6 +47,7 @@ export class ScanSession {
   private chain: Promise<void> = Promise.resolve()
   private status: Status = 'TO_READ'
   private covers = 0
+  private manual = 0
 
   constructor(
     private readonly store: LibraryStore,
@@ -152,6 +153,13 @@ export class ScanSession {
       await next
     }
     return key
+  }
+
+  /** A book added from Enter ISBN manually (onto a shelf: already at its end), listed with the scanned ones. */
+  addedByHand(bookId: string): void {
+    this.push(`manual-${String(++this.manual)}`)
+    this.list = this.list.map((i, n) => (n === 0 ? { ...i, result: 'added', bookId } : i))
+    this.notify()
   }
 
   /** A catalogue book with the same title and first author that knows more (publisher, year or ISBN); a quiet check. */

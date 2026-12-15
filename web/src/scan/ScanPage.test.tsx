@@ -139,16 +139,47 @@ describe('the scan page', () => {
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
-  it('noCameraSaysSoAndTheKeypadStillWorks', async () => {
+  it('noCameraSaysSoAndEnterIsbnManuallyStillWorks', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ refuse: true }))
     expect(await screen.findByRole('alert')).toHaveTextContent("The camera isn't available")
     await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    // Its own screen over the scan, as from the Add page: the book's details, ISBN and Look up.
+    const screenOver = screen.getByRole('dialog', { name: 'Enter ISBN manually' })
+    await user.click(within(screenOver).getByRole('button', { name: 'Enter ISBN with the keypad' }))
     const pad = screen.getByRole('dialog', { name: 'Enter ISBN' })
     await user.click(within(pad).getByRole('button', { name: '978-' }))
     for (const d of '0441013593') await user.click(within(pad).getByRole('button', { name: d }))
     await user.click(within(pad).getByRole('button', { name: 'Look up' }))
+    expect(await within(screenOver).findByDisplayValue('Dune')).toBeInTheDocument()
+    await user.click(within(within(screenOver).getByRole('group', { name: 'Add to' })).getByRole('button', { name: 'To read' }))
+    // Back on the scan, the book is listed with the scanned ones.
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Enter ISBN manually' })).not.toBeInTheDocument())
+    expect(screen.getByRole('list', { name: 'Scanned books' })).toHaveTextContent('Dune')
+    expect(store.books().find((b) => b.isbn === DUNE)?.status).toBe('TO_READ')
+  })
+
+  it('backFromEnterIsbnManuallyKeepsTheScannedBooks', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ codes: [DUNE] }))
     expect(await screen.findByText('Dune')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Enter ISBN manually' })).getByRole('button', { name: '← Back' }))
+    expect(screen.queryByRole('dialog', { name: 'Enter ISBN manually' })).not.toBeInTheDocument()
+    expect(screen.getByText('Dune')).toBeInTheDocument()
+  })
+
+  it('onAShelfABookEnteredByHandGoesOnTheShelf', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ refuse: true }), { shelfId: 's1', title: 'Shelf A1' })
+    await user.click(screen.getByRole('button', { name: 'Enter ISBN manually' }))
+    const over = screen.getByRole('dialog', { name: 'Enter ISBN manually' })
+    const addTo = within(over).getByRole('group', { name: 'Add to' })
+    // In your hands on a shelf: no To buy, as the app's.
+    expect(within(addTo).getAllByRole('button').map((b) => b.textContent)).toEqual(['To read', 'Read'])
+    await user.type(within(over).getByLabelText('Title *'), 'Mine')
+    await user.click(within(addTo).getByRole('button', { name: 'Read' }))
+    await waitFor(() => expect(store.books().find((b) => b.title === 'Mine')).toMatchObject({ shelfId: 's1', status: 'READ', dateRead: null }))
   })
 
   it('aCameraThatWontPlayByItselfOffersAStartButton', async () => {

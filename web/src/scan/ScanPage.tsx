@@ -1,5 +1,6 @@
-import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { defaultLookup, normalizeIsbn, type Lookup } from '../add/lookup'
+import { ManualAdd } from '../add/ManualAdd'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
 import { CoverContext } from '../covers/storage'
 import { STATUS_LABELS } from '../library/filters'
@@ -8,7 +9,6 @@ import type { LibraryStore } from '../sync/store'
 import { browserDevices, COVER_FRAME, ISBN_FRAME, type CoverReader, type ScanDevices, type TextReader } from './camera'
 import { guessTitleAuthor } from './coverGuess'
 import { findIsbn, isBookBarcode } from './isbnFinder'
-import { IsbnKeypad } from './IsbnKeypad'
 import { ScanSession, type CoverUpload, type ScanItem } from './session'
 
 /** How often the frame is tried for a barcode. */
@@ -67,12 +67,14 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
   const items = useSyncExternalStore((fn) => session.subscribe(fn), () => session.items())
   useSyncExternalStore(store.subscribe, () => store.books())
   const [cameraError, setCameraError] = useState<string | null>(null)
-  const [keypad, setKeypad] = useState(false)
+  // Enter ISBN manually: its screen over this one, so the books scanned so far stay listed.
+  const [manual, setManual] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
+  const closeManual = useCallback(() => setManual(false), [])
   // Cover mode: one photo of the front cover, for books with no barcode and no printed ISBN.
   const [coverMode, setCoverMode] = useState(false)
   const reading = useRef(true)
-  reading.current = !coverMode
+  reading.current = !coverMode && !manual
   const coverReader = useRef<Promise<CoverReader> | null>(null)
   const [shooting, setShooting] = useState(false)
   const [review, setReview] = useState<{ photo: Blob; title: string; authors: string } | null>(null)
@@ -255,10 +257,22 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       )}
       {cameraError && <p className="error" role="alert">{cameraError}</p>}
       <div className="scan-actions">
-        <button type="button" onClick={() => setKeypad(true)}>Enter ISBN manually</button>
+        <button type="button" onClick={() => setManual(true)}>Enter ISBN manually</button>
         <button type="button" className="primary" onClick={onDone}>Done</button>
       </div>
-      {keypad && <IsbnKeypad onLookUp={(isbn) => void session.scanned(isbn)} onClose={() => setKeypad(false)} />}
+      {manual && (
+        <ManualAdd
+          store={store}
+          lookup={lookup}
+          shelfId={shelfId}
+          over
+          onBack={closeManual}
+          onAdded={(id) => {
+            session.addedByHand(id)
+            setManual(false)
+          }}
+        />
+      )}
       <ul className="scan-list" aria-label="Scanned books">
         {items.map((item) => {
           const book = item.bookId ? store.book(item.bookId) : undefined

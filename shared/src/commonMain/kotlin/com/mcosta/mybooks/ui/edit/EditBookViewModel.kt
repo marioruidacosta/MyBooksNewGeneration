@@ -45,7 +45,10 @@ data class EditState(
     val error: String? = null,
     val saving: Boolean = false,
     val savedId: Long? = null,
-)
+) {
+    /** Look up is offered once the ISBN field holds a complete, valid ISBN, and not while one is being looked up. */
+    val canLookUp: Boolean get() = !loading && Isbn.normalize(form.isbn) != null
+}
 
 /** Add a new book ([bookId] null, optionally pre-filled by looking up [isbn]) or edit an existing one. */
 class EditBookViewModel(
@@ -110,6 +113,16 @@ class EditBookViewModel(
         update { it.copy(isbn = text) }
         val isbn = Isbn.normalize(text) ?: return
         if (isbn == filledFrom) return
+        lookUpBlanks(isbn)
+    }
+
+    /** Look up, beside the ISBN field: the ISBN in it is asked for again, even one already looked up. */
+    fun lookUp() {
+        if (!_state.value.canLookUp) return
+        lookUpBlanks(Isbn.normalize(_state.value.form.isbn) ?: return)
+    }
+
+    private fun lookUpBlanks(isbn: String) {
         filledFrom = isbn
         _state.update { it.copy(loading = true, message = null) }
         viewModelScope.launch {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { grouped, press, verdict, type Keypad } from './keypad'
+import { fromText, grouped, press, verdict, type Keypad } from './keypad'
 
 const typed = (keys: Parameters<typeof press>[1][], from: Keypad = { digits: '' }) => keys.reduce(press, from)
 
@@ -26,6 +26,15 @@ describe('the ISBN keypad', () => {
     expect(grouped({ digits: '9789720047144' })).toBe('978 972 004714 4')
     expect(grouped({ digits: '97897200' })).toBe('978 972 00')
     expect(grouped({ digits: '9720047143' })).toBe('9 720 04714 3')
+  })
+
+  it('pastedTextKeepsOnlyTheIsbn', () => {
+    expect(fromText('ISBN 978-972-0047-14-4').digits).toBe('9789720047144')
+    expect(fromText('ISBN-13: 9789720047144').digits).toBe('9789720047144')
+    expect(fromText('isbn-10: 972-0-04714-x').digits).toBe('972004714X')
+    // As on the keys: no more than 13, and an X only as the 10th.
+    expect(fromText('97897200471449999').digits).toBe('9789720047144')
+    expect(fromText('9X72').digits).toBe('972')
   })
 
   it('saysWhenTheNumberIsRightOrWrong', () => {
