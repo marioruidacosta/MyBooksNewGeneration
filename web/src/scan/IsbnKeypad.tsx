@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { normalizeIsbn } from '../add/lookup'
 import { Dialog } from '../community/ui'
-import { grouped, press, verdict, type Keypad, type KeypadKey } from './keypad'
+import { fromText, grouped, press, verdict, type Keypad, type KeypadKey } from './keypad'
 
 const ROWS: KeypadKey[][] = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['X', '0', 'back']]
 
@@ -22,8 +22,19 @@ export function IsbnKeypad({ onLookUp, onClose }: { onLookUp: (isbn13: string) =
   return (
     <Dialog title="Enter ISBN" onClose={onClose}>
       <div className="isbn-pad">
-        <p className="isbn-pad__number" aria-live="polite">
-          <span>{grouped(pad) || 'ISBN'}</span>
+        <p className="isbn-pad__number">
+          {/* A box to paste into (hold, then Paste); the page's keys type, so a phone's own keyboard stays down. */}
+          <input
+            aria-label="ISBN"
+            inputMode="none"
+            autoComplete="off"
+            spellCheck={false}
+            value={grouped(pad)}
+            onChange={(e) => setPad(fromText(e.target.value))}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') lookUp()
+            }}
+          />
           {state === 'right' && <span className="isbn-pad__ok" aria-label="The check digit is right">✓</span>}
         </p>
         {state === 'wrong' && (

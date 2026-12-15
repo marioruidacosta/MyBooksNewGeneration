@@ -6,6 +6,7 @@ import { findShelf } from './physical/model'
 import { photoCopies } from './share/photoCopies'
 import {
   Link,
+  Navigate,
   Outlet,
   RouterProvider,
   createRootRouteWithContext,
@@ -18,6 +19,7 @@ import { SignIn } from './auth/SignIn'
 import { signOut } from './auth/signOut'
 import { useSession } from './auth/useSession'
 import { AddPage } from './add/AddPage'
+import { ManualAdd } from './add/ManualAdd'
 import { BookPage } from './book/BookPage'
 import { CoverContext } from './covers/storage'
 import { JumpBox } from './jump/JumpBox'
@@ -96,7 +98,7 @@ function Jump({ store, compact }: { store: Store; compact: boolean }) {
       books={books}
       compact={compact}
       onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
-      onAddIsbn={(isbn) => void navigate({ to: '/add', search: { isbn } })}
+      onAddIsbn={(isbn) => void navigate({ to: '/add/manual', search: { isbn } })}
     />
   )
 }
@@ -226,14 +228,30 @@ function AddRoute() {
   const store = useStore()
   const navigate = useNavigate()
   const { isbn } = addRoute.useSearch()
+  // An older link with an ISBN goes to Enter ISBN manually, which looks it up.
+  if (isbn !== undefined) return <Navigate to="/add/manual" search={{ isbn }} replace />
   return (
     <AddPage
-      key={isbn ?? ''}
       store={store}
-      initialIsbn={isbn}
+      onManual={() => void navigate({ to: '/add/manual', search: {} })}
       onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
       onScan={() => void navigate({ to: '/scan' })}
       onRead={(id) => void navigate({ to: '/book/$id/read', params: { id } })}
+    />
+  )
+}
+
+function ManualAddRoute() {
+  const store = useStore()
+  const navigate = useNavigate()
+  const { isbn } = manualAddRoute.useSearch()
+  return (
+    <ManualAdd
+      key={isbn ?? ''}
+      store={store}
+      initialIsbn={isbn}
+      onBack={() => void navigate({ to: '/add' })}
+      onAdded={(id) => void navigate({ to: '/book/$id', params: { id } })}
     />
   )
 }
@@ -619,6 +637,14 @@ const addRoute = createRoute({
     typeof search.isbn === 'string' && search.isbn !== '' ? { isbn: search.isbn } : {},
   component: AddRoute,
 })
+const manualAddRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/add/manual',
+  beforeLoad: requireSession,
+  validateSearch: (search: Record<string, unknown>): { isbn?: string } =>
+    typeof search.isbn === 'string' && search.isbn !== '' ? { isbn: search.isbn } : {},
+  component: ManualAddRoute,
+})
 const importRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/import',
@@ -795,7 +821,7 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
 
 const router = createRouter({
   routeTree,

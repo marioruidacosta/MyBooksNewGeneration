@@ -149,6 +149,7 @@ fun EditBookScreen(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Field("ISBN", f.isbn, modifier = Modifier.weight(1f), keyboardOptions = isbnKeyboardOptions) { v -> viewModel.isbnChanged(v) }
                 IconButton(onClick = { typingIsbn = true }) { Icon(Icons.Filled.Dialpad, "Enter ISBN with the keypad") }
+                TextButton(onClick = viewModel::lookUp, enabled = state.canLookUp) { Text("Look up") }
             }
             if (typingIsbn) IsbnKeypadSheet(onLookUp = viewModel::useIsbn, onDismiss = { typingIsbn = false })
             Field("Publisher", f.publisher) { v -> viewModel.update { it.copy(publisher = v) } }

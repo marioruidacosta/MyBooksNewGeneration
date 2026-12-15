@@ -638,8 +638,6 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .add-form { display: grid; gap: 0.875rem; margin-bottom: 1.5rem; padding: 1rem 1rem 0; border: 1px solid var(--rule); border-radius: var(--radius); }
 .add-form .field input, .add-form .field textarea { width: 100%; }
 .add-form__top { display: flex; gap: 1rem; align-items: flex-start; }
-/* Scrolled to when it opens, it stops below the sticky top bar. */
-.add-form-anchor { scroll-margin-top: 4.5rem; }
 .add-form__cover { flex: none; min-width: 5rem; display: grid; justify-items: center; gap: 0.125rem; }
 .add-form__cover img, .add-form__cover .generated-cover { width: 5rem; height: 7.5rem; object-fit: cover; border-radius: 3px; margin-bottom: 0.25rem; }
 .add-form__cover button { padding: 0.25rem 0.375rem; font-size: 0.8125rem; min-height: 0; white-space: nowrap; }
@@ -663,6 +661,18 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 }
 /* One row on a phone, as the app's: the three buttons share what's left after "Add to:". */
 .add-form .add-to button { flex: 1; padding-inline: 0.5rem; white-space: nowrap; }
+/* Enter ISBN manually: a screen of its own, Back and its title above the book's details. Over a scan it covers the whole
+   screen, the tab bar too, and scrolls by itself; Add to then sits at the screen's foot. */
+.manual-add__bar { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; }
+.manual-add__bar h1 { margin: 0; font-size: 1.5rem; }
+.manual-add__bar button { padding-inline: 0.5rem; }
+.manual-add--over {
+  position: fixed; inset: 0; z-index: 30; overflow-y: auto; overscroll-behavior: contain; background: var(--paper);
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) 0 max(1rem, env(safe-area-inset-left));
+}
+.manual-add--over:focus { outline: none; }
+.manual-add--over .add-form { max-width: 40rem; margin-inline: auto; }
+.manual-add--over .add-form .add-to { bottom: 0; padding-bottom: max(0.75rem, env(safe-area-inset-bottom)); }
 /* The ebook picked: what it is, then what to do with it. */
 .add-ebook { display: grid; gap: 0.5rem; overflow-wrap: anywhere; }
 .add-ebook:empty { display: none; }
@@ -1434,6 +1444,11 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
   padding: 0.625rem 0.75rem; border: 1px solid var(--rule-strong); border-radius: var(--radius); background: var(--field);
   font-size: 1.375rem; font-variant-numeric: tabular-nums; letter-spacing: 0.04em; min-height: 3rem;
 }
+.isbn-pad__number input {
+  flex: 1; min-width: 0; padding: 0; border: 0; background: none; color: inherit; outline: none;
+  font: inherit; letter-spacing: inherit; font-variant-numeric: inherit;
+}
+.isbn-pad__number:focus-within { outline: 2px solid var(--teal); outline-offset: 1px; }
 .isbn-pad__ok { color: var(--status-reading); font-weight: 700; }
 .isbn-pad__prefixes { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.5rem; }
 .isbn-pad__keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin-bottom: 0.75rem; }

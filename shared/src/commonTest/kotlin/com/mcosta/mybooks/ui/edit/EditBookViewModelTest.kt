@@ -11,6 +11,7 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -231,6 +232,26 @@ class EditBookViewModelTest : MainDispatcherTest() {
         // The same ISBN again (a field redrawn) isn't looked up twice.
         vm.isbnChanged("9780441013593")
         assertEquals(1, asked)
+    }
+
+    @Test
+    fun lookUpAsksAgainForTheIsbnInTheField() = runTest {
+        var asked = 0
+        val counting = BookRepository(FakeBookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult { asked++; return LookupResult.NotFound }
+        })
+        val vm = EditBookViewModel(counting, bookId = null, isbn = null)
+        assertFalse(vm.state.value.canLookUp)
+        vm.isbnChanged("9780441013593")
+        assertEquals(1, asked)
+        assertTrue(vm.state.value.canLookUp)
+        // Look up asks again, even for the ISBN already looked up.
+        vm.lookUp()
+        assertEquals(2, asked)
+        vm.isbnChanged("97804410135")
+        assertFalse(vm.state.value.canLookUp)
+        vm.lookUp()
+        assertEquals(2, asked)
     }
 
     @Test

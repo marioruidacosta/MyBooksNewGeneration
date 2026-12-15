@@ -3,6 +3,7 @@ import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
 import { GeneratedCover } from '../covers/generated'
 import type { CoverStorage } from '../covers/storage'
 import { STATUS_LABELS } from '../library/filters'
+import { placeAtEnd } from '../physical/places'
 import { IsbnKeypad } from '../scan/IsbnKeypad'
 import { supabase } from '../supabase'
 import { BOOK_LIMITS } from '../sync/limits'
@@ -64,6 +65,8 @@ type Props = {
   onOpen: (id: string) => void
   /** An ISBN to look up as the form opens (from the jump box). */
   initialIsbn?: string
+  /** Onto a physical shelf: the book goes at the end of it, and To buy isn't offered (as the app's). */
+  shelfId?: string
   /** Where cover photos go; the real storage unless a test brings its own. */
   storage?: CoverStorage
   shrink?: (file: Blob) => Promise<Blob>
@@ -73,7 +76,7 @@ type Props = {
  * A new book, as the app's Add book: a complete ISBN (typed, or from the keypad) is looked up and what's found fills
  * only the fields still empty; then To read, To buy or Read adds it and opens it.
  */
-export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
+export function AddBookForm({ store, lookup, onOpen, initialIsbn, shelfId, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
   const [form, setForm] = useState<Form>(EMPTY)
   const [looking, setLooking] = useState(false)
   const [message, setMessage] = useState('')
@@ -98,6 +101,16 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supa
     update({ isbn: value })
     const isbn = normalizeIsbn(value)
     if (!isbn || isbn === filledFrom.current) return
+    lookUpBlanks(isbn)
+  }
+
+  /** Look up, beside the field: the ISBN in it is asked for again, even one already looked up. */
+  const lookUp = () => {
+    const isbn = normalizeIsbn(form.isbn)
+    if (isbn && !looking) lookUpBlanks(isbn)
+  }
+
+  const lookUpBlanks = (isbn: string) => {
     filledFrom.current = isbn
     setMessage('')
     setLooking(true)
@@ -168,6 +181,7 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supa
       series: text(form.series, BOOK_LIMITS.series), seriesNumber: text(form.seriesNumber, BOOK_LIMITS.series_number),
     })
     // The book is added either way; a photo that can't be uploaded can be added again from the book's page.
+    if (shelfId !== undefined) placeAtEnd(store, id, shelfId)
     if (photo) await uploadCover(store.owner, id, photo.blob, store, storage).catch(() => undefined)
     onOpen(id)
   }
@@ -236,7 +250,19 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supa
       <div className="add-form__isbn">
         <label className="field">
           <span>ISBN</span>
-          <input inputMode="numeric" value={form.isbn} maxLength={BOOK_LIMITS.isbn + 4} onChange={(e) => isbnChanged(e.target.value)} />
+          <input
+            inputMode="numeric"
+            enterKeyHint="search"
+            value={form.isbn}
+            maxLength={BOOK_LIMITS.isbn + 4}
+            onChange={(e) => isbnChanged(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                lookUp()
+              }
+            }}
+          />
         </label>
         <button type="button" className="quiet add-form__keypad" aria-label="Enter ISBN with the keypad" onClick={() => setKeypad(true)}>
           <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true" focusable="false">
@@ -244,6 +270,9 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supa
             {[3, 9, 15].flatMap((y) => [6, 12, 18].map((x) => <circle key={`${String(x)}-${String(y)}`} cx={x} cy={y} r="2" />))}
             <circle cx="12" cy="21" r="2" />
           </svg>
+        </button>
+        <button type="button" disabled={looking || !normalizeIsbn(form.isbn)} onClick={lookUp}>
+          Look up
         </button>
       </div>
       {keypad && <IsbnKeypad onLookUp={(isbn) => isbnChanged(isbn)} onClose={() => setKeypad(false)} />}
@@ -272,7 +301,7 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, storage = supa
       {field('Notes (private)', 'notes', { area: true, limit: BOOK_LIMITS.notes })}
       <div className="add-to" role="group" aria-label="Add to">
         <span>Add to:</span>
-        {ADD_TO.map((status, i) => (
+        {(shelfId === undefined ? ADD_TO : ADD_TO.filter((s) => s !== 'WISHLIST')).map((status, i) => (
           <button key={status} type="button" className={i === 0 ? 'primary' : undefined} disabled={looking || adding} onClick={() => void add(status)}>
             {STATUS_LABELS[status]}
           </button>
