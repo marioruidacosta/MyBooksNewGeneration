@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 
 class TasteProfileTest {
     private var id = 1L
-    private fun read(title: String, author: String, rating: Int? = null, publisher: String? = null, dateRead: Long = id) =
+    private fun read(title: String, author: String, rating: Int? = null, publisher: String? = null, dateRead: Long? = id) =
         Book(id = id++, title = title, authors = author, rating = rating, publisher = publisher, status = ReadingStatus.READ, dateRead = dateRead)
     private fun owned(title: String, author: String, publisher: String?, status: ReadingStatus = ReadingStatus.TO_READ) =
         Book(id = id++, title = title, authors = author, publisher = publisher, status = status)
@@ -61,5 +61,18 @@ class TasteProfileTest {
         assertEquals(emptyList(), p.favourites)
         assertEquals(emptyList(), p.authors)
         assertEquals(emptyList(), p.publishers)
+    }
+
+    @Test
+    fun readBooksWithAndWithoutAReadDateSortTogether() {
+        // A book added as Read has no read date; next to dated ones the sorting crashed the app at start.
+        val dated = read("Dune", "Frank Herbert", rating = 5, dateRead = 1_000L)
+        val undated = read("Emma", "Jane Austen", rating = 5, dateRead = null)
+        val unrated = listOf(read("Stoner", "John Williams", dateRead = null), read("Ulysses", "James Joyce", dateRead = 2_000L))
+        val profile = tasteProfile(listOf(undated, dated) + unrated)
+        assertEquals(listOf("Dune", "Emma"), profile.favourites.map { it.title })
+        assertEquals(listOf("Ulysses", "Stoner"), tasteProfile(unrated).favourites.map { it.title })
+        val sameAuthor = listOf(read("Persuasion", "Jane Austen", rating = 4, dateRead = null), read("Sanditon", "Jane Austen", rating = 4, dateRead = 3_000L))
+        assertEquals("Sanditon", tasteProfile(sameAuthor).authors.single().because.title)
     }
 }

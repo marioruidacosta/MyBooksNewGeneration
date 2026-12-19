@@ -26,15 +26,16 @@ data class TasteProfile(
 private val NO_PUBLISHER = Regex("""\bs\.\s?n\.""", RegexOption.IGNORE_CASE)
 
 fun tasteProfile(books: List<Book>): TasteProfile {
+    // No read date (a book added as Read) sorts as 0L: a Long, as the dates are, or the comparison crashes.
     val read = books.filter { it.status == ReadingStatus.READ }
     val rated = read.filter { (it.rating ?: 0) >= 4 }
-        .sortedWith(compareByDescending<Book> { it.rating }.thenByDescending { it.dateRead ?: 0 })
-    val favourites = rated.ifEmpty { read.sortedByDescending { it.dateRead ?: 0 } }
+        .sortedWith(compareByDescending<Book> { it.rating }.thenByDescending { it.dateRead ?: 0L })
+    val favourites = rated.ifEmpty { read.sortedByDescending { it.dateRead ?: 0L } }
 
     val authors = read.groupBy { authorKey(firstAuthor(it)) }
         .filterKeys { it.isNotEmpty() }
         .map { (_, theirs) ->
-            val best = theirs.sortedWith(compareByDescending<Book> { it.rating ?: 0 }.thenByDescending { it.dateRead ?: 0 }).first()
+            val best = theirs.sortedWith(compareByDescending<Book> { it.rating ?: 0 }.thenByDescending { it.dateRead ?: 0L }).first()
             FavouriteAuthor(firstAuthor(best), theirs.sumOf { weight(it.rating) }, best)
         }
         .filter { it.weight > 0 }
