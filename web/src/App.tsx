@@ -18,6 +18,8 @@ import {
 import { SignIn } from './auth/SignIn'
 import { signOut } from './auth/signOut'
 import { useSession } from './auth/useSession'
+import { AccountEmailContext } from './shell/account'
+import { MeButton } from './shell/MeButton'
 import { AddPage } from './add/AddPage'
 import { ManualAdd } from './add/ManualAdd'
 import { BookPage } from './book/BookPage'
@@ -199,11 +201,7 @@ function Shell() {
             <SaveBadge store={store} />
           </div>
           {!phone && <ThemeSwitch />}
-          {!phone && (
-            <button type="button" className="quiet" onClick={() => void signOut()}>
-              Sign out
-            </button>
-          )}
+          <MeButton onSignOut={() => void signOut()} wide={!phone} />
         </header>
       )}
       {store && <InstallHint />}
@@ -922,7 +920,9 @@ export function App({ createApi = (owner) => createSupabaseSyncApi(supabase, own
     <StoreContext.Provider value={store}>
       <SharingContext.Provider value={publisher}>
         <CoverContext.Provider value={covers}>
-          <RouterProvider key={session ? 'in' : 'out'} router={router} context={{ signedIn: session !== null }} />
+          <AccountEmailContext.Provider value={session?.user.email ?? null}>
+            <RouterProvider key={session ? 'in' : 'out'} router={router} context={{ signedIn: session !== null }} />
+          </AccountEmailContext.Provider>
         </CoverContext.Provider>
       </SharingContext.Provider>
     </StoreContext.Provider>

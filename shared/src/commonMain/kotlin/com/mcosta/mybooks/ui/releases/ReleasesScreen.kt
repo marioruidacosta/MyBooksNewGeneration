@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.mcosta.mybooks.ui.social.LocalMeButton
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.releases.NameCount
@@ -57,7 +58,10 @@ fun ReleasesScreen(
         topBar = {
             TopAppBar(
                 title = { Text("New in Portugal") },
-                actions = { IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search all months") } },
+                actions = {
+                    IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search all months") }
+                    LocalMeButton.current?.invoke()
+                },
             )
         },
     ) { padding ->

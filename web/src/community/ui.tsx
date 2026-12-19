@@ -6,7 +6,7 @@ import { useCommunity } from './useCommunity'
 import type { Person } from './model'
 
 /** Someone's picture, or their initial on a coloured disc. */
-export function Avatar({ person, size = 40 }: { person: Pick<Person, 'displayName' | 'avatarUrl'>; size?: number }) {
+export function Avatar({ person, size = 40, letters }: { person: Pick<Person, 'displayName' | 'avatarUrl'>; size?: number; letters?: string }) {
   const [failed, setFailed] = useState(false)
   const style = { width: size, height: size, fontSize: size * 0.42 }
   if (person.avatarUrl && !failed) {
@@ -24,7 +24,7 @@ export function Avatar({ person, size = 40 }: { person: Pick<Person, 'displayNam
   }
   return (
     <span className="avatar avatar--letter" style={style} aria-hidden="true">
-      {person.displayName.trim().charAt(0).toUpperCase() || '?'}
+      {letters ?? (person.displayName.trim().charAt(0).toUpperCase() || '?')}
     </span>
   )
 }

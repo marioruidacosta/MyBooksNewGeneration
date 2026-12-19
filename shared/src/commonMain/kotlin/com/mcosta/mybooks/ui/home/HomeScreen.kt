@@ -60,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.mcosta.mybooks.ui.social.LocalMeButton
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -156,6 +157,7 @@ fun HomeScreen(
                     actions = {
                         bell?.invoke()
                         if (onOpenSearch != null) IconButton(onClick = onOpenSearch) { Icon(Icons.Filled.Search, "Search") }
+                        LocalMeButton.current?.invoke()
                     },
                     expandedHeight = 48.dp,
                 )
