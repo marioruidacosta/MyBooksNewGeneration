@@ -16,6 +16,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
@@ -412,6 +418,50 @@ class PhysicalLibraryUiTest {
         var back = false
         compose.setContent { MyBooksTheme { BookcaseScreen(vm, "gone", onBack = { back = true }, onEdit = {}, onOpenShelf = {}) } }
         until { back }
+    }
+
+    private fun shelved(title: String, authors: String, position: Double): Long =
+        runBlocking { (repo.save(Book(title = title, authors = authors, status = ReadingStatus.READ, shelfId = "s1", shelfPosition = position)) as SaveResult.Saved).id }
+
+    private fun threeOnTheShelf(): List<Long> {
+        saved(window)
+        return listOf(
+            shelved("Rio das Flores", "Miguel Sousa Tavares", 1.0),
+            shelved("Ensaio sobre a Cegueira", "José Saramago", 2.0),
+            shelved("Os Maias", "Eça de Queirós", 3.0),
+        )
+    }
+
+    @Test
+    fun coverFlowGoesCoverByCoverAndOpensTheOneInFront() {
+        val ids = threeOnTheShelf()
+        val vm = vmWith(3)
+        var opened: Long? = null
+        compose.setContent { MyBooksTheme { ShelfScreen(vm, "s1", onBack = {}, onOpenBook = { opened = it }, onScan = null, prefs = prefs) } }
+        compose.onNodeWithText("Cover Flow").performClick()
+        compose.onNodeWithText("1 / 3").assertExists()
+        compose.onNodeWithContentDescription("Next cover").performClick()
+        until { compose.onAllNodesWithText("2 / 3").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription("Open Ensaio sobre a Cegueira").performClick()
+        assertEquals(ids[1], opened)
+        assertEquals("FLOW", values["shelf.view"])
+    }
+
+    @Test
+    fun theCurvedShelfSplitsByLetterAndOpensABook() {
+        val ids = threeOnTheShelf()
+        values["shelf.view"] = "CURVE"
+        val vm = vmWith(3)
+        var opened: Long? = null
+        compose.setContent { MyBooksTheme { ShelfScreen(vm, "s1", onBack = {}, onOpenBook = { opened = it }, onScan = null, prefs = prefs) } }
+        compose.onNodeWithText("Letter").performClick()
+        // In order along the shelf: Q, Os Maias, S, Ensaio, T, Rio das Flores.
+        val shelf = compose.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("curved-shelf")))
+        for (letter in listOf("Q", "S", "T")) shelf.performScrollToNode(hasText(letter))
+        shelf.performScrollToNode(hasContentDescription("Os Maias, Eça de Queirós"))
+        compose.onNodeWithContentDescription("Os Maias, Eça de Queirós").performClick()
+        assertEquals(ids[2], opened)
+        assertEquals("LETTER", values["shelf.dividers"])
     }
 
     @Test
