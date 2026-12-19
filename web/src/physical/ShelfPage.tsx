@@ -6,6 +6,55 @@ import { findShelf, onShelf } from './model'
 import { PickBooksDialog } from './PickBooksDialog'
 import { moveOnShelf, placeAll, setPlace } from './places'
 import { useBookcases } from './useBookcases'
+import { shelfItems, type ShelfDivider } from './shelfGroups'
+import { CoverFlow, CurvedShelf } from './ShelfViews'
+
+type ShelfView = 'list' | 'flow' | 'curve'
+const VIEWS: { id: ShelfView; label: string }[] = [
+  { id: 'list', label: 'List' },
+  { id: 'flow', label: 'Cover Flow' },
+  { id: 'curve', label: 'Curved shelf' },
+]
+const DIVIDERS: { id: ShelfDivider; label: string }[] = [
+  { id: 'none', label: 'Shelf order' },
+  { id: 'letter', label: 'Letter' },
+  { id: 'year', label: 'Year' },
+  { id: 'month', label: 'Month' },
+]
+const VIEW_KEY = 'mybooks.shelfView'
+const DIVIDER_KEY = 'mybooks.shelfDividers'
+
+/** A choice kept on this device for every shelf; the first of [choices] when none is kept (or storage is off). */
+function useKept<T extends string>(key: string, choices: { id: T }[]): [T, (v: T) => void] {
+  const [value, setValue] = useState<T>(() => {
+    try {
+      const kept = window.localStorage.getItem(key)
+      return choices.find((c) => c.id === kept)?.id ?? choices[0].id
+    } catch {
+      return choices[0].id
+    }
+  })
+  const choose = (v: T) => {
+    setValue(v)
+    try {
+      window.localStorage.setItem(key, v)
+    } catch {
+      // Kept for this visit only.
+    }
+  }
+  return [value, choose]
+}
+
+/** A row of buttons, one pressed. */
+function Choice<T extends string>({ label, choices, value, onChoose }: { label: string; choices: { id: T; label: string }[]; value: T; onChoose: (v: T) => void }) {
+  return (
+    <div className="view-switch" role="group" aria-label={label}>
+      {choices.map((c) => (
+        <button key={c.id} type="button" aria-pressed={value === c.id} onClick={() => onChoose(c.id)}>{c.label}</button>
+      ))}
+    </div>
+  )
+}
 
 /** One row of the shelf; its handle drags with a finger or a mouse (pointer events work on iPhone, HTML5 drag doesn't). */
 function ShelfRow({
@@ -69,6 +118,8 @@ export function ShelfPage({
   const { bookcases } = useBookcases(store)
   const toast = useToast()
   const [picking, setPicking] = useState(false)
+  const [view, setView] = useKept(VIEW_KEY, VIEWS)
+  const [dividers, setDividers] = useKept(DIVIDER_KEY, DIVIDERS)
   const place = findShelf(bookcases, shelfId)
   const gone = place === null
   useEffect(() => {
@@ -86,7 +137,17 @@ export function ShelfPage({
         {onScan && <button type="button" onClick={onScan}>Scan books</button>}
       </div>
       {shelf.length === 0 && <p className="empty">No books on this shelf yet.</p>}
-      <ol className="place-list">
+      {shelf.length > 0 && (
+        <div className="shelf-views">
+          <Choice label="View" choices={VIEWS} value={view} onChoose={setView} />
+          {view !== 'list' && <Choice label="Group by" choices={DIVIDERS} value={dividers} onChoose={setDividers} />}
+        </div>
+      )}
+      {view === 'flow' && shelf.length > 0 && (
+        <CoverFlow key={dividers} books={shelfItems(shelf, dividers).flatMap((i) => (i.kind === 'book' ? [i.book] : []))} onOpen={onOpenBook} />
+      )}
+      {view === 'curve' && shelf.length > 0 && <CurvedShelf key={dividers} items={shelfItems(shelf, dividers)} onOpen={onOpenBook} />}
+      {view === 'list' && <ol className="place-list">
         {shelf.map((b, i) => (
           <ShelfRow
             key={b.id}
@@ -102,7 +163,7 @@ export function ShelfPage({
             }}
           />
         ))}
-      </ol>
+      </ol>}
       {picking && (
         <PickBooksDialog
           store={store}

@@ -688,3 +688,69 @@ describe('the bookcase drawing, as on Android', () => {
     expect(takeOff.className).toBe(move.className)
   })
 })
+
+describe('seeing a shelf as covers', () => {
+  const toast = { show: vi.fn() }
+  afterEach(() => {
+    localStorage.removeItem('mybooks.shelfView')
+    localStorage.removeItem('mybooks.shelfDividers')
+  })
+  const shelf = (onOpenBook: (id: string) => void = () => {}) => render(
+    <ToastContext.Provider value={toast}>
+      <ShelfPage store={store} shelfId="s1" onBack={() => {}} onOpenBook={onOpenBook} />
+    </ToastContext.Provider>,
+  )
+  const fill = () => {
+    saved(windowCase)
+    store.create(book('Rio das Flores', { authors: 'Miguel Sousa Tavares', shelfId: 's1', shelfPosition: 1 }))
+    store.create(book('Ensaio sobre a Cegueira', { authors: 'José Saramago', shelfId: 's1', shelfPosition: 2 }))
+    store.create(book('Os Maias', { authors: 'Eça de Queirós', shelfId: 's1', shelfPosition: 3 }))
+  }
+
+  it('coverFlowGoesCoverByCoverAndOpensTheOneInFront', async () => {
+    const user = userEvent.setup()
+    const open = vi.fn()
+    fill()
+    shelf(open)
+    await user.click(screen.getByRole('button', { name: 'Cover Flow' }))
+    const flow = screen.getByRole('region', { name: 'Cover Flow' })
+    expect(flow).toHaveTextContent('Rio das Flores')
+    expect(flow).toHaveTextContent('1 / 3')
+    await user.click(screen.getByRole('button', { name: 'Next cover' }))
+    expect(flow).toHaveTextContent('Ensaio sobre a Cegueira')
+    expect(flow).toHaveTextContent('2 / 3')
+    await user.click(screen.getByRole('button', { name: 'Open Ensaio sobre a Cegueira' }))
+    expect(open).toHaveBeenCalledWith('Ensaio sobre a Cegueira')
+  })
+
+  it('theCurvedShelfKeepsTheShelfOrderOrSplitsByLetter', async () => {
+    const user = userEvent.setup()
+    const open = vi.fn()
+    fill()
+    shelf(open)
+    await user.click(screen.getByRole('button', { name: 'Curved shelf' }))
+    const curve = () => within(screen.getByRole('region', { name: 'Curved shelf' }))
+    expect(curve().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Rio das Flores, Miguel Sousa Tavares', 'Ensaio sobre a Cegueira, José Saramago', 'Os Maias, Eça de Queirós',
+    ])
+    expect(curve().queryAllByRole('heading')).toEqual([])
+
+    await user.click(screen.getByRole('button', { name: 'Letter' }))
+    expect(curve().getAllByRole('heading').map((h) => h.textContent)).toEqual(['Q', 'S', 'T'])
+    await user.click(curve().getByRole('button', { name: 'Os Maias, Eça de Queirós' }))
+    expect(open).toHaveBeenCalledWith('Os Maias')
+  })
+
+  it('theChoiceIsKeptForTheNextShelf', async () => {
+    const user = userEvent.setup()
+    fill()
+    const { unmount } = shelf()
+    await user.click(screen.getByRole('button', { name: 'Curved shelf' }))
+    await user.click(screen.getByRole('button', { name: 'Year' }))
+    unmount()
+    shelf()
+    expect(screen.getByRole('button', { name: 'Curved shelf' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Year' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(screen.getByRole('region', { name: 'Curved shelf' })).getByRole('heading', { name: 'Not read' })).toBeInTheDocument()
+  })
+})

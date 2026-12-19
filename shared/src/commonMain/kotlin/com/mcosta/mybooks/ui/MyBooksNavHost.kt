@@ -765,6 +765,7 @@ fun MyBooksNavHost(
                     onOpenBook = { nav.navigate(Routes.book(it)) },
                     onScan = { nav.navigate(Routes.shelfScan(shelfId)) },
                     onPhotograph = services.spineReader?.let { { nav.navigate(Routes.shelfPhoto(shelfId)) } },
+                    prefs = container.preferences,
                 )
             }
             screen(Routes.SHELF_PHOTO_ON, arguments = listOf(navArgument("id") { type = NavType.StringType })) { entry ->

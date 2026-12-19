@@ -30,6 +30,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +48,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.data.Preferences
+import com.mcosta.mybooks.physical.ShelfDivider
+import com.mcosta.mybooks.physical.ShelfItem
 import com.mcosta.mybooks.physical.findShelf
+import com.mcosta.mybooks.physical.shelfItems
 import com.mcosta.mybooks.physical.onShelf
 import com.mcosta.mybooks.ui.library.lentText
 import kotlin.math.roundToInt
@@ -63,10 +68,14 @@ fun ShelfScreen(
     onScan: (() -> Unit)?,
     /** Adds the books on this shelf from a photo of their spines; null where spines can't be read. */
     onPhotograph: (() -> Unit)? = null,
+    /** Keeps the view and grouping chosen, for every shelf; null keeps them while the screen is open. */
+    prefs: Preferences? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var picking by remember { mutableStateOf(false) }
+    var view by remember { mutableStateOf(ShelfView.entries.firstOrNull { it.name == prefs?.get(VIEW_KEY) } ?: ShelfView.LIST) }
+    var dividers by remember { mutableStateOf(ShelfDivider.entries.firstOrNull { it.name == prefs?.get(DIVIDERS_KEY) } ?: ShelfDivider.NONE) }
     PhysicalMessages(state, viewModel, snackbar)
     val place = viewModel.place(shelfId)
     LaunchedEffect(place == null) { if (place == null) onBack() }
@@ -98,8 +107,22 @@ fun ShelfScreen(
             }
             if (books.isEmpty()) {
                 Text("No books on this shelf yet.", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+            } else {
+                Segments(ShelfView.entries, view, { it.label }, { view = it; prefs?.set(VIEW_KEY, it.name) }, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                if (view != ShelfView.LIST) {
+                    Segments(
+                        ShelfDivider.entries, dividers, { it.label }, { dividers = it; prefs?.set(DIVIDERS_KEY, it.name) },
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    )
+                }
             }
-            LazyColumn(Modifier.fillMaxSize()) {
+            val items = shelfItems(books, dividers)
+            // A new grouping starts from the beginning (else the scroll follows the book that was first, wherever it went).
+            if (books.isNotEmpty() && view == ShelfView.FLOW) key(dividers) {
+                CoverFlow(items.mapNotNull { (it as? ShelfItem.Shelved)?.book }, onOpenBook, Modifier.fillMaxWidth().weight(1f).padding(bottom = 8.dp))
+            }
+            if (books.isNotEmpty() && view == ShelfView.CURVE) key(dividers) { CurvedShelf(items, onOpenBook, Modifier.padding(top = 24.dp)) }
+            if (view == ShelfView.LIST) LazyColumn(Modifier.fillMaxSize()) {
                 itemsIndexed(books, key = { _, book -> book.id }) { index, book ->
                     ShelfBookRow(
                         book, index, books.size,
@@ -120,6 +143,9 @@ fun ShelfScreen(
         )
     }
 }
+
+private const val VIEW_KEY = "shelf.view"
+private const val DIVIDERS_KEY = "shelf.dividers"
 
 @Composable
 private fun ShelfBookRow(
