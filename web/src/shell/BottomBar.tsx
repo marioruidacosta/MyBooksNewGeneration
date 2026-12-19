@@ -1,6 +1,8 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Link, useLocation } from '@tanstack/react-router'
 import { SuggestionBadge } from '../community/SuggestionBadge'
+import { useOptionalCommunity } from '../community/useCommunity'
+import { AccountEmailContext } from './account'
 import { ThemeSwitch } from '../ThemeSwitch'
 
 const svg = (children: ReactNode) => (
@@ -143,6 +145,7 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
             onClick={(e) => e.stopPropagation()}
             onKeyDown={keepTabInside}
           >
+            <MoreSheetWho />
             <Link to="/physical" onClick={() => choose('/physical')}>
               Physical library
             </Link>
@@ -200,5 +203,17 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
         </button>
       </nav>
     </>
+  )
+}
+
+/** The More sheet's top: who is signed in, as the top bar's picture says. */
+function MoreSheetWho() {
+  const profile = useOptionalCommunity()?.profile
+  const email = useContext(AccountEmailContext)
+  if (!profile && !email) return null
+  return (
+    <p className="more-sheet__who">
+      {profile ? <><strong>{profile.displayName}</strong> <span>@{profile.username}</span></> : <span>{email}</span>}
+    </p>
   )
 }

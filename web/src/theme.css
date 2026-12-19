@@ -156,6 +156,17 @@ button:disabled { opacity: 0.45; cursor: default; }
 .app-bar .brand { display: flex; align-items: center; gap: 0.5rem; flex: none; }
 /* Search, the bell and Saved sit together. */
 .app-bar__tools { display: flex; align-items: center; gap: 0.75rem; flex: none; }
+.me { position: relative; flex: none; }
+.me__button { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.125rem; border: 0; border-radius: 999px; background: none; color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.me__button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.me__handle { padding-right: 0.5rem; }
+.me__card { position: absolute; right: 0; top: calc(100% + 0.5rem); z-index: 30; min-width: 15rem; max-width: calc(100vw - 2rem); display: grid; gap: 0.25rem; padding: 0.75rem; background: var(--paper); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18); }
+.me__card > button { justify-self: stretch; text-align: left; }
+.me__who { display: flex; align-items: center; gap: 0.75rem; padding-bottom: 0.5rem; margin-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
+.me__names { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.me__names span { color: var(--ink-soft); }
+.more-sheet__who { margin: 0 0 0.25rem; overflow-wrap: anywhere; }
+.more-sheet__who span { color: var(--ink-soft); }
 .wordmark { font-family: var(--serif); font-size: 1.375rem; font-weight: 650; letter-spacing: -0.02em; }
 
 /* Opening the app: the owl appears, the name rises in beside it, then a shelf line draws under them. Their resting

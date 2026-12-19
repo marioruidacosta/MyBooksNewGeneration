@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.mcosta.mybooks.ui.social.LocalMeButton
 import androidx.compose.ui.graphics.vector.ImageVector
 
 /** The bottom bar's last tab: what doesn't need a tab of its own. */
@@ -33,7 +34,7 @@ fun MoreScreen(
     signOut: (@Composable () -> Unit)?,
     onOpenNotifications: (() -> Unit)? = null,
 ) {
-    Scaffold(topBar = { TopAppBar(title = { Text("More") }) }) { padding ->
+    Scaffold(topBar = { TopAppBar(title = { Text("More") }, actions = { LocalMeButton.current?.invoke() }) }) { padding ->
         Column(Modifier.padding(padding)) {
             if (onOpenNotifications != null) {
                 MoreRow(Icons.Outlined.Notifications, "Notifications", "New for you: friends, likes and books", onOpenNotifications)

@@ -104,7 +104,10 @@ fun ActivityScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Community") },
-                actions = { if (onOpenFriends != null) IconButton(onClick = onOpenFriends) { Icon(Icons.Filled.Group, "Friends") } },
+                actions = {
+                    if (onOpenFriends != null) IconButton(onClick = onOpenFriends) { Icon(Icons.Filled.Group, "Friends") }
+                    LocalMeButton.current?.invoke()
+                },
             )
         },
     ) { padding ->

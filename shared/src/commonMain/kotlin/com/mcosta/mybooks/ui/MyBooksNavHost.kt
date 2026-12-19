@@ -77,6 +77,9 @@ import com.mcosta.mybooks.ui.releases.ReleasesViewModel
 import com.mcosta.mybooks.ui.releases.ReleaseView
 import io.ktor.http.encodeURLPathPart
 import com.mcosta.mybooks.ui.social.AccountRoute
+import com.mcosta.mybooks.ui.social.LocalMeButton
+import com.mcosta.mybooks.ui.social.MeButton
+import com.mcosta.mybooks.ui.social.MeViewModel
 import com.mcosta.mybooks.sync.SyncStatus
 import com.mcosta.mybooks.ui.social.ActivityScreen
 import com.mcosta.mybooks.ui.social.ActivityViewModel
@@ -383,6 +386,17 @@ fun MyBooksNavHost(
         // Each screen handles the system bars; the bottom bar's space is taken off here.
         contentWindowInsets = WindowInsets(0),
     ) { bars ->
+        // Who is signed in, at the right end of the main screens' top bars.
+        val meButton: (@Composable () -> Unit)? = social?.let { s ->
+            {
+                MeButton(
+                    viewModel { MeViewModel(s) },
+                    viewModel { com.mcosta.mybooks.ui.social.SignOutViewModel(s, container.sync, container.sessions) },
+                    onOpenAccount = { nav.navigate(Routes.ACCOUNT) { launchSingleTop = true } },
+                )
+            }
+        }
+        CompositionLocalProvider(LocalMeButton provides meButton) {
         // A book's cover moves from the list into its page (and back).
         SharedCovers {
         // Screens fade in step with the moving cover (Navigation's default is 700 ms); not at all with reduced motion.
@@ -873,6 +887,7 @@ fun MyBooksNavHost(
                     showReview = sharing.hasProfile,
                 )
             }
+        }
         }
         }
     }

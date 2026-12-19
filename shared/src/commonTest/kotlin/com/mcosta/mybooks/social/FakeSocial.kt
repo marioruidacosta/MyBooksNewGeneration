@@ -103,8 +103,8 @@ class FakeSocial {
     }
 
     /** Signs in as [userId] directly (with or without a profile). */
-    fun signInAs(userId: String) {
-        sessionFlow.value = SessionState.SignedIn(userId, null)
+    fun signInAs(userId: String, email: String? = null) {
+        sessionFlow.value = SessionState.SignedIn(userId, email)
     }
 
     /** The app has just started: the stored session isn't restored yet. */
