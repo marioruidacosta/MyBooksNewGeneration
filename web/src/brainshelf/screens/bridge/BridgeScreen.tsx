@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { PuzzleChrome } from '../../app/PuzzleChrome'
+import { useMotion } from '../../arcade/motion'
 import { useBrainshelf } from '../../services'
 import { addWord, bridgeDraft, canAdd, isComplete, lastWord, links, undo } from '../../core/bridgeDraft'
 import type { BridgeDraft } from '../../core/bridgeDraft'
@@ -37,6 +38,7 @@ export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<
   const { busy, error, act, retryAs, inputChanged, onHint, onGiveUp, onRetry } = usePuzzleActions(date, 'bridge', apply, reload)
   const { start, target, maxLinks } = puzzle.public
   const index = useWords(puzzle.attempt.status === 'playing')
+  const motion = useMotion()
   const [draft, setDraft] = useState<BridgeDraft>(() => bridgeDraft(start, target))
   const [input, setInput] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -105,11 +107,14 @@ export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<
   return (
     <PuzzleChrome kind="bridge" puzzle={puzzle} date={date} busy={busy} error={error} onHint={onHint} onGiveUp={onGiveUp} onRetry={onRetry}>
       <h2>{`${links(draft)} / ${maxLinks} links`}</h2>
-      <WordCard label="Start" word={draft.start} />
-      {inChain.map((w) => (
-        <WordCard key={w} word={w} />
-      ))}
-      <WordCard label="Target" word={draft.target} reached={isComplete(draft)} />
+      <div className="bs-chain">
+        <WordCard label="Start" word={draft.start} />
+        {inChain.map((w) => (
+          <WordCard key={w} word={w} />
+        ))}
+        {playing && !isComplete(draft) && <div className={motion ? 'bs-gap bs-pulse' : 'bs-gap'} aria-hidden="true">?</div>}
+        <WordCard label="Target" word={draft.target} reached={isComplete(draft)} />
+      </div>
       {playing && (
         <form
           className="puzzle"

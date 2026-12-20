@@ -1,8 +1,11 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { GameError } from '../api/play'
-import type { Explanation, PuzzleView } from '../api/types'
+import type { AttemptView, Explanation, PuzzleView } from '../api/types'
+import { ArcadeContext } from '../arcade/arcadeContext'
+import { FinishScreen } from '../arcade/FinishScreen'
 import { GameFrame } from '../arcade/GameFrame'
+import { useMotion } from '../arcade/motion'
 import { PowerUp } from '../arcade/PowerUp'
 import { revealAt } from '../core/days'
 import { livesFor, potFor, type Lives } from '../core/pot'
@@ -25,22 +28,47 @@ interface PuzzleChromeProps {
   children?: ReactNode
 }
 
+/** The finish screen's line on how it went. */
+function detailFor(attempt: AttemptView): string {
+  if (attempt.status === 'failed') return 'Out of tries'
+  if (attempt.status === 'gave_up') return 'You gave up'
+  return attempt.hintUsed ? 'Hint used' : 'No hint'
+}
+
 /**
  * What every puzzle screen shares, inside the arcade frame (Back, lives, points pot, the game's badge): the
- * practice banner, the finished result with its explanation, the puzzle itself (children), the hint text, the
- * Hint power-up and Give up while playing, and an error banner.
+ * practice banner, the finish screen and the result with its explanation once over, the puzzle itself (children,
+ * which pop on a right verdict and shake on a wrong one), the hint text, the Hint power-up and Give up while
+ * playing, and an error banner.
  */
 export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp, onRetry, lives, children }: PuzzleChromeProps) {
   const [confirming, setConfirming] = useState(false)
+  const { finish, feedback } = useContext(ArcadeContext)
+  const motion = useMotion()
   const { attempt } = puzzle
   const playing = attempt.status === 'playing'
+  // Two class sets per tone, so a second verdict of the same tone restarts the animation.
+  const verdictClass = motion && feedback ? ` ${feedback.tone === 'right' ? 'bs-pop' : 'bs-shake'}${feedback.n % 2 ? ' bs-again' : ''}` : ''
   return (
     <div className="puzzle">
       <GameFrame kind={kind} puzzle={puzzle} lives={lives === undefined ? livesFor(puzzle) : lives} pot={potFor(puzzle)}>
         {attempt.practice && <p className="practice-banner">Practice — scores nothing</p>}
         {error && <ErrorBanner error={error} onRetry={onRetry} />}
-        {!playing && <ResultPanel puzzle={puzzle} date={date} />}
-        {children}
+        {!playing && finish && (
+          <FinishScreen
+            kind={kind}
+            score={attempt.score}
+            detail={detailFor(attempt)}
+            todayScore={finish.todayScore}
+            label={finish.label}
+            dayMax={finish.dayMax}
+            next={finish.next ? { kind: finish.next, onPlay: () => finish.onNext(finish.next!) } : undefined}
+            onBoard={finish.onBoard}
+            reducedMotion={!motion}
+          />
+        )}
+        {!playing && <ResultPanel puzzle={puzzle} date={date} showScore={!finish} />}
+        <div className={`bs-play${verdictClass}`}>{children}</div>
         {playing && (
           <>
             {attempt.hint?.type === 'text' && <p>{`Hint: ${attempt.hint.text}`}</p>}
@@ -72,7 +100,7 @@ export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp
   )
 }
 
-function ResultPanel({ puzzle, date }: { puzzle: PuzzleView; date: string }) {
+function ResultPanel({ puzzle, date, showScore }: { puzzle: PuzzleView; date: string; showScore: boolean }) {
   const { attempt } = puzzle
   const title = attempt.status === 'solved' ? 'Solved' : attempt.status === 'failed' ? 'Not solved' : 'You gave up'
   const local = new Intl.DateTimeFormat(undefined, { dateStyle: 'short', timeStyle: 'short' }).format(revealAt(date))
@@ -80,7 +108,7 @@ function ResultPanel({ puzzle, date }: { puzzle: PuzzleView; date: string }) {
     <section className="card result">
       <div aria-live="polite">
         <h2>{title}</h2>
-        <p>{`${attempt.score} pts`}</p>
+        {showScore && <p>{`${attempt.score} pts`}</p>}
       </div>
       {attempt.explanation ? (
         <ExplanationText explanation={attempt.explanation} />

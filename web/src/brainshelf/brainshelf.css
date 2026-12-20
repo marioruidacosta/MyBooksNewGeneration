@@ -35,18 +35,7 @@
 .brainshelf .card {background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
 .brainshelf .card h2 {font-size: 1.1rem; }
 .brainshelf .card a {color: var(--ink); }
-.brainshelf .today-header {display: flex; align-items: baseline; justify-content: space-between; }
-.brainshelf .today-hero {display: flex; justify-content: center; align-items: center; gap: 24px; }
-.brainshelf .today-footer {display: flex; justify-content: center; gap: 16px; font-weight: 600; }
-.brainshelf .ring {position: relative; width: 88px; height: 88px; }
-.brainshelf .ring-text {position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 600; }
 .brainshelf .countdown-number {font-size: 2rem; font-variant-numeric: tabular-nums; }
-.brainshelf .puzzle-card {display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 20px; border-left: 6px solid; color: var(--ink); text-decoration: none; min-height: 44px; }
-.brainshelf .puzzle-card-body {flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.brainshelf .puzzle-card h2 {font-size: 1.25rem; }
-.brainshelf .chip {border: 1.5px solid var(--ink-soft); border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; color: var(--ink); white-space: nowrap; }
-.brainshelf .chip-playable {border-width: 2px; font-weight: 700; background: var(--card); }
-.brainshelf .chip-link {display: inline-flex; align-items: center; gap: 4px; text-decoration: none; min-height: 44px; }
 .brainshelf .btn {font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .brainshelf .btn:disabled {opacity: 0.5; cursor: default; }
 .brainshelf .btn-outline {background: transparent; color: var(--ink); }
@@ -60,7 +49,6 @@
 .brainshelf .banner {border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .brainshelf .banner-error {background: color-mix(in srgb, var(--error) 15%, var(--card)); color: var(--ink); }
 .brainshelf .practice-banner {background: var(--card); padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; }
-.brainshelf .puzzle-title {font-size: 1.75rem; }
 /* Back on its own line above the title, so a long title never squeezes it. */
 .brainshelf .back-header {display: flex; flex-direction: column; align-items: flex-start; gap: 0; }
 .brainshelf .back-link {color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 0; text-decoration: none; }
@@ -76,7 +64,6 @@
 .brainshelf .token {font: inherit; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink-soft); background: var(--card); color: var(--ink); cursor: pointer; }
 .brainshelf .token:disabled {opacity: 0.5; cursor: default; }
 .brainshelf .token[aria-pressed='true'] {border-color: var(--ink); border-width: 2px; font-weight: 700; }
-.brainshelf .item-line {display: flex; gap: 8px; }
 .brainshelf .glyph-row {display: flex; gap: 8px; overflow-x: auto; }
 .brainshelf .glyph-pair {display: flex; flex-direction: column; gap: 2px; }
 .brainshelf .glyph-meaning {display: flex; align-items: center; gap: 8px; }
@@ -86,7 +73,6 @@
 .brainshelf .word-card .word {font-size: 1.25rem; font-weight: 600; }
 .brainshelf .puzzle h2 {font-size: 1.1rem; }
 .brainshelf .quote-card {margin: 0; padding: 20px; border-radius: 12px; background: var(--first-line-container); font-size: 1.35rem; font-style: italic; }
-.brainshelf .chip {padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--ink-soft); background: var(--card); }
 .brainshelf .book-results {margin: 0; padding: 0; list-style: none; }
 .brainshelf .book-result {font: inherit; color: inherit; text-align: left; background: none; border: 0; width: 100%; min-height: 44px; padding: 8px 0; display: flex; flex-direction: column; cursor: pointer; }
 .brainshelf .book-result:disabled {opacity: 0.5; cursor: default; }

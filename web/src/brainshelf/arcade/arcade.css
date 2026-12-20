@@ -31,7 +31,7 @@
   --shelf-accent: #43aa8b;
   --shelf-container: rgb(67 170 139 / 0.2);
   color: var(--ink);
-  background: radial-gradient(120% 70% at 50% 0%, #3b2a8f 0%, #17123a 60%, #0c0a1f 100%) fixed;
+  background: radial-gradient(120% 70% at 50% 0%, #3b2a8f 0%, #17123a 60%, #0c0a1f 100%);
   min-height: 100%;
   color-scheme: dark;
 }
@@ -152,6 +152,84 @@
 .brainshelf.bs-motion .bs-flame { display: inline-block; animation: bs-flame 1s infinite; }
 .brainshelf.bs-motion .bs-tile.bs-pulse { animation: bs-pulse 1.6s ease-in-out infinite; }
 .brainshelf.bs-motion .bs-confetti { animation: bs-fall 2.6s linear infinite; }
+/* ---- inside a game: the older controls in arcade dress ---- */
+.brainshelf .screen > .puzzle { width: 100%; box-sizing: border-box; padding: 0; }
+.brainshelf.bs-arcade .bs-play { display: flex; flex-direction: column; gap: 12px; border-radius: 16px; }
+.brainshelf.bs-arcade .btn {
+  border: 0; border-radius: 14px; min-height: 48px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase;
+  background: var(--c, var(--gold)); color: var(--on-accent); box-shadow: 0 5px 0 rgb(0 0 0 / 0.4);
+}
+.brainshelf.bs-arcade .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.4); }
+.brainshelf.bs-arcade .btn-outline { background: rgb(255 255 255 / 0.12); color: var(--ink); }
+.brainshelf.bs-arcade .field { background: rgb(255 255 255 / 0.08); border: 2px solid rgb(255 255 255 / 0.25); color: var(--ink); }
+.brainshelf.bs-arcade .field:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); }
+.brainshelf.bs-arcade .token { background: rgb(255 255 255 / 0.1); border: 2px solid rgb(255 255 255 / 0.25); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.brainshelf.bs-arcade .token[aria-pressed='true'] { border-color: var(--gold); }
+.brainshelf.bs-arcade .token.bs-yes[aria-pressed='true'] { background: var(--right); border-color: var(--right); color: var(--on-accent); }
+.brainshelf.bs-arcade .token.bs-no[aria-pressed='true'] { background: var(--wrong); border-color: var(--wrong); color: var(--on-accent); }
+.brainshelf.bs-arcade .card { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.12); }
+.brainshelf.bs-arcade .practice-banner { background: rgb(255 210 63 / 0.15); color: var(--gold); }
+
+/* chips: Secret Rule's examples and tests, First Line's clues */
+.brainshelf .bs-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.brainshelf .bs-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px; border-radius: 999px;
+  font-weight: 800; overflow-wrap: anywhere; box-shadow: 0 3px 0 rgb(0 0 0 / 0.3);
+}
+.brainshelf .bs-chip--yes { background: var(--right); color: var(--on-accent); }
+.brainshelf .bs-chip--no { background: var(--wrong); color: var(--on-accent); }
+.brainshelf .bs-chip--gold { background: var(--gold); color: var(--on-accent); }
+
+/* Glyph: answer slots and white word tiles */
+.brainshelf .glyph-pair.bs-panel { gap: 6px; }
+.brainshelf .bs-slots {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 60px; padding: 8px;
+  border: 2px dashed rgb(255 255 255 / 0.3); border-radius: 14px;
+}
+.brainshelf.bs-arcade .token.bs-word { background: #ffffff; color: var(--on-accent); border-color: #ffffff; box-shadow: 0 4px 0 rgb(0 0 0 / 0.35); }
+.brainshelf.bs-arcade .token.bs-word--used { opacity: 0.45; }
+
+/* Bridge: a vertical chain, the open gap pulsing */
+.brainshelf .bs-chain { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.brainshelf.bs-arcade .word-card { position: relative; justify-content: center; background: rgb(255 255 255 / 0.1); border: 2px solid rgb(255 255 255 / 0.2); overflow-wrap: anywhere; }
+.brainshelf.bs-arcade .word-card:first-child, .brainshelf.bs-arcade .word-card.reached { background: var(--c); color: var(--on-accent); border-color: var(--c); }
+.brainshelf.bs-arcade .word-card:last-child { border-color: var(--c); }
+.brainshelf .bs-chain > * + *::before {
+  content: ""; position: absolute; left: 50%; top: -16px; width: 3px; height: 14px; background: var(--c); transform: translateX(-50%);
+}
+.brainshelf .bs-gap {
+  position: relative; align-self: center; width: 52px; height: 52px; border-radius: 50%; border: 3px dashed var(--c);
+  display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.3rem; color: var(--c);
+}
+
+/* First Line: the shining quote card */
+.brainshelf.bs-arcade .quote-card {
+  color: #ffffff; border-radius: 18px; box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+  background: linear-gradient(110deg, #2b55c9 0%, #4f8cff 40%, #8db4ff 50%, #4f8cff 60%, #2b55c9 100%);
+  background-size: 200% 100%; text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+}
+
+/* Shelf Order: spines; the dragged one lifts and tilts; right places lock green */
+.brainshelf.bs-arcade .shelf-card {
+  background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.14); border-left: 10px solid var(--c);
+  transition: transform 0.15s;
+}
+.brainshelf.bs-arcade .shelf-card.is-right, .brainshelf.bs-arcade .shelf-card.locked { background: rgb(31 181 154 / 0.25); border-left-color: var(--right); }
+.brainshelf.bs-arcade .shelf-card.lifted { opacity: 1; box-shadow: 0 12px 24px rgb(0 0 0 / 0.5); transition: none; }
+.brainshelf.bs-arcade .shelf-mark { color: var(--right); }
+.brainshelf.bs-arcade .shelf-text { overflow-wrap: anywhere; min-width: 0; }
+.brainshelf.bs-arcade .icon-btn { border-color: rgb(255 255 255 / 0.3); }
+
+/* verdicts on the game area: a green flash for right, a shake for wrong (bs-again restarts a repeat) */
+@keyframes bs-right-a { 0% { box-shadow: 0 0 0 4px var(--right); } 100% { box-shadow: 0 0 0 14px transparent; } }
+@keyframes bs-right-b { 0% { box-shadow: 0 0 0 4px var(--right); } 100% { box-shadow: 0 0 0 14px transparent; } }
+@keyframes bs-shake-b { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+.brainshelf.bs-motion .bs-play.bs-pop { animation: bs-right-a 0.7s ease-out; }
+.brainshelf.bs-motion .bs-play.bs-pop.bs-again { animation-name: bs-right-b; }
+.brainshelf.bs-motion .bs-play.bs-shake.bs-again { animation-name: bs-shake-b; }
+/* new chips and chain words pop in */
+.brainshelf.bs-motion .bs-chip, .brainshelf.bs-motion .bs-chain .word-card { animation: bs-pop 0.4s ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
   .brainshelf * { animation: none !important; transition: none !important; }
 }

@@ -78,8 +78,8 @@ export function ShelfScreen(props: PuzzleScreenProps<'shelf_order'>) {
                 ref={(el) => { items.current[index] = el }}
                 data-book={id}
                 aria-label={label}
-                className={`shelf-card${locked ? ' locked' : ''}${isLifted ? ' lifted' : ''}`}
-                style={isLifted ? { transform: `translateY(${lifted.offset}px)` } : undefined}
+                className={`shelf-card${locked ? ' locked' : ''}${right ? ' is-right' : ''}${isLifted ? ' lifted' : ''}`}
+                style={isLifted ? { transform: `translateY(${lifted.offset}px) rotate(-2deg) scale(1.03)` } : undefined}
               >
                 {s.canMove && !locked && (
                   <span
@@ -100,7 +100,7 @@ export function ShelfScreen(props: PuzzleScreenProps<'shelf_order'>) {
                   <span>{book.author}</span>
                 </span>
                 {right && <span aria-hidden="true" className="shelf-mark">✓</span>}
-                {locked && <span aria-hidden="true" className="shelf-mark">Locked</span>}
+                {locked && <span aria-hidden="true" className="shelf-mark">🔒</span>}
                 {s.canMove && !locked && (
                   <span className="row">
                     {up !== null && (

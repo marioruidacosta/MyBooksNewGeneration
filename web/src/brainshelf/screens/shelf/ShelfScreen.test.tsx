@@ -1,4 +1,5 @@
-import { act, fireEvent, renderHook, screen, within } from '@testing-library/react'
+import { act, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { finishChecks, playArea } from '../puzzle/finishChecks'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
@@ -347,4 +348,23 @@ describe('ShelfScreen', () => {
     renderScreen(playWith(day(puzzleWith())))
     expect(await screen.findByText('Drag a book by its handle, or use the arrows')).toBeInTheDocument()
   })
+})
+
+describe('ShelfScreen arcade', () => {
+  it('wrong verdict adds the shake class; right adds pop', async () => {
+    const positions = [false, false, true, true, true]
+    const shelfSubmit = vi.fn()
+      .mockResolvedValueOnce(wrongTry(['s2', 's1', 's3', 's4', 's5'], positions))
+      .mockResolvedValueOnce({ attempt: attempt('playing', 0, { tries: [] }), verdict: { type: 'shelf', correct: true, positions } })
+    renderScreen(playWith(day(puzzleWith()), { shelfSubmit }))
+    await screen.findByText('4 of 4 left')
+    moveDown('Alpha')
+    fireEvent.click(screen.getByRole('button', { name: 'Check order' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-shake'))
+    moveDown('Alpha')
+    fireEvent.click(screen.getByRole('button', { name: 'Check order' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-pop'))
+  })
+
+  finishChecks('shelf_order')
 })

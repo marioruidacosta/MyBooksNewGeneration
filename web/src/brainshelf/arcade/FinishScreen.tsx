@@ -10,6 +10,8 @@ interface FinishScreenProps {
   /** One line on how it went, e.g. "1 wrong try · no hint". */
   detail: string
   todayScore: number
+  /** The bar's label: "Today", or "Practice" on a past day. */
+  label?: string
   /** 100 per puzzle of the day. */
   dayMax: number
   /** The next unplayed game, if any. */
@@ -21,7 +23,7 @@ interface FinishScreenProps {
 const CONFETTI = ['#ffd23f', '#f15bb5', '#1fb59a', '#4f8cff', '#ff9f1c']
 
 /** A finished game: stars, the points won, today's bar and one tap to the next game. */
-export function FinishScreen({ kind, score, detail, todayScore, dayMax, next, onBoard, reducedMotion = prefersReducedMotion() }: FinishScreenProps) {
+export function FinishScreen({ kind, score, detail, todayScore, label = 'Today', dayMax, next, onBoard, reducedMotion = prefersReducedMotion() }: FinishScreenProps) {
   const motion = !reducedMotion
   const style = KIND_STYLE[kind]
   const share = dayMax > 0 ? Math.min(100, Math.round((100 * todayScore) / dayMax)) : 0
@@ -39,7 +41,7 @@ export function FinishScreen({ kind, score, detail, todayScore, dayMax, next, on
       <p className="bs-finish__big">{`+${score}`}</p>
       {detail && <p className="bs-finish__detail">{detail}</p>}
       <div className="bs-panel bs-finish__today">
-        <p className="bs-label">Today</p>
+        <p className="bs-label">{label}</p>
         <div className="bs-bar" aria-hidden="true">
           <div className={motion ? 'bs-bar__fill bs-shine' : 'bs-bar__fill'} style={{ width: `${share}%` }} />
         </div>

@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { finishChecks, playArea } from '../puzzle/finishChecks'
 import { describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
 import type { ActionResult, DayView, PuzzleView } from '../../api/types'
@@ -148,4 +149,22 @@ describe('RuleScreen', () => {
     expect(await screen.findByText('Solved')).toBeInTheDocument()
     expect(ruleClassify).toHaveBeenLastCalledWith(DATE, [true, false])
   })
+})
+
+describe('RuleScreen arcade', () => {
+  it('wrong verdict adds the shake class; right adds pop', async () => {
+    const ruleClassify = vi.fn()
+      .mockResolvedValueOnce({ attempt: attempt(), verdict: { type: 'correct', correct: false } })
+      .mockResolvedValueOnce({ attempt: attempt(), verdict: { type: 'correct', correct: true } })
+    renderRule(playWith(day(rulePuzzle()), { ruleClassify }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I know it' }))
+    for (const fits of screen.getAllByRole('button', { name: 'Fits' })) fireEvent.click(fits)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-shake'))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-pop'))
+    expect(playArea()).not.toHaveClass('bs-shake')
+  })
+
+  finishChecks('secret_rule')
 })

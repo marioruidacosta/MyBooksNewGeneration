@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { finishChecks, playArea } from '../puzzle/finishChecks'
 import { describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
 import type { ActionResult, DayView, PuzzleView } from '../../api/types'
@@ -112,4 +113,20 @@ describe('GlyphScreen', () => {
     expect(glyphSubmit).toHaveBeenCalledTimes(2)
     expect(glyphSubmit).toHaveBeenLastCalledWith(DATE, ['sun', 'moon'])
   })
+})
+
+describe('GlyphScreen arcade', () => {
+  it('wrong verdict adds the shake class; right adds pop', async () => {
+    const glyphSubmit = vi.fn()
+      .mockResolvedValueOnce({ attempt: attempt('playing', 0, { wrongTries: 1 }), verdict: { type: 'correct', correct: false } })
+      .mockResolvedValueOnce({ attempt: attempt(), verdict: { type: 'correct', correct: true } })
+    renderGlyph(playWith(day(glyphPuzzle()), { glyphSubmit }))
+    fireEvent.click(await screen.findByRole('button', { name: 'sun' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-shake'))
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-pop'))
+  })
+
+  finishChecks('glyph')
 })

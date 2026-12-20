@@ -1,4 +1,5 @@
 import { PuzzleChrome } from '../../app/PuzzleChrome'
+import { useMotion } from '../../arcade/motion'
 import { ConfirmDialog } from '../../ui/ConfirmDialog'
 import type { PuzzleScreenProps } from '../puzzle/puzzleProps'
 import { FIRST_LINE_GUESSES, useFirstLine } from './useFirstLine'
@@ -7,14 +8,15 @@ export function FirstLineScreen(props: PuzzleScreenProps<'first_line'>) {
   const { date, puzzle } = props
   const s = useFirstLine(props)
   const clues = puzzle.attempt.clues ?? []
+  const motion = useMotion()
   return (
     <PuzzleChrome kind="first_line" puzzle={puzzle} date={date} busy={s.busy} error={s.error} onHint={s.onHint} onGiveUp={s.onGiveUp} onRetry={s.onRetry}>
       {/* Once the answer shows, its full opening replaces the cut quote. */}
-      {!puzzle.attempt.explanation && <blockquote className="quote-card">{puzzle.public.text}</blockquote>}
+      {!puzzle.attempt.explanation && <blockquote className={motion ? 'quote-card bs-shine' : 'quote-card'}>{puzzle.public.text}</blockquote>}
       {clues.length > 0 && (
         <div className="row wrap" aria-live="polite">
           {clues.map((c) => (
-            <span key={c} className="chip">{c}</span>
+            <span key={c} className="bs-chip bs-chip--gold">{c}</span>
           ))}
         </div>
       )}

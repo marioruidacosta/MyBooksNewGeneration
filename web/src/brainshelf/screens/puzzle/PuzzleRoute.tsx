@@ -1,6 +1,10 @@
-import { Link, Navigate, useParams } from '@tanstack/react-router'
+import { useMemo } from 'react'
+import { Link, Navigate, useNavigate, useParams } from '@tanstack/react-router'
 import { ErrorBanner } from '../../app/ErrorBanner'
+import { ArcadeContext } from '../../arcade/arcadeContext'
+import type { ArcadeState } from '../../arcade/arcadeContext'
 import { BackLinkContext } from '../../arcade/backLink'
+import { dayMax, nextToPlay } from '../../core/progress'
 import { KINDS } from '../../core/kinds'
 import type { Kind } from '../../core/kinds'
 import { BridgeScreen } from '../bridge/BridgeScreen'
@@ -18,9 +22,22 @@ export function PuzzleRoute() {
 }
 
 function LoadedPuzzle({ date, kind }: { date: string; kind: Kind }) {
-  const { puzzle, error, loading, reload, apply } = usePuzzle(date, kind)
+  const { puzzle, day, feedback, error, loading, reload, apply } = usePuzzle(date, kind)
+  const navigate = useNavigate()
   const props = { date, apply, reload }
-  const back = puzzle?.attempt.practice
+  const practice = puzzle?.attempt.practice ?? false
+  const arcade = useMemo<ArcadeState>(() => ({
+    feedback,
+    finish: day && {
+      todayScore: day.puzzles.reduce((sum, p) => sum + p.attempt.score, 0),
+      dayMax: dayMax(day),
+      label: practice ? 'Practice' : 'Today',
+      next: nextToPlay(day),
+      onNext: (next) => void navigate({ to: '/brainshelf/play/$date/$kind', params: { date, kind: next } }),
+      onBoard: () => void (practice ? navigate({ to: '/brainshelf/practice/$date', params: { date } }) : navigate({ to: '/brainshelf' })),
+    },
+  }), [feedback, day, practice, date, navigate])
+  const back = practice
     ? <Link to="/brainshelf/practice/$date" params={{ date }} className="back-link">Back</Link>
     : <Link to="/brainshelf" className="back-link">Back</Link>
   return (
@@ -28,6 +45,7 @@ function LoadedPuzzle({ date, kind }: { date: string; kind: Kind }) {
       {/* Once the puzzle is here, Back sits in the game frame's top row. */}
       {!puzzle && <header className="back-header">{back}</header>}
       <BackLinkContext.Provider value={back}>
+      <ArcadeContext.Provider value={arcade}>
       {error && !puzzle && <ErrorBanner error={error} onRetry={reload} />}
       {loading && !puzzle && !error && <p role="status" className="center soft">Loading…</p>}
       {puzzle?.kind === 'secret_rule' && <RuleScreen {...props} puzzle={puzzle} />}
@@ -35,6 +53,7 @@ function LoadedPuzzle({ date, kind }: { date: string; kind: Kind }) {
       {puzzle?.kind === 'bridge' && <BridgeScreen {...props} puzzle={puzzle} />}
       {puzzle?.kind === 'first_line' && <FirstLineScreen {...props} puzzle={puzzle} />}
       {puzzle?.kind === 'shelf_order' && <ShelfScreen {...props} puzzle={puzzle} />}
+      </ArcadeContext.Provider>
       </BackLinkContext.Provider>
     </main>
   )
