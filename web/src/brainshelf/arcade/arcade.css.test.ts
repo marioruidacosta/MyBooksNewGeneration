@@ -15,6 +15,12 @@ describe('arcade.css', () => {
     expect(outside.match(/#[0-9a-fA-F]{3,8}\b|rgb\((?!0 0 0 )[^)]*\)/g) ?? []).toEqual([])
   })
 
+  it('theTileTitleTakesTheTileInkNotTheThemesHeadingColour', () => {
+    // theme.css paints every h2 in --ink: light on Night's tiles, which are light in the Follow look.
+    const title = css.match(/\.brainshelf \.bs-tile__title\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(title).toMatch(/color:\s*var\(--bs-tile-ink\)/)
+  })
+
   it('theFollowLookFillsEverySlotArcadeFills', () => {
     expect(slots('bs-arcade').length).toBeGreaterThanOrEqual(10)
     expect(slots('bs-themed')).toEqual(slots('bs-arcade'))

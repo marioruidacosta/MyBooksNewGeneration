@@ -31,7 +31,6 @@ import { PageBoundary } from './PageBoundary'
 import { UpdateNotice } from './pwa/UpdateNotice'
 import { updates } from './pwa/updates'
 import { ThemeSwitch } from './ThemeSwitch'
-import { BrainshelfLookSwitch } from './BrainshelfLookSwitch'
 import { Publisher } from './share/publisher'
 import { SharingContext } from './share/SharingContext'
 import { supabase } from './supabase'
@@ -209,7 +208,6 @@ function Shell() {
             <MeButton onSignOut={() => void signOut()} wide={!phone} />
           </div>
           {!phone && <ThemeSwitch />}
-          {!phone && <BrainshelfLookSwitch />}
         </header>
       )}
       {store && <InstallHint />}

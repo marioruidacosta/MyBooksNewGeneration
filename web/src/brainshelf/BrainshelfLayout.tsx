@@ -5,6 +5,7 @@ import { SUPABASE_URL } from '../supabase-config'
 import { BrainshelfContext, createBrainshelfServices, type BrainshelfServices } from './services'
 import { prefersReducedMotion } from '../ui/motion'
 import { useBrainshelfLook } from '../useBrainshelfLook'
+import { BrainshelfLookSwitch } from '../BrainshelfLookSwitch'
 import './brainshelf.css'
 import './arcade/arcade.css'
 
@@ -28,6 +29,8 @@ export function BrainshelfLayout() {
           <Link to="/brainshelf" activeOptions={{ exact: true }}>Today</Link>
           <Link to="/brainshelf/board">Board</Link>
           <Link to="/brainshelf/about">About</Link>
+          {/* On a computer only (CSS): the top bar has no room; the phone has it next to Theme in More. */}
+          <BrainshelfLookSwitch className="look-switch bs-look-switch" />
         </nav>
         <Outlet />
       </div>

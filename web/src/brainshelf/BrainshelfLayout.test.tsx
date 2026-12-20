@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { chooseBrainshelfLook } from '../appearance'
 import type { DayView, PuzzleView } from './api/types'
@@ -36,5 +36,14 @@ describe('BrainshelfLayout look', () => {
     expect(screen.getByRole('button', { name: 'Remove sun' })).toBeInTheDocument()
     act(() => chooseBrainshelfLook('arcade'))
     expect(root).toHaveClass('bs-look', 'bs-arcade')
+  })
+
+  it('theLookCanBeChosenFromBrainshelfsOwnTabRow', async () => {
+    // On a computer the top bar has no room left; the phone keeps it next to Theme in More.
+    const { container } = renderAt(`/play/${DATE}/glyph`, { play: playWith(day) })
+    await screen.findByRole('button', { name: 'sun' })
+    const select = within(screen.getByRole('navigation', { name: 'Brainshelf' })).getByRole('combobox', { name: 'Brainshelf look' })
+    fireEvent.change(select, { target: { value: 'theme' } })
+    expect(container.querySelector('.brainshelf')).toHaveClass('bs-themed')
   })
 })

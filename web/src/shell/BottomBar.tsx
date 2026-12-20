@@ -166,7 +166,7 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
               <span>Theme</span>
               <ThemeSwitch />
             </div>
-            <BrainshelfLookSwitch className="more-sheet__row" />
+            <BrainshelfLookSwitch className="more-sheet__row" showLabel />
             <button type="button" className="quiet" onClick={onSignOut}>
               Sign out
             </button>

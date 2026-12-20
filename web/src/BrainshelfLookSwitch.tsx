@@ -1,12 +1,15 @@
 import { chooseBrainshelfLook } from './appearance'
 import { useBrainshelfLook } from './useBrainshelfLook'
 
-/** The Brainshelf look, next to the theme: the arcade (always dark, the default) or the chosen theme's colours. */
-export function BrainshelfLookSwitch({ className = 'look-switch' }: { className?: string }) {
+/**
+ * The Brainshelf look, next to the theme: the arcade (always dark, the default) or the chosen theme's colours. The top
+ * bar has no room for the words, so they show only where asked ([showLabel]); the select is named either way.
+ */
+export function BrainshelfLookSwitch({ className = 'look-switch', showLabel = false }: { className?: string; showLabel?: boolean }) {
   const look = useBrainshelfLook()
   return (
     <label className={className}>
-      <span>Brainshelf look</span>
+      <span className={showLabel ? undefined : 'visually-hidden'}>Brainshelf look</span>
       <select
         className="theme-switch"
         aria-label="Brainshelf look"
