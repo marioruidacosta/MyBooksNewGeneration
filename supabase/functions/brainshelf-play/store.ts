@@ -10,7 +10,11 @@ import { createClient, type SupabaseClient } from "jsr:@supabase/supabase-js@2";
 export type BrainshelfDb = SupabaseClient<any, any, "brainshelf">;
 import type { LinkSource } from "../_shared/brainshelf/engine/bridge/graph.ts";
 import type { Glyph } from "../_shared/brainshelf/engine/glyph/glyphs.ts";
-import type { Difficulty, Kind, Status } from "../_shared/brainshelf/engine/types.ts";
+import type {
+  Difficulty,
+  Kind,
+  Status,
+} from "../_shared/brainshelf/engine/types.ts";
 
 export type Hint =
   | string
@@ -36,6 +40,16 @@ export interface AttemptState {
   hint?: Hint;
   /** Bridge: the chain that solved it. */
   chain?: string[];
+  /** Books Quiz: the open question (with its 50:50) and the answers so far, in order. */
+  quiz?: {
+    shown: { index: number; shownAt: string; removed: number[] } | null;
+    answered: {
+      choice: number | null;
+      correct: boolean;
+      timedOut: boolean;
+      hinted: boolean;
+    }[];
+  };
 }
 
 export interface AttemptRow {
