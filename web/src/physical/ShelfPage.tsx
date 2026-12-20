@@ -144,9 +144,9 @@ export function ShelfPage({
         </div>
       )}
       {view === 'flow' && shelf.length > 0 && (
-        <CoverFlow key={dividers} books={shelfItems(shelf, dividers).flatMap((i) => (i.kind === 'book' ? [i.book] : []))} onOpen={onOpenBook} />
+        <CoverFlow key={dividers} books={shelfItems(shelf, dividers).flatMap((i) => (i.kind === 'book' ? [i.book] : []))} place={shelfId} onOpen={onOpenBook} />
       )}
-      {view === 'curve' && shelf.length > 0 && <CurvedShelf key={dividers} items={shelfItems(shelf, dividers)} onOpen={onOpenBook} />}
+      {view === 'curve' && shelf.length > 0 && <CurvedShelf key={dividers} items={shelfItems(shelf, dividers)} place={shelfId} onOpen={onOpenBook} />}
       {view === 'list' && <ol className="place-list">
         {shelf.map((b, i) => (
           <ShelfRow

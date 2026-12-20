@@ -12,7 +12,7 @@ type StatusSource = {
 }
 
 function label(status: SaveStatus): string {
-  if (status === 'saved') return 'Saved'
+  if (status === 'saved') return ''
   if (status === 'saving') return 'Saving…'
   if ('offline' in status) {
     return `Offline · ${status.offline} ${status.offline === 1 ? 'change' : 'changes'} waiting`
@@ -24,7 +24,7 @@ function label(status: SaveStatus): string {
 }
 
 /**
- * "Saved", "Saving…", "Offline · N changes waiting", "Signed out", or how many changes were refused (until dismissed);
+ * Nothing when all is saved; else "Saving…", "Offline · N changes waiting", "Signed out", or how many changes were refused (until dismissed);
  * and, when this browser's copy of the library won't open, that nothing can be saved here.
  */
 export function SaveBadge({ store }: { store: StatusSource }) {

@@ -26,7 +26,8 @@ describe('SaveBadge', () => {
   it('saysWhereTheChangesAre', () => {
     const store = new FakeStatus()
     render(<SaveBadge store={store} />)
-    expect(screen.getByRole('status')).toHaveTextContent('Saved')
+    // All saved: nothing to say.
+    expect(screen.getByRole('status')).toBeEmptyDOMElement()
 
     act(() => store.set('saving'))
     expect(screen.getByRole('status')).toHaveTextContent('Saving…')
