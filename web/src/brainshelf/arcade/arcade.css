@@ -83,6 +83,42 @@
 .brainshelf .bs-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .brainshelf .bs-actions > * { flex: 1 1 auto; }
 
+/* ---- Today board ---- */
+.brainshelf a.bs-b3 { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
+.brainshelf .bs-b3--gold-plain { background: var(--gold); color: var(--on-accent); }
+.brainshelf .bs-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800; min-height: 44px; }
+.brainshelf .bs-hud__date { color: var(--ink-soft); white-space: nowrap; }
+.brainshelf .bs-pill { display: inline-flex; align-items: center; gap: 6px; background: rgb(255 255 255 / 0.12); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+.brainshelf .bs-xp { display: flex; flex-direction: column; gap: 6px; }
+.brainshelf .bs-xp__caption { font-size: 0.85rem; color: var(--ink-soft); }
+.brainshelf .bs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.brainshelf .bs-tile {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 124px;
+  padding: 12px; border-radius: 18px; color: #fff; text-decoration: none;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 35%, var(--g1)), var(--g1));
+  box-shadow: 0 6px 0 rgb(0 0 0 / 0.35); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+}
+.brainshelf .bs-tile:active { transform: translateY(3px); box-shadow: 0 3px 0 rgb(0 0 0 / 0.35); }
+.brainshelf .bs-tile--next { outline: 3px solid var(--gold); outline-offset: 2px; }
+.brainshelf .bs-tile__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.brainshelf .bs-tile__icon {
+  width: 40px; height: 40px; border-radius: 12px; background: var(--c); flex: none;
+  display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgb(0 0 0 / 0.3);
+}
+.brainshelf .bs-tile__icon svg, .brainshelf .bs-mini svg { fill: var(--on-accent); }
+.brainshelf .bs-tile .bs-stars { font-size: 1rem; letter-spacing: 1px; }
+.brainshelf .bs-tile__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brainshelf .bs-tile__title { font-size: 1.05rem; font-weight: 900; overflow-wrap: anywhere; }
+.brainshelf .bs-tile__status { font-size: 0.85rem; opacity: 0.92; }
+.brainshelf .bs-continue { margin-top: 4px; }
+.brainshelf .bs-practice-day { display: flex; flex-direction: column; gap: 10px; }
+.brainshelf .bs-practice-day h2 a { color: var(--ink); }
+.brainshelf .bs-minis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.brainshelf .bs-mini {
+  min-height: 44px; border-radius: 12px; background: var(--c); display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+
 /* ---- finish ---- */
 .brainshelf .bs-finish { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; text-align: center; padding: 16px 4px; }
 .brainshelf .bs-finish__title { font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
@@ -105,6 +141,7 @@
 @keyframes bs-pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
 @keyframes bs-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 @keyframes bs-fall { 0% { transform: translateY(-40px) rotate(0); } 100% { transform: translateY(560px) rotate(540deg); } }
+@keyframes bs-flame { 0%, 100% { transform: scale(1) rotate(-3deg); } 50% { transform: scale(1.15) rotate(3deg); } }
 @keyframes bs-glow { 0%, 100% { box-shadow: 0 0 0 0 var(--c); } 50% { box-shadow: 0 0 18px 2px var(--c); } }
 
 .brainshelf.bs-motion .bs-pop { animation: bs-pop 0.5s ease-out both; }
@@ -112,6 +149,8 @@
 .brainshelf.bs-motion .bs-pulse { animation: bs-pulse 1s ease-in-out infinite; }
 .brainshelf.bs-motion .bs-shine { animation: bs-shine 2.5s linear infinite; }
 .brainshelf.bs-motion .bs-glow { animation: bs-glow 2s infinite; }
+.brainshelf.bs-motion .bs-flame { display: inline-block; animation: bs-flame 1s infinite; }
+.brainshelf.bs-motion .bs-tile.bs-pulse { animation: bs-pulse 1.6s ease-in-out infinite; }
 .brainshelf.bs-motion .bs-confetti { animation: bs-fall 2.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .brainshelf * { animation: none !important; transition: none !important; }

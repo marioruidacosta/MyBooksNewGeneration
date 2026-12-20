@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { GameError } from '../../api/play'
 import type { DayView } from '../../api/types'
+import { KINDS } from '../../core/kinds'
 import { fakeBoard, fakePlay, fullDay, puzzle } from '../../test-fakes'
 import { renderAt } from '../../test-render'
 
@@ -12,7 +13,7 @@ function renderToday(play: ReturnType<typeof fakePlay>, now = () => new Date(`${
 }
 
 describe('TodayScreen', () => {
-  it('shows six cards in order', async () => {
+  it('today shows a tile per puzzle with name and status, in order', async () => {
     const day = fullDay(TODAY)
     const play = fakePlay([{ ...day, puzzles: [...day.puzzles].reverse() }])
     renderToday(play)
@@ -20,22 +21,74 @@ describe('TodayScreen', () => {
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
       'Secret Rule', 'Glyph', 'Bridge', 'First Line', 'Shelf Order', 'Books Quiz',
     ])
-    const links = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/brainshelf/play/'))
+    const links = screen.getAllByRole('link').filter((a) => a.classList.contains('bs-tile'))
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       `/brainshelf/play/${TODAY}/secret_rule`, `/brainshelf/play/${TODAY}/glyph`, `/brainshelf/play/${TODAY}/bridge`,
       `/brainshelf/play/${TODAY}/first_line`, `/brainshelf/play/${TODAY}/shelf_order`, `/brainshelf/play/${TODAY}/books_quiz`,
     ])
   })
 
-  it('ring counts out of six', async () => {
+  it('solved tiles show stars', async () => {
+    const day = fullDay(TODAY)
+    day.puzzles[0] = puzzle('secret_rule', 'solved', 95)
+    day.puzzles[1] = puzzle('glyph', 'failed', 0)
+    renderToday(fakePlay([day]))
+    expect(await screen.findByRole('img', { name: '3 of 3 stars' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: '0 of 3 stars' })).toBeInTheDocument()
+    expect(screen.getByText('Solved · 95 pts')).toBeInTheDocument()
+  })
+
+  it('the next unplayed tile is marked and Continue opens it', async () => {
     renderToday(fakePlay([fullDay(TODAY, 2)]))
-    expect(await screen.findByRole('img', { name: '2 of 6 puzzles finished' })).toHaveTextContent('2/6')
+    const next = await screen.findByText('Play next')
+    expect(next.closest('a')).toHaveAttribute('href', `/brainshelf/play/${TODAY}/bridge`)
+    expect(screen.getAllByText('Play next')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'Continue: Bridge' })).toHaveAttribute('href', `/brainshelf/play/${TODAY}/bridge`)
+  })
+
+  it('points bar reads "180 / 600 · 2 of 6 done"', async () => {
+    const day = fullDay(TODAY)
+    day.puzzles[0] = puzzle('secret_rule', 'solved', 100)
+    day.puzzles[1] = puzzle('glyph', 'solved', 80)
+    renderToday(fakePlay([day]))
+    expect(await screen.findByText('Today 180 / 600 · 2 of 6 done')).toBeInTheDocument()
+  })
+
+  it('five-puzzle day reads "of 500", 5 tiles, Continue never targets books_quiz', async () => {
+    const five = (done: number): DayView => {
+      const d = fullDay(TODAY, done)
+      return { ...d, puzzles: d.puzzles.filter((p) => p.kind !== 'books_quiz') }
+    }
+    const { unmount } = renderToday(fakePlay([five(4)]))
+    expect(await screen.findByText('Today 40 / 500 · 4 of 5 done')).toBeInTheDocument()
+    expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(5)
+    expect(screen.getByRole('link', { name: 'Continue: Shelf Order' })).toBeInTheDocument()
+    unmount()
+    renderToday(fakePlay([five(5)]))
+    await screen.findByText('Today 50 / 500 · 5 of 5 done')
+    expect(screen.queryByRole('link', { name: /^Continue/ })).toBeNull()
+    expect(await screen.findByRole('button', { name: 'Share result' })).toBeInTheDocument()
+  })
+
+  it('Continue is hidden when all are done', async () => {
+    renderToday(fakePlay([fullDay(TODAY, KINDS.length)]))
+    await screen.findByText(`Today ${10 * KINDS.length} / 600 · 6 of 6 done`)
+    expect(screen.queryByRole('link', { name: /^Continue/ })).toBeNull()
+  })
+
+  it('practice day strip shows six mini tiles', async () => {
+    renderAt('/practice', { play: fakePlay([fullDay(TODAY)]) })
+    const day = (await screen.findByRole('link', { name: 'Sunday, 2026-12-13' })).closest('section')!
+    const tiles = day.querySelectorAll('a.bs-mini')
+    expect(tiles).toHaveLength(6)
+    expect(tiles[5]).toHaveAttribute('href', '/brainshelf/play/2026-12-13/books_quiz')
+    expect(tiles[5]).toHaveAccessibleName('Books Quiz')
   })
 
   it('shows the finished result and points on a card', async () => {
     renderToday(fakePlay([fullDay(TODAY, 1)]))
     expect(await screen.findByText('Solved · 10 pts')).toBeInTheDocument()
-    expect(screen.getByText('Today 10 pts')).toBeInTheDocument()
+    expect(screen.getByText('Today 10 / 600 · 1 of 6 done')).toBeInTheDocument()
   })
 
   it('shows tries left on a started glyph', async () => {
@@ -50,7 +103,7 @@ describe('TodayScreen', () => {
       puzzles: [puzzle('secret_rule', 'solved', 0, { practice: true }), puzzle('glyph', 'playing', 0, { practice: true }), puzzle('bridge', 'playing', 0, { practice: true })],
     }
     renderAt('/practice/2026-12-12', { play: fakePlay([fullDay(TODAY)], { '2026-12-12': old }) })
-    expect(await screen.findByRole('img', { name: '1 of 3 puzzles finished' })).toHaveTextContent('1/3')
+    expect(await screen.findByText('Practice · 1 of 3 done')).toBeInTheDocument()
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3)
     expect(screen.queryByText('Share result')).toBeNull()
   })
@@ -74,7 +127,7 @@ describe('TodayScreen', () => {
 
   it('shows the streak when the player has one', async () => {
     renderAt('/', { play: fakePlay([fullDay(TODAY)]), board: fakeBoard(4) })
-    expect(await screen.findByText('🔥 4-day streak')).toBeInTheDocument()
+    expect(await screen.findByText('4-day streak')).toBeInTheDocument()
   })
 
   it('reloads when the page becomes visible on a new UTC day', async () => {

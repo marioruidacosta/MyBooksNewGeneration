@@ -79,6 +79,8 @@ export type Verdict =
   | { type: 'link'; result: string }
   | { type: 'chain'; ok: boolean; links: number | null; reason: string | null; at: number | null }
   | { type: 'shelf'; correct: boolean; positions: boolean[] }
+  | { type: 'quiz_question'; question: QuizCurrent }
+  | { type: 'quiz_result'; correct: boolean; timedOut: boolean; answer: number; fact: string }
 
 export interface ActionResult { attempt: AttemptView; verdict: Verdict | null }
 
@@ -282,6 +284,15 @@ export function parseActionResult(json: unknown, action: string): ActionResult {
     case 'shelf_submit': {
       return { attempt, verdict: { type: 'shelf', correct: bool(v, 'correct'), positions: listIn<boolean>(v, 'positions', isFlag) } }
     }
+    case 'quiz_next': {
+      if (!QUIZ_CURRENT(v.question)) throw new Error('bad question')
+      return { attempt, verdict: { type: 'quiz_question', question: v.question as QuizCurrent } }
+    }
+    case 'quiz_answer':
+      return {
+        attempt,
+        verdict: { type: 'quiz_result', correct: bool(v, 'correct'), timedOut: bool(v, 'timedOut'), answer: int(v, 'answer'), fact: text(v, 'fact') },
+      }
     default:
       return { attempt, verdict: null }
   }

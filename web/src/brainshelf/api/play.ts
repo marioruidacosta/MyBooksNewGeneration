@@ -31,6 +31,9 @@ export interface PlayApi {
   bridgeSubmit(date: string, chain: string[]): Promise<ActionResult>
   firstLineGuess(date: string, book: string): Promise<ActionResult>
   shelfSubmit(date: string, order: string[]): Promise<ActionResult>
+  /** Books Quiz: the open question, or the next one (its 20 s start on the server now). */
+  quizNext(date: string): Promise<ActionResult>
+  quizAnswer(date: string, index: number, choice: number): Promise<ActionResult>
   hint(date: string, kind: Kind): Promise<ActionResult>
   giveUp(date: string, kind: Kind): Promise<ActionResult>
 }
@@ -88,6 +91,8 @@ export function createPlay(
     bridgeSubmit: (date, chain) => act('bridge_submit', { date, chain }),
     firstLineGuess: (date, book) => act('first_line_guess', { date, book }),
     shelfSubmit: (date, order) => act('shelf_submit', { date, order }),
+    quizNext: (date) => act('quiz_next', { date }),
+    quizAnswer: (date, index, choice) => act('quiz_answer', { date, index, choice }),
     hint: (date, kind) => act('hint', { date, kind }),
     giveUp: (date, kind) => act('give_up', { date, kind }),
   }

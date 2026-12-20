@@ -179,3 +179,28 @@ describe('play errors', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 })
+
+describe('quiz requests', () => {
+  const head = { status: 'playing', practice: false, score: 0, hintUsed: false }
+  const question = { index: 1, prompt: 'Who wrote Emma?', choices: ['A', 'B', 'C', 'D'], secondsLeft: 20, removed: [] }
+
+  it('quiz_next body and the question verdict', async () => {
+    const { api, calls } = setup(() => reply(200, JSON.stringify({ attempt: head, verdict: { question } })))
+    const r = await api.quizNext(date)
+    expect(bodyOf(calls[0])).toBe('{"action":"quiz_next","date":"2026-12-14"}')
+    expect(r.verdict).toEqual({ type: 'quiz_question', question })
+  })
+
+  it('quiz_answer body and the result verdict', async () => {
+    const result = { correct: false, timedOut: true, answer: 2, fact: 'Emma (1815), by Jane Austen.' }
+    const { api, calls } = setup(() => reply(200, JSON.stringify({ attempt: head, verdict: result })))
+    const r = await api.quizAnswer(date, 1, 3)
+    expect(bodyOf(calls[0])).toBe('{"action":"quiz_answer","date":"2026-12-14","index":1,"choice":3}')
+    expect(r.verdict).toEqual({ type: 'quiz_result', ...result })
+  })
+
+  it('a finished quiz replies without a verdict', async () => {
+    const { api } = setup(() => reply(200, JSON.stringify({ attempt: { ...head, status: 'solved', score: 40 } })))
+    expect((await api.quizNext(date)).verdict).toBeNull()
+  })
+})
