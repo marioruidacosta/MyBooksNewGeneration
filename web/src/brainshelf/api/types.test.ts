@@ -184,3 +184,37 @@ describe('parseDay with a newer game', () => {
     expect(() => parseDay({ ...today, puzzles: [{ difficulty: 3 }] })).toThrow()
   })
 })
+
+describe('Books Quiz decoding', () => {
+  const q = { prompt: 'Who wrote Emma?', choices: ['Austen', 'Eliot', 'Brontë', 'Hardy'] }
+  const quizPuzzle = (attempt: object) => ({
+    kind: 'books_quiz', difficulty: 2, public: { count: 5, kinds: ['author', 'genre', 'setting', 'author', 'award'] },
+    attempt: { ...head, ...attempt },
+  })
+
+  it('parsePuzzle reads books_quiz public and the answered and open questions', () => {
+    const day = parseDay({
+      ...today,
+      puzzles: [quizPuzzle({
+        quiz: {
+          answered: [{ ...q, choice: 0, answer: 0, correct: true, timedOut: false, hinted: false, fact: 'Emma (1815), by Jane Austen.' }],
+          current: { index: 1, ...q, secondsLeft: 7, removed: [1, 3] },
+        },
+      })],
+    })
+    const p = day.puzzles[0]
+    if (p.kind !== 'books_quiz') throw new Error('kind')
+    expect(p.public).toEqual({ count: 5, kinds: ['author', 'genre', 'setting', 'author', 'award'] })
+    expect(p.attempt.quiz?.answered[0].correct).toBe(true)
+    expect(p.attempt.quiz?.current?.secondsLeft).toBe(7)
+    expect(p.attempt.quiz?.current?.removed).toEqual([1, 3])
+  })
+
+  it('reads the quiz explanation and refuses a broken quiz', () => {
+    const explanation = { kind: 'books_quiz', questions: [{ ...q, answer: 0, fact: 'f' }] }
+    const day = parseDay({ ...today, puzzles: [quizPuzzle({ status: 'solved', score: 20, explanation, quiz: { answered: [], current: null } })] })
+    expect(day.puzzles[0].attempt.explanation).toEqual(explanation)
+    expect(() => parseDay({ ...today, puzzles: [quizPuzzle({ quiz: { answered: [{ prompt: 1 }], current: null } })] })).toThrow()
+    expect(() => parseDay({ ...today, puzzles: [{ ...quizPuzzle({}), public: { count: 'five' } }] })).toThrow()
+  })
+})

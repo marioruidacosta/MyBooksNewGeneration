@@ -23,6 +23,8 @@ export function puzzle(kind: Kind, status: Status = 'playing', score = 0, extra:
       return { kind, difficulty: 5, attempt: a, public: { text: 'Call me', choices: [] } }
     case 'shelf_order':
       return { kind, difficulty: 6, attempt: a, public: { books: [] } }
+    case 'books_quiz':
+      return { kind, difficulty: 2, attempt: a, public: { count: 5, kinds: ['author', 'genre', 'setting', 'author', 'award'] } }
   }
 }
 

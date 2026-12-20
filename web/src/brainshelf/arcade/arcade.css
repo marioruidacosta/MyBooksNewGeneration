@@ -1,0 +1,118 @@
+/*
+ * Brainshelf arcade look (docs/superpowers/specs/2026-12-20-brainshelf-arcade-and-quiz-design.md).
+ * The palette is always dark, whatever the Libravio theme: the section redefines the theme tokens it uses,
+ * so older Brainshelf styles read white on the night background too. Text on a game colour is always the dark
+ * ink (#1a1033): white fails WCAG AA on most of the accents. Animation runs only under .bs-motion, which the
+ * layout sets when the person has not asked for reduced motion; components also leave the classes out then.
+ */
+.brainshelf.bs-arcade {
+  --paper: #17123a;
+  --paper-low: #201a4d;
+  --card: rgb(255 255 255 / 0.08);
+  --ink: #ffffff;
+  --ink-soft: rgb(255 255 255 / 0.74);
+  --teal: #ffd23f;
+  --error: #ff8a8f;
+  --on-accent: #1a1033;
+  --gold: #ffd23f;
+  --gold-deep: #b8890b;
+  --right: #1fb59a;
+  --right-deep: #0d6b5a;
+  --wrong: #e5484d;
+  --wrong-deep: #8f1d22;
+  --rule-accent: #1fb59a;
+  --rule-container: rgb(31 181 154 / 0.18);
+  --glyph-accent: #9b5de5;
+  --glyph-container: rgb(155 93 229 / 0.2);
+  --bridge-accent: #ff9f1c;
+  --bridge-container: rgb(255 159 28 / 0.18);
+  --first-line-accent: #4f8cff;
+  --first-line-container: rgb(79 140 255 / 0.2);
+  --shelf-accent: #43aa8b;
+  --shelf-container: rgb(67 170 139 / 0.2);
+  color: var(--ink);
+  background: radial-gradient(120% 70% at 50% 0%, #3b2a8f 0%, #17123a 60%, #0c0a1f 100%) fixed;
+  min-height: 100%;
+  color-scheme: dark;
+}
+.brainshelf.bs-arcade .dialog { background: #241b52; }
+.brainshelf.bs-arcade .bs-nav a[data-status='active'] { border-bottom-color: var(--gold); }
+
+/* ---- the frame ---- */
+.brainshelf .bs-frame {
+  display: flex; flex-direction: column; gap: 12px;
+  border-radius: 24px; padding: 12px;
+  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--g1) 70%, transparent) 0%, transparent 70%);
+}
+.brainshelf .bs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-weight: 800; }
+.brainshelf .bs-top__back { min-width: 0; }
+.brainshelf .bs-top .back-link { color: var(--ink); }
+.brainshelf .bs-lives { display: inline-flex; gap: 2px; font-size: 0.95rem; }
+.brainshelf .bs-life--lost { opacity: 0.25; filter: grayscale(1); }
+.brainshelf .bs-pot { background: rgb(255 255 255 / 0.12); border-radius: 999px; padding: 4px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.brainshelf .bs-badge { display: flex; align-items: center; gap: 8px; font-size: 1.3rem; font-weight: 900; }
+.brainshelf .bs-badge__icon {
+  flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--c);
+  display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgb(0 0 0 / 0.35);
+}
+.brainshelf .bs-badge__icon svg { fill: var(--on-accent); }
+
+.brainshelf .bs-panel { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; padding: 12px; }
+.brainshelf .bs-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); font-weight: 800; margin-bottom: 6px; }
+
+/* ---- buttons ---- */
+.brainshelf .bs-b3 {
+  font: inherit; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase;
+  min-height: 48px; padding: 10px 16px; border-radius: 14px; border: 0; cursor: pointer;
+  background: var(--c); color: var(--on-accent); box-shadow: 0 5px 0 rgb(0 0 0 / 0.4);
+  overflow-wrap: anywhere;
+}
+.brainshelf .bs-b3:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.4); }
+.brainshelf .bs-b3:disabled { opacity: 0.5; cursor: default; }
+.brainshelf .bs-b3--gold { background: var(--gold); color: var(--on-accent); }
+.brainshelf .bs-b3--gold::before { content: "\25B6\FE0E\00A0" / ""; }
+.brainshelf .bs-b3--ghost { background: rgb(255 255 255 / 0.12); color: var(--ink); }
+.brainshelf .bs-frame[data-kind='glyph'] .bs-b3:not(.bs-b3--gold):not(.bs-b3--ghost) { background: color-mix(in srgb, var(--c) 80%, white); }
+.brainshelf .bs-power {
+  font: inherit; font-weight: 800; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 0; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  background: var(--gold); color: var(--on-accent); box-shadow: 0 4px 0 var(--gold-deep);
+}
+.brainshelf .bs-power:disabled { opacity: 0.5; cursor: default; }
+.brainshelf .bs-power__cost { font-size: 0.85em; opacity: 0.85; }
+.brainshelf .bs-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.brainshelf .bs-actions > * { flex: 1 1 auto; }
+
+/* ---- finish ---- */
+.brainshelf .bs-finish { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 14px; text-align: center; padding: 16px 4px; }
+.brainshelf .bs-finish__title { font-weight: 900; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-soft); }
+.brainshelf .bs-finish__big { font-size: 3rem; font-weight: 900; line-height: 1; }
+.brainshelf .bs-finish__detail { color: var(--ink-soft); }
+.brainshelf .bs-finish__sum { font-size: 0.85rem; margin-top: 6px; }
+.brainshelf .bs-stars { font-size: 2.75rem; letter-spacing: 4px; }
+.brainshelf .bs-star { display: inline-block; color: rgb(255 255 255 / 0.2); }
+.brainshelf .bs-star--on { color: var(--gold); text-shadow: 0 4px 0 var(--gold-deep); }
+.brainshelf .bs-bar { height: 12px; border-radius: 999px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
+.brainshelf .bs-bar__fill { height: 100%; background: linear-gradient(90deg, #ffd23f, #ff7a59, #ffd23f); background-size: 200% 100%; }
+.brainshelf .bs-confetti { position: absolute; top: 0; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; }
+
+/* ---- verdict feedback (colour and text always; movement only with motion) ---- */
+.brainshelf .bs-right { background: var(--right); color: var(--on-accent); box-shadow: 0 4px 0 var(--right-deep); }
+.brainshelf .bs-wrong { background: var(--wrong); color: var(--on-accent); box-shadow: 0 4px 0 var(--wrong-deep); }
+
+@keyframes bs-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+@keyframes bs-shine { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+@keyframes bs-pop { 0% { transform: scale(0.4); opacity: 0; } 70% { transform: scale(1.15); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes bs-shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
+@keyframes bs-fall { 0% { transform: translateY(-40px) rotate(0); } 100% { transform: translateY(560px) rotate(540deg); } }
+@keyframes bs-glow { 0%, 100% { box-shadow: 0 0 0 0 var(--c); } 50% { box-shadow: 0 0 18px 2px var(--c); } }
+
+.brainshelf.bs-motion .bs-pop { animation: bs-pop 0.5s ease-out both; }
+.brainshelf.bs-motion .bs-shake { animation: bs-shake 0.5s 1; }
+.brainshelf.bs-motion .bs-pulse { animation: bs-pulse 1s ease-in-out infinite; }
+.brainshelf.bs-motion .bs-shine { animation: bs-shine 2.5s linear infinite; }
+.brainshelf.bs-motion .bs-glow { animation: bs-glow 2s infinite; }
+.brainshelf.bs-motion .bs-confetti { animation: bs-fall 2.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .brainshelf * { animation: none !important; transition: none !important; }
+}

@@ -15,6 +15,22 @@ export interface ShelfCard { id: string; title: string; author: string }
 export interface ShelfPublic { books: ShelfCard[] }
 export interface ShelfTry { order: string[]; positions: boolean[] }
 export interface ShelfYear { id: string; title: string; author: string; year: number }
+/** Books Quiz: only how many questions and their kinds; each question arrives when it is shown. */
+export interface BooksQuizPublic { count: number; kinds: string[] }
+export interface QuizAnswered {
+  prompt: string
+  choices: string[]
+  /** null when the time ran out or the player gave up. */
+  choice: number | null
+  answer: number
+  correct: boolean
+  timedOut: boolean
+  hinted: boolean
+  fact: string
+}
+export interface QuizCurrent { index: number; prompt: string; choices: string[]; secondsLeft: number; removed: number[] }
+export interface QuizProgress { answered: QuizAnswered[]; current: QuizCurrent | null }
+export interface QuizSolution { prompt: string; choices: string[]; answer: number; fact: string }
 
 /** A hint is a sentence (Secret Rule, Bridge, First Line), a glyph with its meaning (Glyph), or a book locked into a place (Shelf Order). */
 export type Hint =
@@ -28,6 +44,7 @@ export type Explanation =
   | { kind: 'bridge'; examplePath: string[] }
   | { kind: 'first_line'; title: string; author: string; year: number; text: string }
   | { kind: 'shelf_order'; books: ShelfYear[] }
+  | { kind: 'books_quiz'; questions: QuizSolution[] }
 
 export interface AttemptView {
   status: Status
@@ -40,6 +57,7 @@ export interface AttemptView {
   guesses?: string[]
   clues?: string[]
   tries?: ShelfTry[]
+  quiz?: QuizProgress
   explanation?: Explanation
 }
 
@@ -51,6 +69,7 @@ export type PuzzleView =
   | (PuzzleBase & { kind: 'bridge'; public: BridgePublic })
   | (PuzzleBase & { kind: 'first_line'; public: FirstLinePublic })
   | (PuzzleBase & { kind: 'shelf_order'; public: ShelfPublic })
+  | (PuzzleBase & { kind: 'books_quiz'; public: BooksQuizPublic })
 
 export interface DayView { date: string; puzzles: PuzzleView[] }
 
@@ -135,6 +154,14 @@ const BOOK = shape({ id: isText, title: isText, author: isText })
 const GLYPH_EXAMPLE = shape({ glyphs: listOf(isWhole), english: listOf(isText) })
 const SHELF_TRY = shape({ order: listOf(isText), positions: listOf(isFlag) })
 const SHELF_YEAR = shape({ id: isText, title: isText, author: isText, year: isWhole })
+const isChoice: Check = (v) => v === null || isWhole(v)
+const QUIZ_ANSWERED = shape({
+  prompt: isText, choices: listOf(isText), choice: isChoice, answer: isWhole,
+  correct: isFlag, timedOut: isFlag, hinted: isFlag, fact: isText,
+})
+const QUIZ_CURRENT = shape({ index: isWhole, prompt: isText, choices: listOf(isText), secondsLeft: isWhole, removed: listOf(isWhole) })
+const QUIZ_PROGRESS = shape({ answered: listOf(QUIZ_ANSWERED), current: (v) => v === null || QUIZ_CURRENT(v) })
+const QUIZ_SOLUTION = shape({ prompt: isText, choices: listOf(isText), answer: isWhole, fact: isText })
 
 const EXPLANATIONS: Record<Explanation['kind'], Check> = {
   secret_rule: shape({ rule: isText, answers: listOf(isFlag) }),
@@ -142,6 +169,7 @@ const EXPLANATIONS: Record<Explanation['kind'], Check> = {
   bridge: shape({ examplePath: listOf(isText) }),
   first_line: shape({ title: isText, author: isText, year: isWhole, text: isText }),
   shelf_order: shape({ books: listOf(SHELF_YEAR) }),
+  books_quiz: shape({ questions: listOf(QUIZ_SOLUTION) }),
 }
 
 /** [key] of [o] when every element passes [ok]; throws otherwise. */
@@ -185,6 +213,10 @@ export function parseAttempt(json: unknown): AttemptView {
   if (o.guesses != null) attempt.guesses = listIn<string>(o, 'guesses', isText)
   if (o.clues != null) attempt.clues = listIn<string>(o, 'clues', isText)
   if (o.tries != null) attempt.tries = listIn<ShelfTry>(o, 'tries', SHELF_TRY)
+  if (o.quiz != null) {
+    if (!QUIZ_PROGRESS(o.quiz)) throw new Error('bad quiz')
+    attempt.quiz = o.quiz as QuizProgress
+  }
   if (o.explanation != null) attempt.explanation = parseExplanation(o.explanation)
   return attempt
 }
@@ -214,6 +246,8 @@ export function parsePuzzle(json: unknown): PuzzleView {
       return { kind, ...common, public: { text: text(pub, 'text'), choices: listIn<BookChoice>(pub, 'choices', BOOK) } }
     case 'shelf_order':
       return { kind, ...common, public: { books: listIn<ShelfCard>(pub, 'books', BOOK) } }
+    case 'books_quiz':
+      return { kind, ...common, public: { count: int(pub, 'count'), kinds: listIn<string>(pub, 'kinds', isText) } }
     default:
       throw new Error(`unknown puzzle kind: ${kind}`)
   }

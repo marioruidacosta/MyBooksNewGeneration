@@ -2,11 +2,13 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import type { GameError } from '../api/play'
 import type { Explanation, PuzzleView } from '../api/types'
+import { GameFrame } from '../arcade/GameFrame'
+import { PowerUp } from '../arcade/PowerUp'
 import { revealAt } from '../core/days'
+import { livesFor, potFor, type Lives } from '../core/pot'
 import { ConfirmDialog } from '../ui/ConfirmDialog'
 import type { Kind } from '../core/kinds'
 import { ErrorBanner } from './ErrorBanner'
-import { KIND_STYLE } from './kindStyle'
 
 interface PuzzleChromeProps {
   kind: Kind
@@ -18,41 +20,41 @@ interface PuzzleChromeProps {
   onHint: () => void
   onGiveUp: () => void
   onRetry: () => void
+  /** Lives to show instead of livesFor(puzzle), e.g. Bridge's links left. */
+  lives?: Lives | null
   children?: ReactNode
 }
 
 /**
- * What every puzzle screen shares: the practice banner, the kind title, the finished result with its
- * explanation, the puzzle itself (children), the hint text, Hint and Give up while playing, and an error banner.
+ * What every puzzle screen shares, inside the arcade frame (Back, lives, points pot, the game's badge): the
+ * practice banner, the finished result with its explanation, the puzzle itself (children), the hint text, the
+ * Hint power-up and Give up while playing, and an error banner.
  */
-export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp, onRetry, children }: PuzzleChromeProps) {
+export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp, onRetry, lives, children }: PuzzleChromeProps) {
   const [confirming, setConfirming] = useState(false)
   const { attempt } = puzzle
   const playing = attempt.status === 'playing'
   return (
     <div className="puzzle">
-      {attempt.practice && <p className="practice-banner">Practice — scores nothing</p>}
-      <h1 className="puzzle-title" style={{ color: KIND_STYLE[kind].accent }}>
-        {KIND_STYLE[kind].title}
-      </h1>
-      {error && <ErrorBanner error={error} onRetry={onRetry} />}
-      {!playing && <ResultPanel puzzle={puzzle} date={date} />}
-      {children}
-      {playing && (
-        <>
-          {attempt.hint?.type === 'text' && <p>{`Hint: ${attempt.hint.text}`}</p>}
-          <div className="row">
-            {!attempt.hintUsed && (
-              <button type="button" className="btn btn-outline" disabled={busy} onClick={onHint}>
-                Hint
+      <GameFrame kind={kind} puzzle={puzzle} lives={lives === undefined ? livesFor(puzzle) : lives} pot={potFor(puzzle)}>
+        {attempt.practice && <p className="practice-banner">Practice — scores nothing</p>}
+        {error && <ErrorBanner error={error} onRetry={onRetry} />}
+        {!playing && <ResultPanel puzzle={puzzle} date={date} />}
+        {children}
+        {playing && (
+          <>
+            {attempt.hint?.type === 'text' && <p>{`Hint: ${attempt.hint.text}`}</p>}
+            <div className="bs-actions">
+              {!attempt.hintUsed && (
+                <PowerUp label="Hint" cost="−30%" description="Takes 30% off this game's points." disabled={busy} onClick={onHint} />
+              )}
+              <button type="button" className="bs-b3 bs-b3--ghost" disabled={busy} onClick={() => setConfirming(true)}>
+                Give up
               </button>
-            )}
-            <button type="button" className="btn btn-outline" disabled={busy} onClick={() => setConfirming(true)}>
-              Give up
-            </button>
-          </div>
-        </>
-      )}
+            </div>
+          </>
+        )}
+      </GameFrame>
       {confirming && playing && (
         <ConfirmDialog
           title="Give up this puzzle?"
@@ -119,6 +121,18 @@ function ExplanationText({ explanation }: { explanation: Explanation }) {
             ))}
           </ol>
         </div>
+      )
+    case 'books_quiz':
+      return (
+        <ol className="plain-list">
+          {explanation.questions.map((q) => (
+            <li key={q.prompt}>
+              <p className="strong">{q.prompt}</p>
+              <p>{q.choices[q.answer]}</p>
+              <p className="soft">{q.fact}</p>
+            </li>
+          ))}
+        </ol>
       )
   }
 }

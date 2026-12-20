@@ -12,24 +12,24 @@ function renderToday(play: ReturnType<typeof fakePlay>, now = () => new Date(`${
 }
 
 describe('TodayScreen', () => {
-  it('shows five cards in order', async () => {
+  it('shows six cards in order', async () => {
     const day = fullDay(TODAY)
     const play = fakePlay([{ ...day, puzzles: [...day.puzzles].reverse() }])
     renderToday(play)
     await screen.findAllByRole('heading', { level: 2 })
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'Secret Rule', 'Glyph', 'Bridge', 'First Line', 'Shelf Order',
+      'Secret Rule', 'Glyph', 'Bridge', 'First Line', 'Shelf Order', 'Books Quiz',
     ])
     const links = screen.getAllByRole('link').filter((a) => a.getAttribute('href')?.startsWith('/brainshelf/play/'))
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
       `/brainshelf/play/${TODAY}/secret_rule`, `/brainshelf/play/${TODAY}/glyph`, `/brainshelf/play/${TODAY}/bridge`,
-      `/brainshelf/play/${TODAY}/first_line`, `/brainshelf/play/${TODAY}/shelf_order`,
+      `/brainshelf/play/${TODAY}/first_line`, `/brainshelf/play/${TODAY}/shelf_order`, `/brainshelf/play/${TODAY}/books_quiz`,
     ])
   })
 
-  it('ring counts out of five', async () => {
+  it('ring counts out of six', async () => {
     renderToday(fakePlay([fullDay(TODAY, 2)]))
-    expect(await screen.findByRole('img', { name: '2 of 5 puzzles finished' })).toHaveTextContent('2/5')
+    expect(await screen.findByRole('img', { name: '2 of 6 puzzles finished' })).toHaveTextContent('2/6')
   })
 
   it('shows the finished result and points on a card', async () => {
@@ -63,12 +63,12 @@ describe('TodayScreen', () => {
     expect(title.parentElement?.firstElementChild).toBe(screen.getByRole('link', { name: 'Back' }))
   })
 
-  it('share needs all five', async () => {
-    const { unmount } = renderToday(fakePlay([fullDay(TODAY, 4)]))
+  it('share needs all six', async () => {
+    const { unmount } = renderToday(fakePlay([fullDay(TODAY, 5)]))
     await screen.findAllByRole('heading', { level: 2 })
     expect(screen.queryByRole('button', { name: 'Share result' })).toBeNull()
     unmount()
-    renderToday(fakePlay([fullDay(TODAY, 5)]))
+    renderToday(fakePlay([fullDay(TODAY, 6)]))
     expect(await screen.findByRole('button', { name: 'Share result' })).toBeInTheDocument()
   })
 

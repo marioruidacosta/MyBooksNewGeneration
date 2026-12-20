@@ -17,10 +17,10 @@ function chrome(kind: Kind, p = puzzle(kind), props: Partial<Parameters<typeof P
 }
 
 describe('PuzzleChrome', () => {
-  it('shows the kind title in its accent, then the puzzle', () => {
+  it('shows the kind title in the arcade frame of its colour, then the puzzle', () => {
     chrome('glyph')
     const title = screen.getByRole('heading', { level: 1, name: 'Glyph' })
-    expect(title).toHaveStyle({ color: 'var(--glyph-accent)' })
+    expect(title.closest('.bs-frame')).toHaveAttribute('style', expect.stringContaining('--c: #9b5de5'))
     expect(screen.getByText('the puzzle')).toBeInTheDocument()
   })
 
