@@ -5,6 +5,7 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
@@ -62,6 +63,14 @@ internal class SupabaseBrainshelf(
 
 /** The signed-in session's access token; refreshed first when [refresh]. No session: [GameError.Unauthorized]. */
 private suspend fun sessionToken(client: SupabaseClient, refresh: Boolean): String {
-    if (refresh) runCatching { client.auth.refreshCurrentSession() }
+    if (refresh) {
+        try {
+            client.auth.refreshCurrentSession()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A failed refresh leaves the old token; the retry then gets 401 again and reports Unauthorized.
+        }
+    }
     return client.auth.currentAccessTokenOrNull() ?: throw GameError.Unauthorized
 }
