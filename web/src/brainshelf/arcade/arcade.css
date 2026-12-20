@@ -1,21 +1,14 @@
 /*
- * Brainshelf arcade look (docs/superpowers/specs/2026-12-20-brainshelf-arcade-and-quiz-design.md).
- * The palette is always dark, whatever the Libravio theme: the section redefines the theme tokens it uses,
- * so older Brainshelf styles read white on the night background too. Text on a game colour is always the dark
+ * Brainshelf's looks (docs/superpowers/specs/2026-12-20-brainshelf-arcade-and-quiz-design.md and
+ * 2026-12-20-brainshelf-look-setting-and-android-design.md): Arcade (always dark) or Follow app theme. The rules
+ * below the palettes are shared and read only tokens, so the two looks cannot drift apart. Text on a game colour is always the dark
  * ink (#1a1033): white fails WCAG AA on most of the accents. Animation runs only under .bs-motion, which the
  * layout sets when the person has not asked for reduced motion; components also leave the classes out then.
  */
-.brainshelf.bs-arcade {
-  --paper: #17123a;
-  --paper-low: #201a4d;
-  --card: rgb(255 255 255 / 0.08);
-  --ink: #ffffff;
-  --ink-soft: rgb(255 255 255 / 0.74);
-  --teal: #ffd23f;
-  --error: #ff8a8f;
+/* ---- palettes: the only rules with literal colours ---- */
+.brainshelf.bs-look {
   --on-accent: #1a1033;
-  --gold: #ffd23f;
-  --gold-deep: #b8890b;
+  --bs-word: #ffffff;
   --right: #1fb59a;
   --right-deep: #0d6b5a;
   --wrong: #e5484d;
@@ -31,25 +24,73 @@
   --shelf-accent: #43aa8b;
   --shelf-container: rgb(67 170 139 / 0.2);
   color: var(--ink);
-  background: radial-gradient(120% 70% at 50% 0%, #3b2a8f 0%, #17123a 60%, #0c0a1f 100%);
+  background: var(--bs-bg);
   min-height: 100%;
+}
+/* Arcade: always dark. It redefines Libravio's theme tokens, so older Brainshelf styles read white here too. */
+.brainshelf.bs-arcade {
+  --paper: #17123a;
+  --paper-low: #201a4d;
+  --paper-deep: rgb(255 255 255 / 0.12);
+  --card: rgb(255 255 255 / 0.08);
+  --ink: #ffffff;
+  --ink-soft: rgb(255 255 255 / 0.74);
+  --rule: rgb(255 255 255 / 0.14);
+  --rule-strong: rgb(255 255 255 / 0.25);
+  --teal: #ffd23f;
+  --on-teal: #1a1033;
+  --teal-soft: #2e2468;
+  --gold: #ffd23f;
+  --error: #ff8a8f;
+  --gold-deep: #b8890b;
+  --bs-bg: radial-gradient(120% 70% at 50% 0%, #3b2a8f 0%, #17123a 60%, #0c0a1f 100%);
+  --bs-dialog: #241b52;
+  --bs-on-gold: #1a1033;
+  --bs-tile-ink: #ffffff;
+  --bs-text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  --bs-bar: linear-gradient(90deg, #ffd23f, #ff7a59, #ffd23f);
   color-scheme: dark;
 }
-.brainshelf.bs-arcade .dialog { background: #241b52; }
-.brainshelf.bs-arcade .bs-nav a[data-status='active'] { border-bottom-color: var(--gold); }
+/* Follow app theme: Libravio's tokens show through; only what the theme has no word for is set. */
+.brainshelf.bs-themed {
+  --gold-deep: color-mix(in srgb, var(--gold) 60%, black);
+  --bs-bg: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--teal) 12%, var(--paper)) 0%, var(--paper) 60%);
+  --bs-dialog: var(--paper-low);
+  --bs-on-gold: #000000;
+  --bs-tile-ink: #1a1033;
+  --bs-text-shadow: none;
+  --bs-bar: linear-gradient(90deg, var(--gold), var(--teal), var(--gold));
+}
+/* Slots built from a game colour live where --c (and --g1) are set: a custom property resolves var() where declared. */
+.brainshelf.bs-arcade [style*='--c'] {
+  --bs-frame-tint: color-mix(in srgb, var(--g1) 70%, transparent);
+  --bs-tile-bg: linear-gradient(160deg, color-mix(in srgb, var(--c) 35%, var(--g1)), var(--g1));
+  --bs-tile-shadow: rgb(0 0 0 / 0.35);
+  --bs-tile-icon: var(--c);
+  --bs-quote-bg: linear-gradient(110deg, #2b55c9 0%, #4f8cff 40%, #8db4ff 50%, #4f8cff 60%, #2b55c9 100%);
+}
+.brainshelf.bs-themed [style*='--c'] {
+  --bs-frame-tint: color-mix(in srgb, var(--c) 14%, transparent);
+  --bs-tile-bg: linear-gradient(160deg, color-mix(in srgb, var(--c) 78%, white), var(--c));
+  --bs-tile-shadow: color-mix(in srgb, var(--c) 55%, black);
+  --bs-tile-icon: color-mix(in srgb, white 70%, var(--c));
+  --bs-quote-bg: linear-gradient(110deg, var(--c) 0%, color-mix(in srgb, var(--c) 55%, white) 50%, var(--c) 100%);
+}
+.brainshelf.bs-look .dialog { background: var(--bs-dialog); }
+.brainshelf.bs-look .bs-nav a[data-status='active'] { border-bottom-color: var(--teal); }
 
 /* ---- the frame ---- */
 .brainshelf .bs-frame {
   display: flex; flex-direction: column; gap: 12px;
   border-radius: 24px; padding: 12px;
-  background: radial-gradient(120% 60% at 50% 0%, color-mix(in srgb, var(--g1) 70%, transparent) 0%, transparent 70%);
+  background: radial-gradient(120% 60% at 50% 0%, var(--bs-frame-tint) 0%, transparent 70%);
 }
 .brainshelf .bs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-weight: 800; }
 .brainshelf .bs-top__back { min-width: 0; }
 .brainshelf .bs-top .back-link { color: var(--ink); }
 .brainshelf .bs-lives { display: inline-flex; gap: 2px; font-size: 0.95rem; }
 .brainshelf .bs-life--lost { opacity: 0.25; filter: grayscale(1); }
-.brainshelf .bs-pot { background: rgb(255 255 255 / 0.12); border-radius: 999px; padding: 4px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.brainshelf .bs-pot { background: var(--paper-deep); border-radius: 999px; padding: 4px 10px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .brainshelf .bs-badge { display: flex; align-items: center; gap: 8px; font-size: 1.3rem; font-weight: 900; }
 .brainshelf .bs-badge__icon {
   flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--c);
@@ -57,7 +98,7 @@
 }
 .brainshelf .bs-badge__icon svg { fill: var(--on-accent); }
 
-.brainshelf .bs-panel { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; padding: 12px; }
+.brainshelf .bs-panel { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; padding: 12px; }
 .brainshelf .bs-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-soft); font-weight: 800; margin-bottom: 6px; }
 
 /* ---- buttons ---- */
@@ -69,14 +110,14 @@
 }
 .brainshelf .bs-b3:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.4); }
 .brainshelf .bs-b3:disabled { opacity: 0.5; cursor: default; }
-.brainshelf .bs-b3--gold { background: var(--gold); color: var(--on-accent); }
+.brainshelf .bs-b3--gold { background: var(--teal); color: var(--on-teal); }
 .brainshelf .bs-b3--gold::before { content: "\25B6\FE0E\00A0" / ""; }
-.brainshelf .bs-b3--ghost { background: rgb(255 255 255 / 0.12); color: var(--ink); }
+.brainshelf .bs-b3--ghost { background: var(--paper-deep); color: var(--ink); }
 .brainshelf .bs-frame[data-kind='glyph'] .bs-b3:not(.bs-b3--gold):not(.bs-b3--ghost) { background: color-mix(in srgb, var(--c) 80%, white); }
 .brainshelf .bs-power {
   font: inherit; font-weight: 800; min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 0; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  background: var(--gold); color: var(--on-accent); box-shadow: 0 4px 0 var(--gold-deep);
+  background: var(--gold); color: var(--bs-on-gold); box-shadow: 0 4px 0 var(--gold-deep);
 }
 .brainshelf .bs-power:disabled { opacity: 0.5; cursor: default; }
 .brainshelf .bs-power__cost { font-size: 0.85em; opacity: 0.85; }
@@ -85,24 +126,24 @@
 
 /* ---- Today board ---- */
 .brainshelf a.bs-b3 { display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; }
-.brainshelf .bs-b3--gold-plain { background: var(--gold); color: var(--on-accent); }
+.brainshelf .bs-b3--gold-plain { background: var(--teal); color: var(--on-teal); }
 .brainshelf .bs-hud { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 800; min-height: 44px; }
 .brainshelf .bs-hud__date { color: var(--ink-soft); white-space: nowrap; }
-.brainshelf .bs-pill { display: inline-flex; align-items: center; gap: 6px; background: rgb(255 255 255 / 0.12); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+.brainshelf .bs-pill { display: inline-flex; align-items: center; gap: 6px; background: var(--paper-deep); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
 .brainshelf .bs-xp { display: flex; flex-direction: column; gap: 6px; }
 .brainshelf .bs-xp__caption { font-size: 0.85rem; color: var(--ink-soft); }
 .brainshelf .bs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .brainshelf .bs-tile {
   display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 124px;
-  padding: 12px; border-radius: 18px; color: #fff; text-decoration: none;
-  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 35%, var(--g1)), var(--g1));
-  box-shadow: 0 6px 0 rgb(0 0 0 / 0.35); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  padding: 12px; border-radius: 18px; color: var(--bs-tile-ink); text-decoration: none;
+  background: var(--bs-tile-bg);
+  box-shadow: 0 6px 0 var(--bs-tile-shadow); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
 }
-.brainshelf .bs-tile:active { transform: translateY(3px); box-shadow: 0 3px 0 rgb(0 0 0 / 0.35); }
-.brainshelf .bs-tile--next { outline: 3px solid var(--gold); outline-offset: 2px; }
+.brainshelf .bs-tile:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--bs-tile-shadow); }
+.brainshelf .bs-tile--next { outline: 3px solid var(--teal); outline-offset: 2px; }
 .brainshelf .bs-tile__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
 .brainshelf .bs-tile__icon {
-  width: 40px; height: 40px; border-radius: 12px; background: var(--c); flex: none;
+  width: 40px; height: 40px; border-radius: 12px; background: var(--bs-tile-icon); flex: none;
   display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgb(0 0 0 / 0.3);
 }
 .brainshelf .bs-tile__icon svg, .brainshelf .bs-mini svg { fill: var(--on-accent); }
@@ -126,10 +167,10 @@
 .brainshelf .bs-finish__detail { color: var(--ink-soft); }
 .brainshelf .bs-finish__sum { font-size: 0.85rem; margin-top: 6px; }
 .brainshelf .bs-stars { font-size: 2.75rem; letter-spacing: 4px; }
-.brainshelf .bs-star { display: inline-block; color: rgb(255 255 255 / 0.2); }
+.brainshelf .bs-star { display: inline-block; color: var(--rule-strong); }
 .brainshelf .bs-star--on { color: var(--gold); text-shadow: 0 4px 0 var(--gold-deep); }
-.brainshelf .bs-bar { height: 12px; border-radius: 999px; background: rgb(255 255 255 / 0.12); overflow: hidden; }
-.brainshelf .bs-bar__fill { height: 100%; background: linear-gradient(90deg, #ffd23f, #ff7a59, #ffd23f); background-size: 200% 100%; }
+.brainshelf .bs-bar { height: 12px; border-radius: 999px; background: var(--paper-deep); overflow: hidden; }
+.brainshelf .bs-bar__fill { height: 100%; background: var(--bs-bar); background-size: 200% 100%; }
 .brainshelf .bs-confetti { position: absolute; top: 0; width: 8px; height: 12px; border-radius: 2px; pointer-events: none; }
 
 /* ---- verdict feedback (colour and text always; movement only with motion) ---- */
@@ -154,21 +195,21 @@
 .brainshelf.bs-motion .bs-confetti { animation: bs-fall 2.6s linear infinite; }
 /* ---- inside a game: the older controls in arcade dress ---- */
 .brainshelf .screen > .puzzle { width: 100%; box-sizing: border-box; padding: 0; }
-.brainshelf.bs-arcade .bs-play { display: flex; flex-direction: column; gap: 12px; border-radius: 16px; }
-.brainshelf.bs-arcade .btn {
+.brainshelf.bs-look .bs-play { display: flex; flex-direction: column; gap: 12px; border-radius: 16px; }
+.brainshelf.bs-look .btn {
   border: 0; border-radius: 14px; min-height: 48px; font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase;
   background: var(--c, var(--gold)); color: var(--on-accent); box-shadow: 0 5px 0 rgb(0 0 0 / 0.4);
 }
-.brainshelf.bs-arcade .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.4); }
-.brainshelf.bs-arcade .btn-outline { background: rgb(255 255 255 / 0.12); color: var(--ink); }
-.brainshelf.bs-arcade .field { background: rgb(255 255 255 / 0.08); border: 2px solid rgb(255 255 255 / 0.25); color: var(--ink); }
-.brainshelf.bs-arcade .field:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); }
-.brainshelf.bs-arcade .token { background: rgb(255 255 255 / 0.1); border: 2px solid rgb(255 255 255 / 0.25); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
-.brainshelf.bs-arcade .token[aria-pressed='true'] { border-color: var(--gold); }
-.brainshelf.bs-arcade .token.bs-yes[aria-pressed='true'] { background: var(--right); border-color: var(--right); color: var(--on-accent); }
-.brainshelf.bs-arcade .token.bs-no[aria-pressed='true'] { background: var(--wrong); border-color: var(--wrong); color: var(--on-accent); }
-.brainshelf.bs-arcade .card { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.12); }
-.brainshelf.bs-arcade .practice-banner { background: rgb(255 210 63 / 0.15); color: var(--gold); }
+.brainshelf.bs-look .btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgb(0 0 0 / 0.4); }
+.brainshelf.bs-look .btn-outline { background: var(--paper-deep); color: var(--ink); }
+.brainshelf.bs-look .field { background: var(--card); border: 2px solid var(--rule-strong); color: var(--ink); }
+.brainshelf.bs-look .field:focus { outline: none; border-color: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 45%, transparent); }
+.brainshelf.bs-look .token { background: var(--card); border: 2px solid var(--rule-strong); color: var(--ink); font-weight: 700; overflow-wrap: anywhere; }
+.brainshelf.bs-look .token[aria-pressed='true'] { border-color: var(--gold); }
+.brainshelf.bs-look .token.bs-yes[aria-pressed='true'] { background: var(--right); border-color: var(--right); color: var(--on-accent); }
+.brainshelf.bs-look .token.bs-no[aria-pressed='true'] { background: var(--wrong); border-color: var(--wrong); color: var(--on-accent); }
+.brainshelf.bs-look .card { background: var(--card); border: 1px solid var(--rule); }
+.brainshelf.bs-look .practice-banner { background: color-mix(in srgb, var(--gold) 15%, transparent); color: var(--gold); }
 
 /* chips: Secret Rule's examples and tests, First Line's clues */
 .brainshelf .bs-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
@@ -178,22 +219,22 @@
 }
 .brainshelf .bs-chip--yes { background: var(--right); color: var(--on-accent); }
 .brainshelf .bs-chip--no { background: var(--wrong); color: var(--on-accent); }
-.brainshelf .bs-chip--gold { background: var(--gold); color: var(--on-accent); }
+.brainshelf .bs-chip--gold { background: var(--gold); color: var(--bs-on-gold); }
 
 /* Glyph: answer slots and white word tiles */
 .brainshelf .glyph-pair.bs-panel { gap: 6px; }
 .brainshelf .bs-slots {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 60px; padding: 8px;
-  border: 2px dashed rgb(255 255 255 / 0.3); border-radius: 14px;
+  border: 2px dashed var(--rule-strong); border-radius: 14px;
 }
-.brainshelf.bs-arcade .token.bs-word { background: #ffffff; color: var(--on-accent); border-color: #ffffff; box-shadow: 0 4px 0 rgb(0 0 0 / 0.35); }
-.brainshelf.bs-arcade .token.bs-word--used { opacity: 0.45; }
+.brainshelf.bs-look .token.bs-word { background: var(--bs-word); color: var(--on-accent); border-color: var(--bs-word); box-shadow: 0 4px 0 rgb(0 0 0 / 0.35); }
+.brainshelf.bs-look .token.bs-word--used { opacity: 0.45; }
 
 /* Bridge: a vertical chain, the open gap pulsing */
 .brainshelf .bs-chain { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
-.brainshelf.bs-arcade .word-card { position: relative; justify-content: center; background: rgb(255 255 255 / 0.1); border: 2px solid rgb(255 255 255 / 0.2); overflow-wrap: anywhere; }
-.brainshelf.bs-arcade .word-card:first-child, .brainshelf.bs-arcade .word-card.reached { background: var(--c); color: var(--on-accent); border-color: var(--c); }
-.brainshelf.bs-arcade .word-card:last-child { border-color: var(--c); }
+.brainshelf.bs-look .word-card { position: relative; justify-content: center; background: var(--card); border: 2px solid var(--rule); overflow-wrap: anywhere; }
+.brainshelf.bs-look .word-card:first-child, .brainshelf.bs-look .word-card.reached { background: var(--c); color: var(--on-accent); border-color: var(--c); }
+.brainshelf.bs-look .word-card:last-child { border-color: var(--c); }
 .brainshelf .bs-chain > * + *::before {
   content: ""; position: absolute; left: 50%; top: -16px; width: 3px; height: 14px; background: var(--c); transform: translateX(-50%);
 }
@@ -203,22 +244,22 @@
 }
 
 /* First Line: the shining quote card */
-.brainshelf.bs-arcade .quote-card {
-  color: #ffffff; border-radius: 18px; box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
-  background: linear-gradient(110deg, #2b55c9 0%, #4f8cff 40%, #8db4ff 50%, #4f8cff 60%, #2b55c9 100%);
-  background-size: 200% 100%; text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+.brainshelf.bs-look .quote-card {
+  color: var(--bs-tile-ink); border-radius: 18px; box-shadow: 0 6px 0 rgb(0 0 0 / 0.35);
+  background: var(--bs-quote-bg);
+  background-size: 200% 100%; text-shadow: var(--bs-text-shadow);
 }
 
 /* Shelf Order: spines; the dragged one lifts and tilts; right places lock green */
-.brainshelf.bs-arcade .shelf-card {
-  background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.14); border-left: 10px solid var(--c);
+.brainshelf.bs-look .shelf-card {
+  background: var(--card); border: 1px solid var(--rule); border-left: 10px solid var(--c);
   transition: transform 0.15s;
 }
-.brainshelf.bs-arcade .shelf-card.is-right, .brainshelf.bs-arcade .shelf-card.locked { background: rgb(31 181 154 / 0.25); border-left-color: var(--right); }
-.brainshelf.bs-arcade .shelf-card.lifted { opacity: 1; box-shadow: 0 12px 24px rgb(0 0 0 / 0.5); transition: none; }
-.brainshelf.bs-arcade .shelf-mark { color: var(--right); }
-.brainshelf.bs-arcade .shelf-text { overflow-wrap: anywhere; min-width: 0; }
-.brainshelf.bs-arcade .icon-btn { border-color: rgb(255 255 255 / 0.3); }
+.brainshelf.bs-look .shelf-card.is-right, .brainshelf.bs-look .shelf-card.locked { background: color-mix(in srgb, var(--right) 25%, transparent); border-left-color: var(--right); }
+.brainshelf.bs-look .shelf-card.lifted { opacity: 1; box-shadow: 0 12px 24px rgb(0 0 0 / 0.5); transition: none; }
+.brainshelf.bs-look .shelf-mark { color: var(--right); }
+.brainshelf.bs-look .shelf-text { overflow-wrap: anywhere; min-width: 0; }
+.brainshelf.bs-look .icon-btn { border-color: var(--rule-strong); }
 
 /* verdicts on the game area: a green flash for right, a shake for wrong (bs-again restarts a repeat) */
 @keyframes bs-right-a { 0% { box-shadow: 0 0 0 4px var(--right); } 100% { box-shadow: 0 0 0 14px transparent; } }
@@ -232,7 +273,7 @@
 
 /* ---- Books Quiz ---- */
 .brainshelf .bs-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
-.brainshelf .bs-steps li { height: 10px; border-radius: 999px; background: rgb(255 255 255 / 0.15); }
+.brainshelf .bs-steps li { height: 10px; border-radius: 999px; background: var(--paper-deep); }
 .brainshelf .bs-steps li.is-right { background: var(--right); }
 .brainshelf .bs-steps li.is-wrong { background: var(--wrong); }
 .brainshelf .bs-steps li.is-now { background: var(--c); }
@@ -243,7 +284,7 @@
 .brainshelf .bs-answer {
   font: inherit; font-weight: 800; text-align: left; min-height: 56px; padding: 8px 12px; border-radius: 16px; cursor: pointer;
   display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere;
-  background: rgb(255 255 255 / 0.1); color: var(--ink); border: 2px solid rgb(255 255 255 / 0.22); box-shadow: 0 4px 0 rgb(0 0 0 / 0.35);
+  background: var(--card); color: var(--ink); border: 2px solid var(--rule-strong); box-shadow: 0 4px 0 rgb(0 0 0 / 0.35);
 }
 .brainshelf .bs-answer:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 rgb(0 0 0 / 0.35); }
 .brainshelf .bs-answer:disabled { cursor: default; }
@@ -254,7 +295,7 @@
 }
 .brainshelf .bs-answer.bs-right { background: var(--right); border-color: var(--right); color: var(--on-accent); box-shadow: 0 4px 0 var(--right-deep); }
 .brainshelf .bs-answer.bs-wrong { background: var(--wrong); border-color: var(--wrong); color: var(--on-accent); box-shadow: 0 4px 0 var(--wrong-deep); }
-.brainshelf .bs-answer.bs-right .bs-answer__badge, .brainshelf .bs-answer.bs-wrong .bs-answer__badge { background: rgb(255 255 255 / 0.85); }
+.brainshelf .bs-answer.bs-right .bs-answer__badge, .brainshelf .bs-answer.bs-wrong .bs-answer__badge { background: var(--bs-word); }
 .brainshelf .bs-verdict { font-weight: 900; font-size: 1.1rem; }
 .brainshelf .bs-fact { color: var(--ink-soft); }
 .brainshelf .bs-timeup { font-weight: 900; color: var(--error); font-size: 1.1rem; }
@@ -262,26 +303,26 @@
 .brainshelf .bs-review li { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .brainshelf .bs-timer { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .brainshelf .bs-timer svg { position: absolute; inset: 0; transform: rotate(-90deg); }
-.brainshelf .bs-timer__track { fill: none; stroke: rgb(255 255 255 / 0.15); stroke-width: 3.5; }
+.brainshelf .bs-timer__track { fill: none; stroke: var(--rule-strong); stroke-width: 3.5; }
 .brainshelf .bs-timer__fill { fill: none; stroke: var(--gold); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dasharray 0.25s linear; }
 .brainshelf .bs-timer--low .bs-timer__fill { stroke: var(--wrong); }
 .brainshelf .bs-timer__n { font-weight: 900; font-variant-numeric: tabular-nums; }
 
 /* ---- Board and About ---- */
-.brainshelf.bs-arcade .tabs { border-bottom: 0; gap: 6px; background: rgb(255 255 255 / 0.08); border-radius: 14px; padding: 4px; }
-.brainshelf.bs-arcade .tab { border-radius: 10px; border-bottom: 0; font-weight: 800; }
-.brainshelf.bs-arcade .tab[aria-selected='true'] { background: var(--gold); color: var(--on-accent); }
+.brainshelf.bs-look .tabs { border-bottom: 0; gap: 6px; background: var(--card); border-radius: 14px; padding: 4px; }
+.brainshelf.bs-look .tab { border-radius: 10px; border-bottom: 0; font-weight: 800; }
+.brainshelf.bs-look .tab[aria-selected='true'] { background: var(--teal); color: var(--on-teal); }
 .brainshelf .podium { gap: 8px; padding: 8px 0 0; }
 .brainshelf .bs-step { justify-content: flex-start; border-radius: 16px 16px 6px 6px; padding: 10px 4px; box-shadow: 0 5px 0 rgb(0 0 0 / 0.35); }
-.brainshelf .bs-step--1 { background: linear-gradient(180deg, rgb(255 210 63 / 0.45), rgb(255 210 63 / 0.12)); min-height: 210px; }
-.brainshelf .bs-step--2 { background: linear-gradient(180deg, rgb(200 210 230 / 0.35), rgb(200 210 230 / 0.08)); min-height: 180px; }
-.brainshelf .bs-step--3 { background: linear-gradient(180deg, rgb(214 140 80 / 0.4), rgb(214 140 80 / 0.1)); min-height: 160px; }
+.brainshelf .bs-step--1 { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 45%, transparent), color-mix(in srgb, var(--gold) 12%, transparent)); min-height: 210px; }
+.brainshelf .bs-step--2 { background: linear-gradient(180deg, color-mix(in srgb, var(--ink-soft) 35%, transparent), color-mix(in srgb, var(--ink-soft) 8%, transparent)); min-height: 180px; }
+.brainshelf .bs-step--3 { background: linear-gradient(180deg, color-mix(in srgb, var(--bridge-accent) 40%, transparent), color-mix(in srgb, var(--bridge-accent) 10%, transparent)); min-height: 160px; }
 .brainshelf .bs-step strong { color: var(--gold); }
 .brainshelf .board-list:not(.podium) { display: flex; flex-direction: column; gap: 8px; }
-.brainshelf .bs-rowtile { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); }
+.brainshelf .bs-rowtile { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); }
 .brainshelf .bs-rowtile strong { color: var(--gold); padding-right: 12px; white-space: nowrap; }
 .brainshelf .bs-rowtile .name { overflow-wrap: anywhere; }
-.brainshelf.bs-arcade .board-row.me { background: #2e2468; border-color: var(--gold); }
+.brainshelf.bs-look .board-row.me { background: var(--teal-soft); border-color: var(--gold); }
 .brainshelf .bs-about { display: flex; flex-direction: column; gap: 6px; border-left: 6px solid var(--c); }
 .brainshelf .bs-about h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
 .brainshelf .bs-about .bs-badge__icon { width: 28px; height: 28px; border-radius: 8px; }
