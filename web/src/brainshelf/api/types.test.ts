@@ -57,8 +57,8 @@ describe('day decoding', () => {
     expect(parseDay({ ...today, future: 'x' }).puzzles).toHaveLength(3)
   })
 
-  it('rejects an unknown puzzle kind', () => {
-    expect(() => parseDay({ date: '2026-12-14', puzzles: [{ ...today.puzzles[0], kind: 'nope' }] })).toThrow('unknown puzzle kind')
+  it('leaves out a puzzle of an unknown kind (a newer game)', () => {
+    expect(parseDay({ date: '2026-12-14', puzzles: [{ ...today.puzzles[0], kind: 'nope' }] }).puzzles).toEqual([])
   })
 })
 
@@ -170,5 +170,17 @@ describe('action results', () => {
     expect(() => parseDay(puzzleWith('glyph', { examples: [], target: ['3'], tiles: [] }))).toThrow()
     expect(() => parseDay(puzzleWith('first_line', { text: 't', choices: [{ id: 'b', title: 'T' }] }))).toThrow()
     expect(() => parseDay(puzzleWith('shelf_order', { books: [null] }))).toThrow()
+  })
+})
+
+describe('parseDay with a newer game', () => {
+  it('skips a puzzle of an unknown kind', () => {
+    const extra = { kind: 'future_game', difficulty: 3, public: {}, attempt: { status: 'playing', practice: false, score: 0, hintUsed: false } }
+    const day = parseDay({ ...today, puzzles: [...today.puzzles, extra] })
+    expect(day.puzzles.map((p) => p.kind)).toEqual(parseDay(today).puzzles.map((p) => p.kind))
+  })
+
+  it('still rejects a puzzle without a kind', () => {
+    expect(() => parseDay({ ...today, puzzles: [{ difficulty: 3 }] })).toThrow()
   })
 })

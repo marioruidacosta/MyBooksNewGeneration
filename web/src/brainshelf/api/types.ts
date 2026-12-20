@@ -1,4 +1,4 @@
-import type { Kind } from '../core/kinds'
+import { KINDS, type Kind } from '../core/kinds'
 
 export type { Kind }
 
@@ -221,7 +221,9 @@ export function parsePuzzle(json: unknown): PuzzleView {
 
 export function parseDay(json: unknown): DayView {
   const o = obj(json, 'day')
-  return { date: text(o, 'date'), puzzles: array(o, 'puzzles').map(parsePuzzle) }
+  // A newer server may send a game this version does not know: skip it so the rest of the day still loads.
+  const known = array(o, 'puzzles').filter((p) => (KINDS as string[]).includes(text(obj(p, 'puzzle'), 'kind')))
+  return { date: text(o, 'date'), puzzles: known.map(parsePuzzle) }
 }
 
 /** The reply carries no verdict tag, so the verdict shape follows the request `action`. */
