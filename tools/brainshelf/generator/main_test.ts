@@ -25,6 +25,7 @@ import {
   type GeneratorData,
   type PuzzleSink,
   readSeedKey,
+  readStartDay,
 } from "./main.ts";
 
 const graph = await loadGraph("data");
@@ -409,4 +410,16 @@ Deno.test("malformed stored secrets are skipped with one logged line", async () 
   }
   assertEquals(lines.length, 1);
   assert(lines[0].includes("1 stored first_line"));
+});
+
+Deno.test("start day: today by default, START_DATE backfills, bad or future dates refused", () => {
+  const now = new Date("2026-12-20T03:00:00Z");
+  const env = (v: string | undefined) => (_: string) => v;
+  assertEquals(readStartDay(env(undefined), now), "2026-12-20");
+  assertEquals(readStartDay(env(""), now), "2026-12-20");
+  assertEquals(readStartDay(env("2026-12-12"), now), "2026-12-12");
+  assertEquals(readStartDay(env("2026-12-20"), now), "2026-12-20");
+  assertThrows(() => readStartDay(env("2026-12-21"), now), Error, "START_DATE");
+  assertThrows(() => readStartDay(env("2026-13-01"), now), Error, "START_DATE");
+  assertThrows(() => readStartDay(env("12/12/2026"), now), Error, "START_DATE");
 });
