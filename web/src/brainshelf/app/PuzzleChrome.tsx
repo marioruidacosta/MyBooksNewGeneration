@@ -25,11 +25,16 @@ interface PuzzleChromeProps {
   onRetry: () => void
   /** Lives to show instead of livesFor(puzzle), e.g. Bridge's links left. */
   lives?: Lives | null
+  /** Replaces the Hint power-up (the quiz's 50:50); null shows none. */
+  power?: ReactNode
+  /** Replaces the points pot in the top row (the quiz timer). */
+  topRight?: ReactNode
   children?: ReactNode
 }
 
 /** The finish screen's line on how it went. */
 function detailFor(attempt: AttemptView): string {
+  if (attempt.quiz) return `${attempt.quiz.answered.filter((q) => q.correct).length} of ${attempt.quiz.answered.length} right`
   if (attempt.status === 'failed') return 'Out of tries'
   if (attempt.status === 'gave_up') return 'You gave up'
   return attempt.hintUsed ? 'Hint used' : 'No hint'
@@ -41,7 +46,7 @@ function detailFor(attempt: AttemptView): string {
  * which pop on a right verdict and shake on a wrong one), the hint text, the Hint power-up and Give up while
  * playing, and an error banner.
  */
-export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp, onRetry, lives, children }: PuzzleChromeProps) {
+export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp, onRetry, lives, power, topRight, children }: PuzzleChromeProps) {
   const [confirming, setConfirming] = useState(false)
   const { finish, feedback } = useContext(ArcadeContext)
   const motion = useMotion()
@@ -51,7 +56,7 @@ export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp
   const verdictClass = motion && feedback ? ` ${feedback.tone === 'right' ? 'bs-pop' : 'bs-shake'}${feedback.n % 2 ? ' bs-again' : ''}` : ''
   return (
     <div className="puzzle">
-      <GameFrame kind={kind} puzzle={puzzle} lives={lives === undefined ? livesFor(puzzle) : lives} pot={potFor(puzzle)}>
+      <GameFrame kind={kind} puzzle={puzzle} lives={lives === undefined ? livesFor(puzzle) : lives} pot={potFor(puzzle)} topRight={topRight}>
         {attempt.practice && <p className="practice-banner">Practice — scores nothing</p>}
         {error && <ErrorBanner error={error} onRetry={onRetry} />}
         {!playing && finish && (
@@ -73,9 +78,9 @@ export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp
           <>
             {attempt.hint?.type === 'text' && <p>{`Hint: ${attempt.hint.text}`}</p>}
             <div className="bs-actions">
-              {!attempt.hintUsed && (
-                <PowerUp label="Hint" cost="−30%" description="Takes 30% off this game's points." disabled={busy} onClick={onHint} />
-              )}
+              {power !== undefined
+                ? power
+                : !attempt.hintUsed && <PowerUp label="Hint" cost="−30%" description="Takes 30% off this game's points." disabled={busy} onClick={onHint} />}
               <button type="button" className="bs-b3 bs-b3--ghost" disabled={busy} onClick={() => setConfirming(true)}>
                 Give up
               </button>

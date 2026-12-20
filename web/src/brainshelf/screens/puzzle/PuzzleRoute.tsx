@@ -10,6 +10,7 @@ import type { Kind } from '../../core/kinds'
 import { BridgeScreen } from '../bridge/BridgeScreen'
 import { FirstLineScreen } from '../firstline/FirstLineScreen'
 import { GlyphScreen } from '../glyph/GlyphScreen'
+import { QuizScreen } from '../quiz/QuizScreen'
 import { RuleScreen } from '../rule/RuleScreen'
 import { ShelfScreen } from '../shelf/ShelfScreen'
 import { usePuzzle } from './usePuzzle'
@@ -53,6 +54,7 @@ function LoadedPuzzle({ date, kind }: { date: string; kind: Kind }) {
       {puzzle?.kind === 'bridge' && <BridgeScreen {...props} puzzle={puzzle} />}
       {puzzle?.kind === 'first_line' && <FirstLineScreen {...props} puzzle={puzzle} />}
       {puzzle?.kind === 'shelf_order' && <ShelfScreen {...props} puzzle={puzzle} />}
+      {puzzle?.kind === 'books_quiz' && <QuizScreen {...props} puzzle={puzzle} />}
       </ArcadeContext.Provider>
       </BackLinkContext.Provider>
     </main>
