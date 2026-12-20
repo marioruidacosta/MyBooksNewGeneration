@@ -3,6 +3,7 @@ package com.mcosta.mybooks
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
+import com.mcosta.mybooks.brainshelf.AssetWordLists
 import com.mcosta.mybooks.library.LibraryFiles
 import com.mcosta.mybooks.library.deleteLibraryDatabase
 import com.mcosta.mybooks.library.libraryDatabaseFile
@@ -44,6 +45,7 @@ fun androidAppContainer(context: Context, googleBooksApiKey: String, appVersion:
     appSettings = SharedPreferencesSettings(context.getSharedPreferences("mybooks", Context.MODE_PRIVATE)),
     isOnline = { isOnline(context) },
     coverCache = { url -> shownImage(context, url) },
+    brainshelfWords = AssetWordLists(context),
 ).also {
     // Everything after needs the library open. The first start of this version upgrades today's library first (on IO);
     // after that, the library opens without waiting (Room opens the file lazily).

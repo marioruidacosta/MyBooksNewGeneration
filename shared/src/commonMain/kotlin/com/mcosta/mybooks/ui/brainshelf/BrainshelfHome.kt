@@ -28,6 +28,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.mcosta.mybooks.brainshelf.BrainshelfApi
 import com.mcosta.mybooks.brainshelf.Kind
+import com.mcosta.mybooks.social.SocialServices
+import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.ui.brainshelf.about.AboutScreen
 import com.mcosta.mybooks.ui.brainshelf.board.BoardScreen
 import com.mcosta.mybooks.ui.brainshelf.board.BoardViewModel
@@ -48,6 +50,10 @@ import com.mcosta.mybooks.ui.brainshelf.today.TodayScreen
 import com.mcosta.mybooks.ui.brainshelf.today.TodayViewModel
 import kotlin.time.Clock
 import kotlin.time.Instant
+
+/** Brainshelf for More: only with the community backend set up and someone signed in (play needs the session). */
+fun brainshelfFor(social: SocialServices?, session: SessionState?): BrainshelfApi? =
+    social?.brainshelf?.takeIf { session is SessionState.SignedIn }
 
 private const val HOME = "home"
 private const val PRACTICE = "practice"

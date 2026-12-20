@@ -103,6 +103,8 @@ class AppContainer(
     isOnline: () -> Boolean = { true },
     /** The image the phone saved when it last showed a cover link (Coil's disk cache); null when there is none. */
     coverCache: suspend (url: String) -> ByteArray? = { null },
+    /** Brainshelf's Bridge word lists, read by the platform; null where Brainshelf isn't offered (More hides it). */
+    val brainshelfWords: com.mcosta.mybooks.ui.brainshelf.WordLists? = null,
 ) {
     /** The phone's file system (where ebooks and incoming files live). */
     val fileSystem: FileSystem = releasesFileSystem

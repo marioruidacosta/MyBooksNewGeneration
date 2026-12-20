@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Settings
@@ -33,6 +34,8 @@ fun MoreScreen(
     /** The "Sign out" row, last; null where there is no account (no server settings). */
     signOut: (@Composable () -> Unit)?,
     onOpenNotifications: (() -> Unit)? = null,
+    /** Brainshelf, the daily puzzles; null where it isn't available (no account or signed out). */
+    onOpenBrainshelf: (() -> Unit)? = null,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text("More") }, actions = { LocalMeButton.current?.invoke() }) }) { padding ->
         Column(Modifier.padding(padding)) {
@@ -46,6 +49,10 @@ fun MoreScreen(
             HorizontalDivider()
             MoreRow(Icons.Filled.FormatQuote, "Quotes", "Every quote you've saved", onOpenQuotes)
             HorizontalDivider()
+            if (onOpenBrainshelf != null) {
+                MoreRow(Icons.Filled.Extension, "Brainshelf", "Five daily puzzles and the board", onOpenBrainshelf)
+                HorizontalDivider()
+            }
             MoreRow(Icons.Filled.Settings, "Settings", "Account, appearance, notifications and backup", onOpenSettings)
             if (signOut != null) {
                 HorizontalDivider()
