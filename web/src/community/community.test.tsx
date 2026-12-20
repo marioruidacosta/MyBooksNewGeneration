@@ -110,6 +110,7 @@ const nav: CommunityNav = {
   openPeople: vi.fn(),
   openAccount: vi.fn(),
   openFeed: vi.fn(),
+  back: vi.fn(),
 }
 const toast = { show: vi.fn() }
 /** A drawn cover carries the title too. */
@@ -456,6 +457,14 @@ describe('a person', () => {
 })
 
 describe('your profile', () => {
+  it('backGoesToWhereYouCameFrom', async () => {
+    const user = userEvent.setup()
+    show(fakeApi(), <AccountPage />)
+    await user.click(await screen.findByRole('button', { name: 'Back' }))
+    expect(nav.back).toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'Back to the community' })).toBeNull()
+  })
+
   it('stoppingSharingAsksFirst', async () => {
     const user = userEvent.setup()
     const api = fakeApi()

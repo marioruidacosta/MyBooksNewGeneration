@@ -338,21 +338,28 @@ button.shelf-meta:hover:not(:disabled) { background: var(--paper-deep); color: v
 
 /* A shelf's books as Cover Flow or a curved shelf (Physical library). */
 .shelf-views { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; margin: 0.75rem 0; }
-.shelf-views .view-switch button { padding: 0.4rem 0.75rem; }
+.shelf-views .view-switch { flex-wrap: wrap; row-gap: 0.25rem; }
+.shelf-views .view-switch button { padding: 0.4rem 0.6rem; font-size: 0.875rem; white-space: nowrap; }
+@media (max-width: 480px) {
+  .shelf-views .view-switch { display: flex; width: 100%; }
+  .shelf-views .view-switch button { flex: 1 1 auto; min-width: 0; padding: 0.4rem 0.35rem; }
+}
 .cover-flow, .curved-shelf { margin: 0.5rem -1rem 1.5rem; }
 .cover-flow__track, .curved-shelf__track {
   display: flex; align-items: center; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
   perspective: 1100px;
 }
 .cover-flow__track::-webkit-scrollbar, .curved-shelf__track::-webkit-scrollbar { display: none; }
-.cover-flow__track { scroll-snap-type: x mandatory; padding: 1.5rem 18%; height: min(62vh, 34rem); }
+/* A slide is the book's own shape (2:3); sizes are of the Cover Flow's width (cqw), so the first and last can centre. */
+.cover-flow { container-type: inline-size; }
+.cover-flow__track { --slide: min(64cqw, 22rem, 38vh); scroll-snap-type: x mandatory; padding: 1.5rem calc(50cqw - var(--slide) / 2); }
 .cover-flow__slide {
-  flex: none; width: 64%; max-width: 22rem; height: 100%; padding: 0; border: 0; background: none; cursor: pointer;
+  flex: none; width: var(--slide); aspect-ratio: 2 / 3; padding: 0; border: 0; background: none; cursor: pointer;
   scroll-snap-align: center; transition: transform 80ms linear, opacity 80ms linear; will-change: transform;
 }
-.cover-flow__slide + .cover-flow__slide { margin-left: -14%; }
+.cover-flow__slide + .cover-flow__slide { margin-left: calc(var(--slide) * -0.22); }
 .cover-flow__slide img, .cover-flow__slide .generated-cover, .cover-flow__slide > * {
-  width: 100%; height: 100%; object-fit: contain; border-radius: 4px; box-shadow: 0 14px 30px rgb(0 0 0 / 0.3);
+  display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 4px; box-shadow: 0 14px 30px rgb(0 0 0 / 0.3);
 }
 .cover-flow__caption { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.5rem; padding: 0 1rem; text-align: center; }
 .cover-flow__caption div { display: grid; gap: 0.125rem; min-width: 0; }

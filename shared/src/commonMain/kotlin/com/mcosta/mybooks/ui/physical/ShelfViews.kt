@@ -1,6 +1,11 @@
 package com.mcosta.mybooks.ui.physical
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -65,7 +70,7 @@ enum class ShelfView(val label: String) { LIST("List"), FLOW("Cover Flow"), CURV
 
 /** A row of segments, one chosen. */
 @Composable
-internal fun <T> Segments(choices: List<T>, chosen: T, label: (T) -> String, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {
+fun <T> Segments(choices: List<T>, chosen: T, label: (T) -> String, onChoose: (T) -> Unit, modifier: Modifier = Modifier) {
     SingleChoiceSegmentedButtonRow(modifier) {
         choices.forEachIndexed { i, c ->
             SegmentedButton(
@@ -73,7 +78,15 @@ internal fun <T> Segments(choices: List<T>, chosen: T, label: (T) -> String, onC
                 onClick = { onChoose(c) },
                 shape = SegmentedButtonDefaults.itemShape(i, choices.size),
                 icon = {},
-                label = { Text(label(c), maxLines = 1, softWrap = false) },
+                // One line always: a long label ("Month added") shrinks to fit its segment rather than wrap or be cut.
+                label = {
+                    BasicText(
+                        label(c),
+                        style = LocalTextStyle.current.copy(color = LocalContentColor.current, textAlign = TextAlign.Center),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp, stepSize = 0.5.sp),
+                    )
+                },
             )
         }
     }

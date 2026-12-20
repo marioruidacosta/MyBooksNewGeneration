@@ -21,6 +21,10 @@ import com.mcosta.mybooks.physical.ShelfDivider
 import com.mcosta.mybooks.physical.shelfItems
 import com.mcosta.mybooks.ui.physical.CoverFlow
 import com.mcosta.mybooks.ui.physical.CurvedShelf
+import com.mcosta.mybooks.ui.physical.Segments
+import com.mcosta.mybooks.ui.physical.ShelfView
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import org.junit.Rule
 import org.junit.Test
@@ -50,6 +54,8 @@ class ShelfViewsShotTest {
             MyBooksTheme(look) {
                 Surface(color = MaterialTheme.colorScheme.background) {
                     Column(Modifier.fillMaxSize()) {
+                        Segments(ShelfView.entries, ShelfView.FLOW, { it.label }, {}, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                        Segments(ShelfDivider.entries, ShelfDivider.NONE, { it.label }, {}, Modifier.fillMaxWidth().padding(16.dp, 8.dp))
                         if (curve) CurvedShelf(shelfItems(books, ShelfDivider.LETTER), {})
                         else CoverFlow(books, {}, Modifier.height(560.dp))
                     }

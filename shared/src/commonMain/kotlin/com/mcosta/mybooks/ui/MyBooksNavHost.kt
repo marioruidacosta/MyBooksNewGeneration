@@ -873,7 +873,8 @@ fun MyBooksNavHost(
                     val backup = viewModel { SettingsViewModel(container.repository, services.documents) }
                     val backupMessage by backup.message.collectAsStateWithLifecycle()
                     AccountRoute(
-                        social, container.sharingStatus, onBack = toCommunity, sync = container.sync, sessions = container.sessions,
+                        // Opened from the top bar's picture, Settings, Home or the community: Back returns there.
+                        social, container.sharingStatus, onBack = { nav.popBackStack() }, sync = container.sync, sessions = container.sessions,
                         libraries = container.libraries, idle = container.idleSession, onSaveBackup = backup::export, backupMessage = backupMessage,
                     )
                 }

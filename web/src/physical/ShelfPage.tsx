@@ -17,9 +17,9 @@ const VIEWS: { id: ShelfView; label: string }[] = [
 ]
 const DIVIDERS: { id: ShelfDivider; label: string }[] = [
   { id: 'none', label: 'Shelf order' },
-  { id: 'letter', label: 'Letter' },
-  { id: 'year', label: 'Year' },
-  { id: 'month', label: 'Month' },
+  { id: 'letter', label: 'Author' },
+  { id: 'year', label: 'Year read' },
+  { id: 'month', label: 'Month added' },
 ]
 const VIEW_KEY = 'mybooks.shelfView'
 const DIVIDER_KEY = 'mybooks.shelfDividers'

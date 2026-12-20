@@ -107,7 +107,7 @@ fun AccountScreen(
         topBar = {
             TopAppBar(
                 title = { Text("Account") },
-                navigationIcon = { TextButton(onClick = onBack) { Text("Back to the community") } },
+                navigationIcon = { TextButton(onClick = onBack) { Text("Back") } },
             )
         },
     ) { padding ->
