@@ -58,6 +58,7 @@ import type { NoticeTarget } from './notifications/notices'
 import { releasesClient } from './releases/releasesClient'
 import type { ChallengeFocus } from './year/activityCards'
 import { InstallHint } from './pwa/InstallHint'
+import { brainshelfPages, lazyScreens } from './brainshelf/routes'
 import { APP_NAME } from './appName'
 import { currentOccasion, seasonalOwlSvg } from './brand/occasion'
 import { svgUrl } from './brand/owl'
@@ -194,6 +195,7 @@ function Shell() {
               <Link to="/import">Import</Link>
               <Link to="/tidy">Tidy up</Link>
               <Link to="/quotes">Quotes</Link>
+              <Link to="/brainshelf">Brainshelf</Link>
               <Link to="/news">Book news</Link>
               <Link to="/releases">New in Portugal</Link>
             </nav>
@@ -823,7 +825,14 @@ const releasesRoute = createRoute({
   component: ReleasesRoute,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute])
+const brainshelfRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/brainshelf',
+  component: lazyScreens.Layout,
+  beforeLoad: requireSession,
+})
+
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
 
 const router = createRouter({
   routeTree,

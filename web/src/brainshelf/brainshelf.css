@@ -1,0 +1,125 @@
+/*
+ * Brainshelf inside Libravio: the game's own styles, scoped to the section and drawn with Libravio's theme tokens,
+ * so every theme (light and dark) colours the games. Kind colours mix a fixed hue toward the theme's ink (text)
+ * and paper (cards), so they stay readable on light and dark papers alike.
+ */
+.brainshelf {
+  --card: var(--paper-low);
+  --rule-accent: color-mix(in srgb, #1f9a92 65%, var(--ink));
+  --rule-container: color-mix(in srgb, #1f9a92 16%, var(--paper));
+  --glyph-accent: color-mix(in srgb, #8e55a0 65%, var(--ink));
+  --glyph-container: color-mix(in srgb, #8e55a0 16%, var(--paper));
+  --bridge-accent: color-mix(in srgb, #c97a14 65%, var(--ink));
+  --bridge-container: color-mix(in srgb, #c97a14 16%, var(--paper));
+  --first-line-accent: color-mix(in srgb, #4a6fc4 65%, var(--ink));
+  --first-line-container: color-mix(in srgb, #4a6fc4 16%, var(--paper));
+  --shelf-accent: color-mix(in srgb, #6a8f24 65%, var(--ink));
+  --shelf-container: color-mix(in srgb, #6a8f24 16%, var(--paper));
+  color: var(--ink);
+}
+/* The section's own tabs: Today, Board, About. */
+.brainshelf .bs-nav { display: flex; gap: 4px; max-width: 640px; margin: 0 auto; padding: 8px 16px 0; }
+.brainshelf .bs-nav a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; }
+.brainshelf .bs-nav a[data-status='active'] { color: var(--ink); font-weight: 700; border-bottom-color: var(--teal); }
+.brainshelf button, .brainshelf a, .brainshelf .token, .brainshelf .btn, .brainshelf .icon-btn, .brainshelf .book-result, .brainshelf .avatar-option {touch-action: manipulation; }
+.brainshelf h1, .brainshelf h2, .brainshelf p {margin: 0; }
+.brainshelf .screen, .brainshelf .puzzle {display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 0 auto; padding: 16px; }
+.brainshelf .soft {color: var(--ink-soft); }
+.brainshelf .small {font-size: 0.8rem; }
+.brainshelf .strong {font-weight: 600; }
+.brainshelf .center {text-align: center; }
+.brainshelf .quote {font-style: italic; }
+.brainshelf .row {display: flex; gap: 8px; align-items: center; }
+.brainshelf .row.wrap {flex-wrap: wrap; }
+.brainshelf .plain-list {list-style: none; margin: 4px 0 0; padding: 0; }
+.brainshelf .card {background: var(--card); border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.brainshelf .card h2 {font-size: 1.1rem; }
+.brainshelf .card a {color: var(--ink); }
+.brainshelf .today-header {display: flex; align-items: baseline; justify-content: space-between; }
+.brainshelf .today-hero {display: flex; justify-content: center; align-items: center; gap: 24px; }
+.brainshelf .today-footer {display: flex; justify-content: center; gap: 16px; font-weight: 600; }
+.brainshelf .ring {position: relative; width: 88px; height: 88px; }
+.brainshelf .ring-text {position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 600; }
+.brainshelf .countdown-number {font-size: 2rem; font-variant-numeric: tabular-nums; }
+.brainshelf .puzzle-card {display: flex; align-items: center; gap: 16px; padding: 16px; border-radius: 20px; border-left: 6px solid; color: var(--ink); text-decoration: none; min-height: 44px; }
+.brainshelf .puzzle-card-body {flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.brainshelf .puzzle-card h2 {font-size: 1.25rem; }
+.brainshelf .chip {border: 1.5px solid var(--ink-soft); border-radius: 999px; padding: 6px 12px; font-size: 0.9rem; color: var(--ink); white-space: nowrap; }
+.brainshelf .chip-playable {border-width: 2px; font-weight: 700; background: var(--card); }
+.brainshelf .chip-link {display: inline-flex; align-items: center; gap: 4px; text-decoration: none; min-height: 44px; }
+.brainshelf .btn {font: inherit; font-weight: 600; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 2px solid var(--ink); background: var(--ink); color: var(--paper); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.brainshelf .btn:disabled {opacity: 0.5; cursor: default; }
+.brainshelf .btn-outline {background: transparent; color: var(--ink); }
+.brainshelf .btn-block {width: 100%; }
+.brainshelf .btn-danger {color: var(--error); border-color: transparent; }
+.brainshelf .btn.btn-danger:not(.btn-outline) {background: var(--error); border-color: var(--error); color: var(--paper); }
+.brainshelf .error-text {color: var(--error); }
+.brainshelf .field {font: inherit; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1.5px solid var(--ink-soft); background: var(--card); color: var(--ink); width: 100%; }
+.brainshelf .field-label {font-weight: 600; }
+.brainshelf .fieldset {border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.brainshelf .banner {border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.brainshelf .banner-error {background: color-mix(in srgb, var(--error) 15%, var(--card)); color: var(--ink); }
+.brainshelf .practice-banner {background: var(--card); padding: 8px 16px; border-radius: 8px; font-weight: 600; font-size: 0.9rem; }
+.brainshelf .puzzle-title {font-size: 1.75rem; }
+.brainshelf .back-header {display: flex; align-items: center; gap: 12px; }
+.brainshelf .back-link {color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; }
+.brainshelf .scrim {position: fixed; inset: 0; z-index: 20; background: rgb(0 0 0 / 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.brainshelf .dialog {background: var(--card); border-radius: 16px; padding: 24px; max-width: 400px; display: flex; flex-direction: column; gap: 12px; }
+.brainshelf .about h2 {margin: 12px 0 0; }
+.brainshelf .about h3 {margin: 4px 0 0; }
+.brainshelf .about p {margin: 0; }
+.brainshelf .token {font: inherit; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ink-soft); background: var(--card); color: var(--ink); cursor: pointer; }
+.brainshelf .token:disabled {opacity: 0.5; cursor: default; }
+.brainshelf .token[aria-pressed='true'] {border-color: var(--ink); border-width: 2px; font-weight: 700; }
+.brainshelf .item-line {display: flex; gap: 8px; }
+.brainshelf .glyph-row {display: flex; gap: 8px; overflow-x: auto; }
+.brainshelf .glyph-pair {display: flex; flex-direction: column; gap: 2px; }
+.brainshelf .glyph-meaning {display: flex; align-items: center; gap: 8px; }
+.brainshelf .word-card {background: var(--card); border-radius: 12px; padding: 16px; display: flex; gap: 12px; align-items: baseline; }
+.brainshelf .word-card.reached {background: var(--bridge-container); }
+.brainshelf .word-card .label {font-size: 0.8rem; }
+.brainshelf .word-card .word {font-size: 1.25rem; font-weight: 600; }
+.brainshelf .puzzle h2 {font-size: 1.1rem; }
+.brainshelf .quote-card {margin: 0; padding: 20px; border-radius: 12px; background: var(--first-line-container); font-size: 1.35rem; font-style: italic; }
+.brainshelf .chip {padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--ink-soft); background: var(--card); }
+.brainshelf .book-results {margin: 0; padding: 0; list-style: none; }
+.brainshelf .book-result {font: inherit; color: inherit; text-align: left; background: none; border: 0; width: 100%; min-height: 44px; padding: 8px 0; display: flex; flex-direction: column; cursor: pointer; }
+.brainshelf .book-result:disabled {opacity: 0.5; cursor: default; }
+.brainshelf .shelf {display: flex; flex-direction: column; gap: 8px; }
+.brainshelf .shelf-list {list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.brainshelf .shelf-card {background: var(--card); border-radius: 12px; padding: 12px; display: flex; align-items: center; gap: 12px; position: relative; }
+.brainshelf .shelf-card.locked {background: var(--shelf-container); }
+.brainshelf .shelf-card.lifted {opacity: 0.85; z-index: 1; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
+.brainshelf .shelf-text {flex: 1; display: flex; flex-direction: column; }
+.brainshelf .shelf-mark {font-weight: 700; color: var(--shelf-accent); }
+.brainshelf .drag-handle {touch-action: none; cursor: grab; user-select: none; min-width: 32px; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); }
+.brainshelf .icon-btn {font: inherit; width: 44px; min-height: 44px; border-radius: 12px; border: 1.5px solid var(--ink-soft); background: transparent; color: var(--ink); cursor: pointer; }
+.brainshelf .tabs {display: flex; border-bottom: 1px solid color-mix(in srgb, var(--ink-soft) 30%, transparent); }
+.brainshelf .tab {flex: 1; font: inherit; min-height: 48px; background: none; border: 0; border-bottom: 3px solid transparent; color: var(--ink-soft); cursor: pointer; }
+.brainshelf .tab[aria-selected='true'] {color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
+.brainshelf .tab-panel {display: flex; flex-direction: column; gap: 12px; }
+.brainshelf .board-list {list-style: none; margin: 0; padding: 0; }
+.brainshelf .podium {display: flex; align-items: flex-end; gap: 4px; padding: 16px 8px; }
+.brainshelf .podium-place {flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; }
+.brainshelf .podium-name {max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; }
+.brainshelf .podium-spacer {height: 44px; }
+.brainshelf .me {background: var(--card); }
+.brainshelf .me .name {font-weight: 700; }
+.brainshelf .rank-ring {display: inline-flex; border-radius: 50%; border: 3px solid var(--ring, var(--ink-soft)); padding: 3px; flex: none; }
+.brainshelf .rank-ring-1 {--ring: #c9a227; }
+.brainshelf .rank-ring-2 {--ring: #9aa0a6; }
+.brainshelf .rank-ring-3 {--ring: #b06a3b; }
+.brainshelf .board-row {display: flex; align-items: center; gap: 12px; padding: 4px 4px 4px 16px; min-height: 56px; }
+.brainshelf .board-row.me {position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); box-shadow: 0 -2px 6px rgb(0 0 0 / 0.12); }
+.brainshelf .board-rank {width: 28px; font-weight: 600; }
+.brainshelf .board-name {flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.brainshelf .board-gap {text-align: center; color: var(--ink-soft); padding: 4px 0; list-style: none; }
+.brainshelf .toast {background: var(--ink); color: var(--paper); border-radius: 12px; padding: 12px 16px; position: fixed; left: max(16px, env(safe-area-inset-left)); right: max(16px, env(safe-area-inset-right)); bottom: calc(72px + env(safe-area-inset-bottom)); text-align: center; z-index: 10; }
+
+/* Libravio styles classes of the same name elsewhere (.field, .quote, .shelf, .me); undo what they add here. */
+.brainshelf .field { display: block; }
+.brainshelf .quote { display: block; }
+.brainshelf .quote-card { color: var(--ink); background-image: none; box-shadow: none; }
+.brainshelf .shelf { margin: 0; }
+.brainshelf .me { position: static; flex: initial; }
+.brainshelf .link-button { background: none; border: 0; padding: 0; color: var(--teal); text-decoration: underline; cursor: pointer; font: inherit; text-align: left; }

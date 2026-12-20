@@ -4,9 +4,9 @@ name: Supabase
 # against the migrations in supabase/migrations, and the lookup Edge Function's Deno tests.
 on:
   push:
-    paths: ["supabase/**", ".github/workflows/supabase.yml"]
+    paths: ["supabase/**", "tools/brainshelf/**", ".github/workflows/supabase.yml"]
   pull_request:
-    paths: ["supabase/**", ".github/workflows/supabase.yml"]
+    paths: ["supabase/**", "tools/brainshelf/**", ".github/workflows/supabase.yml"]
 
 jobs:
   db-tests:
@@ -34,3 +34,17 @@ jobs:
       # The lookup Edge Function against recorded BNP and Google Books responses; no network needed.
       - name: Lookup function tests
         run: deno test --allow-read supabase/functions/lookup
+
+  brainshelf-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # The Brainshelf play function, its engine, the generator and the loaders. The tests read data/ from
+      # tools/brainshelf, so they run there.
+      - name: Brainshelf tests
+        working-directory: tools/brainshelf
+        run: deno test --allow-read ../../supabase/functions/brainshelf-play ../../supabase/functions/_shared/brainshelf .

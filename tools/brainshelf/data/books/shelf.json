@@ -1,0 +1,4794 @@
+[
+  {
+    "id": "11-22-63",
+    "wikidata": "Q723020",
+    "title": "11/22/63",
+    "author": "Stephen King",
+    "year": 2011,
+    "fame": 3
+  },
+  {
+    "id": "1q84",
+    "wikidata": "Q208971",
+    "title": "1Q84",
+    "author": "Haruki Murakami",
+    "year": 2009,
+    "fame": 2
+  },
+  {
+    "id": "2001-a-space-odyssey",
+    "wikidata": "Q835341",
+    "title": "2001: A Space Odyssey",
+    "author": "Arthur C. Clarke",
+    "year": 1968,
+    "fame": 3
+  },
+  {
+    "id": "4-50-from-paddington",
+    "wikidata": "Q197243",
+    "title": "4.50 from Paddington",
+    "author": "Agatha Christie",
+    "year": 1957,
+    "fame": 3
+  },
+  {
+    "id": "a-brief-history-of-time",
+    "wikidata": "Q471726",
+    "title": "A Brief History of Time",
+    "author": "Stephen Hawking",
+    "year": 1988,
+    "fame": 1
+  },
+  {
+    "id": "a-christmas-carol",
+    "wikidata": "Q62879",
+    "title": "A Christmas Carol",
+    "author": "Charles Dickens",
+    "year": 1843,
+    "fame": 1
+  },
+  {
+    "id": "a-clash-of-kings",
+    "wikidata": "Q300370",
+    "title": "A Clash of Kings",
+    "author": "George R. R. Martin",
+    "year": 1998,
+    "fame": 2
+  },
+  {
+    "id": "a-clockwork-orange",
+    "wikidata": "Q692557",
+    "title": "A Clockwork Orange",
+    "author": "Anthony Burgess",
+    "year": 1962,
+    "fame": 1
+  },
+  {
+    "id": "a-connecticut-yankee-in-king-arthurs-cou",
+    "wikidata": "Q848612",
+    "title": "A Connecticut Yankee in King Arthur's Court",
+    "author": "Mark Twain",
+    "year": 1889,
+    "fame": 3
+  },
+  {
+    "id": "a-dance-with-dragons",
+    "wikidata": "Q28306",
+    "title": "A Dance with Dragons",
+    "author": "George R. R. Martin",
+    "year": 2011,
+    "fame": 2
+  },
+  {
+    "id": "a-dolls-house",
+    "wikidata": "Q669694",
+    "title": "A Doll's House",
+    "author": "Henrik Ibsen",
+    "year": 1879,
+    "fame": 1
+  },
+  {
+    "id": "a-farewell-to-arms",
+    "wikidata": "Q235795",
+    "title": "A Farewell to Arms",
+    "author": "Ernest Hemingway",
+    "year": 1929,
+    "fame": 1
+  },
+  {
+    "id": "a-feast-for-crows",
+    "wikidata": "Q1764445",
+    "title": "A Feast for Crows",
+    "author": "George R. R. Martin",
+    "year": 2005,
+    "fame": 2
+  },
+  {
+    "id": "a-game-of-thrones",
+    "wikidata": "Q1751870",
+    "title": "A Game of Thrones",
+    "author": "George R. R. Martin",
+    "year": 1996,
+    "fame": 1
+  },
+  {
+    "id": "a-hero-of-our-time",
+    "wikidata": "Q1304649",
+    "title": "A Hero of Our Time",
+    "author": "Mikhail Lermontov",
+    "year": 1839,
+    "fame": 2
+  },
+  {
+    "id": "a-journey-to-the-centre-of-the-earth",
+    "wikidata": "Q219457",
+    "title": "A Journey to the Centre of the Earth",
+    "author": "Jules Verne",
+    "year": 1864,
+    "fame": 1
+  },
+  {
+    "id": "a-midsummer-nights-dream",
+    "wikidata": "Q104871",
+    "title": "A Midsummer Night's Dream",
+    "author": "William Shakespeare",
+    "year": 1600,
+    "fame": 1
+  },
+  {
+    "id": "a-murder-is-announced",
+    "wikidata": "Q745079",
+    "title": "A Murder Is Announced",
+    "author": "Agatha Christie",
+    "year": 1950,
+    "fame": 2
+  },
+  {
+    "id": "a-pocket-full-of-rye",
+    "wikidata": "Q29132",
+    "title": "A Pocket Full of Rye",
+    "author": "Agatha Christie",
+    "year": 1953,
+    "fame": 3
+  },
+  {
+    "id": "a-portrait-of-the-artist-as-a-young-man",
+    "wikidata": "Q465360",
+    "title": "A Portrait of the Artist as a Young Man",
+    "author": "James Joyce",
+    "year": 1914,
+    "fame": 1
+  },
+  {
+    "id": "a-room-of-ones-own",
+    "wikidata": "Q1204366",
+    "title": "A Room of One's Own",
+    "author": "Virginia Woolf",
+    "year": 1929,
+    "fame": 2
+  },
+  {
+    "id": "a-season-in-hell",
+    "wikidata": "Q301342",
+    "title": "A Season in Hell",
+    "author": "Arthur Rimbaud",
+    "year": 1873,
+    "fame": 3
+  },
+  {
+    "id": "a-storm-of-swords",
+    "wikidata": "Q431927",
+    "title": "A Storm of Swords",
+    "author": "George R. R. Martin",
+    "year": 2000,
+    "fame": 2
+  },
+  {
+    "id": "a-streetcar-named-desire",
+    "wikidata": "Q842106",
+    "title": "A Streetcar Named Desire",
+    "author": "Tennessee Williams",
+    "year": 1947,
+    "fame": 2
+  },
+  {
+    "id": "a-study-in-scarlet",
+    "wikidata": "Q223131",
+    "title": "A Study in Scarlet",
+    "author": "Arthur Conan Doyle",
+    "year": 1887,
+    "fame": 1
+  },
+  {
+    "id": "a-tale-of-two-cities",
+    "wikidata": "Q308918",
+    "title": "A Tale of Two Cities",
+    "author": "Charles Dickens",
+    "year": 1859,
+    "fame": 1
+  },
+  {
+    "id": "a-theory-of-justice",
+    "wikidata": "Q300588",
+    "title": "A Theory of Justice",
+    "author": "John Rawls",
+    "year": 1971,
+    "fame": 3
+  },
+  {
+    "id": "a-thousand-splendid-suns",
+    "wikidata": "Q860633",
+    "title": "A Thousand Splendid Suns",
+    "author": "Khaled Hosseini",
+    "year": 2007,
+    "fame": 2
+  },
+  {
+    "id": "a-vindication-of-the-rights-of-woman",
+    "wikidata": "Q300646",
+    "title": "A Vindication of the Rights of Woman",
+    "author": "Mary Wollstonecraft",
+    "year": 1792,
+    "fame": 2
+  },
+  {
+    "id": "a-wild-sheep-chase",
+    "wikidata": "Q2279794",
+    "title": "A Wild Sheep Chase",
+    "author": "Haruki Murakami",
+    "year": 1982,
+    "fame": 3
+  },
+  {
+    "id": "a-wizard-of-earthsea",
+    "wikidata": "Q1771810",
+    "title": "A Wizard of Earthsea",
+    "author": "Ursula K. Le Guin",
+    "year": 1968,
+    "fame": 3
+  },
+  {
+    "id": "adventures-of-huckleberry-finn",
+    "wikidata": "Q215410",
+    "title": "Adventures of Huckleberry Finn",
+    "author": "Mark Twain",
+    "year": 1884,
+    "fame": 1
+  },
+  {
+    "id": "after-the-funeral",
+    "wikidata": "Q426600",
+    "title": "After the Funeral",
+    "author": "Agatha Christie",
+    "year": 1953,
+    "fame": 3
+  },
+  {
+    "id": "agnes-grey",
+    "wikidata": "Q517172",
+    "title": "Agnes Grey",
+    "author": "Anne Brontë",
+    "year": 1847,
+    "fame": 3
+  },
+  {
+    "id": "alices-adventures-in-wonderland",
+    "wikidata": "Q92640",
+    "title": "Alice's Adventures in Wonderland",
+    "author": "Lewis Carroll",
+    "year": 1865,
+    "fame": 1
+  },
+  {
+    "id": "all-quiet-on-the-western-front",
+    "wikidata": "Q207332",
+    "title": "All Quiet on the Western Front",
+    "author": "Erich Maria Remarque",
+    "year": 1928,
+    "fame": 1
+  },
+  {
+    "id": "american-gods",
+    "wikidata": "Q430514",
+    "title": "American Gods",
+    "author": "Neil Gaiman",
+    "year": 2001,
+    "fame": 3
+  },
+  {
+    "id": "american-psycho",
+    "wikidata": "Q466504",
+    "title": "American Psycho",
+    "author": "Bret Easton Ellis",
+    "year": 1991,
+    "fame": 2
+  },
+  {
+    "id": "an-antarctic-mystery",
+    "wikidata": "Q1212137",
+    "title": "An Antarctic Mystery",
+    "author": "Jules Verne",
+    "year": 1897,
+    "fame": 3
+  },
+  {
+    "id": "an-enemy-of-the-people",
+    "wikidata": "Q1305319",
+    "title": "An Enemy of the People",
+    "author": "Henrik Ibsen",
+    "year": 1882,
+    "fame": 3
+  },
+  {
+    "id": "and-quiet-flows-the-don",
+    "wikidata": "Q75840",
+    "title": "And Quiet Flows the Don",
+    "author": "Mikhail Sholokhov",
+    "year": 1928,
+    "fame": 2
+  },
+  {
+    "id": "and-then-there-were-none",
+    "wikidata": "Q214132",
+    "title": "And Then There Were None",
+    "author": "Agatha Christie",
+    "year": 1939,
+    "fame": 1
+  },
+  {
+    "id": "angels-demons",
+    "wikidata": "Q182502",
+    "title": "Angels & Demons",
+    "author": "Dan Brown",
+    "year": 2000,
+    "fame": 1
+  },
+  {
+    "id": "animal-farm",
+    "wikidata": "Q1396889",
+    "title": "Animal Farm",
+    "author": "George Orwell",
+    "year": 1945,
+    "fame": 1
+  },
+  {
+    "id": "anna-karenina",
+    "wikidata": "Q147787",
+    "title": "Anna Karenina",
+    "author": "Leo Tolstoy",
+    "year": 1875,
+    "fame": 1
+  },
+  {
+    "id": "anne-of-green-gables",
+    "wikidata": "Q565911",
+    "title": "Anne of Green Gables",
+    "author": "L. M. Montgomery",
+    "year": 1908,
+    "fame": 1
+  },
+  {
+    "id": "anti-duhring",
+    "wikidata": "Q574630",
+    "title": "Anti-Dühring",
+    "author": "Friedrich Engels",
+    "year": 1877,
+    "fame": 3
+  },
+  {
+    "id": "arch-of-triumph",
+    "wikidata": "Q464921",
+    "title": "Arch of Triumph",
+    "author": "Erich Maria Remarque",
+    "year": 1945,
+    "fame": 3
+  },
+  {
+    "id": "areopagitica",
+    "wikidata": "Q642635",
+    "title": "Areopagitica",
+    "author": "John Milton",
+    "year": 1644,
+    "fame": 3
+  },
+  {
+    "id": "around-the-moon",
+    "wikidata": "Q1327411",
+    "title": "Around the Moon",
+    "author": "Jules Verne",
+    "year": 1869,
+    "fame": 2
+  },
+  {
+    "id": "around-the-world-in-eighty-days",
+    "wikidata": "Q1219561",
+    "title": "Around the World in Eighty Days",
+    "author": "Jules Verne",
+    "year": 1872,
+    "fame": 1
+  },
+  {
+    "id": "as-i-lay-dying",
+    "wikidata": "Q1544119",
+    "title": "As I Lay Dying",
+    "author": "William Faulkner",
+    "year": 1930,
+    "fame": 2
+  },
+  {
+    "id": "atlas-shrugged",
+    "wikidata": "Q374098",
+    "title": "Atlas Shrugged",
+    "author": "Ayn Rand",
+    "year": 1957,
+    "fame": 1
+  },
+  {
+    "id": "atonement",
+    "wikidata": "Q306619",
+    "title": "Atonement",
+    "author": "Ian McEwan",
+    "year": 2001,
+    "fame": 2
+  },
+  {
+    "id": "baudolino",
+    "wikidata": "Q791487",
+    "title": "Baudolino",
+    "author": "Umberto Eco",
+    "year": 2000,
+    "fame": 3
+  },
+  {
+    "id": "being-and-nothingness",
+    "wikidata": "Q119709",
+    "title": "Being and Nothingness",
+    "author": "Jean-Paul Sartre",
+    "year": 1943,
+    "fame": 2
+  },
+  {
+    "id": "bel-ami",
+    "wikidata": "Q339761",
+    "title": "Bel-Ami",
+    "author": "Guy de Maupassant",
+    "year": 1885,
+    "fame": 2
+  },
+  {
+    "id": "ben-hur",
+    "wikidata": "Q816528",
+    "title": "Ben-Hur",
+    "author": "Lew Wallace",
+    "year": 1880,
+    "fame": 2
+  },
+  {
+    "id": "beyond-good-and-evil",
+    "wikidata": "Q579794",
+    "title": "Beyond Good and Evil",
+    "author": "Friedrich Nietzsche",
+    "year": 1886,
+    "fame": 2
+  },
+  {
+    "id": "black-beauty",
+    "wikidata": "Q880092",
+    "title": "Black Beauty",
+    "author": "Anna Sewell",
+    "year": 1877,
+    "fame": 2
+  },
+  {
+    "id": "bleak-house",
+    "wikidata": "Q883305",
+    "title": "Bleak House",
+    "author": "Charles Dickens",
+    "year": 1852,
+    "fame": 2
+  },
+  {
+    "id": "blindness",
+    "wikidata": "Q826428",
+    "title": "Blindness",
+    "author": "José Saramago",
+    "year": 1995,
+    "fame": 2
+  },
+  {
+    "id": "bonjour-tristesse",
+    "wikidata": "Q892658",
+    "title": "Bonjour tristesse",
+    "author": "Françoise Sagan",
+    "year": 1954,
+    "fame": 3
+  },
+  {
+    "id": "brave-new-world",
+    "wikidata": "Q191949",
+    "title": "Brave New World",
+    "author": "Aldous Huxley",
+    "year": 1932,
+    "fame": 1
+  },
+  {
+    "id": "breakfast-at-tiffanys",
+    "wikidata": "Q849930",
+    "title": "Breakfast at Tiffany's",
+    "author": "Truman Capote",
+    "year": 1958,
+    "fame": 2
+  },
+  {
+    "id": "breaking-dawn",
+    "wikidata": "Q53945",
+    "title": "Breaking Dawn",
+    "author": "Stephenie Meyer",
+    "year": 2008,
+    "fame": 1
+  },
+  {
+    "id": "brisingr",
+    "wikidata": "Q718289",
+    "title": "Brisingr",
+    "author": "Christopher Paolini",
+    "year": 2008,
+    "fame": 2
+  },
+  {
+    "id": "buddenbrooks",
+    "wikidata": "Q326909",
+    "title": "Buddenbrooks",
+    "author": "Thomas Mann",
+    "year": 1901,
+    "fame": 1
+  },
+  {
+    "id": "call-me-by-your-name",
+    "wikidata": "Q3667415",
+    "title": "Call Me by Your Name",
+    "author": "André Aciman",
+    "year": 2007,
+    "fame": 3
+  },
+  {
+    "id": "candide",
+    "wikidata": "Q215894",
+    "title": "Candide",
+    "author": "Voltaire",
+    "year": 1759,
+    "fame": 1
+  },
+  {
+    "id": "capital-in-the-twenty-first-century",
+    "wikidata": "Q15991228",
+    "title": "Capital in the Twenty-First Century",
+    "author": "Thomas Piketty",
+    "year": 2013,
+    "fame": 2
+  },
+  {
+    "id": "cards-on-the-table",
+    "wikidata": "Q733639",
+    "title": "Cards on the Table",
+    "author": "Agatha Christie",
+    "year": 1936,
+    "fame": 3
+  },
+  {
+    "id": "carmen",
+    "wikidata": "Q674832",
+    "title": "Carmen",
+    "author": "Prosper Mérimée",
+    "year": 1845,
+    "fame": 3
+  },
+  {
+    "id": "carmilla",
+    "wikidata": "Q1043792",
+    "title": "Carmilla",
+    "author": "Sheridan Le Fanu",
+    "year": 1871,
+    "fame": 3
+  },
+  {
+    "id": "carrie",
+    "wikidata": "Q623394",
+    "title": "Carrie",
+    "author": "Stephen King",
+    "year": 1974,
+    "fame": 2
+  },
+  {
+    "id": "casino-royale",
+    "wikidata": "Q1047711",
+    "title": "Casino Royale",
+    "author": "Ian Fleming",
+    "year": 1953,
+    "fame": 2
+  },
+  {
+    "id": "cat-among-the-pigeons",
+    "wikidata": "Q914197",
+    "title": "Cat Among the Pigeons",
+    "author": "Agatha Christie",
+    "year": 1959,
+    "fame": 3
+  },
+  {
+    "id": "cat-on-a-hot-tin-roof",
+    "wikidata": "Q606930",
+    "title": "Cat on a Hot Tin Roof",
+    "author": "Tennessee Williams",
+    "year": 1955,
+    "fame": 2
+  },
+  {
+    "id": "catch-22",
+    "wikidata": "Q278208",
+    "title": "Catch-22",
+    "author": "Joseph Heller",
+    "year": 1961,
+    "fame": 1
+  },
+  {
+    "id": "catching-fire",
+    "wikidata": "Q837140",
+    "title": "Catching Fire",
+    "author": "Suzanne Collins",
+    "year": 2009,
+    "fame": 2
+  },
+  {
+    "id": "cats-cradle",
+    "wikidata": "Q41359",
+    "title": "Cat's Cradle",
+    "author": "Kurt Vonnegut",
+    "year": 1963,
+    "fame": 2
+  },
+  {
+    "id": "cell",
+    "wikidata": "Q469889",
+    "title": "Cell",
+    "author": "Stephen King",
+    "year": 2006,
+    "fame": 3
+  },
+  {
+    "id": "charlie-and-the-chocolate-factory",
+    "wikidata": "Q466605",
+    "title": "Charlie and the Chocolate Factory",
+    "author": "Roald Dahl",
+    "year": 1964,
+    "fame": 1
+  },
+  {
+    "id": "charlottes-web",
+    "wikidata": "Q45735",
+    "title": "Charlotte's Web",
+    "author": "E. B. White",
+    "year": 1952,
+    "fame": 1
+  },
+  {
+    "id": "chess-story",
+    "wikidata": "Q1513820",
+    "title": "Chess Story",
+    "author": "Stefan Zweig",
+    "year": 1942,
+    "fame": 3
+  },
+  {
+    "id": "childe-harolds-pilgrimage",
+    "wikidata": "Q1072741",
+    "title": "Childe Harold's Pilgrimage",
+    "author": "Lord Byron",
+    "year": 1812,
+    "fame": 3
+  },
+  {
+    "id": "children-of-dune",
+    "wikidata": "Q437365",
+    "title": "Children of Dune",
+    "author": "Frank Herbert",
+    "year": 1976,
+    "fame": 3
+  },
+  {
+    "id": "christine",
+    "wikidata": "Q250123",
+    "title": "Christine",
+    "author": "Stephen King",
+    "year": 1983,
+    "fame": 3
+  },
+  {
+    "id": "chronicle-of-a-death-foretold",
+    "wikidata": "Q935935",
+    "title": "Chronicle of a Death Foretold",
+    "author": "Gabriel García Márquez",
+    "year": 1981,
+    "fame": 3
+  },
+  {
+    "id": "cloud-atlas",
+    "wikidata": "Q40205",
+    "title": "Cloud Atlas",
+    "author": "David Mitchell",
+    "year": 2004,
+    "fame": 2
+  },
+  {
+    "id": "colorless-tsukuru-tazaki-and-his-years-o",
+    "wikidata": "Q10860215",
+    "title": "Colorless Tsukuru Tazaki and His Years of Pilgrimage",
+    "author": "Haruki Murakami",
+    "year": 2013,
+    "fame": 3
+  },
+  {
+    "id": "common-sense",
+    "wikidata": "Q843940",
+    "title": "Common Sense",
+    "author": "Thomas Paine",
+    "year": 1776,
+    "fame": 2
+  },
+  {
+    "id": "coraline",
+    "wikidata": "Q475125",
+    "title": "Coraline",
+    "author": "Neil Gaiman",
+    "year": 2002,
+    "fame": 3
+  },
+  {
+    "id": "crime-and-punishment",
+    "wikidata": "Q165318",
+    "title": "Crime and Punishment",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1866,
+    "fame": 1
+  },
+  {
+    "id": "critique-of-pure-reason",
+    "wikidata": "Q220002",
+    "title": "Critique of Pure Reason",
+    "author": "Immanuel Kant",
+    "year": 1781,
+    "fame": 1
+  },
+  {
+    "id": "cujo",
+    "wikidata": "Q835739",
+    "title": "Cujo",
+    "author": "Stephen King",
+    "year": 1981,
+    "fame": 3
+  },
+  {
+    "id": "dangerous-liaisons",
+    "wikidata": "Q862050",
+    "title": "Dangerous Liaisons",
+    "author": "Pierre Choderlos de Laclos",
+    "year": 1782,
+    "fame": 2
+  },
+  {
+    "id": "das-kapital",
+    "wikidata": "Q58784",
+    "title": "Das Kapital",
+    "author": "Karl Marx",
+    "year": 1867,
+    "fame": 1
+  },
+  {
+    "id": "david-copperfield",
+    "wikidata": "Q189811",
+    "title": "David Copperfield",
+    "author": "Charles Dickens",
+    "year": 1849,
+    "fame": 1
+  },
+  {
+    "id": "dead-mans-folly",
+    "wikidata": "Q1130299",
+    "title": "Dead Man's Folly",
+    "author": "Agatha Christie",
+    "year": 1956,
+    "fame": 3
+  },
+  {
+    "id": "dead-souls",
+    "wikidata": "Q647379",
+    "title": "Dead Souls",
+    "author": "Nikolai Gogol",
+    "year": 1842,
+    "fame": 1
+  },
+  {
+    "id": "death-in-the-clouds",
+    "wikidata": "Q604922",
+    "title": "Death in the Clouds",
+    "author": "Agatha Christie",
+    "year": 1935,
+    "fame": 3
+  },
+  {
+    "id": "death-in-venice",
+    "wikidata": "Q828296",
+    "title": "Death in Venice",
+    "author": "Thomas Mann",
+    "year": 1912,
+    "fame": 2
+  },
+  {
+    "id": "death-of-a-salesman",
+    "wikidata": "Q820862",
+    "title": "Death of a Salesman",
+    "author": "Arthur Miller",
+    "year": 1949,
+    "fame": 2
+  },
+  {
+    "id": "death-on-the-nile",
+    "wikidata": "Q381756",
+    "title": "Death on the Nile",
+    "author": "Agatha Christie",
+    "year": 1937,
+    "fame": 2
+  },
+  {
+    "id": "deception-point",
+    "wikidata": "Q202531",
+    "title": "Deception Point",
+    "author": "Dan Brown",
+    "year": 2001,
+    "fame": 2
+  },
+  {
+    "id": "demian",
+    "wikidata": "Q860577",
+    "title": "Demian",
+    "author": "Hermann Hesse",
+    "year": 1919,
+    "fame": 2
+  },
+  {
+    "id": "democracy-in-america",
+    "wikidata": "Q784882",
+    "title": "Democracy in America",
+    "author": "Alexis de Tocqueville",
+    "year": 1835,
+    "fame": 3
+  },
+  {
+    "id": "demons",
+    "wikidata": "Q329989",
+    "title": "Demons",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1871,
+    "fame": 1
+  },
+  {
+    "id": "des-knaben-wunderhorn",
+    "wikidata": "Q140453",
+    "title": "Des Knaben Wunderhorn",
+    "author": "Achim von Arnim and Clemens Brentano",
+    "year": 1805,
+    "fame": 3
+  },
+  {
+    "id": "dialogue-concerning-the-two-chief-world",
+    "wikidata": "Q1768303",
+    "title": "Dialogue Concerning the Two Chief World Systems",
+    "author": "Galileo Galilei",
+    "year": 1632,
+    "fame": 3
+  },
+  {
+    "id": "diamonds-are-forever",
+    "wikidata": "Q659731",
+    "title": "Diamonds Are Forever",
+    "author": "Ian Fleming",
+    "year": 1956,
+    "fame": 3
+  },
+  {
+    "id": "dick-sand-a-captain-at-fifteen",
+    "wikidata": "Q472291",
+    "title": "Dick Sand, A Captain at Fifteen",
+    "author": "Jules Verne",
+    "year": 1878,
+    "fame": 2
+  },
+  {
+    "id": "digital-fortress",
+    "wikidata": "Q207964",
+    "title": "Digital Fortress",
+    "author": "Dan Brown",
+    "year": 1998,
+    "fame": 2
+  },
+  {
+    "id": "discourse-on-the-method",
+    "wikidata": "Q731224",
+    "title": "Discourse on the Method",
+    "author": "René Descartes",
+    "year": 1637,
+    "fame": 2
+  },
+  {
+    "id": "divergent",
+    "wikidata": "Q627192",
+    "title": "Divergent",
+    "author": "Veronica Roth",
+    "year": 2011,
+    "fame": 2
+  },
+  {
+    "id": "do-androids-dream-of-electric-sheep",
+    "wikidata": "Q605249",
+    "title": "Do Androids Dream of Electric Sheep?",
+    "author": "Philip K. Dick",
+    "year": 1968,
+    "fame": 2
+  },
+  {
+    "id": "doctor-faustus",
+    "wikidata": "Q386431",
+    "title": "Doctor Faustus",
+    "author": "Thomas Mann",
+    "year": 1947,
+    "fame": 3
+  },
+  {
+    "id": "doctor-zhivago",
+    "wikidata": "Q206870",
+    "title": "Doctor Zhivago",
+    "author": "Boris Pasternak",
+    "year": 1957,
+    "fame": 1
+  },
+  {
+    "id": "don-juan",
+    "wikidata": "Q1245187",
+    "title": "Don Juan",
+    "author": "Lord Byron",
+    "year": 1819,
+    "fame": 3
+  },
+  {
+    "id": "don-quixote",
+    "wikidata": "Q480",
+    "title": "Don Quixote",
+    "author": "Miguel de Cervantes",
+    "year": 1605,
+    "fame": 1
+  },
+  {
+    "id": "dr-no",
+    "wikidata": "Q26541",
+    "title": "Dr. No",
+    "author": "Ian Fleming",
+    "year": 1958,
+    "fame": 3
+  },
+  {
+    "id": "dracula",
+    "wikidata": "Q41542",
+    "title": "Dracula",
+    "author": "Bram Stoker",
+    "year": 1897,
+    "fame": 1
+  },
+  {
+    "id": "dubliners",
+    "wikidata": "Q459592",
+    "title": "Dubliners",
+    "author": "James Joyce",
+    "year": 1914,
+    "fame": 2
+  },
+  {
+    "id": "dune-messiah",
+    "wikidata": "Q437383",
+    "title": "Dune Messiah",
+    "author": "Frank Herbert",
+    "year": 1969,
+    "fame": 3
+  },
+  {
+    "id": "east-of-eden",
+    "wikidata": "Q849701",
+    "title": "East of Eden",
+    "author": "John Steinbeck",
+    "year": 1952,
+    "fame": 1
+  },
+  {
+    "id": "eclipse",
+    "wikidata": "Q212473",
+    "title": "Eclipse",
+    "author": "Stephenie Meyer",
+    "year": 2007,
+    "fame": 1
+  },
+  {
+    "id": "eldest",
+    "wikidata": "Q308982",
+    "title": "Eldest",
+    "author": "Christopher Paolini",
+    "year": 2005,
+    "fame": 2
+  },
+  {
+    "id": "elephants-can-remember",
+    "wikidata": "Q629438",
+    "title": "Elephants Can Remember",
+    "author": "Agatha Christie",
+    "year": 1972,
+    "fame": 3
+  },
+  {
+    "id": "eleven-minutes",
+    "wikidata": "Q247379",
+    "title": "Eleven Minutes",
+    "author": "Paulo Coelho",
+    "year": 2003,
+    "fame": 2
+  },
+  {
+    "id": "emile-or-on-education",
+    "wikidata": "Q913599",
+    "title": "Emile, or On Education",
+    "author": "Jean-Jacques Rousseau",
+    "year": 1762,
+    "fame": 2
+  },
+  {
+    "id": "emma",
+    "wikidata": "Q223880",
+    "title": "Emma",
+    "author": "Jane Austen",
+    "year": 1815,
+    "fame": 1
+  },
+  {
+    "id": "enders-game",
+    "wikidata": "Q816016",
+    "title": "Ender's Game",
+    "author": "Orson Scott Card",
+    "year": 1985,
+    "fame": 2
+  },
+  {
+    "id": "essays",
+    "wikidata": "Q624852",
+    "title": "Essays",
+    "author": "Michel de Montaigne",
+    "year": 1580,
+    "fame": 3
+  },
+  {
+    "id": "ethics",
+    "wikidata": "Q862816",
+    "title": "Ethics",
+    "author": "Baruch Spinoza",
+    "year": 1677,
+    "fame": 2
+  },
+  {
+    "id": "eugene-onegin",
+    "wikidata": "Q50948",
+    "title": "Eugene Onegin",
+    "author": "Alexander Pushkin",
+    "year": 1825,
+    "fame": 1
+  },
+  {
+    "id": "eugenie-grandet",
+    "wikidata": "Q1373644",
+    "title": "Eugénie Grandet",
+    "author": "Honoré de Balzac",
+    "year": 1833,
+    "fame": 3
+  },
+  {
+    "id": "existentialism-is-a-humanism",
+    "wikidata": "Q1247929",
+    "title": "Existentialism Is a Humanism",
+    "author": "Jean-Paul Sartre",
+    "year": 1946,
+    "fame": 3
+  },
+  {
+    "id": "fahrenheit-451",
+    "wikidata": "Q202009",
+    "title": "Fahrenheit 451",
+    "author": "Ray Bradbury",
+    "year": 1953,
+    "fame": 1
+  },
+  {
+    "id": "fanny-hill",
+    "wikidata": "Q1395765",
+    "title": "Fanny Hill",
+    "author": "John Cleland",
+    "year": 1748,
+    "fame": 3
+  },
+  {
+    "id": "fantastic-beasts-and-where-to-find-them",
+    "wikidata": "Q194424",
+    "title": "Fantastic Beasts and Where to Find Them",
+    "author": "J. K. Rowling",
+    "year": 2001,
+    "fame": 3
+  },
+  {
+    "id": "fathers-and-sons",
+    "wikidata": "Q29424",
+    "title": "Fathers and Sons",
+    "author": "Ivan Turgenev",
+    "year": 1862,
+    "fame": 1
+  },
+  {
+    "id": "fifty-shades-of-grey",
+    "wikidata": "Q557867",
+    "title": "Fifty Shades of Grey",
+    "author": "E. L. James",
+    "year": 2011,
+    "fame": 1
+  },
+  {
+    "id": "fight-club",
+    "wikidata": "Q837283",
+    "title": "Fight Club",
+    "author": "Chuck Palahniuk",
+    "year": 1996,
+    "fame": 1
+  },
+  {
+    "id": "firestarter",
+    "wikidata": "Q828031",
+    "title": "Firestarter",
+    "author": "Stephen King",
+    "year": 1980,
+    "fame": 3
+  },
+  {
+    "id": "five-weeks-in-a-balloon",
+    "wikidata": "Q622634",
+    "title": "Five Weeks in a Balloon",
+    "author": "Jules Verne",
+    "year": 1863,
+    "fame": 2
+  },
+  {
+    "id": "flatland",
+    "wikidata": "Q728312",
+    "title": "Flatland",
+    "author": "Edwin Abbott Abbott",
+    "year": 1884,
+    "fame": 2
+  },
+  {
+    "id": "for-whom-the-bell-tolls",
+    "wikidata": "Q200920",
+    "title": "For Whom the Bell Tolls",
+    "author": "Ernest Hemingway",
+    "year": 1940,
+    "fame": 1
+  },
+  {
+    "id": "foucaults-pendulum",
+    "wikidata": "Q437791",
+    "title": "Foucault's Pendulum",
+    "author": "Umberto Eco",
+    "year": 1988,
+    "fame": 2
+  },
+  {
+    "id": "frankenstein",
+    "wikidata": "Q150827",
+    "title": "Frankenstein",
+    "author": "Mary Shelley",
+    "year": 1818,
+    "fame": 1
+  },
+  {
+    "id": "from-russia-with-love",
+    "wikidata": "Q1165753",
+    "title": "From Russia, with Love",
+    "author": "Ian Fleming",
+    "year": 1957,
+    "fame": 3
+  },
+  {
+    "id": "from-the-earth-to-the-moon",
+    "wikidata": "Q53592",
+    "title": "From the Earth to the Moon",
+    "author": "Jules Verne",
+    "year": 1865,
+    "fame": 2
+  },
+  {
+    "id": "froth-on-the-daydream",
+    "wikidata": "Q645906",
+    "title": "Froth on the Daydream",
+    "author": "Boris Vian",
+    "year": 1947,
+    "fame": 3
+  },
+  {
+    "id": "germinal",
+    "wikidata": "Q137869",
+    "title": "Germinal",
+    "author": "Émile Zola",
+    "year": 1884,
+    "fame": 2
+  },
+  {
+    "id": "ghosts",
+    "wikidata": "Q1434818",
+    "title": "Ghosts",
+    "author": "Henrik Ibsen",
+    "year": 1881,
+    "fame": 3
+  },
+  {
+    "id": "go-dog-go",
+    "wikidata": "Q16385821",
+    "title": "Go, Dog. Go!",
+    "author": "P. D. Eastman",
+    "year": 1961,
+    "fame": 2
+  },
+  {
+    "id": "god-is-not-great",
+    "wikidata": "Q24596",
+    "title": "God Is Not Great",
+    "author": "Christopher Hitchens",
+    "year": 2007,
+    "fame": 3
+  },
+  {
+    "id": "godel-escher-bach",
+    "wikidata": "Q831517",
+    "title": "Gödel, Escher, Bach",
+    "author": "Douglas Hofstadter",
+    "year": 1979,
+    "fame": 3
+  },
+  {
+    "id": "gone-with-the-wind",
+    "wikidata": "Q2870",
+    "title": "Gone with the Wind",
+    "author": "Margaret Mitchell",
+    "year": 1936,
+    "fame": 1
+  },
+  {
+    "id": "good-omens",
+    "wikidata": "Q1052459",
+    "title": "Good Omens",
+    "author": "Terry Pratchett and Neil Gaiman",
+    "year": 1990,
+    "fame": 3
+  },
+  {
+    "id": "grays-anatomy",
+    "wikidata": "Q200306",
+    "title": "Gray's Anatomy",
+    "author": "Henry Gray",
+    "year": 1858,
+    "fame": 3
+  },
+  {
+    "id": "great-expectations",
+    "wikidata": "Q219552",
+    "title": "Great Expectations",
+    "author": "Charles Dickens",
+    "year": 1860,
+    "fame": 1
+  },
+  {
+    "id": "grimms-fairy-tales",
+    "wikidata": "Q163027",
+    "title": "Grimms' Fairy Tales",
+    "author": "Brothers Grimm",
+    "year": 1812,
+    "fame": 1
+  },
+  {
+    "id": "gullivers-travels",
+    "wikidata": "Q181488",
+    "title": "Gulliver's Travels",
+    "author": "Jonathan Swift",
+    "year": 1726,
+    "fame": 1
+  },
+  {
+    "id": "guns-germs-and-steel",
+    "wikidata": "Q279022",
+    "title": "Guns, Germs, and Steel",
+    "author": "Jared Diamond",
+    "year": 1997,
+    "fame": 2
+  },
+  {
+    "id": "hamlet",
+    "wikidata": "Q41567",
+    "title": "Hamlet",
+    "author": "William Shakespeare",
+    "year": 1603,
+    "fame": 1
+  },
+  {
+    "id": "hard-boiled-wonderland-and-the-end-of-th",
+    "wikidata": "Q594439",
+    "title": "Hard-Boiled Wonderland and the End of the World",
+    "author": "Haruki Murakami",
+    "year": 1985,
+    "fame": 3
+  },
+  {
+    "id": "harry-potter-and-the-chamber-of-secrets",
+    "wikidata": "Q47209",
+    "title": "Harry Potter and the Chamber of Secrets",
+    "author": "J. K. Rowling",
+    "year": 1998,
+    "fame": 1
+  },
+  {
+    "id": "harry-potter-and-the-deathly-hallows",
+    "wikidata": "Q46758",
+    "title": "Harry Potter and the Deathly Hallows",
+    "author": "J. K. Rowling",
+    "year": 2007,
+    "fame": 1
+  },
+  {
+    "id": "harry-potter-and-the-goblet-of-fire",
+    "wikidata": "Q46751",
+    "title": "Harry Potter and the Goblet of Fire",
+    "author": "J. K. Rowling",
+    "year": 2000,
+    "fame": 1
+  },
+  {
+    "id": "harry-potter-and-the-half-blood-prince",
+    "wikidata": "Q46887",
+    "title": "Harry Potter and the Half-Blood Prince",
+    "author": "J. K. Rowling",
+    "year": 2005,
+    "fame": 1
+  },
+  {
+    "id": "harry-potter-and-the-order-of-the-phoeni",
+    "wikidata": "Q80817",
+    "title": "Harry Potter and the Order of the Phoenix",
+    "author": "J. K. Rowling",
+    "year": 2003,
+    "fame": 1
+  },
+  {
+    "id": "harry-potter-and-the-philosophers-stone",
+    "wikidata": "Q43361",
+    "title": "Harry Potter and the Philosopher's Stone",
+    "author": "J. K. Rowling",
+    "year": 1997,
+    "fame": 1
+  },
+  {
+    "id": "harry-potter-and-the-prisoner-of-azkaban",
+    "wikidata": "Q47598",
+    "title": "Harry Potter and the Prisoner of Azkaban",
+    "author": "J. K. Rowling",
+    "year": 1999,
+    "fame": 1
+  },
+  {
+    "id": "heart",
+    "wikidata": "Q11336",
+    "title": "Heart",
+    "author": "Edmondo de Amicis",
+    "year": 1886,
+    "fame": 3
+  },
+  {
+    "id": "heart-of-darkness",
+    "wikidata": "Q129778",
+    "title": "Heart of Darkness",
+    "author": "Joseph Conrad",
+    "year": 1899,
+    "fame": 1
+  },
+  {
+    "id": "hedda-gabler",
+    "wikidata": "Q176465",
+    "title": "Hedda Gabler",
+    "author": "Henrik Ibsen",
+    "year": 1890,
+    "fame": 3
+  },
+  {
+    "id": "heidi",
+    "wikidata": "Q271697",
+    "title": "Heidi",
+    "author": "Johanna Spyri",
+    "year": 1880,
+    "fame": 1
+  },
+  {
+    "id": "henry-iv-part-1",
+    "wikidata": "Q631855",
+    "title": "Henry IV, Part 1",
+    "author": "William Shakespeare",
+    "year": 1598,
+    "fame": 2
+  },
+  {
+    "id": "henry-iv-part-2",
+    "wikidata": "Q1232349",
+    "title": "Henry IV, Part 2",
+    "author": "William Shakespeare",
+    "year": 1600,
+    "fame": 3
+  },
+  {
+    "id": "hercule-poirots-christmas",
+    "wikidata": "Q377710",
+    "title": "Hercule Poirot's Christmas",
+    "author": "Agatha Christie",
+    "year": 1938,
+    "fame": 3
+  },
+  {
+    "id": "his-last-bow",
+    "wikidata": "Q733582",
+    "title": "His Last Bow",
+    "author": "Arthur Conan Doyle",
+    "year": 1917,
+    "fame": 2
+  },
+  {
+    "id": "homage-to-catalonia",
+    "wikidata": "Q514694",
+    "title": "Homage to Catalonia",
+    "author": "George Orwell",
+    "year": 1938,
+    "fame": 2
+  },
+  {
+    "id": "homo-deus",
+    "wikidata": "Q21111997",
+    "title": "Homo Deus",
+    "author": "Yuval Noah Harari",
+    "year": 2015,
+    "fame": 3
+  },
+  {
+    "id": "how-the-steel-was-tempered",
+    "wikidata": "Q63707",
+    "title": "How the Steel Was Tempered",
+    "author": "Nikolai Ostrovsky",
+    "year": 1932,
+    "fame": 3
+  },
+  {
+    "id": "how-to-win-friends-and-influence-people",
+    "wikidata": "Q960077",
+    "title": "How to Win Friends and Influence People",
+    "author": "Dale Carnegie",
+    "year": 1936,
+    "fame": 3
+  },
+  {
+    "id": "howls-moving-castle",
+    "wikidata": "Q132269",
+    "title": "Howl's Moving Castle",
+    "author": "Diana Wynne Jones",
+    "year": 1986,
+    "fame": 3
+  },
+  {
+    "id": "humiliated-and-insulted",
+    "wikidata": "Q1130546",
+    "title": "Humiliated and Insulted",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1861,
+    "fame": 2
+  },
+  {
+    "id": "i-am-legend",
+    "wikidata": "Q734493",
+    "title": "I Am Legend",
+    "author": "Richard Matheson",
+    "year": 1954,
+    "fame": 3
+  },
+  {
+    "id": "i-robot",
+    "wikidata": "Q393018",
+    "title": "I, Robot",
+    "author": "Isaac Asimov",
+    "year": 1950,
+    "fame": 2
+  },
+  {
+    "id": "if-this-is-a-man",
+    "wikidata": "Q836036",
+    "title": "If This Is a Man",
+    "author": "Primo Levi",
+    "year": 1947,
+    "fame": 3
+  },
+  {
+    "id": "in-cold-blood",
+    "wikidata": "Q1142887",
+    "title": "In Cold Blood",
+    "author": "Truman Capote",
+    "year": 1965,
+    "fame": 2
+  },
+  {
+    "id": "in-praise-of-folly",
+    "wikidata": "Q569869",
+    "title": "In Praise of Folly",
+    "author": "Erasmus",
+    "year": 1511,
+    "fame": 1
+  },
+  {
+    "id": "inferno",
+    "wikidata": "Q4845793",
+    "title": "Inferno",
+    "author": "Dan Brown",
+    "year": 2013,
+    "fame": 1
+  },
+  {
+    "id": "institutes-of-the-christian-religion",
+    "wikidata": "Q371558",
+    "title": "Institutes of the Christian Religion",
+    "author": "John Calvin",
+    "year": 1536,
+    "fame": 3
+  },
+  {
+    "id": "interview-with-the-vampire",
+    "wikidata": "Q176470",
+    "title": "Interview with the Vampire",
+    "author": "Anne Rice",
+    "year": 1976,
+    "fame": 3
+  },
+  {
+    "id": "intrigue-and-love",
+    "wikidata": "Q263150",
+    "title": "Intrigue and Love",
+    "author": "Friedrich Schiller",
+    "year": 1784,
+    "fame": 3
+  },
+  {
+    "id": "it",
+    "wikidata": "Q602288",
+    "title": "It",
+    "author": "Stephen King",
+    "year": 1986,
+    "fame": 1
+  },
+  {
+    "id": "ivanhoe",
+    "wikidata": "Q840974",
+    "title": "Ivanhoe",
+    "author": "Walter Scott",
+    "year": 1819,
+    "fame": 1
+  },
+  {
+    "id": "jane-eyre",
+    "wikidata": "Q182961",
+    "title": "Jane Eyre",
+    "author": "Charlotte Brontë",
+    "year": 1847,
+    "fame": 1
+  },
+  {
+    "id": "jonathan-livingston-seagull",
+    "wikidata": "Q373536",
+    "title": "Jonathan Livingston Seagull",
+    "author": "Richard Bach",
+    "year": 1970,
+    "fame": 2
+  },
+  {
+    "id": "journey-to-the-end-of-the-night",
+    "wikidata": "Q774233",
+    "title": "Journey to the End of the Night",
+    "author": "Louis-Ferdinand Céline",
+    "year": 1932,
+    "fame": 1
+  },
+  {
+    "id": "journey-to-the-west",
+    "wikidata": "Q70784",
+    "title": "Journey to the West",
+    "author": "Wu Cheng'en",
+    "year": 1592,
+    "fame": 1
+  },
+  {
+    "id": "jurassic-park",
+    "wikidata": "Q756866",
+    "title": "Jurassic Park",
+    "author": "Michael Crichton",
+    "year": 1990,
+    "fame": 1
+  },
+  {
+    "id": "kafka-on-the-shore",
+    "wikidata": "Q579744",
+    "title": "Kafka on the Shore",
+    "author": "Haruki Murakami",
+    "year": 2002,
+    "fame": 2
+  },
+  {
+    "id": "kalevala",
+    "wikidata": "Q130924",
+    "title": "Kalevala",
+    "author": "Elias Lönnrot",
+    "year": 1835,
+    "fame": 1
+  },
+  {
+    "id": "kalevipoeg",
+    "wikidata": "Q217100",
+    "title": "Kalevipoeg",
+    "author": "Friedrich Reinhold Kreutzwald",
+    "year": 1857,
+    "fame": 3
+  },
+  {
+    "id": "kim",
+    "wikidata": "Q589868",
+    "title": "Kim",
+    "author": "Rudyard Kipling",
+    "year": 1900,
+    "fame": 2
+  },
+  {
+    "id": "king-lear",
+    "wikidata": "Q181598",
+    "title": "King Lear",
+    "author": "William Shakespeare",
+    "year": 1608,
+    "fame": 1
+  },
+  {
+    "id": "king-solomons-mines",
+    "wikidata": "Q1137494",
+    "title": "King Solomon's Mines",
+    "author": "H. Rider Haggard",
+    "year": 1885,
+    "fame": 2
+  },
+  {
+    "id": "lacplesis",
+    "wikidata": "Q1355709",
+    "title": "Lāčplēsis",
+    "author": "Andrejs Pumpurs",
+    "year": 1888,
+    "fame": 3
+  },
+  {
+    "id": "lady-chatterleys-lover",
+    "wikidata": "Q750670",
+    "title": "Lady Chatterley's Lover",
+    "author": "D. H. Lawrence",
+    "year": 1928,
+    "fame": 1
+  },
+  {
+    "id": "lassommoir",
+    "wikidata": "Q1197590",
+    "title": "L'Assommoir",
+    "author": "Émile Zola",
+    "year": 1876,
+    "fame": 3
+  },
+  {
+    "id": "leaves-of-grass",
+    "wikidata": "Q132042",
+    "title": "Leaves of Grass",
+    "author": "Walt Whitman",
+    "year": 1855,
+    "fame": 2
+  },
+  {
+    "id": "les-miserables",
+    "wikidata": "Q180736",
+    "title": "Les Misérables",
+    "author": "Victor Hugo",
+    "year": 1862,
+    "fame": 1
+  },
+  {
+    "id": "leviathan",
+    "wikidata": "Q193034",
+    "title": "Leviathan",
+    "author": "Thomas Hobbes",
+    "year": 1651,
+    "fame": 1
+  },
+  {
+    "id": "life-of-pi",
+    "wikidata": "Q374204",
+    "title": "Life of Pi",
+    "author": "Yann Martel",
+    "year": 2001,
+    "fame": 1
+  },
+  {
+    "id": "life-the-universe-and-everything",
+    "wikidata": "Q721",
+    "title": "Life, the Universe and Everything",
+    "author": "Douglas Adams",
+    "year": 1982,
+    "fame": 3
+  },
+  {
+    "id": "little-lord-fauntleroy",
+    "wikidata": "Q387480",
+    "title": "Little Lord Fauntleroy",
+    "author": "Frances Hodgson Burnett",
+    "year": 1885,
+    "fame": 3
+  },
+  {
+    "id": "little-women",
+    "wikidata": "Q523076",
+    "title": "Little Women",
+    "author": "Louisa May Alcott",
+    "year": 1868,
+    "fame": 1
+  },
+  {
+    "id": "live-and-let-die",
+    "wikidata": "Q368432",
+    "title": "Live and Let Die",
+    "author": "Ian Fleming",
+    "year": 1954,
+    "fame": 3
+  },
+  {
+    "id": "lives-of-the-artists",
+    "wikidata": "Q1645493",
+    "title": "Lives of the Artists",
+    "author": "Giorgio Vasari",
+    "year": 1550,
+    "fame": 2
+  },
+  {
+    "id": "lolita",
+    "wikidata": "Q127149",
+    "title": "Lolita",
+    "author": "Vladimir Nabokov",
+    "year": 1955,
+    "fame": 1
+  },
+  {
+    "id": "lord-edgware-dies",
+    "wikidata": "Q752432",
+    "title": "Lord Edgware Dies",
+    "author": "Agatha Christie",
+    "year": 1933,
+    "fame": 3
+  },
+  {
+    "id": "lord-jim",
+    "wikidata": "Q727408",
+    "title": "Lord Jim",
+    "author": "Joseph Conrad",
+    "year": 1899,
+    "fame": 2
+  },
+  {
+    "id": "lord-of-the-flies",
+    "wikidata": "Q271764",
+    "title": "Lord of the Flies",
+    "author": "William Golding",
+    "year": 1954,
+    "fame": 1
+  },
+  {
+    "id": "love-in-the-time-of-cholera",
+    "wikidata": "Q499396",
+    "title": "Love in the Time of Cholera",
+    "author": "Gabriel García Márquez",
+    "year": 1985,
+    "fame": 1
+  },
+  {
+    "id": "loves-labours-lost",
+    "wikidata": "Q128610",
+    "title": "Love's Labour's Lost",
+    "author": "William Shakespeare",
+    "year": 1598,
+    "fame": 2
+  },
+  {
+    "id": "lyrical-ballads",
+    "wikidata": "Q738958",
+    "title": "Lyrical Ballads",
+    "author": "William Wordsworth and Samuel Taylor Coleridge",
+    "year": 1798,
+    "fame": 3
+  },
+  {
+    "id": "madame-bovary",
+    "wikidata": "Q193417",
+    "title": "Madame Bovary",
+    "author": "Gustave Flaubert",
+    "year": 1856,
+    "fame": 1
+  },
+  {
+    "id": "manon-lescaut",
+    "wikidata": "Q1141032",
+    "title": "Manon Lescaut",
+    "author": "Abbé Prévost",
+    "year": 1731,
+    "fame": 3
+  },
+  {
+    "id": "mans-search-for-meaning",
+    "wikidata": "Q426369",
+    "title": "Man's Search for Meaning",
+    "author": "Viktor Frankl",
+    "year": 1946,
+    "fame": 3
+  },
+  {
+    "id": "mansfield-park",
+    "wikidata": "Q469690",
+    "title": "Mansfield Park",
+    "author": "Jane Austen",
+    "year": 1814,
+    "fame": 2
+  },
+  {
+    "id": "martin-eden",
+    "wikidata": "Q1317839",
+    "title": "Martin Eden",
+    "author": "Jack London",
+    "year": 1908,
+    "fame": 1
+  },
+  {
+    "id": "matilda",
+    "wikidata": "Q1426188",
+    "title": "Matilda",
+    "author": "Roald Dahl",
+    "year": 1988,
+    "fame": 2
+  },
+  {
+    "id": "max-and-moritz",
+    "wikidata": "Q316894",
+    "title": "Max and Moritz",
+    "author": "Wilhelm Busch",
+    "year": 1865,
+    "fame": 3
+  },
+  {
+    "id": "max-havelaar",
+    "wikidata": "Q919067",
+    "title": "Max Havelaar",
+    "author": "Multatuli",
+    "year": 1860,
+    "fame": 3
+  },
+  {
+    "id": "meditations-on-first-philosophy",
+    "wikidata": "Q605790",
+    "title": "Meditations on First Philosophy",
+    "author": "René Descartes",
+    "year": 1641,
+    "fame": 2
+  },
+  {
+    "id": "memoirs-of-a-geisha",
+    "wikidata": "Q829130",
+    "title": "Memoirs of a Geisha",
+    "author": "Arthur Golden",
+    "year": 1997,
+    "fame": 3
+  },
+  {
+    "id": "michael-strogoff",
+    "wikidata": "Q1121567",
+    "title": "Michael Strogoff",
+    "author": "Jules Verne",
+    "year": 1876,
+    "fame": 2
+  },
+  {
+    "id": "middlemarch",
+    "wikidata": "Q313129",
+    "title": "Middlemarch",
+    "author": "George Eliot",
+    "year": 1871,
+    "fame": 2
+  },
+  {
+    "id": "midnights-children",
+    "wikidata": "Q625764",
+    "title": "Midnight's Children",
+    "author": "Salman Rushdie",
+    "year": 1981,
+    "fame": 1
+  },
+  {
+    "id": "misery",
+    "wikidata": "Q596874",
+    "title": "Misery",
+    "author": "Stephen King",
+    "year": 1987,
+    "fame": 2
+  },
+  {
+    "id": "moby-dick",
+    "wikidata": "Q174596",
+    "title": "Moby-Dick",
+    "author": "Herman Melville",
+    "year": 1851,
+    "fame": 1
+  },
+  {
+    "id": "mockingjay",
+    "wikidata": "Q40354",
+    "title": "Mockingjay",
+    "author": "Suzanne Collins",
+    "year": 2010,
+    "fame": 2
+  },
+  {
+    "id": "moll-flanders",
+    "wikidata": "Q612523",
+    "title": "Moll Flanders",
+    "author": "Daniel Defoe",
+    "year": 1722,
+    "fame": 3
+  },
+  {
+    "id": "momo",
+    "wikidata": "Q874381",
+    "title": "Momo",
+    "author": "Michael Ende",
+    "year": 1973,
+    "fame": 2
+  },
+  {
+    "id": "mortal-engines",
+    "wikidata": "Q595950",
+    "title": "Mortal Engines",
+    "author": "Philip Reeve",
+    "year": 2001,
+    "fame": 2
+  },
+  {
+    "id": "mrs-dalloway",
+    "wikidata": "Q752584",
+    "title": "Mrs Dalloway",
+    "author": "Virginia Woolf",
+    "year": 1925,
+    "fame": 2
+  },
+  {
+    "id": "much-ado-about-nothing",
+    "wikidata": "Q130851",
+    "title": "Much Ado About Nothing",
+    "author": "William Shakespeare",
+    "year": 1600,
+    "fame": 1
+  },
+  {
+    "id": "murder-on-the-orient-express",
+    "wikidata": "Q845889",
+    "title": "Murder on the Orient Express",
+    "author": "Agatha Christie",
+    "year": 1933,
+    "fame": 1
+  },
+  {
+    "id": "my-name-is-red",
+    "wikidata": "Q470464",
+    "title": "My Name Is Red",
+    "author": "Orhan Pamuk",
+    "year": 1998,
+    "fame": 2
+  },
+  {
+    "id": "nana",
+    "wikidata": "Q1138346",
+    "title": "Nana",
+    "author": "Émile Zola",
+    "year": 1879,
+    "fame": 3
+  },
+  {
+    "id": "nausea",
+    "wikidata": "Q658288",
+    "title": "Nausea",
+    "author": "Jean-Paul Sartre",
+    "year": 1938,
+    "fame": 2
+  },
+  {
+    "id": "netochka-nezvanova",
+    "wikidata": "Q1458754",
+    "title": "Netochka Nezvanova",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1849,
+    "fame": 3
+  },
+  {
+    "id": "neuromancer",
+    "wikidata": "Q662029",
+    "title": "Neuromancer",
+    "author": "William Gibson",
+    "year": 1984,
+    "fame": 2
+  },
+  {
+    "id": "never-let-me-go",
+    "wikidata": "Q951587",
+    "title": "Never Let Me Go",
+    "author": "Kazuo Ishiguro",
+    "year": 2005,
+    "fame": 2
+  },
+  {
+    "id": "new-moon",
+    "wikidata": "Q191540",
+    "title": "New Moon",
+    "author": "Stephenie Meyer",
+    "year": 2006,
+    "fame": 1
+  },
+  {
+    "id": "nicholas-nickleby",
+    "wikidata": "Q847642",
+    "title": "Nicholas Nickleby",
+    "author": "Charles Dickens",
+    "year": 1838,
+    "fame": 3
+  },
+  {
+    "id": "night-flight",
+    "wikidata": "Q1070729",
+    "title": "Night Flight",
+    "author": "Antoine de Saint-Exupéry",
+    "year": 1931,
+    "fame": 3
+  },
+  {
+    "id": "nineteen-eighty-four",
+    "wikidata": "Q208460",
+    "title": "Nineteen Eighty-Four",
+    "author": "George Orwell",
+    "year": 1949,
+    "fame": 1
+  },
+  {
+    "id": "no-longer-human",
+    "wikidata": "Q1147583",
+    "title": "No Longer Human",
+    "author": "Osamu Dazai",
+    "year": 1948,
+    "fame": 3
+  },
+  {
+    "id": "no-one-writes-to-the-colonel",
+    "wikidata": "Q1132408",
+    "title": "No One Writes to the Colonel",
+    "author": "Gabriel García Márquez",
+    "year": 1958,
+    "fame": 2
+  },
+  {
+    "id": "northern-lights",
+    "wikidata": "Q169976",
+    "title": "Northern Lights",
+    "author": "Philip Pullman",
+    "year": 1995,
+    "fame": 3
+  },
+  {
+    "id": "norwegian-wood",
+    "wikidata": "Q751348",
+    "title": "Norwegian Wood",
+    "author": "Haruki Murakami",
+    "year": 1987,
+    "fame": 2
+  },
+  {
+    "id": "notes-from-underground",
+    "wikidata": "Q695116",
+    "title": "Notes from Underground",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1864,
+    "fame": 1
+  },
+  {
+    "id": "novum-organum",
+    "wikidata": "Q585046",
+    "title": "Novum Organum",
+    "author": "Francis Bacon",
+    "year": 1620,
+    "fame": 3
+  },
+  {
+    "id": "nuremberg-chronicle",
+    "wikidata": "Q907934",
+    "title": "Nuremberg Chronicle",
+    "author": "Hartmann Schedel",
+    "year": 1493,
+    "fame": 2
+  },
+  {
+    "id": "of-mice-and-men",
+    "wikidata": "Q457977",
+    "title": "Of Mice and Men",
+    "author": "John Steinbeck",
+    "year": 1937,
+    "fame": 1
+  },
+  {
+    "id": "oliver-twist",
+    "wikidata": "Q164974",
+    "title": "Oliver Twist",
+    "author": "Charles Dickens",
+    "year": 1837,
+    "fame": 1
+  },
+  {
+    "id": "on-liberty",
+    "wikidata": "Q1055881",
+    "title": "On Liberty",
+    "author": "John Stuart Mill",
+    "year": 1859,
+    "fame": 2
+  },
+  {
+    "id": "on-the-genealogy-of-morality",
+    "wikidata": "Q230302",
+    "title": "On the Genealogy of Morality",
+    "author": "Friedrich Nietzsche",
+    "year": 1887,
+    "fame": 3
+  },
+  {
+    "id": "on-the-origin-of-species",
+    "wikidata": "Q20124",
+    "title": "On the Origin of Species",
+    "author": "Charles Darwin",
+    "year": 1859,
+    "fame": 1
+  },
+  {
+    "id": "on-the-road",
+    "wikidata": "Q743180",
+    "title": "On the Road",
+    "author": "Jack Kerouac",
+    "year": 1957,
+    "fame": 1
+  },
+  {
+    "id": "on-war",
+    "wikidata": "Q1981770",
+    "title": "On War",
+    "author": "Carl von Clausewitz",
+    "year": 1832,
+    "fame": 3
+  },
+  {
+    "id": "one-day-in-the-life-of-ivan-denisovich",
+    "wikidata": "Q27321",
+    "title": "One Day in the Life of Ivan Denisovich",
+    "author": "Aleksandr Solzhenitsyn",
+    "year": 1962,
+    "fame": 2
+  },
+  {
+    "id": "one-flew-over-the-cuckoos-nest",
+    "wikidata": "Q857313",
+    "title": "One Flew Over the Cuckoo's Nest",
+    "author": "Ken Kesey",
+    "year": 1962,
+    "fame": 1
+  },
+  {
+    "id": "one-hundred-years-of-solitude",
+    "wikidata": "Q178869",
+    "title": "One Hundred Years of Solitude",
+    "author": "Gabriel García Márquez",
+    "year": 1967,
+    "fame": 1
+  },
+  {
+    "id": "orientalism",
+    "wikidata": "Q1574967",
+    "title": "Orientalism",
+    "author": "Edward Said",
+    "year": 1978,
+    "fame": 3
+  },
+  {
+    "id": "origin",
+    "wikidata": "Q30610044",
+    "title": "Origin",
+    "author": "Dan Brown",
+    "year": 2017,
+    "fame": 3
+  },
+  {
+    "id": "orlando",
+    "wikidata": "Q1629456",
+    "title": "Orlando",
+    "author": "Virginia Woolf",
+    "year": 1928,
+    "fame": 3
+  },
+  {
+    "id": "orlando-furioso",
+    "wikidata": "Q48922",
+    "title": "Orlando Furioso",
+    "author": "Ludovico Ariosto",
+    "year": 1516,
+    "fame": 2
+  },
+  {
+    "id": "pan-tadeusz",
+    "wikidata": "Q1339346",
+    "title": "Pan Tadeusz",
+    "author": "Adam Mickiewicz",
+    "year": 1834,
+    "fame": 2
+  },
+  {
+    "id": "paper-towns",
+    "wikidata": "Q1138063",
+    "title": "Paper Towns",
+    "author": "John Green",
+    "year": 2008,
+    "fame": 3
+  },
+  {
+    "id": "paradise-lost",
+    "wikidata": "Q28754",
+    "title": "Paradise Lost",
+    "author": "John Milton",
+    "year": 1667,
+    "fame": 1
+  },
+  {
+    "id": "pedro-paramo",
+    "wikidata": "Q1427966",
+    "title": "Pedro Páramo",
+    "author": "Juan Rulfo",
+    "year": 1955,
+    "fame": 3
+  },
+  {
+    "id": "peer-gynt",
+    "wikidata": "Q208094",
+    "title": "Peer Gynt",
+    "author": "Henrik Ibsen",
+    "year": 1867,
+    "fame": 1
+  },
+  {
+    "id": "pere-goriot",
+    "wikidata": "Q240617",
+    "title": "Père Goriot",
+    "author": "Honoré de Balzac",
+    "year": 1834,
+    "fame": 1
+  },
+  {
+    "id": "perfume",
+    "wikidata": "Q459303",
+    "title": "Perfume",
+    "author": "Patrick Süskind",
+    "year": 1985,
+    "fame": 2
+  },
+  {
+    "id": "pericles",
+    "wikidata": "Q584729",
+    "title": "Pericles",
+    "author": "William Shakespeare and George Wilkins",
+    "year": 1609,
+    "fame": 2
+  },
+  {
+    "id": "persian-letters",
+    "wikidata": "Q1050479",
+    "title": "Persian Letters",
+    "author": "Montesquieu",
+    "year": 1721,
+    "fame": 3
+  },
+  {
+    "id": "persuasion",
+    "wikidata": "Q333179",
+    "title": "Persuasion",
+    "author": "Jane Austen",
+    "year": 1817,
+    "fame": 1
+  },
+  {
+    "id": "pet-sematary",
+    "wikidata": "Q742226",
+    "title": "Pet Sematary",
+    "author": "Stephen King",
+    "year": 1983,
+    "fame": 2
+  },
+  {
+    "id": "peter-pan",
+    "wikidata": "Q3435337",
+    "title": "Peter Pan",
+    "author": "J. M. Barrie",
+    "year": 1911,
+    "fame": 1
+  },
+  {
+    "id": "phedre",
+    "wikidata": "Q969098",
+    "title": "Phèdre",
+    "author": "Jean Racine",
+    "year": 1677,
+    "fame": 3
+  },
+  {
+    "id": "philosophical-investigations",
+    "wikidata": "Q772496",
+    "title": "Philosophical Investigations",
+    "author": "Ludwig Wittgenstein",
+    "year": 1953,
+    "fame": 3
+  },
+  {
+    "id": "planet-of-the-apes",
+    "wikidata": "Q2418926",
+    "title": "Planet of the Apes",
+    "author": "Pierre Boulle",
+    "year": 1963,
+    "fame": 2
+  },
+  {
+    "id": "pollyanna",
+    "wikidata": "Q2348190",
+    "title": "Pollyanna",
+    "author": "Eleanor H. Porter",
+    "year": 1913,
+    "fame": 3
+  },
+  {
+    "id": "poor-folk",
+    "wikidata": "Q117293",
+    "title": "Poor Folk",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1846,
+    "fame": 1
+  },
+  {
+    "id": "pride-and-prejudice",
+    "wikidata": "Q170583",
+    "title": "Pride and Prejudice",
+    "author": "Jane Austen",
+    "year": 1813,
+    "fame": 1
+  },
+  {
+    "id": "prince-caspian",
+    "wikidata": "Q218950",
+    "title": "Prince Caspian",
+    "author": "C. S. Lewis",
+    "year": 1951,
+    "fame": 1
+  },
+  {
+    "id": "principia",
+    "wikidata": "Q205921",
+    "title": "Principia",
+    "author": "Isaac Newton",
+    "year": 1687,
+    "fame": 1
+  },
+  {
+    "id": "progress-and-poverty",
+    "wikidata": "Q2896920",
+    "title": "Progress and Poverty",
+    "author": "Henry George",
+    "year": 1879,
+    "fame": 3
+  },
+  {
+    "id": "quidditch-through-the-ages",
+    "wikidata": "Q192258",
+    "title": "Quidditch Through the Ages",
+    "author": "J. K. Rowling",
+    "year": 2001,
+    "fame": 3
+  },
+  {
+    "id": "quo-vadis",
+    "wikidata": "Q335315",
+    "title": "Quo Vadis",
+    "author": "Henryk Sienkiewicz",
+    "year": 1895,
+    "fame": 2
+  },
+  {
+    "id": "r-u-r",
+    "wikidata": "Q1164094",
+    "title": "R.U.R.",
+    "author": "Karel Čapek",
+    "year": 1920,
+    "fame": 2
+  },
+  {
+    "id": "rebecca",
+    "wikidata": "Q1334940",
+    "title": "Rebecca",
+    "author": "Daphne du Maurier",
+    "year": 1938,
+    "fame": 1
+  },
+  {
+    "id": "rendezvous-with-rama",
+    "wikidata": "Q741222",
+    "title": "Rendezvous with Rama",
+    "author": "Arthur C. Clarke",
+    "year": 1973,
+    "fame": 3
+  },
+  {
+    "id": "resurrection",
+    "wikidata": "Q146866",
+    "title": "Resurrection",
+    "author": "Leo Tolstoy",
+    "year": 1899,
+    "fame": 2
+  },
+  {
+    "id": "rich-dad-poor-dad",
+    "wikidata": "Q2342159",
+    "title": "Rich Dad Poor Dad",
+    "author": "Robert Kiyosaki and Sharon Lechter",
+    "year": 1997,
+    "fame": 2
+  },
+  {
+    "id": "richard-ii",
+    "wikidata": "Q649562",
+    "title": "Richard II",
+    "author": "William Shakespeare",
+    "year": 1597,
+    "fame": 2
+  },
+  {
+    "id": "roadside-picnic",
+    "wikidata": "Q848517",
+    "title": "Roadside Picnic",
+    "author": "Arkady and Boris Strugatsky",
+    "year": 1972,
+    "fame": 3
+  },
+  {
+    "id": "robinson-crusoe",
+    "wikidata": "Q483034",
+    "title": "Robinson Crusoe",
+    "author": "Daniel Defoe",
+    "year": 1719,
+    "fame": 1
+  },
+  {
+    "id": "robur-the-conqueror",
+    "wikidata": "Q978723",
+    "title": "Robur the Conqueror",
+    "author": "Jules Verne",
+    "year": 1886,
+    "fame": 3
+  },
+  {
+    "id": "romeo-and-juliet",
+    "wikidata": "Q83186",
+    "title": "Romeo and Juliet",
+    "author": "William Shakespeare",
+    "year": 1597,
+    "fame": 1
+  },
+  {
+    "id": "ronja-the-robbers-daughter",
+    "wikidata": "Q1144655",
+    "title": "Ronja, the Robber's Daughter",
+    "author": "Astrid Lindgren",
+    "year": 1981,
+    "fame": 2
+  },
+  {
+    "id": "salammbo",
+    "wikidata": "Q117182",
+    "title": "Salammbô",
+    "author": "Gustave Flaubert",
+    "year": 1862,
+    "fame": 2
+  },
+  {
+    "id": "salems-lot",
+    "wikidata": "Q753290",
+    "title": "'Salem's Lot",
+    "author": "Stephen King",
+    "year": 1975,
+    "fame": 2
+  },
+  {
+    "id": "sans-famille",
+    "wikidata": "Q1570068",
+    "title": "Sans Famille",
+    "author": "Hector Malot",
+    "year": 1878,
+    "fame": 3
+  },
+  {
+    "id": "sapiens",
+    "wikidata": "Q12411055",
+    "title": "Sapiens",
+    "author": "Yuval Noah Harari",
+    "year": 2011,
+    "fame": 2
+  },
+  {
+    "id": "scouting-for-boys",
+    "wikidata": "Q840584",
+    "title": "Scouting for Boys",
+    "author": "Robert Baden-Powell",
+    "year": 1908,
+    "fame": 3
+  },
+  {
+    "id": "sense-and-sensibility",
+    "wikidata": "Q274744",
+    "title": "Sense and Sensibility",
+    "author": "Jane Austen",
+    "year": 1811,
+    "fame": 1
+  },
+  {
+    "id": "sentimental-education",
+    "wikidata": "Q1212285",
+    "title": "Sentimental Education",
+    "author": "Gustave Flaubert",
+    "year": 1869,
+    "fame": 2
+  },
+  {
+    "id": "shakespeares-sonnets",
+    "wikidata": "Q662550",
+    "title": "Shakespeare's Sonnets",
+    "author": "William Shakespeare",
+    "year": 1609,
+    "fame": 1
+  },
+  {
+    "id": "shrek",
+    "wikidata": "Q920424",
+    "title": "Shrek!",
+    "author": "William Steig",
+    "year": 1990,
+    "fame": 3
+  },
+  {
+    "id": "siddhartha",
+    "wikidata": "Q457289",
+    "title": "Siddhartha",
+    "author": "Hermann Hesse",
+    "year": 1922,
+    "fame": 1
+  },
+  {
+    "id": "silence",
+    "wikidata": "Q3960523",
+    "title": "Silence",
+    "author": "Shūsaku Endō",
+    "year": 1966,
+    "fame": 3
+  },
+  {
+    "id": "silent-spring",
+    "wikidata": "Q591623",
+    "title": "Silent Spring",
+    "author": "Rachel Carson",
+    "year": 1962,
+    "fame": 2
+  },
+  {
+    "id": "six-characters-in-search-of-an-author",
+    "wikidata": "Q641651",
+    "title": "Six Characters in Search of an Author",
+    "author": "Luigi Pirandello",
+    "year": 1921,
+    "fame": 3
+  },
+  {
+    "id": "slaughterhouse-five",
+    "wikidata": "Q265954",
+    "title": "Slaughterhouse-Five",
+    "author": "Kurt Vonnegut",
+    "year": 1969,
+    "fame": 1
+  },
+  {
+    "id": "snow",
+    "wikidata": "Q1478870",
+    "title": "Snow",
+    "author": "Orhan Pamuk",
+    "year": 2002,
+    "fame": 3
+  },
+  {
+    "id": "solaris",
+    "wikidata": "Q261281",
+    "title": "Solaris",
+    "author": "Stanisław Lem",
+    "year": 1961,
+    "fame": 1
+  },
+  {
+    "id": "sons-and-lovers",
+    "wikidata": "Q80771",
+    "title": "Sons and Lovers",
+    "author": "D. H. Lawrence",
+    "year": 1913,
+    "fame": 3
+  },
+  {
+    "id": "sophies-world",
+    "wikidata": "Q61324",
+    "title": "Sophie's World",
+    "author": "Jostein Gaarder",
+    "year": 1991,
+    "fame": 1
+  },
+  {
+    "id": "starship-troopers",
+    "wikidata": "Q492207",
+    "title": "Starship Troopers",
+    "author": "Robert A. Heinlein",
+    "year": 1959,
+    "fame": 2
+  },
+  {
+    "id": "steppenwolf",
+    "wikidata": "Q217073",
+    "title": "Steppenwolf",
+    "author": "Hermann Hesse",
+    "year": 1927,
+    "fame": 1
+  },
+  {
+    "id": "strange-case-of-dr-jekyll-and-mr-hyde",
+    "wikidata": "Q217352",
+    "title": "Strange Case of Dr Jekyll and Mr Hyde",
+    "author": "Robert Louis Stevenson",
+    "year": 1886,
+    "fame": 1
+  },
+  {
+    "id": "stranger-in-a-strange-land",
+    "wikidata": "Q929821",
+    "title": "Stranger in a Strange Land",
+    "author": "Robert A. Heinlein",
+    "year": 1961,
+    "fame": 3
+  },
+  {
+    "id": "struwwelpeter",
+    "wikidata": "Q27912",
+    "title": "Struwwelpeter",
+    "author": "Heinrich Hoffmann",
+    "year": 1845,
+    "fame": 2
+  },
+  {
+    "id": "systema-naturae",
+    "wikidata": "Q29270",
+    "title": "Systema Naturae",
+    "author": "Carl Linnaeus",
+    "year": 1735,
+    "fame": 3
+  },
+  {
+    "id": "taras-bulba",
+    "wikidata": "Q1250822",
+    "title": "Taras Bulba",
+    "author": "Nikolai Gogol",
+    "year": 1835,
+    "fame": 2
+  },
+  {
+    "id": "tartuffe",
+    "wikidata": "Q205875",
+    "title": "Tartuffe",
+    "author": "Molière",
+    "year": 1669,
+    "fame": 1
+  },
+  {
+    "id": "ten-days-that-shook-the-world",
+    "wikidata": "Q30925",
+    "title": "Ten Days that Shook the World",
+    "author": "John Reed",
+    "year": 1919,
+    "fame": 3
+  },
+  {
+    "id": "tender-is-the-night",
+    "wikidata": "Q247372",
+    "title": "Tender Is the Night",
+    "author": "F. Scott Fitzgerald",
+    "year": 1934,
+    "fame": 2
+  },
+  {
+    "id": "tess-of-the-durbervilles",
+    "wikidata": "Q649409",
+    "title": "Tess of the d'Urbervilles",
+    "author": "Thomas Hardy",
+    "year": 1891,
+    "fame": 2
+  },
+  {
+    "id": "the-7-habits-of-highly-effective-people",
+    "wikidata": "Q1053942",
+    "title": "The 7 Habits of Highly Effective People",
+    "author": "Stephen Covey",
+    "year": 1989,
+    "fame": 3
+  },
+  {
+    "id": "the-adolescent",
+    "wikidata": "Q2011716",
+    "title": "The Adolescent",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1875,
+    "fame": 2
+  },
+  {
+    "id": "the-adventures-of-captain-hatteras",
+    "wikidata": "Q319149",
+    "title": "The Adventures of Captain Hatteras",
+    "author": "Jules Verne",
+    "year": 1864,
+    "fame": 2
+  },
+  {
+    "id": "the-adventures-of-pinocchio",
+    "wikidata": "Q8065468",
+    "title": "The Adventures of Pinocchio",
+    "author": "Carlo Collodi",
+    "year": 1881,
+    "fame": 1
+  },
+  {
+    "id": "the-adventures-of-sherlock-holmes",
+    "wikidata": "Q392147",
+    "title": "The Adventures of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "year": 1892,
+    "fame": 1
+  },
+  {
+    "id": "the-adventures-of-tom-bombadil",
+    "wikidata": "Q331804",
+    "title": "The Adventures of Tom Bombadil",
+    "author": "J. R. R. Tolkien",
+    "year": 1962,
+    "fame": 2
+  },
+  {
+    "id": "the-adventures-of-tom-sawyer",
+    "wikidata": "Q326914",
+    "title": "The Adventures of Tom Sawyer",
+    "author": "Mark Twain",
+    "year": 1876,
+    "fame": 1
+  },
+  {
+    "id": "the-age-of-reason",
+    "wikidata": "Q1983019",
+    "title": "The Age of Reason",
+    "author": "Thomas Paine",
+    "year": 1794,
+    "fame": 2
+  },
+  {
+    "id": "the-alchemist",
+    "wikidata": "Q179021",
+    "title": "The Alchemist",
+    "author": "Paulo Coelho",
+    "year": 1988,
+    "fame": 1
+  },
+  {
+    "id": "the-antichrist",
+    "wikidata": "Q538396",
+    "title": "The Antichrist",
+    "author": "Friedrich Nietzsche",
+    "year": 1895,
+    "fame": 2
+  },
+  {
+    "id": "the-art-of-loving",
+    "wikidata": "Q973382",
+    "title": "The Art of Loving",
+    "author": "Erich Fromm",
+    "year": 1956,
+    "fame": 3
+  },
+  {
+    "id": "the-autumn-of-the-patriarch",
+    "wikidata": "Q961566",
+    "title": "The Autumn of the Patriarch",
+    "author": "Gabriel García Márquez",
+    "year": 1975,
+    "fame": 3
+  },
+  {
+    "id": "the-begums-fortune",
+    "wikidata": "Q929899",
+    "title": "The Begum's Fortune",
+    "author": "Jules Verne",
+    "year": 1879,
+    "fame": 3
+  },
+  {
+    "id": "the-bell-jar",
+    "wikidata": "Q1213085",
+    "title": "The Bell Jar",
+    "author": "Sylvia Plath",
+    "year": 1963,
+    "fame": 2
+  },
+  {
+    "id": "the-big-sleep",
+    "wikidata": "Q1649862",
+    "title": "The Big Sleep",
+    "author": "Raymond Chandler",
+    "year": 1939,
+    "fame": 2
+  },
+  {
+    "id": "the-birth-of-tragedy",
+    "wikidata": "Q1053359",
+    "title": "The Birth of Tragedy",
+    "author": "Friedrich Nietzsche",
+    "year": 1872,
+    "fame": 2
+  },
+  {
+    "id": "the-black-arrow",
+    "wikidata": "Q1196792",
+    "title": "The Black Arrow",
+    "author": "Robert Louis Stevenson",
+    "year": 1883,
+    "fame": 3
+  },
+  {
+    "id": "the-book-thief",
+    "wikidata": "Q819101",
+    "title": "The Book Thief",
+    "author": "Markus Zusak",
+    "year": 2005,
+    "fame": 2
+  },
+  {
+    "id": "the-boy-in-the-striped-pyjamas",
+    "wikidata": "Q322156",
+    "title": "The Boy in the Striped Pyjamas",
+    "author": "John Boyne",
+    "year": 2006,
+    "fame": 2
+  },
+  {
+    "id": "the-bridge-on-the-drina",
+    "wikidata": "Q1247865",
+    "title": "The Bridge on the Drina",
+    "author": "Ivo Andrić",
+    "year": 1945,
+    "fame": 2
+  },
+  {
+    "id": "the-brothers-karamazov",
+    "wikidata": "Q183157",
+    "title": "The Brothers Karamazov",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1879,
+    "fame": 1
+  },
+  {
+    "id": "the-brothers-lionheart",
+    "wikidata": "Q1142693",
+    "title": "The Brothers Lionheart",
+    "author": "Astrid Lindgren",
+    "year": 1973,
+    "fame": 3
+  },
+  {
+    "id": "the-call-of-the-wild",
+    "wikidata": "Q476871",
+    "title": "The Call of the Wild",
+    "author": "Jack London",
+    "year": 1903,
+    "fame": 1
+  },
+  {
+    "id": "the-captains-daughter",
+    "wikidata": "Q144569",
+    "title": "The Captain's Daughter",
+    "author": "Alexander Pushkin",
+    "year": 1836,
+    "fame": 2
+  },
+  {
+    "id": "the-case-book-of-sherlock-holmes",
+    "wikidata": "Q1129378",
+    "title": "The Case-Book of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "year": 1927,
+    "fame": 3
+  },
+  {
+    "id": "the-castle",
+    "wikidata": "Q682733",
+    "title": "The Castle",
+    "author": "Franz Kafka",
+    "year": 1926,
+    "fame": 1
+  },
+  {
+    "id": "the-castle-of-otranto",
+    "wikidata": "Q548576",
+    "title": "The Castle of Otranto",
+    "author": "Horace Walpole",
+    "year": 1764,
+    "fame": 3
+  },
+  {
+    "id": "the-casual-vacancy",
+    "wikidata": "Q25750",
+    "title": "The Casual Vacancy",
+    "author": "J. K. Rowling",
+    "year": 2012,
+    "fame": 2
+  },
+  {
+    "id": "the-cat-in-the-hat",
+    "wikidata": "Q973053",
+    "title": "The Cat in the Hat",
+    "author": "Dr. Seuss",
+    "year": 1957,
+    "fame": 2
+  },
+  {
+    "id": "the-catcher-in-the-rye",
+    "wikidata": "Q183883",
+    "title": "The Catcher in the Rye",
+    "author": "J. D. Salinger",
+    "year": 1951,
+    "fame": 1
+  },
+  {
+    "id": "the-caves-of-steel",
+    "wikidata": "Q482085",
+    "title": "The Caves of Steel",
+    "author": "Isaac Asimov",
+    "year": 1953,
+    "fame": 2
+  },
+  {
+    "id": "the-charterhouse-of-parma",
+    "wikidata": "Q1165714",
+    "title": "The Charterhouse of Parma",
+    "author": "Stendhal",
+    "year": 1839,
+    "fame": 3
+  },
+  {
+    "id": "the-cherry-orchard",
+    "wikidata": "Q478381",
+    "title": "The Cherry Orchard",
+    "author": "Anton Chekhov",
+    "year": 1904,
+    "fame": 2
+  },
+  {
+    "id": "the-children-of-hurin",
+    "wikidata": "Q331651",
+    "title": "The Children of Húrin",
+    "author": "J. R. R. Tolkien",
+    "year": 2007,
+    "fame": 2
+  },
+  {
+    "id": "the-clocks",
+    "wikidata": "Q759467",
+    "title": "The Clocks",
+    "author": "Agatha Christie",
+    "year": 1963,
+    "fame": 3
+  },
+  {
+    "id": "the-colour-of-magic",
+    "wikidata": "Q32136",
+    "title": "The Colour of Magic",
+    "author": "Terry Pratchett",
+    "year": 1983,
+    "fame": 3
+  },
+  {
+    "id": "the-communist-manifesto",
+    "wikidata": "Q40591",
+    "title": "The Communist Manifesto",
+    "author": "Karl Marx and Friedrich Engels",
+    "year": 1848,
+    "fame": 1
+  },
+  {
+    "id": "the-count-of-monte-cristo",
+    "wikidata": "Q191838",
+    "title": "The Count of Monte Cristo",
+    "author": "Alexandre Dumas",
+    "year": 1844,
+    "fame": 1
+  },
+  {
+    "id": "the-counterfeiters",
+    "wikidata": "Q276722",
+    "title": "The Counterfeiters",
+    "author": "André Gide",
+    "year": 1925,
+    "fame": 3
+  },
+  {
+    "id": "the-cuckoos-calling",
+    "wikidata": "Q13882199",
+    "title": "The Cuckoo's Calling",
+    "author": "J. K. Rowling",
+    "year": 2013,
+    "fame": 3
+  },
+  {
+    "id": "the-curious-incident-of-the-dog-in-the-n",
+    "wikidata": "Q876848",
+    "title": "The Curious Incident of the Dog in the Night-Time",
+    "author": "Mark Haddon",
+    "year": 2003,
+    "fame": 3
+  },
+  {
+    "id": "the-da-vinci-code",
+    "wikidata": "Q81689",
+    "title": "The Da Vinci Code",
+    "author": "Dan Brown",
+    "year": 2003,
+    "fame": 1
+  },
+  {
+    "id": "the-dead-zone",
+    "wikidata": "Q466790",
+    "title": "The Dead Zone",
+    "author": "Stephen King",
+    "year": 1979,
+    "fame": 3
+  },
+  {
+    "id": "the-death-of-ivan-ilyich",
+    "wikidata": "Q396602",
+    "title": "The Death of Ivan Ilyich",
+    "author": "Leo Tolstoy",
+    "year": 1886,
+    "fame": 2
+  },
+  {
+    "id": "the-decline-of-the-west",
+    "wikidata": "Q854921",
+    "title": "The Decline of the West",
+    "author": "Oswald Spengler",
+    "year": 1918,
+    "fame": 2
+  },
+  {
+    "id": "the-descent-of-man",
+    "wikidata": "Q1165434",
+    "title": "The Descent of Man",
+    "author": "Charles Darwin",
+    "year": 1871,
+    "fame": 3
+  },
+  {
+    "id": "the-diary-of-anne-frank",
+    "wikidata": "Q6911",
+    "title": "The Diary of Anne Frank",
+    "author": "Anne Frank",
+    "year": 1947,
+    "fame": 1
+  },
+  {
+    "id": "the-dispossessed",
+    "wikidata": "Q467720",
+    "title": "The Dispossessed",
+    "author": "Ursula K. Le Guin",
+    "year": 1974,
+    "fame": 3
+  },
+  {
+    "id": "the-double",
+    "wikidata": "Q1192975",
+    "title": "The Double",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1846,
+    "fame": 2
+  },
+  {
+    "id": "the-egyptian",
+    "wikidata": "Q830643",
+    "title": "The Egyptian",
+    "author": "Mika Waltari",
+    "year": 1945,
+    "fame": 2
+  },
+  {
+    "id": "the-eighteenth-brumaire-of-louis-bonapar",
+    "wikidata": "Q1198259",
+    "title": "The Eighteenth Brumaire of Louis Bonaparte",
+    "author": "Karl Marx",
+    "year": 1852,
+    "fame": 3
+  },
+  {
+    "id": "the-english-patient",
+    "wikidata": "Q1292533",
+    "title": "The English Patient",
+    "author": "Michael Ondaatje",
+    "year": 1992,
+    "fame": 3
+  },
+  {
+    "id": "the-faerie-queene",
+    "wikidata": "Q1813771",
+    "title": "The Faerie Queene",
+    "author": "Edmund Spenser",
+    "year": 1590,
+    "fame": 2
+  },
+  {
+    "id": "the-fall",
+    "wikidata": "Q690362",
+    "title": "The Fall",
+    "author": "Albert Camus",
+    "year": 1956,
+    "fame": 3
+  },
+  {
+    "id": "the-fault-in-our-stars",
+    "wikidata": "Q658375",
+    "title": "The Fault in Our Stars",
+    "author": "John Green",
+    "year": 2012,
+    "fame": 1
+  },
+  {
+    "id": "the-federalist-papers",
+    "wikidata": "Q858036",
+    "title": "The Federalist Papers",
+    "author": "Alexander Hamilton, James Madison and John Jay",
+    "year": 1787,
+    "fame": 2
+  },
+  {
+    "id": "the-first-men-in-the-moon",
+    "wikidata": "Q1218232",
+    "title": "The First Men in the Moon",
+    "author": "H. G. Wells",
+    "year": 1900,
+    "fame": 3
+  },
+  {
+    "id": "the-flowers-of-evil",
+    "wikidata": "Q216578",
+    "title": "The Flowers of Evil",
+    "author": "Charles Baudelaire",
+    "year": 1857,
+    "fame": 1
+  },
+  {
+    "id": "the-fountainhead",
+    "wikidata": "Q612688",
+    "title": "The Fountainhead",
+    "author": "Ayn Rand",
+    "year": 1943,
+    "fame": 1
+  },
+  {
+    "id": "the-fox-and-the-hound",
+    "wikidata": "Q918060",
+    "title": "The Fox and the Hound",
+    "author": "Daniel P. Mannix",
+    "year": 1967,
+    "fame": 3
+  },
+  {
+    "id": "the-gambler",
+    "wikidata": "Q223688",
+    "title": "The Gambler",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1866,
+    "fame": 1
+  },
+  {
+    "id": "the-gay-science",
+    "wikidata": "Q1061693",
+    "title": "The Gay Science",
+    "author": "Friedrich Nietzsche",
+    "year": 1882,
+    "fame": 2
+  },
+  {
+    "id": "the-general-theory-of-employment-interes",
+    "wikidata": "Q1047156",
+    "title": "The General Theory of Employment, Interest and Money",
+    "author": "John Maynard Keynes",
+    "year": 1936,
+    "fame": 2
+  },
+  {
+    "id": "the-girl-on-the-train",
+    "wikidata": "Q19843206",
+    "title": "The Girl on the Train",
+    "author": "Paula Hawkins",
+    "year": 2015,
+    "fame": 3
+  },
+  {
+    "id": "the-girl-who-played-with-fire",
+    "wikidata": "Q1137369",
+    "title": "The Girl Who Played with Fire",
+    "author": "Stieg Larsson",
+    "year": 2006,
+    "fame": 3
+  },
+  {
+    "id": "the-girl-with-the-dragon-tattoo",
+    "wikidata": "Q678288",
+    "title": "The Girl with the Dragon Tattoo",
+    "author": "Stieg Larsson",
+    "year": 2005,
+    "fame": 2
+  },
+  {
+    "id": "the-giver",
+    "wikidata": "Q258953",
+    "title": "The Giver",
+    "author": "Lois Lowry",
+    "year": 1993,
+    "fame": 3
+  },
+  {
+    "id": "the-glass-bead-game",
+    "wikidata": "Q836841",
+    "title": "The Glass Bead Game",
+    "author": "Hermann Hesse",
+    "year": 1943,
+    "fame": 3
+  },
+  {
+    "id": "the-god-delusion",
+    "wikidata": "Q245265",
+    "title": "The God Delusion",
+    "author": "Richard Dawkins",
+    "year": 2006,
+    "fame": 1
+  },
+  {
+    "id": "the-god-of-small-things",
+    "wikidata": "Q378786",
+    "title": "The God of Small Things",
+    "author": "Arundhati Roy",
+    "year": 1997,
+    "fame": 2
+  },
+  {
+    "id": "the-godfather",
+    "wikidata": "Q243556",
+    "title": "The Godfather",
+    "author": "Mario Puzo",
+    "year": 1969,
+    "fame": 1
+  },
+  {
+    "id": "the-golden-bough",
+    "wikidata": "Q651283",
+    "title": "The Golden Bough",
+    "author": "James George Frazer",
+    "year": 1890,
+    "fame": 3
+  },
+  {
+    "id": "the-good-earth",
+    "wikidata": "Q1218608",
+    "title": "The Good Earth",
+    "author": "Pearl S. Buck",
+    "year": 1931,
+    "fame": 2
+  },
+  {
+    "id": "the-good-soldier-svejk",
+    "wikidata": "Q208622",
+    "title": "The Good Soldier Švejk",
+    "author": "Jaroslav Hašek",
+    "year": 1921,
+    "fame": 1
+  },
+  {
+    "id": "the-government-inspector",
+    "wikidata": "Q471066",
+    "title": "The Government Inspector",
+    "author": "Nikolai Gogol",
+    "year": 1836,
+    "fame": 1
+  },
+  {
+    "id": "the-grapes-of-wrath",
+    "wikidata": "Q215983",
+    "title": "The Grapes of Wrath",
+    "author": "John Steinbeck",
+    "year": 1939,
+    "fame": 1
+  },
+  {
+    "id": "the-great-gatsby",
+    "wikidata": "Q214371",
+    "title": "The Great Gatsby",
+    "author": "F. Scott Fitzgerald",
+    "year": 1925,
+    "fame": 1
+  },
+  {
+    "id": "the-green-mile",
+    "wikidata": "Q466288",
+    "title": "The Green Mile",
+    "author": "Stephen King",
+    "year": 1996,
+    "fame": 2
+  },
+  {
+    "id": "the-green-ray",
+    "wikidata": "Q1198883",
+    "title": "The Green Ray",
+    "author": "Jules Verne",
+    "year": 1882,
+    "fame": 3
+  },
+  {
+    "id": "the-gulag-archipelago",
+    "wikidata": "Q369944",
+    "title": "The Gulag Archipelago",
+    "author": "Aleksandr Solzhenitsyn",
+    "year": 1973,
+    "fame": 1
+  },
+  {
+    "id": "the-handmaids-tale",
+    "wikidata": "Q1541914",
+    "title": "The Handmaid's Tale",
+    "author": "Margaret Atwood",
+    "year": 1985,
+    "fame": 1
+  },
+  {
+    "id": "the-history-of-the-decline-and-fall-of-t",
+    "wikidata": "Q313030",
+    "title": "The History of the Decline and Fall of the Roman Empire",
+    "author": "Edward Gibbon",
+    "year": 1776,
+    "fame": 2
+  },
+  {
+    "id": "the-hitchhikers-guide-to-the-galaxy",
+    "wikidata": "Q3107329",
+    "title": "The Hitchhiker's Guide to the Galaxy",
+    "author": "Douglas Adams",
+    "year": 1979,
+    "fame": 1
+  },
+  {
+    "id": "the-hobbit",
+    "wikidata": "Q74287",
+    "title": "The Hobbit",
+    "author": "J. R. R. Tolkien",
+    "year": 1937,
+    "fame": 1
+  },
+  {
+    "id": "the-hollow",
+    "wikidata": "Q833775",
+    "title": "The Hollow",
+    "author": "Agatha Christie",
+    "year": 1946,
+    "fame": 3
+  },
+  {
+    "id": "the-horse-and-his-boy",
+    "wikidata": "Q157360",
+    "title": "The Horse and His Boy",
+    "author": "C. S. Lewis",
+    "year": 1954,
+    "fame": 2
+  },
+  {
+    "id": "the-host",
+    "wikidata": "Q464220",
+    "title": "The Host",
+    "author": "Stephenie Meyer",
+    "year": 2008,
+    "fame": 3
+  },
+  {
+    "id": "the-hound-of-the-baskervilles",
+    "wikidata": "Q45192",
+    "title": "The Hound of the Baskervilles",
+    "author": "Arthur Conan Doyle",
+    "year": 1901,
+    "fame": 1
+  },
+  {
+    "id": "the-hunchback-of-notre-dame",
+    "wikidata": "Q191380",
+    "title": "The Hunchback of Notre Dame",
+    "author": "Victor Hugo",
+    "year": 1831,
+    "fame": 1
+  },
+  {
+    "id": "the-hunger-games",
+    "wikidata": "Q11678",
+    "title": "The Hunger Games",
+    "author": "Suzanne Collins",
+    "year": 2008,
+    "fame": 1
+  },
+  {
+    "id": "the-idiot",
+    "wikidata": "Q210784",
+    "title": "The Idiot",
+    "author": "Fyodor Dostoyevsky",
+    "year": 1868,
+    "fame": 1
+  },
+  {
+    "id": "the-interpretation-of-dreams",
+    "wikidata": "Q726382",
+    "title": "The Interpretation of Dreams",
+    "author": "Sigmund Freud",
+    "year": 1899,
+    "fame": 2
+  },
+  {
+    "id": "the-invisible-man",
+    "wikidata": "Q1539509",
+    "title": "The Invisible Man",
+    "author": "H. G. Wells",
+    "year": 1897,
+    "fame": 2
+  },
+  {
+    "id": "the-island-of-dr-moreau",
+    "wikidata": "Q718268",
+    "title": "The Island of Dr Moreau",
+    "author": "H. G. Wells",
+    "year": 1896,
+    "fame": 2
+  },
+  {
+    "id": "the-jewish-state",
+    "wikidata": "Q1141090",
+    "title": "The Jewish State",
+    "author": "Theodor Herzl",
+    "year": 1896,
+    "fame": 2
+  },
+  {
+    "id": "the-joke",
+    "wikidata": "Q1156065",
+    "title": "The Joke",
+    "author": "Milan Kundera",
+    "year": 1967,
+    "fame": 3
+  },
+  {
+    "id": "the-jungle-book",
+    "wikidata": "Q189509",
+    "title": "The Jungle Book",
+    "author": "Rudyard Kipling",
+    "year": 1894,
+    "fame": 1
+  },
+  {
+    "id": "the-kite-runner",
+    "wikidata": "Q637839",
+    "title": "The Kite Runner",
+    "author": "Khaled Hosseini",
+    "year": 2003,
+    "fame": 1
+  },
+  {
+    "id": "the-kreutzer-sonata",
+    "wikidata": "Q1214091",
+    "title": "The Kreutzer Sonata",
+    "author": "Leo Tolstoy",
+    "year": 1889,
+    "fame": 3
+  },
+  {
+    "id": "the-lady-of-the-camellias",
+    "wikidata": "Q898795",
+    "title": "The Lady of the Camellias",
+    "author": "Alexandre Dumas fils",
+    "year": 1848,
+    "fame": 1
+  },
+  {
+    "id": "the-last-battle",
+    "wikidata": "Q289130",
+    "title": "The Last Battle",
+    "author": "C. S. Lewis",
+    "year": 1956,
+    "fame": 2
+  },
+  {
+    "id": "the-last-of-the-mohicans",
+    "wikidata": "Q493574",
+    "title": "The Last of the Mohicans",
+    "author": "James Fenimore Cooper",
+    "year": 1826,
+    "fame": 1
+  },
+  {
+    "id": "the-left-hand-of-darkness",
+    "wikidata": "Q2008211",
+    "title": "The Left Hand of Darkness",
+    "author": "Ursula K. Le Guin",
+    "year": 1969,
+    "fame": 2
+  },
+  {
+    "id": "the-leopard",
+    "wikidata": "Q1193736",
+    "title": "The Leopard",
+    "author": "Giuseppe Tomasi di Lampedusa",
+    "year": 1958,
+    "fame": 2
+  },
+  {
+    "id": "the-lightning-thief",
+    "wikidata": "Q501514",
+    "title": "The Lightning Thief",
+    "author": "Rick Riordan",
+    "year": 2005,
+    "fame": 2
+  },
+  {
+    "id": "the-limits-to-growth",
+    "wikidata": "Q277111",
+    "title": "The Limits to Growth",
+    "author": "Dennis Meadows, Donella Meadows, Jørgen Randers and William W. Behrens III",
+    "year": 1972,
+    "fame": 2
+  },
+  {
+    "id": "the-lion-the-witch-and-the-wardrobe",
+    "wikidata": "Q485093",
+    "title": "The Lion, the Witch and the Wardrobe",
+    "author": "C. S. Lewis",
+    "year": 1950,
+    "fame": 1
+  },
+  {
+    "id": "the-little-golden-calf",
+    "wikidata": "Q1171231",
+    "title": "The Little Golden Calf",
+    "author": "Ilf and Petrov",
+    "year": 1931,
+    "fame": 3
+  },
+  {
+    "id": "the-little-prince",
+    "wikidata": "Q25338",
+    "title": "The Little Prince",
+    "author": "Antoine de Saint-Exupéry",
+    "year": 1943,
+    "fame": 1
+  },
+  {
+    "id": "the-lord-of-the-rings",
+    "wikidata": "Q15228",
+    "title": "The Lord of the Rings",
+    "author": "J. R. R. Tolkien",
+    "year": 1954,
+    "fame": 1
+  },
+  {
+    "id": "the-lost-honour-of-katharina-blum",
+    "wikidata": "Q841315",
+    "title": "The Lost Honour of Katharina Blum",
+    "author": "Heinrich Böll",
+    "year": 1974,
+    "fame": 3
+  },
+  {
+    "id": "the-lost-symbol",
+    "wikidata": "Q211006",
+    "title": "The Lost Symbol",
+    "author": "Dan Brown",
+    "year": 2009,
+    "fame": 1
+  },
+  {
+    "id": "the-lost-world",
+    "wikidata": "Q785255",
+    "title": "The Lost World",
+    "author": "Arthur Conan Doyle",
+    "year": 1912,
+    "fame": 3
+  },
+  {
+    "id": "the-lost-world-crichton",
+    "wikidata": "Q580361",
+    "title": "The Lost World",
+    "author": "Michael Crichton",
+    "year": 1995,
+    "fame": 3
+  },
+  {
+    "id": "the-magic-mountain",
+    "wikidata": "Q212898",
+    "title": "The Magic Mountain",
+    "author": "Thomas Mann",
+    "year": 1924,
+    "fame": 1
+  },
+  {
+    "id": "the-magicians-nephew",
+    "wikidata": "Q477831",
+    "title": "The Magician's Nephew",
+    "author": "C. S. Lewis",
+    "year": 1955,
+    "fame": 1
+  },
+  {
+    "id": "the-maltese-falcon",
+    "wikidata": "Q870551",
+    "title": "The Maltese Falcon",
+    "author": "Dashiell Hammett",
+    "year": 1929,
+    "fame": 3
+  },
+  {
+    "id": "the-man-in-the-high-castle",
+    "wikidata": "Q749783",
+    "title": "The Man in the High Castle",
+    "author": "Philip K. Dick",
+    "year": 1962,
+    "fame": 2
+  },
+  {
+    "id": "the-man-who-laughs",
+    "wikidata": "Q865211",
+    "title": "The Man Who Laughs",
+    "author": "Victor Hugo",
+    "year": 1869,
+    "fame": 3
+  },
+  {
+    "id": "the-man-without-qualities",
+    "wikidata": "Q1195668",
+    "title": "The Man Without Qualities",
+    "author": "Robert Musil",
+    "year": 1930,
+    "fame": 2
+  },
+  {
+    "id": "the-martian",
+    "wikidata": "Q17111624",
+    "title": "The Martian",
+    "author": "Andy Weir",
+    "year": 2011,
+    "fame": 2
+  },
+  {
+    "id": "the-merchant-of-venice",
+    "wikidata": "Q206400",
+    "title": "The Merchant of Venice",
+    "author": "William Shakespeare",
+    "year": 1600,
+    "fame": 1
+  },
+  {
+    "id": "the-merry-wives-of-windsor",
+    "wikidata": "Q844836",
+    "title": "The Merry Wives of Windsor",
+    "author": "William Shakespeare",
+    "year": 1602,
+    "fame": 2
+  },
+  {
+    "id": "the-metamorphosis",
+    "wikidata": "Q184222",
+    "title": "The Metamorphosis",
+    "author": "Franz Kafka",
+    "year": 1915,
+    "fame": 1
+  },
+  {
+    "id": "the-mirror-crackd-from-side-to-side",
+    "wikidata": "Q588531",
+    "title": "The Mirror Crack'd from Side to Side",
+    "author": "Agatha Christie",
+    "year": 1962,
+    "fame": 3
+  },
+  {
+    "id": "the-moon-is-a-harsh-mistress",
+    "wikidata": "Q1410482",
+    "title": "The Moon Is a Harsh Mistress",
+    "author": "Robert A. Heinlein",
+    "year": 1965,
+    "fame": 3
+  },
+  {
+    "id": "the-moonstone",
+    "wikidata": "Q2362563",
+    "title": "The Moonstone",
+    "author": "Wilkie Collins",
+    "year": 1868,
+    "fame": 3
+  },
+  {
+    "id": "the-murder-at-the-vicarage",
+    "wikidata": "Q693559",
+    "title": "The Murder at the Vicarage",
+    "author": "Agatha Christie",
+    "year": 1930,
+    "fame": 2
+  },
+  {
+    "id": "the-murder-of-roger-ackroyd",
+    "wikidata": "Q224078",
+    "title": "The Murder of Roger Ackroyd",
+    "author": "Agatha Christie",
+    "year": 1925,
+    "fame": 1
+  },
+  {
+    "id": "the-mysterious-affair-at-styles",
+    "wikidata": "Q472228",
+    "title": "The Mysterious Affair at Styles",
+    "author": "Agatha Christie",
+    "year": 1920,
+    "fame": 2
+  },
+  {
+    "id": "the-mysterious-island",
+    "wikidata": "Q471005",
+    "title": "The Mysterious Island",
+    "author": "Jules Verne",
+    "year": 1874,
+    "fame": 1
+  },
+  {
+    "id": "the-myth-of-sisyphus",
+    "wikidata": "Q1125903",
+    "title": "The Myth of Sisyphus",
+    "author": "Albert Camus",
+    "year": 1942,
+    "fame": 1
+  },
+  {
+    "id": "the-naked-sun",
+    "wikidata": "Q469862",
+    "title": "The Naked Sun",
+    "author": "Isaac Asimov",
+    "year": 1956,
+    "fame": 3
+  },
+  {
+    "id": "the-name-of-the-rose",
+    "wikidata": "Q172850",
+    "title": "The Name of the Rose",
+    "author": "Umberto Eco",
+    "year": 1980,
+    "fame": 1
+  },
+  {
+    "id": "the-narrative-of-arthur-gordon-pym-of-na",
+    "wikidata": "Q615383",
+    "title": "The Narrative of Arthur Gordon Pym of Nantucket",
+    "author": "Edgar Allan Poe",
+    "year": 1837,
+    "fame": 3
+  },
+  {
+    "id": "the-neverending-story",
+    "wikidata": "Q463108",
+    "title": "The Neverending Story",
+    "author": "Michael Ende",
+    "year": 1979,
+    "fame": 2
+  },
+  {
+    "id": "the-old-man-and-the-sea",
+    "wikidata": "Q26505",
+    "title": "The Old Man and the Sea",
+    "author": "Ernest Hemingway",
+    "year": 1952,
+    "fame": 1
+  },
+  {
+    "id": "the-open-society-and-its-enemies",
+    "wikidata": "Q1066598",
+    "title": "The Open Society and Its Enemies",
+    "author": "Karl Popper",
+    "year": 1945,
+    "fame": 3
+  },
+  {
+    "id": "the-origin-of-the-family-private-propert",
+    "wikidata": "Q1197765",
+    "title": "The Origin of the Family, Private Property and the State",
+    "author": "Friedrich Engels",
+    "year": 1884,
+    "fame": 3
+  },
+  {
+    "id": "the-pearl",
+    "wikidata": "Q1215393",
+    "title": "The Pearl",
+    "author": "John Steinbeck",
+    "year": 1945,
+    "fame": 3
+  },
+  {
+    "id": "the-perks-of-being-a-wallflower",
+    "wikidata": "Q7723889",
+    "title": "The Perks of Being a Wallflower",
+    "author": "Stephen Chbosky",
+    "year": 1999,
+    "fame": 3
+  },
+  {
+    "id": "the-phantom-of-the-opera",
+    "wikidata": "Q272506",
+    "title": "The Phantom of the Opera",
+    "author": "Gaston Leroux",
+    "year": 1909,
+    "fame": 1
+  },
+  {
+    "id": "the-phenomenology-of-spirit",
+    "wikidata": "Q877510",
+    "title": "The Phenomenology of Spirit",
+    "author": "Georg Wilhelm Friedrich Hegel",
+    "year": 1807,
+    "fame": 2
+  },
+  {
+    "id": "the-pickwick-papers",
+    "wikidata": "Q460583",
+    "title": "The Pickwick Papers",
+    "author": "Charles Dickens",
+    "year": 1836,
+    "fame": 2
+  },
+  {
+    "id": "the-picture-of-dorian-gray",
+    "wikidata": "Q82464",
+    "title": "The Picture of Dorian Gray",
+    "author": "Oscar Wilde",
+    "year": 1890,
+    "fame": 1
+  },
+  {
+    "id": "the-pilgrims-progress",
+    "wikidata": "Q268211",
+    "title": "The Pilgrim's Progress",
+    "author": "John Bunyan",
+    "year": 1678,
+    "fame": 1
+  },
+  {
+    "id": "the-pillars-of-the-earth",
+    "wikidata": "Q1163227",
+    "title": "The Pillars of the Earth",
+    "author": "Ken Follett",
+    "year": 1989,
+    "fame": 3
+  },
+  {
+    "id": "the-plague",
+    "wikidata": "Q320372",
+    "title": "The Plague",
+    "author": "Albert Camus",
+    "year": 1947,
+    "fame": 1
+  },
+  {
+    "id": "the-poverty-of-philosophy",
+    "wikidata": "Q1167658",
+    "title": "The Poverty of Philosophy",
+    "author": "Karl Marx",
+    "year": 1847,
+    "fame": 3
+  },
+  {
+    "id": "the-prince-and-the-pauper",
+    "wikidata": "Q869725",
+    "title": "The Prince and the Pauper",
+    "author": "Mark Twain",
+    "year": 1881,
+    "fame": 2
+  },
+  {
+    "id": "the-prisoner-of-zenda",
+    "wikidata": "Q1193766",
+    "title": "The Prisoner of Zenda",
+    "author": "Anthony Hope",
+    "year": 1894,
+    "fame": 3
+  },
+  {
+    "id": "the-prophet",
+    "wikidata": "Q1196302",
+    "title": "The Prophet",
+    "author": "Kahlil Gibran",
+    "year": 1923,
+    "fame": 2
+  },
+  {
+    "id": "the-protestant-ethic-and-the-spirit-of-c",
+    "wikidata": "Q392937",
+    "title": "The Protestant Ethic and the Spirit of Capitalism",
+    "author": "Max Weber",
+    "year": 1904,
+    "fame": 2
+  },
+  {
+    "id": "the-reader",
+    "wikidata": "Q311449",
+    "title": "The Reader",
+    "author": "Bernhard Schlink",
+    "year": 1995,
+    "fame": 2
+  },
+  {
+    "id": "the-red-and-the-black",
+    "wikidata": "Q192649",
+    "title": "The Red and the Black",
+    "author": "Stendhal",
+    "year": 1830,
+    "fame": 1
+  },
+  {
+    "id": "the-remains-of-the-day",
+    "wikidata": "Q829934",
+    "title": "The Remains of the Day",
+    "author": "Kazuo Ishiguro",
+    "year": 1989,
+    "fame": 2
+  },
+  {
+    "id": "the-restaurant-at-the-end-of-the-univers",
+    "wikidata": "Q578895",
+    "title": "The Restaurant at the End of the Universe",
+    "author": "Douglas Adams",
+    "year": 1980,
+    "fame": 3
+  },
+  {
+    "id": "the-return-of-sherlock-holmes",
+    "wikidata": "Q725752",
+    "title": "The Return of Sherlock Holmes",
+    "author": "Arthur Conan Doyle",
+    "year": 1905,
+    "fame": 2
+  },
+  {
+    "id": "the-road",
+    "wikidata": "Q1140295",
+    "title": "The Road",
+    "author": "Cormac McCarthy",
+    "year": 2006,
+    "fame": 2
+  },
+  {
+    "id": "the-road-to-serfdom",
+    "wikidata": "Q1638194",
+    "title": "The Road to Serfdom",
+    "author": "Friedrich Hayek",
+    "year": 1944,
+    "fame": 2
+  },
+  {
+    "id": "the-robbers",
+    "wikidata": "Q466333",
+    "title": "The Robbers",
+    "author": "Friedrich Schiller",
+    "year": 1781,
+    "fame": 2
+  },
+  {
+    "id": "the-robots-of-dawn",
+    "wikidata": "Q440784",
+    "title": "The Robots of Dawn",
+    "author": "Isaac Asimov",
+    "year": 1983,
+    "fame": 3
+  },
+  {
+    "id": "the-satanic-verses",
+    "wikidata": "Q191288",
+    "title": "The Satanic Verses",
+    "author": "Salman Rushdie",
+    "year": 1988,
+    "fame": 1
+  },
+  {
+    "id": "the-scarlet-letter",
+    "wikidata": "Q907568",
+    "title": "The Scarlet Letter",
+    "author": "Nathaniel Hawthorne",
+    "year": 1850,
+    "fame": 2
+  },
+  {
+    "id": "the-scarlet-pimpernel",
+    "wikidata": "Q1249536",
+    "title": "The Scarlet Pimpernel",
+    "author": "Emma Orczy",
+    "year": 1905,
+    "fame": 3
+  },
+  {
+    "id": "the-sea-of-monsters",
+    "wikidata": "Q901384",
+    "title": "The Sea of Monsters",
+    "author": "Rick Riordan",
+    "year": 2006,
+    "fame": 3
+  },
+  {
+    "id": "the-seagull",
+    "wikidata": "Q650063",
+    "title": "The Seagull",
+    "author": "Anton Chekhov",
+    "year": 1896,
+    "fame": 2
+  },
+  {
+    "id": "the-second-sex",
+    "wikidata": "Q470098",
+    "title": "The Second Sex",
+    "author": "Simone de Beauvoir",
+    "year": 1949,
+    "fame": 1
+  },
+  {
+    "id": "the-secret-garden",
+    "wikidata": "Q472194",
+    "title": "The Secret Garden",
+    "author": "Frances Hodgson Burnett",
+    "year": 1910,
+    "fame": 2
+  },
+  {
+    "id": "the-selfish-gene",
+    "wikidata": "Q212789",
+    "title": "The Selfish Gene",
+    "author": "Richard Dawkins",
+    "year": 1976,
+    "fame": 2
+  },
+  {
+    "id": "the-shadow-of-the-wind",
+    "wikidata": "Q52910",
+    "title": "The Shadow of the Wind",
+    "author": "Carlos Ruiz Zafón",
+    "year": 2001,
+    "fame": 3
+  },
+  {
+    "id": "the-shining",
+    "wikidata": "Q470937",
+    "title": "The Shining",
+    "author": "Stephen King",
+    "year": 1977,
+    "fame": 2
+  },
+  {
+    "id": "the-sign-of-four",
+    "wikidata": "Q500688",
+    "title": "The Sign of Four",
+    "author": "Arthur Conan Doyle",
+    "year": 1890,
+    "fame": 1
+  },
+  {
+    "id": "the-silence-of-the-lambs",
+    "wikidata": "Q897685",
+    "title": "The Silence of the Lambs",
+    "author": "Thomas Harris",
+    "year": 1988,
+    "fame": 2
+  },
+  {
+    "id": "the-silmarillion",
+    "wikidata": "Q79762",
+    "title": "The Silmarillion",
+    "author": "J. R. R. Tolkien",
+    "year": 1977,
+    "fame": 1
+  },
+  {
+    "id": "the-silver-chair",
+    "wikidata": "Q331669",
+    "title": "The Silver Chair",
+    "author": "C. S. Lewis",
+    "year": 1953,
+    "fame": 2
+  },
+  {
+    "id": "the-social-contract",
+    "wikidata": "Q190126",
+    "title": "The Social Contract",
+    "author": "Jean-Jacques Rousseau",
+    "year": 1762,
+    "fame": 2
+  },
+  {
+    "id": "the-sorrows-of-young-werther",
+    "wikidata": "Q151883",
+    "title": "The Sorrows of Young Werther",
+    "author": "Johann Wolfgang von Goethe",
+    "year": 1774,
+    "fame": 1
+  },
+  {
+    "id": "the-sound-and-the-fury",
+    "wikidata": "Q135515",
+    "title": "The Sound and the Fury",
+    "author": "William Faulkner",
+    "year": 1929,
+    "fame": 2
+  },
+  {
+    "id": "the-spirit-of-the-laws",
+    "wikidata": "Q514727",
+    "title": "The Spirit of the Laws",
+    "author": "Montesquieu",
+    "year": 1748,
+    "fame": 2
+  },
+  {
+    "id": "the-spy-who-came-in-from-the-cold",
+    "wikidata": "Q468071",
+    "title": "The Spy Who Came in from the Cold",
+    "author": "John le Carré",
+    "year": 1963,
+    "fame": 3
+  },
+  {
+    "id": "the-stand",
+    "wikidata": "Q149552",
+    "title": "The Stand",
+    "author": "Stephen King",
+    "year": 1978,
+    "fame": 2
+  },
+  {
+    "id": "the-stranger",
+    "wikidata": "Q163297",
+    "title": "The Stranger",
+    "author": "Albert Camus",
+    "year": 1942,
+    "fame": 1
+  },
+  {
+    "id": "the-sun-also-rises",
+    "wikidata": "Q501351",
+    "title": "The Sun Also Rises",
+    "author": "Ernest Hemingway",
+    "year": 1926,
+    "fame": 1
+  },
+  {
+    "id": "the-tale-of-peter-rabbit",
+    "wikidata": "Q580463",
+    "title": "The Tale of Peter Rabbit",
+    "author": "Beatrix Potter",
+    "year": 1901,
+    "fame": 1
+  },
+  {
+    "id": "the-tales-of-beedle-the-bard",
+    "wikidata": "Q165068",
+    "title": "The Tales of Beedle the Bard",
+    "author": "J. K. Rowling",
+    "year": 2008,
+    "fame": 3
+  },
+  {
+    "id": "the-tartar-steppe",
+    "wikidata": "Q1216707",
+    "title": "The Tartar Steppe",
+    "author": "Dino Buzzati",
+    "year": 1940,
+    "fame": 3
+  },
+  {
+    "id": "the-tenant-of-wildfell-hall",
+    "wikidata": "Q44701",
+    "title": "The Tenant of Wildfell Hall",
+    "author": "Anne Brontë",
+    "year": 1848,
+    "fame": 1
+  },
+  {
+    "id": "the-thorn-birds",
+    "wikidata": "Q606465",
+    "title": "The Thorn Birds",
+    "author": "Colleen McCullough",
+    "year": 1977,
+    "fame": 3
+  },
+  {
+    "id": "the-three-body-problem",
+    "wikidata": "Q607112",
+    "title": "The Three-Body Problem",
+    "author": "Liu Cixin",
+    "year": 2006,
+    "fame": 2
+  },
+  {
+    "id": "the-three-musketeers",
+    "wikidata": "Q140527",
+    "title": "The Three Musketeers",
+    "author": "Alexandre Dumas",
+    "year": 1844,
+    "fame": 1
+  },
+  {
+    "id": "the-time-machine",
+    "wikidata": "Q627333",
+    "title": "The Time Machine",
+    "author": "H. G. Wells",
+    "year": 1895,
+    "fame": 1
+  },
+  {
+    "id": "the-tin-drum",
+    "wikidata": "Q899334",
+    "title": "The Tin Drum",
+    "author": "Günter Grass",
+    "year": 1959,
+    "fame": 2
+  },
+  {
+    "id": "the-trial",
+    "wikidata": "Q36097",
+    "title": "The Trial",
+    "author": "Franz Kafka",
+    "year": 1925,
+    "fame": 1
+  },
+  {
+    "id": "the-twelve-chairs",
+    "wikidata": "Q245194",
+    "title": "The Twelve Chairs",
+    "author": "Ilf and Petrov",
+    "year": 1928,
+    "fame": 2
+  },
+  {
+    "id": "the-unbearable-lightness-of-being",
+    "wikidata": "Q917055",
+    "title": "The Unbearable Lightness of Being",
+    "author": "Milan Kundera",
+    "year": 1984,
+    "fame": 1
+  },
+  {
+    "id": "the-universe-in-a-nutshell",
+    "wikidata": "Q918057",
+    "title": "The Universe in a Nutshell",
+    "author": "Stephen Hawking",
+    "year": 2001,
+    "fame": 3
+  },
+  {
+    "id": "the-valley-of-fear",
+    "wikidata": "Q863438",
+    "title": "The Valley of Fear",
+    "author": "Arthur Conan Doyle",
+    "year": 1914,
+    "fame": 2
+  },
+  {
+    "id": "the-vicomte-of-bragelonne",
+    "wikidata": "Q769001",
+    "title": "The Vicomte of Bragelonne",
+    "author": "Alexandre Dumas",
+    "year": 1847,
+    "fame": 3
+  },
+  {
+    "id": "the-voyage-of-the-dawn-treader",
+    "wikidata": "Q331656",
+    "title": "The Voyage of the Dawn Treader",
+    "author": "C. S. Lewis",
+    "year": 1952,
+    "fame": 2
+  },
+  {
+    "id": "the-war-of-the-worlds",
+    "wikidata": "Q213019",
+    "title": "The War of the Worlds",
+    "author": "H. G. Wells",
+    "year": 1897,
+    "fame": 1
+  },
+  {
+    "id": "the-wealth-of-nations",
+    "wikidata": "Q233562",
+    "title": "The Wealth of Nations",
+    "author": "Adam Smith",
+    "year": 1776,
+    "fame": 1
+  },
+  {
+    "id": "the-white-guard",
+    "wikidata": "Q1219874",
+    "title": "The White Guard",
+    "author": "Mikhail Bulgakov",
+    "year": 1925,
+    "fame": 3
+  },
+  {
+    "id": "the-wild-asss-skin",
+    "wikidata": "Q1142149",
+    "title": "The Wild Ass's Skin",
+    "author": "Honoré de Balzac",
+    "year": 1831,
+    "fame": 3
+  },
+  {
+    "id": "the-wind-in-the-willows",
+    "wikidata": "Q936276",
+    "title": "The Wind in the Willows",
+    "author": "Kenneth Grahame",
+    "year": 1908,
+    "fame": 2
+  },
+  {
+    "id": "the-witches",
+    "wikidata": "Q1422745",
+    "title": "The Witches",
+    "author": "Roald Dahl",
+    "year": 1983,
+    "fame": 3
+  },
+  {
+    "id": "the-wonderful-adventures-of-nils",
+    "wikidata": "Q726254",
+    "title": "The Wonderful Adventures of Nils",
+    "author": "Selma Lagerlöf",
+    "year": 1906,
+    "fame": 2
+  },
+  {
+    "id": "the-wonderful-wizard-of-oz",
+    "wikidata": "Q130295",
+    "title": "The Wonderful Wizard of Oz",
+    "author": "L. Frank Baum",
+    "year": 1900,
+    "fame": 1
+  },
+  {
+    "id": "the-world-as-will-and-representation",
+    "wikidata": "Q560352",
+    "title": "The World as Will and Representation",
+    "author": "Arthur Schopenhauer",
+    "year": 1818,
+    "fame": 3
+  },
+  {
+    "id": "theatrum-orbis-terrarum",
+    "wikidata": "Q1368633",
+    "title": "Theatrum Orbis Terrarum",
+    "author": "Abraham Ortelius",
+    "year": 1570,
+    "fame": 3
+  },
+  {
+    "id": "therese-raquin",
+    "wikidata": "Q268545",
+    "title": "Thérèse Raquin",
+    "author": "Émile Zola",
+    "year": 1867,
+    "fame": 3
+  },
+  {
+    "id": "things-fall-apart",
+    "wikidata": "Q622400",
+    "title": "Things Fall Apart",
+    "author": "Chinua Achebe",
+    "year": 1958,
+    "fame": 2
+  },
+  {
+    "id": "three-comrades",
+    "wikidata": "Q1257081",
+    "title": "Three Comrades",
+    "author": "Erich Maria Remarque",
+    "year": 1936,
+    "fame": 2
+  },
+  {
+    "id": "three-men-in-a-boat",
+    "wikidata": "Q955910",
+    "title": "Three Men in a Boat",
+    "author": "Jerome K. Jerome",
+    "year": 1888,
+    "fame": 3
+  },
+  {
+    "id": "three-sisters",
+    "wikidata": "Q477823",
+    "title": "Three Sisters",
+    "author": "Anton Chekhov",
+    "year": 1901,
+    "fame": 1
+  },
+  {
+    "id": "through-the-looking-glass",
+    "wikidata": "Q220331",
+    "title": "Through the Looking-Glass",
+    "author": "Lewis Carroll",
+    "year": 1871,
+    "fame": 1
+  },
+  {
+    "id": "thus-spoke-zarathustra",
+    "wikidata": "Q199774",
+    "title": "Thus Spoke Zarathustra",
+    "author": "Friedrich Nietzsche",
+    "year": 1883,
+    "fame": 1
+  },
+  {
+    "id": "tintin-in-the-land-of-the-soviets",
+    "wikidata": "Q648304",
+    "title": "Tintin in the Land of the Soviets",
+    "author": "Hergé",
+    "year": 1929,
+    "fame": 3
+  },
+  {
+    "id": "tintin-in-tibet",
+    "wikidata": "Q2434476",
+    "title": "Tintin in Tibet",
+    "author": "Hergé",
+    "year": 1958,
+    "fame": 3
+  },
+  {
+    "id": "to-kill-a-mockingbird",
+    "wikidata": "Q212340",
+    "title": "To Kill a Mockingbird",
+    "author": "Harper Lee",
+    "year": 1960,
+    "fame": 1
+  },
+  {
+    "id": "to-the-lighthouse",
+    "wikidata": "Q478016",
+    "title": "To the Lighthouse",
+    "author": "Virginia Woolf",
+    "year": 1927,
+    "fame": 2
+  },
+  {
+    "id": "tom-jones",
+    "wikidata": "Q248096",
+    "title": "Tom Jones",
+    "author": "Henry Fielding",
+    "year": 1749,
+    "fame": 2
+  },
+  {
+    "id": "trainspotting",
+    "wikidata": "Q11279562",
+    "title": "Trainspotting",
+    "author": "Irvine Welsh",
+    "year": 1993,
+    "fame": 3
+  },
+  {
+    "id": "treasure-island",
+    "wikidata": "Q185118",
+    "title": "Treasure Island",
+    "author": "Robert Louis Stevenson",
+    "year": 1881,
+    "fame": 1
+  },
+  {
+    "id": "tristram-shandy",
+    "wikidata": "Q1164083",
+    "title": "Tristram Shandy",
+    "author": "Laurence Sterne",
+    "year": 1759,
+    "fame": 2
+  },
+  {
+    "id": "tropic-of-cancer",
+    "wikidata": "Q1501700",
+    "title": "Tropic of Cancer",
+    "author": "Henry Miller",
+    "year": 1934,
+    "fame": 2
+  },
+  {
+    "id": "twenty-thousand-leagues-under-the-sea",
+    "wikidata": "Q183565",
+    "title": "Twenty Thousand Leagues Under the Sea",
+    "author": "Jules Verne",
+    "year": 1869,
+    "fame": 1
+  },
+  {
+    "id": "twenty-years-after",
+    "wikidata": "Q1639633",
+    "title": "Twenty Years After",
+    "author": "Alexandre Dumas",
+    "year": 1845,
+    "fame": 2
+  },
+  {
+    "id": "twilight",
+    "wikidata": "Q189378",
+    "title": "Twilight",
+    "author": "Stephenie Meyer",
+    "year": 2005,
+    "fame": 1
+  },
+  {
+    "id": "twilight-of-the-idols",
+    "wikidata": "Q1296318",
+    "title": "Twilight of the Idols",
+    "author": "Friedrich Nietzsche",
+    "year": 1889,
+    "fame": 2
+  },
+  {
+    "id": "two-treatises-of-government",
+    "wikidata": "Q231949",
+    "title": "Two Treatises of Government",
+    "author": "John Locke",
+    "year": 1689,
+    "fame": 2
+  },
+  {
+    "id": "two-years-vacation",
+    "wikidata": "Q232055",
+    "title": "Two Years' Vacation",
+    "author": "Jules Verne",
+    "year": 1888,
+    "fame": 3
+  },
+  {
+    "id": "ubik",
+    "wikidata": "Q617357",
+    "title": "Ubik",
+    "author": "Philip K. Dick",
+    "year": 1969,
+    "fame": 3
+  },
+  {
+    "id": "ubu-roi",
+    "wikidata": "Q1215852",
+    "title": "Ubu Roi",
+    "author": "Alfred Jarry",
+    "year": 1896,
+    "fame": 3
+  },
+  {
+    "id": "ulysses",
+    "wikidata": "Q6511",
+    "title": "Ulysses",
+    "author": "James Joyce",
+    "year": 1918,
+    "fame": 1
+  },
+  {
+    "id": "uncle-toms-cabin",
+    "wikidata": "Q2222",
+    "title": "Uncle Tom's Cabin",
+    "author": "Harriet Beecher Stowe",
+    "year": 1851,
+    "fame": 1
+  },
+  {
+    "id": "uncle-vanya",
+    "wikidata": "Q753298",
+    "title": "Uncle Vanya",
+    "author": "Anton Chekhov",
+    "year": 1897,
+    "fame": 2
+  },
+  {
+    "id": "under-the-dome",
+    "wikidata": "Q435722",
+    "title": "Under the Dome",
+    "author": "Stephen King",
+    "year": 2009,
+    "fame": 3
+  },
+  {
+    "id": "unfinished-tales",
+    "wikidata": "Q309019",
+    "title": "Unfinished Tales",
+    "author": "J. R. R. Tolkien",
+    "year": 1980,
+    "fame": 2
+  },
+  {
+    "id": "utopia",
+    "wikidata": "Q404158",
+    "title": "Utopia",
+    "author": "Thomas More",
+    "year": 1516,
+    "fame": 1
+  },
+  {
+    "id": "vanity-fair",
+    "wikidata": "Q612836",
+    "title": "Vanity Fair",
+    "author": "William Makepeace Thackeray",
+    "year": 1847,
+    "fame": 2
+  },
+  {
+    "id": "venus-and-adonis",
+    "wikidata": "Q1066765",
+    "title": "Venus and Adonis",
+    "author": "William Shakespeare",
+    "year": 1593,
+    "fame": 3
+  },
+  {
+    "id": "veronika-decides-to-die",
+    "wikidata": "Q1139322",
+    "title": "Veronika Decides to Die",
+    "author": "Paulo Coelho",
+    "year": 1998,
+    "fame": 2
+  },
+  {
+    "id": "waiting-for-godot",
+    "wikidata": "Q19871",
+    "title": "Waiting for Godot",
+    "author": "Samuel Beckett",
+    "year": 1952,
+    "fame": 1
+  },
+  {
+    "id": "walden",
+    "wikidata": "Q863534",
+    "title": "Walden",
+    "author": "Henry David Thoreau",
+    "year": 1854,
+    "fame": 2
+  },
+  {
+    "id": "war-and-peace",
+    "wikidata": "Q161531",
+    "title": "War and Peace",
+    "author": "Leo Tolstoy",
+    "year": 1865,
+    "fame": 1
+  },
+  {
+    "id": "watership-down",
+    "wikidata": "Q936801",
+    "title": "Watership Down",
+    "author": "Richard Adams",
+    "year": 1972,
+    "fame": 1
+  },
+  {
+    "id": "we",
+    "wikidata": "Q83799",
+    "title": "We",
+    "author": "Yevgeny Zamyatin",
+    "year": 1924,
+    "fame": 2
+  },
+  {
+    "id": "where-the-wild-things-are",
+    "wikidata": "Q13912",
+    "title": "Where the Wild Things Are",
+    "author": "Maurice Sendak",
+    "year": 1963,
+    "fame": 1
+  },
+  {
+    "id": "white-fang",
+    "wikidata": "Q152267",
+    "title": "White Fang",
+    "author": "Jack London",
+    "year": 1906,
+    "fame": 1
+  },
+  {
+    "id": "why-nations-fail",
+    "wikidata": "Q7997840",
+    "title": "Why Nations Fail",
+    "author": "Daron Acemoğlu and James A. Robinson",
+    "year": 2012,
+    "fame": 3
+  },
+  {
+    "id": "winnie-the-pooh",
+    "wikidata": "Q3766392",
+    "title": "Winnie-the-Pooh",
+    "author": "A. A. Milne",
+    "year": 1926,
+    "fame": 1
+  },
+  {
+    "id": "wuthering-heights",
+    "wikidata": "Q202975",
+    "title": "Wuthering Heights",
+    "author": "Emily Brontë",
+    "year": 1847,
+    "fame": 1
+  },
+  {
+    "id": "zorba-the-greek",
+    "wikidata": "Q1059553",
+    "title": "Zorba the Greek",
+    "author": "Nikos Kazantzakis",
+    "year": 1946,
+    "fame": 2
+  }
+]
