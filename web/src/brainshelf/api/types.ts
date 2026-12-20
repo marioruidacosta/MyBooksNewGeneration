@@ -63,17 +63,6 @@ export type Verdict =
 
 export interface ActionResult { attempt: AttemptView; verdict: Verdict | null }
 
-export interface Profile {
-  userId: string
-  username: string
-  avatarBuiltin: number
-  photoPath: string | null
-  photoHidden: boolean
-  usernameHidden: boolean
-  /** Epoch seconds of `photo_set_at`; null when there is no photo or the server did not say. */
-  photoSetAt: number | null
-}
-
 /** One board row: a Libravio community profile the caller may see. `avatarUrl` is the picture's public URL. */
 export interface BoardRow {
   rank: number
@@ -95,14 +84,7 @@ export interface MyStats {
   allTimeRank: number | null
 }
 
-export interface BlockedPlayer { userId: string; username: string }
 
-export type ReportWhat = 'photo' | 'username'
-
-/** `link`: an anonymous player gets the email on the same account; `sign_in`: plain code sign-in. */
-export type CodeMode = 'link' | 'sign_in'
-
-export interface SessionState { userId: string | null; isAnonymous: boolean; email: string | null }
 
 // ---- parsing (the server's JSON is already camelCase; these check the shapes the app relies on) ----
 
