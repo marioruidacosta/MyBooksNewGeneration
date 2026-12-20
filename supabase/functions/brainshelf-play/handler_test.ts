@@ -1086,3 +1086,250 @@ Deno.test("day: practice day with three puzzles shows three", async () => {
     "bridge",
   ]);
 });
+
+// --- Books Quiz ---
+
+const QUIZ_Q = [0, 1, 2, 3, 4].map((i) => ({
+  kind: "author",
+  bookId: `qb${i}`,
+  prompt: `Quiz prompt ${i}?`,
+  choices: [`c${i}a`, `c${i}b`, `c${i}c`, `c${i}d`],
+  answer: i % 4,
+  fact: `Quiz fact ${i}.`,
+}));
+const QUIZ = {
+  public: { count: 5, kinds: QUIZ_Q.map((q) => q.kind) },
+  secret: { questions: QUIZ_Q, bookIds: QUIZ_Q.map((q) => q.bookId) },
+};
+
+function quizStore(dates = ["2026-12-13", DAY]): MemoryStore {
+  const s = fixture(dates);
+  for (const date of dates) {
+    s.addPuzzle(date, "books_quiz", {
+      difficulty: difficultyFor(date),
+      ...QUIZ,
+    });
+  }
+  return s;
+}
+
+const plus = (d: Date, seconds: number) =>
+  new Date(d.getTime() + seconds * 1000);
+const next = (date = DAY) => ({ action: "quiz_next", date });
+const answer = (index: number, choice: number, date = DAY) => ({
+  action: "quiz_answer",
+  date,
+  index,
+  choice,
+});
+const wrongOf = (i: number) => (QUIZ_Q[i].answer + 1) % 4;
+
+Deno.test("quiz_next shows question 0 and stamps shownAt", async () => {
+  const store = quizStore();
+  const r = await game(store)(next());
+  assertEquals(r.status, 200);
+  assertEquals(r.body.verdict.question, {
+    index: 0,
+    prompt: QUIZ_Q[0].prompt,
+    choices: QUIZ_Q[0].choices,
+    secondsLeft: 20,
+    removed: [],
+  });
+  const row = await store.attempt(USER, DAY, "books_quiz");
+  assertEquals(row!.state.quiz!.shown, {
+    index: 0,
+    shownAt: NOON.toISOString(),
+    removed: [],
+  });
+  assertEquals(r.body.attempt.quiz.current.index, 0);
+});
+
+Deno.test("quiz_next again returns the same question with less time, not a reset", async () => {
+  const play = game(quizStore());
+  await play(next());
+  const r = await play(next(), plus(NOON, 7.5));
+  assertEquals(r.body.verdict.question.index, 0);
+  assertEquals(r.body.verdict.question.secondsLeft, 13);
+  assertEquals(r.body.attempt.quiz.current.secondsLeft, 13);
+});
+
+Deno.test("answer at 19 s counts; at 22.9 s counts; at 23.1 s is wrong with timedOut", async () => {
+  for (
+    const [after, counts] of [[19, true], [22.9, true], [23.1, false]] as const
+  ) {
+    const play = game(quizStore());
+    await play(next());
+    const r = await play(answer(0, QUIZ_Q[0].answer), plus(NOON, after));
+    assertEquals(r.status, 200, `${after}`);
+    assertEquals(r.body.verdict.correct, counts, `${after}`);
+    assertEquals(r.body.verdict.timedOut, !counts, `${after}`);
+    assertEquals(r.body.verdict.answer, QUIZ_Q[0].answer);
+    assertEquals(r.body.verdict.fact, QUIZ_Q[0].fact);
+  }
+});
+
+Deno.test("quiz_next after 20 s, inside the answer grace, times the open question out and moves on", async () => {
+  // The screen shows Time's up at 20 s; its Next must not get the dead question back for 3 more seconds.
+  const play = game(quizStore());
+  await play(next());
+  const r = await play(next(), plus(NOON, 21));
+  assertEquals(r.body.verdict.question.index, 1);
+  assertEquals(r.body.attempt.quiz.answered[0].timedOut, true);
+});
+
+Deno.test("an expired open question is marked timed out before the next is shown", async () => {
+  const store = quizStore();
+  const play = game(store);
+  await play(next());
+  const later = plus(NOON, 60);
+  const r = await play(next(), later);
+  assertEquals(r.body.verdict.question.index, 1);
+  assertEquals(r.body.verdict.question.secondsLeft, 20);
+  const a = r.body.attempt.quiz.answered;
+  assertEquals(a.length, 1);
+  assertEquals(a[0].choice, null);
+  assertEquals(a[0].correct, false);
+  assertEquals(a[0].timedOut, true);
+  const row = await store.attempt(USER, DAY, "books_quiz");
+  assertEquals(row!.state.quiz!.shown!.shownAt, later.toISOString());
+});
+
+Deno.test("quiz_answer for an index already answered returns the stored result and changes no score", async () => {
+  const store = quizStore();
+  const play = game(store);
+  await play(next());
+  const first = await play(answer(0, QUIZ_Q[0].answer), plus(NOON, 2));
+  assertEquals(first.body.verdict.correct, true);
+  const before = await store.attempt(USER, DAY, "books_quiz");
+  // A second tab answers the same question with a wrong choice.
+  const second = await play(answer(0, wrongOf(0)), plus(NOON, 3));
+  assertEquals(second.status, 200);
+  assertEquals(second.body.verdict, first.body.verdict);
+  assertEquals(await store.attempt(USER, DAY, "books_quiz"), before);
+});
+
+Deno.test("quiz_answer for an index not shown is rejected 400", async () => {
+  const play = game(quizStore());
+  assertEquals((await play(answer(0, 0))).status, 400);
+  await play(next());
+  assertEquals((await play(answer(1, 0))).status, 400);
+  assertEquals((await play(answer(0, 4))).status, 400);
+  assertEquals((await play({ ...answer(0, 0), index: "0" })).status, 400);
+});
+
+Deno.test("50:50 removes two wrong choices, once per question, and halves that question", async () => {
+  const store = quizStore();
+  const play = game(store);
+  await play(next());
+  const hint = { action: "hint", date: DAY, kind: "books_quiz" };
+  const h = await play(hint);
+  assertEquals(h.status, 200);
+  const removed: number[] = h.body.verdict.removed;
+  assertEquals(removed.length, 2);
+  assertEquals(new Set(removed).size, 2);
+  assertFalse(removed.includes(QUIZ_Q[0].answer));
+  assertEquals((await play(hint)).body.verdict.removed, removed); // same, free
+  assertEquals(h.body.attempt.quiz.current.removed, removed);
+  assertEquals((await play(answer(0, removed[0]))).status, 400); // a removed choice
+  const r = await play(answer(0, QUIZ_Q[0].answer));
+  assertEquals(r.body.attempt.quiz.answered[0].hinted, true);
+  // The next question has no 50:50 until asked.
+  const n = await play(next());
+  assertEquals(n.body.verdict.question.removed, []);
+});
+
+Deno.test("hint with no open question is rejected 400", async () => {
+  const r = await game(quizStore())({
+    action: "hint",
+    date: DAY,
+    kind: "books_quiz",
+  });
+  assertEquals(r.status, 400);
+});
+
+Deno.test("five resolved questions finish the quiz as solved with scoreBooksQuiz", async () => {
+  const store = quizStore();
+  const play = game(store);
+  const hint = { action: "hint", date: DAY, kind: "books_quiz" };
+  let last: { body: Json } = { body: null };
+  for (let i = 0; i < 5; i++) {
+    await play(next());
+    if (i === 1) await play(hint);
+    // Right on 0, 1 (hinted) and 2; wrong on 3 and 4: 20 + 10 + 20 = 50.
+    last = await play(answer(i, i < 3 ? QUIZ_Q[i].answer : wrongOf(i)));
+  }
+  assertEquals(last.body.attempt.status, "solved");
+  assertEquals(last.body.attempt.score, 50);
+  const row = await store.attempt(USER, DAY, "books_quiz");
+  assertEquals(row!.status, "solved");
+  assertEquals(row!.score, 50);
+});
+
+Deno.test("give_up marks the rest wrong and finishes as solved", async () => {
+  const store = quizStore();
+  const play = game(store);
+  await play(next());
+  await play(answer(0, QUIZ_Q[0].answer));
+  await play(next());
+  const r = await play({ action: "give_up", date: DAY, kind: "books_quiz" });
+  assertEquals(r.body.attempt.status, "solved");
+  assertEquals(r.body.attempt.score, 20);
+  const a = r.body.attempt.quiz.answered;
+  assertEquals(a.length, 5);
+  assertEquals(
+    a.slice(1).every((x: Json) => !x.correct && x.choice === null),
+    true,
+  );
+  assertEquals(r.body.attempt.quiz.current, null);
+});
+
+Deno.test("practice day plays with the timer and scores nothing on the board", async () => {
+  const store = quizStore();
+  const play = game(store);
+  const past = "2026-12-13";
+  await play(next(past));
+  const late = await play(answer(0, QUIZ_Q[0].answer, past), plus(NOON, 30));
+  assertEquals(late.body.verdict.timedOut, true);
+  const row = await store.attempt(USER, past, "books_quiz");
+  assertEquals(row!.practice, true);
+});
+
+Deno.test("day view never contains prompts of unshown questions", async () => {
+  const play = game(quizStore());
+  const before = JSON.stringify(await play({ action: "today" }));
+  for (const q of QUIZ_Q) {
+    assertFalse(before.includes(q.prompt), q.prompt);
+    assertFalse(before.includes(q.fact), q.fact);
+  }
+  await play(next());
+  const after = JSON.stringify(await play({ action: "today" }));
+  assert(after.includes(QUIZ_Q[0].prompt));
+  for (const q of QUIZ_Q.slice(1)) {
+    assertFalse(after.includes(q.prompt), q.prompt);
+  }
+  assertFalse(after.includes(QUIZ_Q[0].fact));
+});
+
+Deno.test("explanation after reveal lists all 5 with answers and facts", async () => {
+  const play = game(quizStore());
+  await play(next());
+  const r = await play({ action: "give_up", date: DAY, kind: "books_quiz" });
+  assertEquals(r.body.attempt.explanation, {
+    kind: "books_quiz",
+    questions: QUIZ_Q.map((q) => ({
+      prompt: q.prompt,
+      choices: q.choices,
+      answer: q.answer,
+      fact: q.fact,
+    })),
+  });
+});
+
+Deno.test("today lists the quiz last when one is stored", async () => {
+  const r = await game(quizStore())({ action: "today" });
+  assertEquals(r.body.puzzles.map((p: Json) => p.kind).at(-1), "books_quiz");
+  assertEquals(viewOf(r, "books_quiz").attempt.quiz, {
+    answered: [],
+    current: null,
+  });
+});

@@ -8,6 +8,8 @@
 // - Finished attempts are immutable: any further action replies 200 with the stored view, never re-scores.
 // - Free actions (an invalid or already-known rule item, a repeated wrong Glyph guess, a Bridge link
 //   check, a rejected Bridge chain, a repeated hint) write nothing.
+// - Books Quiz: questions are served one at a time and timed from the stored shownAt; asking again never
+//   resets the clock, and an answer after QUIZ_SECONDS + QUIZ_GRACE_SECONDS counts as timed out.
 import {
   bridgeHint,
   type BridgePublic,
@@ -43,7 +45,10 @@ import {
   type ShelfPublic,
   type ShelfSecret,
 } from "../_shared/brainshelf/engine/shelf_order/judge.ts";
+import type { BooksQuizSecret } from "../_shared/brainshelf/engine/books_quiz/generate.ts";
+import type { QuizQuestion } from "../_shared/brainshelf/engine/books_quiz/questions.ts";
 import {
+  scoreBooksQuiz,
   scoreBridge,
   scoreFirstLine,
   scoreGlyph,
@@ -57,14 +62,23 @@ import {
   type SecretRuleSecret,
   testItem,
 } from "../_shared/brainshelf/engine/secret_rule/judge.ts";
-import { normalizeItem, RULES } from "../_shared/brainshelf/engine/secret_rule/rules.ts";
+import {
+  normalizeItem,
+  RULES,
+} from "../_shared/brainshelf/engine/secret_rule/rules.ts";
 import {
   type Difficulty,
   type Kind,
   KINDS,
   type Status,
 } from "../_shared/brainshelf/engine/types.ts";
-import type { AttemptRow, Hint, Store, StoredPuzzle } from "./store.ts";
+import type {
+  AttemptRow,
+  AttemptState,
+  Hint,
+  Store,
+  StoredPuzzle,
+} from "./store.ts";
 
 export type Req =
   | { action: "today" }
@@ -76,6 +90,8 @@ export type Req =
   | { action: "bridge_submit"; date: string; chain: string[] }
   | { action: "first_line_guess"; date: string; book: string }
   | { action: "shelf_submit"; date: string; order: string[] }
+  | { action: "quiz_next"; date: string }
+  | { action: "quiz_answer"; date: string; index: number; choice: number }
   | { action: "hint"; date: string; kind: Kind }
   | { action: "give_up"; date: string; kind: Kind };
 
@@ -98,7 +114,25 @@ export type Explanation =
   | {
     kind: "shelf_order";
     books: { id: string; title: string; author: string; year: number }[];
+  }
+  | {
+    kind: "books_quiz";
+    questions: {
+      prompt: string;
+      choices: string[];
+      answer: number;
+      fact: string;
+    }[];
   };
+
+/** Books Quiz: the open question as the player sees it. */
+export interface QuizCurrent {
+  index: number;
+  prompt: string;
+  choices: string[];
+  secondsLeft: number;
+  removed: number[];
+}
 
 export interface AttemptView {
   status: Status;
@@ -115,6 +149,20 @@ export interface AttemptView {
   clues?: string[];
   /** Shelf Order only: each wrong order with its per-position verdict. */
   tries?: { order: string[]; positions: boolean[] }[];
+  /** Books Quiz only: answered questions in full, and the open one. */
+  quiz?: {
+    answered: {
+      prompt: string;
+      choices: string[];
+      choice: number | null;
+      answer: number;
+      correct: boolean;
+      timedOut: boolean;
+      hinted: boolean;
+      fact: string;
+    }[];
+    current: QuizCurrent | null;
+  };
   explanation?: Explanation;
 }
 
@@ -129,6 +177,12 @@ export interface Reply {
   status: number;
   body: unknown;
 }
+
+/** Seconds to answer a quiz question, as shown to the player. */
+export const QUIZ_SECONDS = 20;
+/** Extra seconds the server still accepts an answer, for network delay. */
+export const QUIZ_GRACE_SECONDS = 3;
+const QUIZ_CHOICES = 4;
 
 /** Longest accepted text field (item, token, word). */
 const MAX_TEXT = 64;
@@ -153,6 +207,8 @@ const isText = (x: unknown): x is string =>
 const isTextList = (x: unknown): x is string[] =>
   Array.isArray(x) && x.length >= 1 && x.length <= MAX_LIST && x.every(isText);
 const isKind = (x: unknown): x is Kind => KINDS.includes(x as Kind);
+const isIndex = (x: unknown, size: number): x is number =>
+  Number.isInteger(x) && (x as number) >= 0 && (x as number) < size;
 
 /** The body as a Req, or null when anything is missing, mistyped or out of range. */
 export function parseReq(raw: unknown): Req | null {
@@ -194,6 +250,13 @@ export function parseReq(raw: unknown): Req | null {
     case "shelf_submit":
       return isTextList(r.order) && r.order.length === SHELF_SIZE
         ? { action: "shelf_submit", date, order: r.order }
+        : null;
+    case "quiz_next":
+      return { action: "quiz_next", date };
+    case "quiz_answer":
+      // The question count is checked against the stored quiz; MAX_LIST bounds it here.
+      return isIndex(r.index, MAX_LIST) && isIndex(r.choice, QUIZ_CHOICES)
+        ? { action: "quiz_answer", date, index: r.index, choice: r.choice }
         : null;
     case "hint":
     case "give_up":
@@ -292,6 +355,16 @@ function explain(kind: Kind, p: StoredPuzzle): Explanation {
         }),
       };
     }
+    case "books_quiz":
+      return {
+        kind,
+        questions: (p.secret as BooksQuizSecret).questions.map((q) => ({
+          prompt: q.prompt,
+          choices: q.choices,
+          answer: q.answer,
+          fact: q.fact,
+        })),
+      };
   }
 }
 
@@ -326,6 +399,25 @@ function view(row: AttemptRow, p: StoredPuzzle, now: Date): AttemptView {
       order,
       positions: positionsRight(secret, order),
     }));
+  }
+  if (row.kind === "books_quiz") {
+    const questions = (p.secret as BooksQuizSecret).questions;
+    const quiz = quizState(row.state);
+    v.quiz = {
+      answered: quiz.answered.map((a, i) => ({
+        prompt: questions[i].prompt,
+        choices: questions[i].choices,
+        choice: a.choice,
+        answer: questions[i].answer,
+        correct: a.correct,
+        timedOut: a.timedOut,
+        hinted: a.hinted,
+        fact: questions[i].fact,
+      })),
+      current: quiz.shown === null
+        ? null
+        : current(questions[quiz.shown.index], quiz.shown, now),
+    };
   }
   if (showsExplanation(row, now)) v.explanation = explain(row.kind, p);
   return v;
@@ -535,6 +627,177 @@ function shelfSubmit(ctx: Ctx, order: string[]): Promise<Reply> {
   });
 }
 
+// --- Books Quiz ---
+
+type QuizState = NonNullable<AttemptState["quiz"]>;
+type QuizShown = NonNullable<QuizState["shown"]>;
+
+const quizState = (state: AttemptState): QuizState =>
+  state.quiz ?? { shown: null, answered: [] };
+
+const elapsed = (shown: QuizShown, now: Date) =>
+  (now.getTime() - Date.parse(shown.shownAt)) / 1000;
+
+function current(q: QuizQuestion, shown: QuizShown, now: Date): QuizCurrent {
+  return {
+    index: shown.index,
+    prompt: q.prompt,
+    choices: q.choices,
+    secondsLeft: Math.max(0, Math.ceil(QUIZ_SECONDS - elapsed(shown, now))),
+    removed: shown.removed,
+  };
+}
+
+/** Finishes the quiz once every question is resolved; it always ends solved. */
+function settleQuiz(row: AttemptRow, quiz: QuizState, size: number, now: Date) {
+  row.state.quiz = quiz;
+  if (quiz.answered.length < size) return;
+  const correct = quiz.answered.filter((a) => a.correct).length;
+  const correctWithHint = quiz.answered.filter((a) => a.correct && a.hinted)
+    .length;
+  finish(row, "solved", scoreBooksQuiz({ correct, correctWithHint }), now);
+}
+
+/**
+ * Runs at the top of every quiz action: an open question past its time and
+ * grace is recorded as timed out. Returns whether the row changed.
+ */
+function expireQuiz(
+  row: AttemptRow,
+  size: number,
+  now: Date,
+  limit = QUIZ_SECONDS + QUIZ_GRACE_SECONDS,
+): boolean {
+  const quiz = quizState(row.state);
+  const shown = quiz.shown;
+  if (!shown || elapsed(shown, now) <= limit) {
+    return false;
+  }
+  quiz.answered.push({
+    choice: null,
+    correct: false,
+    timedOut: true,
+    hinted: shown.removed.length > 0,
+  });
+  quiz.shown = null;
+  settleQuiz(row, quiz, size, now);
+  return true;
+}
+
+/** The verdict for a resolved question: what was chosen against the answer. */
+function quizResult(q: QuizQuestion, a: QuizState["answered"][number]) {
+  return {
+    correct: a.correct,
+    timedOut: a.timedOut,
+    answer: q.answer,
+    fact: q.fact,
+  };
+}
+
+const questionsOf = (ctx: Ctx) =>
+  (ctx.puzzle.secret as BooksQuizSecret).questions;
+
+function quizNext(ctx: Ctx): Promise<Reply> {
+  return act(ctx, (row): Outcome => {
+    const questions = questionsOf(ctx);
+    // Asking for the next question past 20 s gives the open one up: the grace is for answers in flight, and the
+    // screen's Time's up Next must not get the dead question back.
+    const changed = expireQuiz(row, questions.length, ctx.now, QUIZ_SECONDS);
+    const quiz = quizState(row.state);
+    if (row.status !== "playing") return { save: row }; // the last question just timed out
+    if (quiz.shown) {
+      // Asking again never resets the clock.
+      const verdict = {
+        question: current(questions[quiz.shown.index], quiz.shown, ctx.now),
+      };
+      return changed ? { save: row, verdict } : { verdict };
+    }
+    quiz.shown = {
+      index: quiz.answered.length,
+      shownAt: ctx.now.toISOString(),
+      removed: [],
+    };
+    row.state.quiz = quiz;
+    return {
+      save: row,
+      verdict: {
+        question: current(questions[quiz.shown.index], quiz.shown, ctx.now),
+      },
+    };
+  });
+}
+
+function quizAnswer(ctx: Ctx, index: number, choice: number): Promise<Reply> {
+  return act(ctx, (row): Outcome => {
+    const questions = questionsOf(ctx);
+    const changed = expireQuiz(row, questions.length, ctx.now);
+    const quiz = quizState(row.state);
+    // Already resolved (another tab, a retry, or it just timed out): the stored result, nothing re-scored.
+    if (index < quiz.answered.length) {
+      const verdict = quizResult(questions[index], quiz.answered[index]);
+      return changed ? { save: row, verdict } : { verdict };
+    }
+    const shown = quiz.shown;
+    if (!shown || shown.index !== index || shown.removed.includes(choice)) {
+      return { error: "bad_request" };
+    }
+    const a = {
+      choice,
+      correct: choice === questions[index].answer,
+      timedOut: false,
+      hinted: shown.removed.length > 0,
+    };
+    quiz.answered.push(a);
+    quiz.shown = null;
+    settleQuiz(row, quiz, questions.length, ctx.now);
+    return { save: row, verdict: quizResult(questions[index], a) };
+  });
+}
+
+/** 50:50 on the open question: two wrong choices removed, picked at random once and stored. */
+function quizHint(ctx: Ctx): Promise<Reply> {
+  return act(ctx, (row): Outcome => {
+    const questions = questionsOf(ctx);
+    const changed = expireQuiz(row, questions.length, ctx.now);
+    const shown = quizState(row.state).shown;
+    if (!shown) return changed ? { save: row } : { error: "bad_request" };
+    if (shown.removed.length > 0) {
+      const verdict = { removed: shown.removed };
+      return changed ? { save: row, verdict } : { verdict };
+    }
+    const q = questions[shown.index];
+    const wrong = q.choices.map((_, i) => i).filter((i) => i !== q.answer);
+    // Random, not seeded: a fixed rule would let players work out the answer.
+    const pick = wrong.splice(Math.floor(Math.random() * wrong.length), 1)[0];
+    const other = wrong[Math.floor(Math.random() * wrong.length)];
+    shown.removed = [pick, other].sort((x, y) => x - y);
+    row.hintUsed = true;
+    return { save: row, verdict: { removed: shown.removed } };
+  });
+}
+
+/** Giving up resolves every open and unseen question as wrong; the quiz still ends solved. */
+function quizGiveUp(ctx: Ctx): Promise<Reply> {
+  return act(ctx, (row): Outcome => {
+    const questions = questionsOf(ctx);
+    expireQuiz(row, questions.length, ctx.now);
+    if (row.status !== "playing") return { save: row };
+    const quiz = quizState(row.state);
+    while (quiz.answered.length < questions.length) {
+      const open = quiz.shown?.index === quiz.answered.length;
+      quiz.answered.push({
+        choice: null,
+        correct: false,
+        timedOut: false,
+        hinted: open && quiz.shown!.removed.length > 0,
+      });
+    }
+    quiz.shown = null;
+    settleQuiz(row, quiz, questions.length, ctx.now);
+    return { save: row };
+  });
+}
+
 /** The hint for this attempt; never changes the row. */
 function hintFor(kind: Kind, p: StoredPuzzle, row: AttemptRow): Hint {
   switch (kind) {
@@ -562,6 +825,8 @@ function hintFor(kind: Kind, p: StoredPuzzle, row: AttemptRow): Hint {
         : (p.public as ShelfPublic).books.map((b) => b.id);
       return shelfHint(p.secret as ShelfSecret, last);
     }
+    case "books_quiz":
+      throw new Error("books_quiz: the 50:50 is quizHint"); // routed before hintFor
   }
 }
 
@@ -606,9 +871,14 @@ async function dayView(
   now: Date,
 ): Promise<Reply> {
   const puzzles = await Promise.all(KINDS.map((k) => store.puzzle(date, k)));
-  // Today needs all five; an older day shows whatever it stored (days before the book games hold three).
+  // Today needs the five older kinds (Books Quiz is shown when stored, so a
+  // day without one still plays); an older day shows whatever it stored (days
+  // before the book games hold three).
   const found = puzzles.filter((p) => p !== null).length;
-  if (found === 0 || (date === today && found < KINDS.length)) {
+  const incomplete = KINDS.some((k, i) =>
+    k !== "books_quiz" && puzzles[i] === null
+  );
+  if (found === 0 || (date === today && incomplete)) {
     return missing(date, today);
   }
   const attempts = await Promise.all(
@@ -645,6 +915,9 @@ function kindOf(
       return "first_line";
     case "shelf_submit":
       return "shelf_order";
+    case "quiz_next":
+    case "quiz_answer":
+      return "books_quiz";
     case "hint":
     case "give_up":
       return req.kind;
@@ -687,10 +960,14 @@ export async function handle(
       return firstLineGuess(ctx, req.book);
     case "shelf_submit":
       return shelfSubmit(ctx, req.order);
+    case "quiz_next":
+      return quizNext(ctx);
+    case "quiz_answer":
+      return quizAnswer(ctx, req.index, req.choice);
     case "hint":
-      return hint(ctx);
+      return kind === "books_quiz" ? quizHint(ctx) : hint(ctx);
     case "give_up":
-      return giveUp(ctx);
+      return kind === "books_quiz" ? quizGiveUp(ctx) : giveUp(ctx);
   }
 }
 

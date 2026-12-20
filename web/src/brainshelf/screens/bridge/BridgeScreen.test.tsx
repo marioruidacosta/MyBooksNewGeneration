@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { finishChecks, playArea } from '../puzzle/finishChecks'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
 import type { ActionResult, DayView, PuzzleView } from '../../api/types'
@@ -179,4 +180,17 @@ describe('BridgeScreen', () => {
     expect(words.enabled.length).toBeGreaterThan(0)
     expect(words.enabled.every((on) => on === false)).toBe(true)
   })
+})
+
+describe('BridgeScreen arcade', () => {
+  it('wrong verdict adds the shake class; right adds pop', async () => {
+    const bridgeLink = vi.fn().mockResolvedValueOnce(link('invalid')).mockResolvedValueOnce(link('valid'))
+    renderBridge(playWith(day(bridgePuzzle()), { bridgeLink }))
+    await addWord('moon')
+    await waitFor(() => expect(playArea()).toHaveClass('bs-shake'))
+    await addWord('moon')
+    await waitFor(() => expect(playArea()).toHaveClass('bs-pop'))
+  })
+
+  finishChecks('bridge')
 })

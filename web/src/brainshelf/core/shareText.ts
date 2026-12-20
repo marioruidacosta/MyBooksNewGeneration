@@ -1,5 +1,5 @@
 import { FIRST_DAY } from './days'
-import { KINDS } from './kinds'
+import { KINDS, type Kind } from './kinds'
 import type { DayView, PuzzleView, Status } from '../api/types'
 
 export const GAME_URL = 'https://marioruidacosta.github.io/MyBooksNewGeneration/app/brainshelf'
@@ -32,6 +32,9 @@ export const DEFAULT_SHARE_LABELS: ShareLabels = {
   },
 }
 
+/** Games newer than some stored days: a day generated before Books Quiz has none and still shares. */
+const OPTIONAL: Kind[] = ['books_quiz']
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Days since FIRST_DAY, counting it as 1, from the server's date. */
@@ -42,10 +45,12 @@ export function dayNumber(date: string): number {
 /**
  * The text a player shares: number, one mark per puzzle, points, streak (signed-in only), link.
  * Marks are always in the fixed kind order, whatever order the server sent.
- * Null unless all five puzzles are present and finished, and for practice days. Never carries answers or hints.
+ * Null unless the five core puzzles (and Books Quiz, when the day has one) are present and finished, and for
+ * practice days. Never carries answers or hints.
  */
 export function shareText(day: DayView, streak: number | null, labels: ShareLabels): string | null {
-  const ordered = KINDS.map((kind) => day.puzzles.find((p) => p.kind === kind))
+  const ordered = KINDS.filter((kind) => !OPTIONAL.includes(kind) || day.puzzles.some((p) => p.kind === kind))
+    .map((kind) => day.puzzles.find((p) => p.kind === kind))
   const finished: PuzzleView[] = []
   for (const p of ordered) {
     if (!p || p.attempt.practice || p.attempt.status === 'playing') return null

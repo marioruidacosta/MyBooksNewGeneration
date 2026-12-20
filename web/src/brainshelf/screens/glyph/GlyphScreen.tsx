@@ -52,7 +52,7 @@ export function GlyphScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'
     <PuzzleChrome kind="glyph" puzzle={puzzle} date={date} busy={busy} error={error} onHint={onHint} onGiveUp={onGiveUp} onRetry={onRetry}>
       <h2>Examples</h2>
       {puzzle.public.examples.map((example, i) => (
-        <div key={i} className="glyph-pair">
+        <div key={i} className="glyph-pair bs-panel">
           <GlyphRow glyphs={example.glyphs} />
           <p>{example.english.join(' ')}</p>
         </div>
@@ -68,10 +68,10 @@ export function GlyphScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'
       {playing && (
         <>
           <h2>Your translation</h2>
-          <div className="row wrap">
-            {answer.length === 0 && <p>Tap words below to build it</p>}
+          <div className="bs-slots">
+            {answer.length === 0 && <p className="soft">Tap words below to build it</p>}
             {answer.map((word, i) => (
-              <button key={i} type="button" className="token" aria-label={`Remove ${word}`} disabled={!canEdit} onClick={() => edit(answer.filter((_, j) => j !== i))}>
+              <button key={i} type="button" className="token bs-word" aria-label={`Remove ${word}`} disabled={!canEdit} onClick={() => edit(answer.filter((_, j) => j !== i))}>
                 {word}
               </button>
             ))}
@@ -82,7 +82,7 @@ export function GlyphScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'
           <h2>Words</h2>
           <div className="row wrap">
             {puzzle.public.tiles.map((tile) => (
-              <button key={tile} type="button" className="token" disabled={!canEdit} onClick={() => edit([...answer, tile])}>
+              <button key={tile} type="button" className={answer.includes(tile) ? 'token bs-word bs-word--used' : 'token bs-word'} disabled={!canEdit} onClick={() => edit([...answer, tile])}>
                 {tile}
               </button>
             ))}

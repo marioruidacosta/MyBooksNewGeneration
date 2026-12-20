@@ -23,4 +23,12 @@ describe('AboutScreen', () => {
     expect(screen.queryByText(/sign-in/i)).toBeNull()
     expect(screen.queryByText(/LDNOOBW|nsfw_model/)).toBeNull()
   })
+
+  it('About describes Books Quiz and its timer', () => {
+    render(<AboutScreen />)
+    const quiz = screen.getByRole('heading', { name: 'Books Quiz' }).closest('section')!
+    expect(quiz).toHaveTextContent(/20 seconds/)
+    expect(quiz).toHaveTextContent(/50:50/)
+    expect(quiz).toHaveClass('bs-panel')
+  })
 })

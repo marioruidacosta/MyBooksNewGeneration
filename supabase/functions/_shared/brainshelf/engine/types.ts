@@ -3,14 +3,16 @@ export type Kind =
   | "glyph"
   | "bridge"
   | "first_line"
-  | "shelf_order";
-/** The five kinds in their fixed display order. */
+  | "shelf_order"
+  | "books_quiz";
+/** The six kinds in their fixed display order. */
 export const KINDS: readonly Kind[] = [
   "secret_rule",
   "glyph",
   "bridge",
   "first_line",
   "shelf_order",
+  "books_quiz",
 ];
 export type Difficulty = 1 | 2 | 3 | 4 | 5 | 6 | 7; // Monday 1 … Sunday 7
 export type FameTier = 1 | 2 | 3;

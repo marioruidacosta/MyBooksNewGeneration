@@ -16,6 +16,11 @@ export function puzzleChip(puzzle: PuzzleView): Chip {
     case 'gave_up':
       return { label: 'Gave up', playable: false }
     case 'playing': {
+      if (puzzle.kind === 'books_quiz') {
+        const done = attempt.quiz?.answered.length ?? 0
+        if (done === 0 && !attempt.quiz?.current) return { label: 'Play', playable: true }
+        return { label: `Continue · ${done} of ${puzzle.public.count} done`, playable: true }
+      }
       const wrong = attempt.wrongTries ?? 0
       const started = (attempt.tests?.length ?? 0) > 0 || wrong > 0 || attempt.hintUsed
       if (!started) return { label: 'Play', playable: true }

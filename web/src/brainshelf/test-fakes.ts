@@ -1,7 +1,7 @@
 import type { BoardApi } from './api/board'
 import type { BoardRow } from './api/types'
 import type { PlayApi } from './api/play'
-import type { AttemptView, DayView, PuzzleView, Status } from './api/types'
+import type { ActionResult, AttemptView, DayView, PuzzleView, QuizAnswered, QuizCurrent, Status } from './api/types'
 import { KINDS } from './core/kinds'
 import type { Kind } from './core/kinds'
 
@@ -23,6 +23,8 @@ export function puzzle(kind: Kind, status: Status = 'playing', score = 0, extra:
       return { kind, difficulty: 5, attempt: a, public: { text: 'Call me', choices: [] } }
     case 'shelf_order':
       return { kind, difficulty: 6, attempt: a, public: { books: [] } }
+    case 'books_quiz':
+      return { kind, difficulty: 2, attempt: a, public: { count: 5, kinds: ['author', 'genre', 'setting', 'author', 'award'] } }
   }
 }
 
@@ -77,4 +79,51 @@ export function playWith(day: DayView, actions: Partial<PlayApi> = {}): PlayApi 
 /** Services for a test: [play], an empty board and a fixed clock unless given. */
 export function fakeServices({ play, board = fakeBoard(), now = () => new Date('2026-12-14T20:00:00Z') }: { play: PlayApi; board?: BoardApi; now?: () => Date }) {
   return { play, board, now }
+}
+
+/**
+ * A Books Quiz server in memory, replying like brainshelf-play: [answers] are the right choices, one per question.
+ * [start] is the progress already made (e.g. an open question after a reload); new questions show [secondsLeft].
+ */
+export function fakeQuiz(answers: number[] = [0, 1, 2, 3, 0], start: { answered?: QuizAnswered[]; current?: QuizCurrent | null } = {}, secondsLeft = 20) {
+  const questions = answers.map((answer, i) => ({
+    prompt: `Question ${i + 1}?`,
+    choices: ['Alpha', 'Beta', 'Gamma', 'Delta'].map((c) => `${c} ${i + 1}`),
+    answer,
+    fact: `Fact ${i + 1}.`,
+  }))
+  const answered: QuizAnswered[] = [...(start.answered ?? [])]
+  let current: QuizCurrent | null = start.current ?? null
+  const view = (): AttemptView => {
+    const done = answered.length === questions.length
+    const score = answered.reduce((sum, q) => sum + (q.correct ? (q.hinted ? 10 : 20) : 0), 0)
+    const hintUsed = answered.some((q) => q.hinted) || (current?.removed.length ?? 0) > 0
+    return attempt(done ? 'solved' : 'playing', done ? score : 0, { hintUsed, quiz: { answered: [...answered], current } })
+  }
+  const reply = (verdict: ActionResult['verdict']): Promise<ActionResult> => Promise.resolve({ attempt: view(), verdict })
+  return {
+    questions,
+    puzzle: (): PuzzleView => ({ kind: 'books_quiz', difficulty: 2, attempt: view(), public: { count: questions.length, kinds: questions.map(() => 'author') } }),
+    quizNext: () => {
+      if (!current && answered.length < questions.length) {
+        const q = questions[answered.length]
+        current = { index: answered.length, prompt: q.prompt, choices: q.choices, secondsLeft, removed: [] }
+      }
+      return reply(current ? { type: 'quiz_question', question: current } : null)
+    },
+    quizAnswer: (_date: string, index: number, choice: number) => {
+      const q = questions[index]
+      const correct = choice === q.answer
+      answered.push({ prompt: q.prompt, choices: q.choices, choice, answer: q.answer, correct, timedOut: false, hinted: (current?.removed.length ?? 0) > 0, fact: q.fact })
+      current = null
+      return reply({ type: 'quiz_result', correct, timedOut: false, answer: q.answer, fact: q.fact })
+    },
+    hint: () => {
+      if (current && current.removed.length === 0) {
+        const wrong = [0, 1, 2, 3].filter((i) => i !== questions[current!.index].answer)
+        current = { ...current, removed: wrong.slice(0, 2) }
+      }
+      return reply(null)
+    },
+  }
 }

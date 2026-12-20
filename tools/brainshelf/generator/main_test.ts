@@ -20,6 +20,8 @@ import {
   loadShelf,
   type ShelfBook,
 } from "../../../supabase/functions/_shared/brainshelf/engine/shelf_order/catalogue.ts";
+import { loadQuizBooks } from "../../../supabase/functions/_shared/brainshelf/engine/books_quiz/catalogue.ts";
+import { generateBooksQuiz } from "../../../supabase/functions/_shared/brainshelf/engine/books_quiz/generate.ts";
 import {
   generateRange,
   type GeneratorData,
@@ -33,6 +35,7 @@ const data: GeneratorData = {
   graph,
   firstLines: await loadFirstLines("data"),
   shelf: await loadShelf("data"),
+  quiz: await loadQuizBooks("data"),
 };
 const FORBIDDEN = [
   "answer",
@@ -45,6 +48,10 @@ const FORBIDDEN = [
   "wikidata",
   "clues",
   "years",
+  "questions",
+  "bookIds",
+  "prompt",
+  "fact",
 ];
 
 class MemorySink implements PuzzleSink {
@@ -82,10 +89,10 @@ function keysIn(v: unknown, out: string[] = []): string[] {
   return out;
 }
 
-Deno.test("empty sink gets 5 kinds x 22 days", async () => {
+Deno.test("empty sink gets 6 kinds x 22 days", async () => {
   const sink = new MemorySink();
-  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 110);
-  assertEquals(sink.rows.size, 110);
+  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 132);
+  assertEquals(sink.rows.size, 132);
   assert(sink.rows.has("2027-01-03|glyph"));
   assert(!sink.rows.has("2027-01-04|glyph"));
 });
@@ -106,7 +113,7 @@ Deno.test("existing bridge row is skipped, others filled", async () => {
     secret: {},
   } as GeneratedPuzzle<unknown, unknown>;
   await sink.insert([marker]);
-  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 109);
+  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 131);
   assertEquals(sink.rows.get("2026-12-20|bridge"), marker);
   assert(sink.rows.has("2026-12-20|glyph"));
 });
@@ -122,7 +129,7 @@ Deno.test("public parts never carry secret keys (all kinds)", async () => {
       assert(!keys.includes(f), `${r.kind} ${r.date} leaks ${f}`);
     }
   }
-  assertEquals(kinds.size, 5);
+  assertEquals(kinds.size, 6);
 });
 
 Deno.test("a failing generator fails the run loudly and inserts nothing", async () => {
@@ -152,7 +159,7 @@ Deno.test("the seed key is required and must be long enough", () => {
 
 const OLD = ["secret_rule", "glyph", "bridge"] as const;
 
-Deno.test("adds only the two new kinds to days that have three", async () => {
+Deno.test("adds only the three newer kinds to days that have three", async () => {
   const sink = new MemorySink();
   const old = new MemorySink();
   await generateRange("2026-12-13", 21, old, data, K);
@@ -162,11 +169,29 @@ Deno.test("adds only the two new kinds to days that have three", async () => {
   await sink.insert(threes);
   assertEquals(sink.rows.size, 66);
   const before = new Set(sink.rows.keys());
-  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 44);
+  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 66);
   for (const [k, r] of sink.rows) {
     if (!before.has(k)) {
-      assert(r.kind === "first_line" || r.kind === "shelf_order", k);
+      assert(
+        r.kind === "first_line" || r.kind === "shelf_order" ||
+          r.kind === "books_quiz",
+        k,
+      );
     }
+  }
+});
+
+Deno.test("adds only books_quiz to days that have the other five", async () => {
+  const sink = new MemorySink();
+  const full = new MemorySink();
+  await generateRange("2026-12-13", 21, full, data, K);
+  await sink.insert(
+    [...full.rows.values()].filter((r) => r.kind !== "books_quiz"),
+  );
+  const before = new Set(sink.rows.keys());
+  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 22);
+  for (const [k, r] of sink.rows) {
+    if (!before.has(k)) assertEquals(r.kind, "books_quiz", k);
   }
 });
 
@@ -182,7 +207,7 @@ Deno.test("a stored First Line row is read, not regenerated", async () => {
   } as GeneratedPuzzle<unknown, unknown>;
   const copy = JSON.stringify(stored);
   await sink.insert([stored]);
-  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 109);
+  assertEquals(await generateRange("2026-12-13", 21, sink, data, K), 131);
   assertEquals(JSON.stringify(sink.rows.get("2026-12-15|first_line")), copy);
 });
 
@@ -232,6 +257,7 @@ const fxData = (
   graph,
   firstLines,
   shelf,
+  quiz: data.quiz,
 });
 const stored = (kind: string, date: string, secret: unknown) =>
   ({ kind, date, difficulty: 1, public: {}, secret }) as GeneratedPuzzle<
@@ -328,6 +354,49 @@ Deno.test("Shelf avoids books it generated earlier in the same run", async () =>
   assertEquals(shelfOrder(sink.rows.get(`${MONDAY}|shelf_order`)), monday);
   const got = shelfOrder(sink.rows.get(`${tuesday}|shelf_order`));
   assertFalse(got.some((id) => monday.includes(id)), got.join());
+});
+
+const quizIds = (r?: GeneratedPuzzle<unknown, unknown>) =>
+  (r!.secret as { bookIds: string[] }).bookIds;
+/** The quiz books chosen for `date` with an empty history. */
+const freeQuiz = (date: string) =>
+  generateBooksQuiz(date, data.quiz, K, new Set()).secret.bookIds;
+
+Deno.test("quiz avoids a stored quiz book 60 days back, 90 inclusive, not 91", async () => {
+  const p = freeQuiz(MONDAY);
+  for (
+    const [off, avoided] of [
+      [-60, true],
+      [-90, true],
+      [-91, false],
+      [60, true],
+      [90, true],
+      [91, false],
+    ] as const
+  ) {
+    const sink = new MemorySink();
+    await sink.insert([
+      stored("books_quiz", addDays(MONDAY, off), { questions: [], bookIds: p }),
+    ]);
+    await generateRange(MONDAY, 0, sink, data, K);
+    const got = quizIds(sink.rows.get(`${MONDAY}|books_quiz`));
+    assertEquals(got.some((id) => p.includes(id)), !avoided, `offset ${off}`);
+    if (!avoided) assertEquals(got, p);
+  }
+});
+
+Deno.test("quiz avoids books it generated earlier in the same run", async () => {
+  // The first pair of days whose quizzes would share a book without the window.
+  const day = Array.from({ length: 120 }, (_, i) => addDays(MONDAY, i)).find(
+    (d) => freeQuiz(addDays(d, 1)).some((id) => freeQuiz(d).includes(id)),
+  );
+  assert(day !== undefined, "no overlapping pair of days in 120");
+  const sink = new MemorySink();
+  await generateRange(day, 1, sink, data, K);
+  const first = quizIds(sink.rows.get(`${day}|books_quiz`));
+  assertEquals(first, freeQuiz(day));
+  const next = quizIds(sink.rows.get(`${addDays(day, 1)}|books_quiz`));
+  assertFalse(next.some((id) => first.includes(id)), next.join());
 });
 
 Deno.test("each day's shelf leaves out that day's stored First Line book, not the first day's", async () => {

@@ -1,4 +1,5 @@
 import { act, fireEvent, renderHook, screen, waitFor, within } from '@testing-library/react'
+import { finishChecks, playArea } from '../puzzle/finishChecks'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
@@ -199,4 +200,21 @@ describe('FirstLineScreen', () => {
     rerender({ p: puzzleWith({}, 'solved') })
     expect(result.current.pending).toBeNull()
   })
+})
+
+describe('FirstLineScreen arcade', () => {
+  it('wrong verdict adds the shake class; right adds pop', async () => {
+    const firstLineGuess = vi.fn()
+      .mockResolvedValueOnce(wrong(['b2'], ['Decade: 1810s']))
+      .mockResolvedValueOnce({ attempt: attempt('playing', 0, { guesses: ['b2'] }), verdict: { type: 'correct', correct: true } })
+    renderScreen(playWith(day(puzzleWith()), { firstLineGuess }))
+    for (const [text, title] of [['emma', /Emma/], ['moby', /Moby-Dick/]] as const) {
+      await search(text)
+      fireEvent.click(screen.getByRole('button', { name: title }))
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Guess' }))
+      await waitFor(() => expect(playArea()).toHaveClass(text === 'emma' ? 'bs-shake' : 'bs-pop'))
+    }
+  })
+
+  finishChecks('first_line')
 })

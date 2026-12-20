@@ -20,6 +20,14 @@ import {
 } from "../../../supabase/functions/_shared/brainshelf/engine/shelf_order/catalogue.ts";
 import { generateShelfOrder } from "../../../supabase/functions/_shared/brainshelf/engine/shelf_order/generate.ts";
 import type { ShelfSecret } from "../../../supabase/functions/_shared/brainshelf/engine/shelf_order/judge.ts";
+import {
+  loadQuizBooks,
+  type QuizBook,
+} from "../../../supabase/functions/_shared/brainshelf/engine/books_quiz/catalogue.ts";
+import {
+  type BooksQuizSecret,
+  generateBooksQuiz,
+} from "../../../supabase/functions/_shared/brainshelf/engine/books_quiz/generate.ts";
 import type {
   GeneratedPuzzle,
   Kind,
@@ -37,15 +45,17 @@ export interface PuzzleSink {
   ): Promise<{ date: string; secret: unknown }[]>;
 }
 
-/** Everything the generators read: the word graph and the two book catalogues. */
+/** Everything the generators read: the word graph and the three book catalogues. */
 export interface GeneratorData {
   graph: MemoryGraph;
   firstLines: FirstLineBook[];
   shelf: ShelfBook[];
+  quiz: QuizBook[];
 }
 
 const FIRST_LINE_WINDOW_DAYS = 180;
 const SHELF_WINDOW_DAYS = 60;
+export const QUIZ_WINDOW_DAYS = 90;
 
 const DAY_MS = 86_400_000;
 
@@ -93,6 +103,7 @@ export function readStartDay(
 
 const asFirstLine = (s: unknown) => s as Partial<FirstLineSecret> | null;
 const asShelf = (s: unknown) => s as Partial<ShelfSecret> | null;
+const asQuiz = (s: unknown) => s as Partial<BooksQuizSecret> | null;
 
 /** First Line book ids of the secrets within `window` days of `date`, `date` itself excluded. */
 function firstLineIds(
@@ -131,6 +142,22 @@ function shelfIds(
   return ids;
 }
 
+/** Quiz book ids of the secrets within `window` days of `date`, `date` itself excluded. */
+function quizIds(
+  secrets: Map<string, unknown>,
+  date: string,
+  window: number,
+): Set<string> {
+  const from = addDays(date, -window);
+  const to = addDays(date, window);
+  const ids = new Set<string>();
+  for (const [d, s] of secrets) {
+    if (d < from || d > to || d === date) continue;
+    for (const id of asQuiz(s)?.bookIds ?? []) ids.add(id);
+  }
+  return ids;
+}
+
 /** Logs one line with the number of stored secrets that cannot be used as history. */
 function warnMalformed(
   kind: Kind,
@@ -151,7 +178,8 @@ function warnMalformed(
  * secret seed key. Dates are handled in order, First Line before Shelf Order:
  * First Line avoids books within 180 days either side, Shelf Order books
  * within 60 days either side (the date itself excluded), and the day's First
- * Line book. Stored and just-generated puzzles both count. Any generator error
+ * Line book; Books Quiz books within 90 days either side. Stored and
+ * just-generated puzzles both count. Any generator error
  * propagates before anything is inserted, so a bad day fails the run.
  */
 export async function generateRange(
@@ -161,7 +189,7 @@ export async function generateRange(
   data: GeneratorData,
   key: string,
 ): Promise<number> {
-  const { graph, firstLines, shelf } = data;
+  const { graph, firstLines, shelf, quiz } = data;
   const words = [...graph.common].sort();
   const last = addDays(today, days);
   const have = await sink.existing(today, last);
@@ -169,6 +197,8 @@ export async function generateRange(
   const firstTo = addDays(last, FIRST_LINE_WINDOW_DAYS);
   const shelfFrom = addDays(today, -SHELF_WINDOW_DAYS);
   const shelfTo = addDays(last, SHELF_WINDOW_DAYS);
+  const quizFrom = addDays(today, -QUIZ_WINDOW_DAYS);
+  const quizTo = addDays(last, QUIZ_WINDOW_DAYS);
   const toMap = (rows: { date: string; secret: unknown }[]) =>
     new Map(rows.map((r) => [r.date, r.secret]));
   const firstSecrets = toMap(
@@ -176,6 +206,9 @@ export async function generateRange(
   );
   const shelfSecrets = toMap(
     await sink.secrets("shelf_order", shelfFrom, shelfTo),
+  );
+  const quizSecrets = toMap(
+    await sink.secrets("books_quiz", quizFrom, quizTo),
   );
   warnMalformed(
     "first_line",
@@ -187,6 +220,11 @@ export async function generateRange(
     shelfSecrets,
     (s) =>
       Array.isArray(asShelf(s)?.order) && Array.isArray(asShelf(s)?.wikidata),
+  );
+  warnMalformed(
+    "books_quiz",
+    quizSecrets,
+    (s) => Array.isArray(asQuiz(s)?.bookIds),
   );
   const rows: GeneratedPuzzle<unknown, unknown>[] = [];
   for (let i = 0; i <= days; i++) {
@@ -213,6 +251,12 @@ export async function generateRange(
       if (typeof wikidata === "string") sameDay.add(wikidata);
       const p = generateShelfOrder(date, shelf, key, avoid, sameDay);
       shelfSecrets.set(date, p.secret);
+      rows.push(p);
+    }
+    if (!have.has(`${date}|books_quiz`)) {
+      const avoid = quizIds(quizSecrets, date, QUIZ_WINDOW_DAYS);
+      const p = generateBooksQuiz(date, quiz, key, avoid);
+      quizSecrets.set(date, p.secret);
       rows.push(p);
     }
   }
@@ -275,6 +319,7 @@ async function main(): Promise<number> {
     graph: await loadGraph("data"),
     firstLines: await loadFirstLines("data"),
     shelf: await loadShelf("data"),
+    quiz: await loadQuizBooks("data"),
   };
   const now = new Date();
   let start: string;

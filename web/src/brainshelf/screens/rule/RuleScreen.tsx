@@ -10,7 +10,7 @@ const MAX_TESTS = 50
 
 function ItemList({ items }: { items: { item: string; fits: boolean }[] }) {
   return (
-    <ul className="plain-list">
+    <ul className="bs-chips">
       {items.map((t, i) => (
         <ItemLine key={`${i}-${t.item}`} fits={t.fits} item={t.item} />
       ))}
@@ -97,7 +97,7 @@ export function RuleScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'s
       )}
       {playing && !classifying && (
         <div className="row">
-          <button type="button" className="btn btn-outline" onClick={() => setClassifying(true)}>I know it</button>
+          <button type="button" className="btn btn-outline" onClick={() => setClassifying(true)}>I know the rule <span aria-hidden="true">→</span></button>
         </div>
       )}
       {playing && classifying && (
@@ -107,8 +107,8 @@ export function RuleScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'s
             <div key={`${i}-${check}`} className="fieldset" role="group" aria-label={check}>
               <p>{check}</p>
               <div className="row">
-                <button type="button" className="token" aria-pressed={chosen[i] === true} disabled={busy} onClick={() => answer(i, true)}>Fits</button>
-                <button type="button" className="token" aria-pressed={chosen[i] === false} disabled={busy} onClick={() => answer(i, false)}>Doesn't fit</button>
+                <button type="button" className="token bs-yes" aria-pressed={chosen[i] === true} disabled={busy} onClick={() => answer(i, true)}>Fits</button>
+                <button type="button" className="token bs-no" aria-pressed={chosen[i] === false} disabled={busy} onClick={() => answer(i, false)}>Doesn't fit</button>
               </div>
             </div>
           ))}

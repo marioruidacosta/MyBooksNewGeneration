@@ -1,11 +1,10 @@
 import { Link, useParams } from '@tanstack/react-router'
 import { ErrorBanner } from '../../app/ErrorBanner'
-import { KindIcon } from '../../app/kinds'
-import { KIND_STYLE } from '../../app/kindStyle'
+import { useMotion } from '../../arcade/motion'
 import { useBrainshelf } from '../../services'
 import { pastDays, todayUtc, weekdayLabel } from '../../core/days'
 import { KINDS } from '../../core/kinds'
-import { DayCards, ProgressRing } from './DayCards'
+import { DayBoard, MiniTiles, PointsBar } from './DayCards'
 import { useDay } from './useDay'
 
 /** Every past day since the first day, newest first; a past day's puzzles score nothing. */
@@ -21,18 +20,11 @@ export function PracticeScreen() {
       <p className="soft">Replay any earlier day. Practice scores nothing.</p>
       {days.length === 0 && <p>No earlier days yet. Come back tomorrow.</p>}
       {days.map((date) => (
-        <section key={date} className="card">
+        <section key={date} className="bs-panel bs-practice-day">
           <h2>
             <Link to="/brainshelf/practice/$date" params={{ date }}>{`${weekdayLabel(date)}, ${date}`}</Link>
           </h2>
-          <div className="row wrap">
-            {KINDS.map((kind) => (
-              <Link key={kind} to="/brainshelf/play/$date/$kind" params={{ date, kind }} className="chip chip-link">
-                <KindIcon kind={kind} size={18} />
-                {KIND_STYLE[kind].title}
-              </Link>
-            ))}
-          </div>
+          <MiniTiles date={date} kinds={KINDS} />
         </section>
       ))}
     </main>
@@ -43,6 +35,7 @@ export function PracticeScreen() {
 export function PracticeDayScreen() {
   const { date = '' } = useParams({ strict: false })
   const { day, error, loading, refresh } = useDay(date)
+  const motion = useMotion()
   const puzzles = day?.puzzles ?? []
   const done = puzzles.filter((p) => p.attempt.status !== 'playing').length
   return (
@@ -54,11 +47,9 @@ export function PracticeDayScreen() {
       {error && <ErrorBanner error={error} onRetry={refresh} />}
       {loading && !day && !error && <p role="status" className="center soft">Loading…</p>}
       {day && puzzles.length > 0 && (
-        <div className="today-hero">
-          <ProgressRing done={done} total={puzzles.length} />
-        </div>
+        <PointsBar share={(100 * done) / puzzles.length} caption={`Practice · ${done} of ${puzzles.length} done`} motion={motion} />
       )}
-      {day && <DayCards date={date} puzzles={puzzles} />}
+      {day && <DayBoard date={date} puzzles={puzzles} motion={motion} />}
     </main>
   )
 }

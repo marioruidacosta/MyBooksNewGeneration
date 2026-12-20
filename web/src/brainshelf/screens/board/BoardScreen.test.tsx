@@ -122,4 +122,17 @@ describe('BoardScreen', () => {
     await screen.findByText('@ada')
     expect(screen.queryByRole('button', { name: /community profile/ })).not.toBeInTheDocument()
   })
+
+  it('board rows render as tiles with rank, @username and score', async () => {
+    renderBoard()
+    const podium = await screen.findByRole('list', { name: 'Podium' })
+    expect(within(podium).getAllByRole('listitem').map((p) => p.className)).toEqual([
+      expect.stringContaining('bs-step--1'), expect.stringContaining('bs-step--2'), expect.stringContaining('bs-step--3'),
+    ])
+    const rest = within(screen.getByRole('list', { name: 'Ranking' })).getAllByRole('listitem')
+    expect(rest[0]).toHaveClass('bs-rowtile')
+    expect(rest[0]).toHaveTextContent('4')
+    expect(rest[0]).toHaveTextContent('@dora')
+    expect(rest[0]).toHaveTextContent('96 pts')
+  })
 })

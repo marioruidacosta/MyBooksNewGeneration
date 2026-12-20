@@ -49,3 +49,11 @@ export function scoreShelfOrder(
   const base = 120 - 20 * r.tries;
   return Math.round(r.hintUsed ? base * 0.7 : base);
 }
+
+/** Books Quiz: 20 per right answer, 10 if the 50:50 hint was used on it; at most 100. */
+export function scoreBooksQuiz(
+  r: { correct: number; correctWithHint: number },
+): number {
+  const hinted = Math.max(0, Math.min(r.correctWithHint, r.correct));
+  return Math.min(100, 20 * (r.correct - hinted) + 10 * hinted);
+}

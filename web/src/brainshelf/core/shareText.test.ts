@@ -16,7 +16,9 @@ const attempt = (status: Status, score = 0, practice = false): AttemptView => ({
   status, practice, score, hintUsed: true,
 })
 
-/** Five puzzles in the backend's order; the Secret Rule attempt is given, the others default to solved. */
+const FIVE = KINDS.filter((k) => k !== 'books_quiz')
+
+/** A five-puzzle day (before Books Quiz) in the backend's order; the Secret Rule attempt is given, the others default to solved. */
 function day(
   date: string,
   rule: AttemptView,
@@ -26,8 +28,12 @@ function day(
   shelf = attempt('solved'),
 ): DayView {
   const attempts = [rule, glyph, bridge, firstLine, shelf]
-  return { date, puzzles: KINDS.map((kind, i) => ({ kind, attempt: attempts[i] }) as unknown as PuzzleView) }
+  return { date, puzzles: FIVE.map((kind, i) => ({ kind, attempt: attempts[i] }) as unknown as PuzzleView) }
 }
+
+/** The same day with a Books Quiz attempt added last. */
+const withQuiz = (d: DayView, quiz: AttemptView): DayView =>
+  ({ ...d, puzzles: [...d.puzzles, { kind: 'books_quiz', attempt: quiz } as unknown as PuzzleView] })
 
 describe('shareText', () => {
   it('first day is number 1', () => {
@@ -58,6 +64,12 @@ describe('shareText', () => {
     expect(shareText({ date: full.date, puzzles: full.puzzles.slice(0, 4) }, null, labels)).toBeNull()
     // An old three-puzzle day is practice, never shared.
     expect(shareText({ date: full.date, puzzles: full.puzzles.slice(0, 3) }, null, labels)).toBeNull()
+  })
+
+  it('share text has six squares on a six-puzzle day, and waits for the quiz', () => {
+    const five = day('2026-12-21', attempt('solved', 10))
+    expect(shareText(withQuiz(five, attempt('solved', 60)), null, labels)).toBe('Brainshelf #10 VVVVVV 70 pts\nhttps://example.test/')
+    expect(shareText(withQuiz(five, attempt('playing')), null, labels)).toBeNull()
   })
 
   it('no streak when anonymous', () => {

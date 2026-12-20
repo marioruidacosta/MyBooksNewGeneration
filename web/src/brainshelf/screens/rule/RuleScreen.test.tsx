@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { finishChecks, playArea } from '../puzzle/finishChecks'
 import { describe, expect, it, vi } from 'vitest'
 import { GameError } from '../../api/play'
 import type { ActionResult, DayView, PuzzleView } from '../../api/types'
@@ -47,7 +48,7 @@ describe('RuleScreen', () => {
     const result: ActionResult = { attempt: attempt('solved', 100), verdict: { type: 'correct', correct: true } }
     const ruleClassify = vi.fn().mockResolvedValue(result)
     renderRule(playWith(day(rulePuzzle()), { ruleClassify }))
-    fireEvent.click(await screen.findByRole('button', { name: 'I know it' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I know the rule' }))
     const submit = screen.getByRole('button', { name: 'Submit answers' })
     expect(submit).toBeDisabled()
     const fits = screen.getAllByRole('button', { name: 'Fits' })
@@ -137,7 +138,7 @@ describe('RuleScreen', () => {
       verdict: { type: 'correct', correct: true },
     })
     renderRule(playWith(day(rulePuzzle()), { ruleClassify }))
-    fireEvent.click(await screen.findByRole('button', { name: 'I know it' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I know the rule' }))
     fireEvent.click(screen.getAllByRole('button', { name: 'Fits' })[0])
     fireEvent.click(screen.getAllByRole('button', { name: 'Fits' })[1])
     fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
@@ -148,4 +149,32 @@ describe('RuleScreen', () => {
     expect(await screen.findByText('Solved')).toBeInTheDocument()
     expect(ruleClassify).toHaveBeenLastCalledWith(DATE, [true, false])
   })
+})
+
+describe('RuleScreen arcade', () => {
+  it('wrong verdict adds the shake class; right adds pop', async () => {
+    const ruleClassify = vi.fn()
+      .mockResolvedValueOnce({ attempt: attempt(), verdict: { type: 'correct', correct: false } })
+      .mockResolvedValueOnce({ attempt: attempt(), verdict: { type: 'correct', correct: true } })
+    renderRule(playWith(day(rulePuzzle()), { ruleClassify }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I know the rule' }))
+    for (const fits of screen.getAllByRole('button', { name: 'Fits' })) fireEvent.click(fits)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-shake'))
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
+    await waitFor(() => expect(playArea()).toHaveClass('bs-pop'))
+    expect(playArea()).not.toHaveClass('bs-shake')
+  })
+
+  it('finishing the game in this visit throws confetti', async () => {
+    const ruleClassify = vi.fn().mockResolvedValue({ attempt: attempt('solved', 100), verdict: { type: 'correct', correct: true } })
+    renderRule(playWith(day(rulePuzzle()), { ruleClassify }))
+    fireEvent.click(await screen.findByRole('button', { name: 'I know the rule' }))
+    for (const fits of screen.getAllByRole('button', { name: 'Fits' })) fireEvent.click(fits)
+    fireEvent.click(screen.getByRole('button', { name: 'Submit answers' }))
+    expect(await screen.findByText('+100')).toBeInTheDocument()
+    expect(document.querySelector('.bs-confetti')).not.toBeNull()
+  })
+
+  finishChecks('secret_rule')
 })

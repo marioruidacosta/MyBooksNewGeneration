@@ -1,7 +1,7 @@
 -- pgTAP tests for Brainshelf inside Libravio (2026122001_brainshelf.sql). Run with `supabase test db` (CI only).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(7);
+select plan(9);
 
 -- ana is the caller (public). bruno public, carla friends-only and ana's friend, dora friends-only stranger,
 -- eve public but blocked by ana, frank has no community profile. Each solved today's Glyph.
@@ -59,6 +59,11 @@ reset role;
 delete from auth.users where id = 'b2222222-2222-2222-2222-222222222222';
 select is((select count(*)::int from brainshelf.attempts where user_id = 'b2222222-2222-2222-2222-222222222222'), 0,
   'deleting_user_deletes_attempts');
+
+select lives_ok($$insert into brainshelf.puzzles (date, kind, difficulty, public, secret)
+  values ('2026-12-21', 'books_quiz', 1, '{}', '{}')$$, 'books_quiz_is_a_kind');
+select throws_ok($$insert into brainshelf.puzzles (date, kind, difficulty, public, secret)
+  values ('2026-12-21', 'chess', 1, '{}', '{}')$$, '23514', null, 'unknown_kind_is_refused');
 
 select * from finish();
 rollback;

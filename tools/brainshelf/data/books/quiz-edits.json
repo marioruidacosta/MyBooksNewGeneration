@@ -1,0 +1,7 @@
+{
+  "dropFacts": {},
+  "broadGenres": ["novel", "fiction", "literary work", "literature", "prose", "written work", "book", "narrative", "fiction literature", "literary fiction", "novella", "short story", "poetry", "poem", "serialized fiction"],
+  "badSettings": ["Earth", "world", "Universe"],
+  "renames": {},
+  "badAwardPatterns": ["\\b100\\b", "Top \\d+", "Books of the Century", "Greatest Hits", "Book Club", "Big Read", "Notable Books", "Hall of Fame", "\\bBest Novels\\b", "Nobel Prize", "Audie Awards", "Goodreads"]
+}
