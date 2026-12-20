@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/copy-brainshelf-words.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/copy-brainshelf-words.mjs",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "news": "vite-node scripts/news/build-news.ts --",

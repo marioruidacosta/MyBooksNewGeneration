@@ -8,6 +8,8 @@ on:
     paths:
       - 'web/**'
       - 'docs/**'
+      - 'tools/brainshelf/data/bridge/words.txt'
+      - 'tools/brainshelf/data/common-words.txt'
       - '.github/pages/**'
       - '.github/workflows/web-pages.yml'
   workflow_dispatch:
