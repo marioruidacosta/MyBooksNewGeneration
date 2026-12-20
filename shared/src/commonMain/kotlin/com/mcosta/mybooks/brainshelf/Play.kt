@@ -217,7 +217,15 @@ object PuzzleViewSerializer : KSerializer<PuzzleView> {
 object PlayJson {
     val json: Json = Json { ignoreUnknownKeys = true }
 
-    fun day(text: String): DayView = json.decodeFromString(DayView.serializer(), text)
+    private val knownKinds = Kind.entries.map { json.encodeToJsonElement(Kind.serializer(), it).jsonPrimitive.content }.toSet()
+
+    /** Puzzles of a kind this app version does not know (a newer game) are left out, so the rest of the day still loads. */
+    fun day(text: String): DayView {
+        val o = json.parseToJsonElement(text) as? JsonObject ?: throw SerializationException("day is not an object")
+        val puzzles = o["puzzles"] as? JsonArray ?: throw SerializationException("missing puzzles")
+        val known = JsonArray(puzzles.filter { p -> ((p as? JsonObject)?.get("kind") as? JsonPrimitive)?.contentOrNull.let { it == null || it in knownKinds } })
+        return json.decodeFromJsonElement(DayView.serializer(), JsonObject(o + ("puzzles" to known)))
+    }
 
     /**
      * The reply carries no verdict tag, so the verdict shape follows the request [action].

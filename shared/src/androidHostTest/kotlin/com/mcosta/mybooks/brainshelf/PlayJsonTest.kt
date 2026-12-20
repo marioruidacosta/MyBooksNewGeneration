@@ -81,6 +81,16 @@ class PlayJsonTest {
         assertEquals(3, PlayJson.day(extended).puzzles.size)
     }
 
+    @Test fun `a day skips puzzles of a kind this app does not know`() {
+        val obj = Json.parseToJsonElement(fixture("today.json")).jsonObject
+        val unknown = Json.parseToJsonElement(
+            """{"kind":"books_quiz","difficulty":3,"public":{"count":5},"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false}}""",
+        )
+        val puzzles = kotlinx.serialization.json.JsonArray(obj["puzzles"]!!.let { it as kotlinx.serialization.json.JsonArray } + unknown)
+        val d = PlayJson.day(JsonObject(obj + ("puzzles" to puzzles)).toString())
+        assertEquals(listOf(PuzzleView.SecretRule::class, PuzzleView.Glyph::class, PuzzleView.Bridge::class), d.puzzles.map { it::class })
+    }
+
     @Test fun `malformed verdicts throw SerializationException`() {
         val head = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false}"""
         for ((action, verdict) in listOf(
