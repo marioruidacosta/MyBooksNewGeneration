@@ -694,6 +694,7 @@ describe('seeing a shelf as covers', () => {
   afterEach(() => {
     localStorage.removeItem('mybooks.shelfView')
     localStorage.removeItem('mybooks.shelfDividers')
+    sessionStorage.clear()
   })
   const shelf = (onOpenBook: (id: string) => void = () => {}) => render(
     <ToastContext.Provider value={toast}>
@@ -721,6 +722,32 @@ describe('seeing a shelf as covers', () => {
     expect(flow).toHaveTextContent('2 / 3')
     await user.click(screen.getByRole('button', { name: 'Open Ensaio sobre a Cegueira' }))
     expect(open).toHaveBeenCalledWith('Ensaio sobre a Cegueira')
+  })
+
+  it('coverFlowComesBackToTheBookYouOpened', async () => {
+    const user = userEvent.setup()
+    fill()
+    const { unmount } = shelf()
+    await user.click(screen.getByRole('button', { name: 'Cover Flow' }))
+    await user.click(screen.getByRole('button', { name: 'Next cover' }))
+    await user.click(screen.getByRole('button', { name: 'Next cover' }))
+    await user.click(screen.getByRole('button', { name: 'Open Os Maias' }))
+    unmount()
+    shelf()
+    const flow = screen.getByRole('region', { name: 'Cover Flow' })
+    expect(flow).toHaveTextContent('3 / 3')
+    expect(screen.getByRole('button', { name: 'Open Os Maias' })).toHaveFocus()
+  })
+
+  it('theCurvedShelfComesBackToTheBookYouOpened', async () => {
+    const user = userEvent.setup()
+    fill()
+    const { unmount } = shelf()
+    await user.click(screen.getByRole('button', { name: 'Curved shelf' }))
+    await user.click(screen.getByRole('button', { name: 'Ensaio sobre a Cegueira, José Saramago' }))
+    unmount()
+    shelf()
+    expect(screen.getByRole('button', { name: 'Ensaio sobre a Cegueira, José Saramago' })).toHaveFocus()
   })
 
   it('theCurvedShelfKeepsTheShelfOrderOrSplitsByLetter', async () => {

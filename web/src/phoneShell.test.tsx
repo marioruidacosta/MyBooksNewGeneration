@@ -9,7 +9,7 @@ const h = vi.hoisted(() => ({ signOut: vi.fn(() => Promise.resolve({ error: null
 vi.mock('./supabase', () => ({
   supabase: {
     auth: {
-      getSession: () => Promise.resolve({ data: { session: { user: { id: 'u1' } } }, error: null }),
+      getSession: () => Promise.resolve({ data: { session: { user: { id: 'u1', email: 'ana@example.com' } } }, error: null }),
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
       signOut: h.signOut,
     },
@@ -82,6 +82,9 @@ describe('the phone layout', () => {
     expect(within(menu).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
       'Physical library', 'Book news', 'Quotes', 'Import', 'Tidy up',
     ])
+    // Who is signed in is the top bar's picture; the sheet starts straight with its pages.
+    expect(menu.firstElementChild).toHaveTextContent('Physical library')
+    expect(menu).not.toHaveTextContent('ana@example.com')
     // Then the theme, then signing out, last.
     const theme = within(menu).getByText('Theme')
     const signOut = within(menu).getByRole('button', { name: 'Sign out' })
@@ -165,18 +168,21 @@ describe('the phone layout', () => {
     await vi.waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Book news' })).toHaveFocus())
   })
 
-  it('theSearchSitsBesideSaved', async () => {
+  it('theSearchTheBellAndThePictureSitTogether', async () => {
     for (const phone of [true, false]) {
       setPhone(phone)
       const { unmount } = render(<App createApi={() => api} />)
       const search = await screen.findByRole('button', { name: /Jump to a book/ })
       const tools = search.closest('.app-bar__tools')
       expect(tools).not.toBeNull()
-      expect(tools).toContainElement(screen.getByText('Saved'))
-      // Jump, then the bell, then Saved.
+      // Jump, then the bell, then the picture; all is well, so no "Saved" between them.
       const bell = within(tools as HTMLElement).getByRole('button', { name: /^Notifications/ })
+      const me = within(tools as HTMLElement).getByRole('button', { name: /^Your account/ })
       expect(search.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(bell.compareDocumentPosition(screen.getByText('Saved')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(bell.compareDocumentPosition(me) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(screen.queryByText('Saved')).not.toBeInTheDocument()
+      // The theme, on a wide screen, comes after them.
+      if (!phone) expect(tools).not.toContainElement(screen.getByLabelText('Theme'))
       unmount()
     }
   })

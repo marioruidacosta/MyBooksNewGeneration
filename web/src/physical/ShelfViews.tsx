@@ -46,10 +46,36 @@ function centre(box: HTMLElement | null, child: Element | null | undefined) {
   box.scrollTo?.({ left: child.offsetLeft + child.offsetWidth / 2 - box.clientWidth / 2, behavior: 'smooth' })
 }
 
+const PLACE_KEY = 'mybooks.shelfAt.'
+
+/** The book last opened from [place]'s covers in this tab, so coming back from it shows that book again. */
+function lastOpened(place: string): string | null {
+  try { return sessionStorage.getItem(PLACE_KEY + place) } catch { return null }
+}
+
+function remember(place: string, id: string) {
+  try { sessionStorage.setItem(PLACE_KEY + place, id) } catch { /* storage blocked: back at the first book */ }
+}
+
+/** On the way back from a book: that book in the middle of [box] at once, with the focus on it. */
+function useReturnTo(box: React.RefObject<HTMLDivElement | null>, place: string) {
+  useLayoutEffect(() => {
+    const id = lastOpened(place)
+    const el = box.current
+    const child = [...(el?.querySelectorAll<HTMLElement>('[data-book]') ?? [])].find((c) => c.dataset.book === id)
+    if (!el || !child) return
+    el.scrollLeft = child.offsetLeft + child.offsetWidth / 2 - el.clientWidth / 2
+    child.focus({ preventScroll: true })
+    // Only when the view first shows: later the reader's own scrolling leads.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+}
+
 /** One cover at a time, full width; the ones beside it turn away. Swipe, or use the arrows, cover by cover. */
-export function CoverFlow({ books, onOpen }: { books: Book[]; onOpen: (id: string) => void }) {
+export function CoverFlow({ books, place, onOpen }: { books: Book[]; place: string; onOpen: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(() => Math.max(0, books.findIndex((b) => b.id === lastOpened(place))))
+  useReturnTo(box, place)
   const at = Math.min(index, Math.max(0, books.length - 1))
   useDepth(box, (el, d) => {
     // A slide is about two thirds of the box: one slide away is about d = 1.3.
@@ -99,10 +125,15 @@ export function CoverFlow({ books, onOpen }: { books: Book[]; onOpen: (id: strin
             key={b.id}
             type="button"
             data-depth=""
+            data-book={b.id}
             className="cover-flow__slide"
             aria-label={i === at ? `Open ${b.title}` : `Show ${b.title}`}
             tabIndex={i === at ? 0 : -1}
-            onClick={() => (i === at ? onOpen(b.id) : go(i))}
+            onClick={() => {
+              if (i !== at) return go(i)
+              remember(place, b.id)
+              onOpen(b.id)
+            }}
           >
             <CoverImage book={b} />
           </button>
@@ -122,8 +153,9 @@ export function CoverFlow({ books, onOpen }: { books: Book[]; onOpen: (id: strin
 }
 
 /** The shelf as an arc: the covers in the middle face you, the ones toward the ends fold in like an accordion. */
-export function CurvedShelf({ items, onOpen }: { items: ShelfItem[]; onOpen: (id: string) => void }) {
+export function CurvedShelf({ items, place, onOpen }: { items: ShelfItem[]; place: string; onOpen: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null)
+  useReturnTo(box, place)
   useDepth(box, (el, d, px) => {
     // Accordion: the book in the middle stands flat; within about one book of it, the others fold in steeply and step
     // aside to make room for it. Toward the ends the shelf curves away.
@@ -146,9 +178,13 @@ export function CurvedShelf({ items, onOpen }: { items: ShelfItem[]; onOpen: (id
               key={item.book.id}
               type="button"
               data-depth=""
+              data-book={item.book.id}
               className="curved-shelf__book"
               aria-label={item.book.authors ? `${item.book.title}, ${item.book.authors}` : item.book.title}
-              onClick={() => onOpen(item.book.id)}
+              onClick={() => {
+                remember(place, item.book.id)
+                onOpen(item.book.id)
+              }}
               onFocus={(e) => centre(box.current, e.currentTarget)}
             >
               <CoverImage book={item.book} />

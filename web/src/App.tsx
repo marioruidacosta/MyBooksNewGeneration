@@ -199,12 +199,13 @@ function Shell() {
             </nav>
           )}
           <div className="app-bar__tools">
+            {/* First, so the empty "all saved" status leaves the search, the bell and the picture side by side. */}
+            <SaveBadge store={store} />
             <Jump store={store} compact={phone} />
             <NoticesBell />
-            <SaveBadge store={store} />
+            <MeButton onSignOut={() => void signOut()} wide={!phone} />
           </div>
           {!phone && <ThemeSwitch />}
-          <MeButton onSignOut={() => void signOut()} wide={!phone} />
         </header>
       )}
       {store && <InstallHint />}
