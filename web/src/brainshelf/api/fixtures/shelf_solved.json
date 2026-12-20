@@ -1,0 +1,1 @@
+{"attempt":{"status":"solved","practice":false,"score":100,"hintUsed":false,"tries":[],"explanation":{"kind":"shelf_order","books":[{"id":"a","title":"A","author":"X","year":1800},{"id":"b","title":"B","author":"Y","year":1900}]}},"verdict":{"correct":true,"positions":[true,true]}}

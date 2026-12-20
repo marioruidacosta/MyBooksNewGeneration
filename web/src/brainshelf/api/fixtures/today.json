@@ -1,0 +1,145 @@
+{
+ "date": "2026-12-12",
+ "puzzles": [
+  {
+   "kind": "secret_rule",
+   "difficulty": 6,
+   "public": {
+    "domain": "word",
+    "examples": [
+     {
+      "fits": false,
+      "item": "col"
+     },
+     {
+      "fits": true,
+      "item": "envy"
+     },
+     {
+      "fits": true,
+      "item": "loss"
+     }
+    ],
+    "checkItems": [
+     "fix",
+     "ceramics",
+     "swear",
+     "berry",
+     "moss"
+    ]
+   },
+   "attempt": {
+    "status": "playing",
+    "practice": false,
+    "score": 0,
+    "hintUsed": false,
+    "tests": []
+   }
+  },
+  {
+   "kind": "glyph",
+   "difficulty": 6,
+   "public": {
+    "tiles": [
+     "fast",
+     "queen",
+     "finds",
+     "not",
+     "likes",
+     "cow",
+     "lion"
+    ],
+    "target": [
+     8385,
+     10275,
+     66754,
+     793096
+    ],
+    "examples": [
+     {
+      "glyphs": [
+       1293,
+       399370,
+       10424,
+       793096,
+       65543
+      ],
+      "english": [
+       "old",
+       "queen",
+       "not",
+       "likes",
+       "fox"
+      ]
+     },
+     {
+      "glyphs": [
+       8385,
+       35620,
+       168450,
+       10275
+      ],
+      "english": [
+       "lion",
+       "finds",
+       "brown",
+       "cow"
+      ]
+     },
+     {
+      "glyphs": [
+       399370,
+       35620,
+       10424,
+       10275
+      ],
+      "english": [
+       "lion",
+       "likes",
+       "old",
+       "cow"
+      ]
+     },
+     {
+      "glyphs": [
+       8385,
+       10424,
+       793096,
+       66754,
+       10275
+      ],
+      "english": [
+       "old",
+       "queen",
+       "finds",
+       "fast",
+       "cow"
+      ]
+     }
+    ]
+   },
+   "attempt": {
+    "status": "playing",
+    "practice": false,
+    "score": 0,
+    "hintUsed": false,
+    "wrongTries": 0
+   }
+  },
+  {
+   "kind": "bridge",
+   "difficulty": 6,
+   "public": {
+    "start": "ants",
+    "target": "ban",
+    "maxLinks": 4
+   },
+   "attempt": {
+    "status": "playing",
+    "practice": false,
+    "score": 0,
+    "hintUsed": false
+   }
+  }
+ ]
+}
