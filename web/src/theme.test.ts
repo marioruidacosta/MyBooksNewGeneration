@@ -82,6 +82,11 @@ describe('phone layout rules', () => {
 
   const PHONE = '@media (max-width: 52rem), (pointer: coarse) and (max-height: 30rem) {'
 
+  it('coverFlowCoversLeaveRoomAroundThem', () => {
+    // A fifth smaller than the first cut (64cqw, 22rem, 38vh): the cover in front no longer fills the page.
+    expect(css).toMatch(/\.cover-flow__track \{[^}]*--slide:\s*min\(52cqw, 18rem, 30vh\)/)
+  })
+
   it('keepsTheSearchTheBellAndThePictureClose', () => {
     // The bar's tools sit close together; on a phone the owl and name take the free space, pushing them right.
     expect(css).toMatch(/\.app-bar__tools \{[^}]*display:\s*flex;[^}]*gap:\s*0\.25rem/)
