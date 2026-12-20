@@ -2,8 +2,9 @@ import { chooseBrainshelfLook } from './appearance'
 import { useBrainshelfLook } from './useBrainshelfLook'
 
 /**
- * The Brainshelf look, next to the theme: the arcade (always dark, the default) or the chosen theme's colours. The top
- * bar has no room for the words, so they show only where asked ([showLabel]); the select is named either way.
+ * The Brainshelf look: the arcade (always dark, the default) or the chosen theme's colours. On a phone it sits next to
+ * Theme in More, with its words ([showLabel]); on a computer at the end of Brainshelf's tabs, where the select's own
+ * choices say enough. The select is named either way.
  */
 export function BrainshelfLookSwitch({ className = 'look-switch', showLabel = false }: { className?: string; showLabel?: boolean }) {
   const look = useBrainshelfLook()
