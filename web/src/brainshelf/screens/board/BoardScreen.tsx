@@ -28,7 +28,7 @@ function Podium({ podium }: { podium: BoardRow[] }) {
       {podium.map((row, i) => {
         const place = PLACE_LABELS[Math.min(Math.max(row.rank, 1), 3) - 1]
         return (
-          <li key={row.userId} className={`podium-place${row.isMe ? ' me' : ''}`}>
+          <li key={row.userId} className={`podium-place bs-step bs-step--${Math.min(Math.max(row.rank, 1), 3)}${row.isMe ? ' me' : ''}`}>
             <RingedAvatar row={row} size={PODIUM_SIZES[i]} label={row.isMe ? `${place}, you` : place} />
             <span className="podium-name name">@{row.username}</span>
             <strong>{`${row.score} pts`}</strong>
@@ -42,7 +42,7 @@ function Podium({ podium }: { podium: BoardRow[] }) {
 
 function BoardRowItem({ row }: { row: BoardRow }) {
   return (
-    <li className={`board-row${row.isMe ? ' me' : ''}`}>
+    <li className={`board-row bs-rowtile${row.isMe ? ' me' : ''}`}>
       <span className="board-rank">{row.rank}</span>
       <RingedAvatar row={row} size={40} label={`${row.displayName}'s picture`} />
       <span className="board-name">

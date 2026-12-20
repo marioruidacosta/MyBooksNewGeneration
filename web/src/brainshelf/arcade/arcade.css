@@ -265,6 +265,26 @@
 .brainshelf .bs-timer--low .bs-timer__fill { stroke: var(--wrong); }
 .brainshelf .bs-timer__n { font-weight: 900; font-variant-numeric: tabular-nums; }
 
+/* ---- Board and About ---- */
+.brainshelf.bs-arcade .tabs { border-bottom: 0; gap: 6px; background: rgb(255 255 255 / 0.08); border-radius: 14px; padding: 4px; }
+.brainshelf.bs-arcade .tab { border-radius: 10px; border-bottom: 0; font-weight: 800; }
+.brainshelf.bs-arcade .tab[aria-selected='true'] { background: var(--gold); color: var(--on-accent); }
+.brainshelf .podium { gap: 8px; padding: 8px 0 0; }
+.brainshelf .bs-step { justify-content: flex-start; border-radius: 16px 16px 6px 6px; padding: 10px 4px; box-shadow: 0 5px 0 rgb(0 0 0 / 0.35); }
+.brainshelf .bs-step--1 { background: linear-gradient(180deg, rgb(255 210 63 / 0.45), rgb(255 210 63 / 0.12)); min-height: 210px; }
+.brainshelf .bs-step--2 { background: linear-gradient(180deg, rgb(200 210 230 / 0.35), rgb(200 210 230 / 0.08)); min-height: 180px; }
+.brainshelf .bs-step--3 { background: linear-gradient(180deg, rgb(214 140 80 / 0.4), rgb(214 140 80 / 0.1)); min-height: 160px; }
+.brainshelf .bs-step strong { color: var(--gold); }
+.brainshelf .board-list:not(.podium) { display: flex; flex-direction: column; gap: 8px; }
+.brainshelf .bs-rowtile { background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.12); border-radius: 16px; box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); }
+.brainshelf .bs-rowtile strong { color: var(--gold); padding-right: 12px; white-space: nowrap; }
+.brainshelf .bs-rowtile .name { overflow-wrap: anywhere; }
+.brainshelf.bs-arcade .board-row.me { background: #2e2468; border-color: var(--gold); }
+.brainshelf .bs-about { display: flex; flex-direction: column; gap: 6px; border-left: 6px solid var(--c); }
+.brainshelf .bs-about h3 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.brainshelf .bs-about .bs-badge__icon { width: 28px; height: 28px; border-radius: 8px; }
+.brainshelf .bs-credits { display: flex; flex-direction: column; gap: 6px; color: var(--ink-soft); }
+
 @media (prefers-reduced-motion: reduce) {
   .brainshelf * { animation: none !important; transition: none !important; }
 }
