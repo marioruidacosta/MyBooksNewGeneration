@@ -49,11 +49,11 @@ const icons = {
 }
 
 /** The pages under More: the bar holds the four used most. */
-const MORE_PATHS = ['/physical', '/news', '/import', '/tidy', '/quotes']
+const MORE_PATHS = ['/physical', '/news', '/import', '/tidy', '/quotes', '/brainshelf']
 
 /**
  * The phone's main navigation, fixed at the bottom where a thumb reaches (the installed app has no browser Back button):
- * Library, Add, New books (New in Portugal), Community, and More for the physical library, news, the year, Quotes, Import,
+ * Library, Add, New books (New in Portugal), Community, and More for the physical library, news, the year, Quotes, Brainshelf, Import,
  * Tidy up, the theme and signing out. Challenges are reached from the Library's reading activity.
  */
 export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
@@ -151,6 +151,9 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
             </Link>
             <Link to="/quotes" onClick={() => choose('/quotes')}>
               Quotes
+            </Link>
+            <Link to="/brainshelf" onClick={() => choose('/brainshelf')}>
+              Brainshelf
             </Link>
             <Link to="/import" onClick={() => choose('/import')}>
               Import

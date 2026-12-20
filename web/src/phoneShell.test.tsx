@@ -80,8 +80,9 @@ describe('the phone layout', () => {
     await user.click(within(bar).getByRole('button', { name: 'More' }))
     const menu = screen.getByRole('dialog', { name: 'More' })
     expect(within(menu).getAllByRole('link').map((l) => l.textContent?.trim())).toEqual([
-      'Physical library', 'Book news', 'Quotes', 'Import', 'Tidy up',
+      'Physical library', 'Book news', 'Quotes', 'Brainshelf', 'Import', 'Tidy up',
     ])
+    expect(within(menu).getByRole('link', { name: 'Brainshelf' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/brainshelf')
     // Who is signed in is the top bar's picture; the sheet starts straight with its pages.
     expect(menu.firstElementChild).toHaveTextContent('Physical library')
     expect(menu).not.toHaveTextContent('ana@example.com')
@@ -149,6 +150,23 @@ describe('the phone layout', () => {
     expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
   })
 
+  it('moreHoldsBrainshelfAndItsPuzzles', async () => {
+    setPhone(true)
+    window.history.pushState({}, '', '/MyBooksNewGeneration/app/brainshelf/board')
+    render(<App createApi={() => api} />)
+    const bar = await screen.findByRole('navigation', { name: 'Main' })
+    expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
+  })
+
+  it('wideNavHasBrainshelfAfterQuotes', async () => {
+    setPhone(false)
+    render(<App createApi={() => api} />)
+    const pages = await screen.findByRole('navigation', { name: 'Pages' })
+    const names = within(pages).getAllByRole('link').map((l) => l.textContent?.trim())
+    expect(names[names.indexOf('Quotes') + 1]).toBe('Brainshelf')
+    expect(within(pages).getByRole('link', { name: 'Brainshelf' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/brainshelf')
+  })
+
   it('newBooksHasItsOwnButton', async () => {
     setPhone(true)
     window.history.pushState({}, '', '/MyBooksNewGeneration/app/releases')
@@ -199,7 +217,7 @@ describe('the phone layout', () => {
     render(<App createApi={() => api} />)
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
     expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Quotes', 'Book news', 'New in Portugal',
+      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Quotes', 'Brainshelf', 'Book news', 'New in Portugal',
     ])
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ctrl K|⌘ K/)).toBeInTheDocument()

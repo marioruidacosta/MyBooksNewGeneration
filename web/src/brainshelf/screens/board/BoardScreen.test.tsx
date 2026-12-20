@@ -8,6 +8,7 @@ import { brainshelfRoutes } from '../../routes'
 import { BrainshelfContext } from '../../services'
 import { fakeBoard, fakePlay } from '../../test-fakes'
 import { renderAt } from '../../test-render'
+import { eagerScreens } from '../../test-screens'
 
 const row = (rank: number, username: string, extra: Partial<BoardRow> = {}): BoardRow => ({
   rank, userId: `u${rank}`, username, displayName: username.toUpperCase(), avatarUrl: null, score: 100 - rank, streak: 0, isMe: false, ...extra,
@@ -102,7 +103,7 @@ describe('BoardScreen', () => {
     const community = { status: 'ready', profile: null, nav: { openAccount }, ensureLoaded: () => {} } as unknown as Community
     const root = createRootRoute()
     const router = createRouter({
-      routeTree: root.addChildren([brainshelfRoutes(root)]),
+      routeTree: root.addChildren([brainshelfRoutes(root, eagerScreens)]),
       history: createMemoryHistory({ initialEntries: ['/brainshelf/board'] }),
     })
     render(
