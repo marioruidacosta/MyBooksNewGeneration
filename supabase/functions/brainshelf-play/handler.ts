@@ -8,6 +8,8 @@
 // - Finished attempts are immutable: any further action replies 200 with the stored view, never re-scores.
 // - Free actions (an invalid or already-known rule item, a repeated wrong Glyph guess, a Bridge link
 //   check, a rejected Bridge chain, a repeated hint) write nothing.
+// - Books Quiz: questions are served one at a time and timed from the stored shownAt; asking again never
+//   resets the clock, and an answer after QUIZ_SECONDS + QUIZ_GRACE_SECONDS counts as timed out.
 import {
   bridgeHint,
   type BridgePublic,
