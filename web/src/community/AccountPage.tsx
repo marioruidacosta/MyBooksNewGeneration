@@ -68,7 +68,7 @@ function Account({ profile }: { profile: Profile }) {
 
   return (
     <main className="community-page account-page">
-      <button type="button" className="back-link" onClick={nav.openFeed}>Back to the community</button>
+      <button type="button" className="back-link" onClick={nav.back}>Back</button>
       <h1>Your profile</h1>
       <div className="account-photo">
         <Avatar person={profile} size={72} />

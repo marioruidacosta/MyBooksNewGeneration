@@ -454,7 +454,7 @@ class PhysicalLibraryUiTest {
         val vm = vmWith(3)
         var opened: Long? = null
         compose.setContent { MyBooksTheme { ShelfScreen(vm, "s1", onBack = {}, onOpenBook = { opened = it }, onScan = null, prefs = prefs) } }
-        compose.onNodeWithText("Letter").performClick()
+        compose.onNodeWithText("Author").performClick()
         // In order along the shelf: Q, Os Maias, S, Ensaio, T, Rio das Flores.
         val shelf = compose.onNode(hasScrollToIndexAction() and hasAnyAncestor(hasTestTag("curved-shelf")))
         for (letter in listOf("Q", "S", "T")) shelf.performScrollToNode(hasText(letter))

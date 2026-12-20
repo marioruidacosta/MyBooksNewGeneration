@@ -8,7 +8,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
 /** How a shelf's books are split: kept in their place on the shelf, or by author letter, year read or month added. */
-enum class ShelfDivider(val label: String) { NONE("Shelf order"), LETTER("Letter"), YEAR("Year"), MONTH("Month") }
+enum class ShelfDivider(val label: String) { NONE("Shelf order"), LETTER("Author"), YEAR("Year read"), MONTH("Month added") }
 
 sealed interface ShelfItem {
     data class Divider(val label: String) : ShelfItem

@@ -60,6 +60,21 @@ class AccountDeleteUiTest {
         },
     )
 
+    /** The account is opened from several places (the top bar's picture, Settings, Home): Back returns there. */
+    @Test
+    fun backGoesToWhereYouCameFrom() {
+        var backs = 0
+        val vm = AccountViewModel(social, services.shrinker)
+        compose.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides services) {
+                MyBooksTheme { AccountScreen(vm, onBack = { backs++ }) }
+            }
+        }
+        compose.onNodeWithText("Back to the community").assertDoesNotExist()
+        compose.onNodeWithText("Back").performClick()
+        assertEquals(1, backs)
+    }
+
     @Test
     fun deleteConfirmationOffersABackup() {
         var backups = 0

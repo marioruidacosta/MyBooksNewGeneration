@@ -27,7 +27,7 @@ const api = new Proxy(known, {
   get: (target, key) => (key in target ? target[key as string] : key === 'then' ? undefined : async () => []),
 }) as unknown as CommunityApi
 const nav: CommunityNav = {
-  personHref: (id) => `#${id}`, openPerson: () => {}, openBook: () => {}, openPeople: () => {}, openAccount: () => {}, openFeed: () => {},
+  personHref: (id) => `#${id}`, openPerson: () => {}, openBook: () => {}, openPeople: () => {}, openAccount: () => {}, openFeed: () => {}, back: () => {},
 }
 const stoner: Book = {
   id: 'b1', isbn: '9781590171998', title: 'Stoner', authors: 'John Williams', publisher: null, publishedYear: null, pageCount: null,

@@ -14,6 +14,7 @@ import {
   createRouter,
   redirect,
   useNavigate,
+  useRouter,
 } from '@tanstack/react-router'
 import { SignIn } from './auth/SignIn'
 import { signOut } from './auth/signOut'
@@ -149,6 +150,7 @@ function NoticesBell() {
 function WithCommunity({ children }: { children: ReactNode }) {
   const owner = useContext(CoverContext)?.owner
   const navigate = useNavigate()
+  const router = useRouter()
   const api = useMemo(() => (owner ? createCommunityApi(supabase, owner) : null), [owner])
   const nav = useMemo<CommunityNav>(() => ({
     personHref: (id) => `${import.meta.env.BASE_URL}community/person/${id}`,
@@ -157,7 +159,8 @@ function WithCommunity({ children }: { children: ReactNode }) {
     openPeople: () => void navigate({ to: '/community/people' }),
     openAccount: () => void navigate({ to: '/community/account' }),
     openFeed: () => void navigate({ to: '/community' }),
-  }), [navigate])
+    back: () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: '/' })),
+  }), [navigate, router])
   return api ? <CommunityProvider key={owner} api={api} nav={nav}>{children}</CommunityProvider> : <>{children}</>
 }
 
