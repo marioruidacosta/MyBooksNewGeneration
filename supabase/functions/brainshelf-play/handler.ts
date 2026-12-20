@@ -57,7 +57,10 @@ import {
   type SecretRuleSecret,
   testItem,
 } from "../_shared/brainshelf/engine/secret_rule/judge.ts";
-import { normalizeItem, RULES } from "../_shared/brainshelf/engine/secret_rule/rules.ts";
+import {
+  normalizeItem,
+  RULES,
+} from "../_shared/brainshelf/engine/secret_rule/rules.ts";
 import {
   type Difficulty,
   type Kind,
@@ -292,6 +295,8 @@ function explain(kind: Kind, p: StoredPuzzle): Explanation {
         }),
       };
     }
+    case "books_quiz":
+      throw new Error("books_quiz: explained by quiz_answer"); // Task 5
   }
 }
 
@@ -562,6 +567,8 @@ function hintFor(kind: Kind, p: StoredPuzzle, row: AttemptRow): Hint {
         : (p.public as ShelfPublic).books.map((b) => b.id);
       return shelfHint(p.secret as ShelfSecret, last);
     }
+    case "books_quiz":
+      throw new Error("books_quiz: the 50:50 is served by quiz_answer"); // Task 5
   }
 }
 
@@ -606,9 +613,14 @@ async function dayView(
   now: Date,
 ): Promise<Reply> {
   const puzzles = await Promise.all(KINDS.map((k) => store.puzzle(date, k)));
-  // Today needs all five; an older day shows whatever it stored (days before the book games hold three).
+  // Today needs the five older kinds (Books Quiz is shown when stored, so a
+  // day without one still plays); an older day shows whatever it stored (days
+  // before the book games hold three).
   const found = puzzles.filter((p) => p !== null).length;
-  if (found === 0 || (date === today && found < KINDS.length)) {
+  const incomplete = KINDS.some((k, i) =>
+    k !== "books_quiz" && puzzles[i] === null
+  );
+  if (found === 0 || (date === today && incomplete)) {
     return missing(date, today);
   }
   const attempts = await Promise.all(
