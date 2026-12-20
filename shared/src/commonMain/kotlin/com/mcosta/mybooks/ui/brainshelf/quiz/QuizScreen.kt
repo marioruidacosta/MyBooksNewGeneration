@@ -50,11 +50,9 @@ import com.mcosta.mybooks.brainshelf.PuzzleView
 import com.mcosta.mybooks.brainshelf.QuizAnswered
 import com.mcosta.mybooks.brainshelf.QuizCurrent
 import com.mcosta.mybooks.brainshelf.Status
-import com.mcosta.mybooks.ui.brainshelf.arcade.ArcadeNav
 import com.mcosta.mybooks.ui.brainshelf.arcade.Button3D
 import com.mcosta.mybooks.ui.brainshelf.arcade.DarkInk
-import com.mcosta.mybooks.ui.brainshelf.arcade.FinishInfo
-import com.mcosta.mybooks.ui.brainshelf.arcade.FinishScreen
+import com.mcosta.mybooks.ui.brainshelf.arcade.DayFinish
 import com.mcosta.mybooks.ui.brainshelf.arcade.GameFrame
 import com.mcosta.mybooks.ui.brainshelf.arcade.LocalArcadeDay
 import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
@@ -62,7 +60,6 @@ import com.mcosta.mybooks.ui.brainshelf.arcade.Pill
 import com.mcosta.mybooks.ui.brainshelf.arcade.PowerUp
 import com.mcosta.mybooks.ui.brainshelf.arcade.RightColor
 import com.mcosta.mybooks.ui.brainshelf.arcade.WrongColor
-import com.mcosta.mybooks.ui.brainshelf.arcade.finishDetail
 import com.mcosta.mybooks.ui.brainshelf.arcade.game
 import com.mcosta.mybooks.ui.brainshelf.arcade.potFor
 import com.mcosta.mybooks.ui.brainshelf.common.ErrorBanner
@@ -124,7 +121,7 @@ fun QuizContent(
             topRight = if (current != null) ({ Timer(state.secondsLeft) }) else null,
         ) {
             state.error?.let { ErrorBanner(it, onRetry) }
-            if (!playing) Finished(view, state.solvedPulse > 0, nav)
+            if (!playing) Finished(view, state.solvedPulse > 0)
             Steps(answered, view.public.count, playing, showingResult = lastAnswered != null)
             if (playing && state.combo >= 2) Combo(state.combo)
             when {
@@ -281,18 +278,10 @@ private fun Result(last: QuizAnswered, number: Int, busy: Boolean, onNext: () ->
 
 /** The finish screen, then the solutions once revealed, else the player's own answers. */
 @Composable
-private fun Finished(view: PuzzleView.BooksQuiz, celebrate: Boolean, nav: ArcadeNav?) {
+private fun Finished(view: PuzzleView.BooksQuiz, celebrate: Boolean) {
     val p = LocalBrainshelfPalette.current
     val attempt = view.attempt
-    val day = nav?.day?.day?.collectAsStateWithLifecycle()?.value
-    val label = if (attempt.practice) "Practice" else "Today"
-    val info = (if (day != null) nav.day.finishInfo(attempt.practice) else null) ?: FinishInfo(attempt.score, 100, label, null)
-    // Until the day has taken this game's result, it may still name this game as next.
-    val next = info.next?.takeIf { it != Kind.BOOKS_QUIZ }
-    FinishScreen(
-        Kind.BOOKS_QUIZ, attempt.score, finishDetail(attempt), info.label, info.dayScore, info.dayMax, next,
-        onNext = { next?.let { nav?.onNext?.invoke(it) } }, onBoard = { nav?.onBoard?.invoke() }, celebrate = celebrate,
-    )
+    DayFinish(Kind.BOOKS_QUIZ, attempt, celebrate)
     val explanation = attempt.explanation
     val answered = attempt.quiz?.answered.orEmpty()
     if (explanation is Explanation.BooksQuiz) {

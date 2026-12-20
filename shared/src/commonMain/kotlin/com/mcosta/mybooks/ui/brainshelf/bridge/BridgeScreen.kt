@@ -1,5 +1,24 @@
 package com.mcosta.mybooks.ui.brainshelf.bridge
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import com.mcosta.mybooks.ui.brainshelf.common.rememberInfinite
+import kotlin.math.PI
+import kotlin.math.sin
+import com.mcosta.mybooks.ui.brainshelf.arcade.Button3D
+import com.mcosta.mybooks.ui.brainshelf.arcade.DarkInk
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.RightColor
+import com.mcosta.mybooks.ui.brainshelf.arcade.dashedBorder
+import com.mcosta.mybooks.ui.brainshelf.arcade.game
+import com.mcosta.mybooks.ui.brainshelf.arcade.livesFor
+import com.mcosta.mybooks.ui.brainshelf.arcade.potFor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,12 +30,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,6 +77,8 @@ fun BridgeScreen(viewModel: BridgeViewModel, modifier: Modifier = Modifier) {
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
         onReload = viewModel::load,
+        lives = livesFor(view),
+        pot = potFor(view),
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
@@ -69,6 +86,9 @@ fun BridgeScreen(viewModel: BridgeViewModel, modifier: Modifier = Modifier) {
             } else {
                 ErrorBanner(error, onRetry = viewModel::retry)
             }
+        }
+        if (view.attempt.status == Status.PLAYING) {
+            Text("${(view.public.maxLinks - draft.links).coerceAtLeast(0)} links left for full points", color = LocalBrainshelfPalette.current.inkSoft)
         }
         Chain(draft, view.public.maxLinks)
         if (view.attempt.status == Status.PLAYING) Entry(state, viewModel)
@@ -86,19 +106,36 @@ private fun ColumnScope.Chain(draft: BridgeDraft, maxLinks: Int) {
     draft.words.drop(1).filter { it != draft.target }.forEach { word ->
         key(word) { WordCard(null, word, Modifier.slideFadeIn(animate = word !in atStart)) }
     }
+    if (!draft.isComplete) Gap()
     WordCard("Target", draft.target, reached = draft.isComplete)
 }
 
 @Composable
 private fun WordCard(label: String?, word: String, modifier: Modifier = Modifier, reached: Boolean = false) {
-    val colors = if (reached) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
-    else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-    Card(modifier.fillMaxWidth(), colors = colors) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (label != null) Text(label, style = MaterialTheme.typography.labelMedium)
-            Text(word, style = MaterialTheme.typography.titleLarge)
-        }
+    val p = LocalBrainshelfPalette.current
+    val ink = if (reached) DarkInk else p.ink
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (reached) RightColor else p.surface)
+            .border(1.dp, if (reached) RightColor else p.line, RoundedCornerShape(14.dp)).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (label != null) Text(label, color = if (reached) DarkInk else p.inkSoft, style = MaterialTheme.typography.labelMedium)
+        Text(word, color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
     }
+}
+
+/** The open gap before the target: a dashed circle that breathes. Drawn only. */
+@Composable
+private fun ColumnScope.Gap() {
+    val p = LocalBrainshelfPalette.current
+    val phase = rememberInfinite(1600)
+    Box(
+        Modifier.align(Alignment.CenterHorizontally).size(32.dp)
+            .graphicsLayer { val s = 1f + 0.12f * sin(phase() * 2f * PI.toFloat()); scaleX = s; scaleY = s }
+            .dashedBorder(Kind.BRIDGE.game, radius = 16.dp)
+            .clearAndSetSemantics {},
+    )
 }
 
 @Composable
@@ -121,8 +158,9 @@ private fun ColumnScope.Entry(state: BridgeUiState, viewModel: BridgeViewModel) 
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(onClick = viewModel::add, enabled = state.canAdd) { Text("Add") }
-        OutlinedButton(onClick = viewModel::undo, enabled = state.canUndo) { Text("Undo") }
+        val p = LocalBrainshelfPalette.current
+        Button3D("Add", viewModel::add, p.accent, p.onAccent, enabled = state.canAdd)
+        Button3D("Undo", viewModel::undo, p.surfaceStrong, p.ink, enabled = state.canUndo)
     }
 }
 

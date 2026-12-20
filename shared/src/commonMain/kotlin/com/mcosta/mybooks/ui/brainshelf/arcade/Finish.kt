@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mcosta.mybooks.brainshelf.AttemptView
 import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.ui.brainshelf.common.politeLive
 import com.mcosta.mybooks.ui.brainshelf.common.rememberInfinite
@@ -142,4 +144,22 @@ fun FinishScreen(
             Button3D("Back to board", onBoard, p.surfaceStrong, p.ink, Modifier.fillMaxWidth())
         }
     }
+}
+
+/**
+ * The finish screen for [kind]'s finished [attempt], with the day's bar and Next from [LocalArcadeDay]; without one
+ * (tests, previews) the bar is this game alone and there is no Next.
+ */
+@Composable
+fun DayFinish(kind: Kind, attempt: AttemptView, celebrate: Boolean) {
+    val nav = LocalArcadeDay.current
+    val day = nav?.day?.day?.collectAsStateWithLifecycle()?.value
+    val label = if (attempt.practice) "Practice" else "Today"
+    val info = (if (day != null) nav.day.finishInfo(attempt.practice) else null) ?: FinishInfo(attempt.score, 100, label, null)
+    // Until the day has taken this game's result, it may still name this game as next.
+    val next = info.next?.takeIf { it != kind }
+    FinishScreen(
+        kind, attempt.score, finishDetail(attempt), info.label, info.dayScore, info.dayMax, next,
+        onNext = { next?.let { nav?.onNext?.invoke(it) } }, onBoard = { nav?.onBoard?.invoke() }, celebrate = celebrate,
+    )
 }

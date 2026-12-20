@@ -1,5 +1,16 @@
 package com.mcosta.mybooks.ui.brainshelf.shelf
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
+import com.mcosta.mybooks.ui.brainshelf.arcade.Button3D
+import com.mcosta.mybooks.ui.brainshelf.arcade.DarkInk
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.RightColor
+import com.mcosta.mybooks.ui.brainshelf.arcade.game
+import com.mcosta.mybooks.ui.brainshelf.arcade.livesFor
+import com.mcosta.mybooks.ui.brainshelf.arcade.potFor
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,14 +20,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,7 +37,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
@@ -73,6 +79,8 @@ fun ShelfScreen(viewModel: ShelfViewModel, modifier: Modifier = Modifier) {
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
         onReload = viewModel::load,
+        lives = livesFor(puzzle),
+        pot = potFor(puzzle),
     ) {
         state.error?.let { ErrorBanner(it, onRetry = viewModel::retry) }
         if (state.playing) {
@@ -85,9 +93,8 @@ fun ShelfScreen(viewModel: ShelfViewModel, modifier: Modifier = Modifier) {
         }
         Shelf(state, puzzle.public.books, viewModel::move)
         if (state.playing) {
-            Button(onClick = viewModel::submit, enabled = state.canSubmit, modifier = Modifier.fillMaxWidth()) {
-                Text("Check order")
-            }
+            val p = LocalBrainshelfPalette.current
+            Button3D("Check order", viewModel::submit, p.accent, p.onAccent, Modifier.fillMaxWidth(), enabled = state.canSubmit)
         }
     }
 }
@@ -103,6 +110,7 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
     val draft by rememberUpdatedState(state.draft)
     val count = state.draft.order.size
     val gapPx = with(LocalDensity.current) { CARD_GAP.toPx() }
+    val p = LocalBrainshelfPalette.current
     Column(verticalArrangement = Arrangement.spacedBy(CARD_GAP)) {
         Text("Oldest", style = MaterialTheme.typography.labelLarge)
         state.draft.order.forEachIndexed { index, id ->
@@ -122,8 +130,12 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
                         .fillMaxWidth()
                         .onSizeChanged { heights[id] = it.height }
                         .zIndex(if (lifted) 1f else 0f)
-                        .graphicsLayer { translationY = if (lifted) dragOffset else 0f }
-                        .alpha(if (lifted) 0.85f else 1f)
+                        .graphicsLayer {
+                            translationY = if (lifted) dragOffset else 0f
+                            rotationZ = if (lifted) -2f else 0f
+                            scaleX = if (lifted) 1.03f else 1f
+                            scaleY = scaleX
+                        }
                         .pointerInput(id, index, movable) {
                             if (!movable) return@pointerInput
                             detectDragGesturesAfterLongPress(
@@ -158,16 +170,23 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
                             }
                         },
                     colors = CardDefaults.cardColors(
-                        containerColor = if (locked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                        containerColor = if (right) RightColor else if (locked) p.surfaceStrong else p.surface,
+                        contentColor = if (right) DarkInk else p.ink,
                     ),
                 ) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // A spine: a 10 dp band of the game colour down the left edge.
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .drawBehind { drawRect(Kind.SHELF_ORDER.game, size = Size(10.dp.toPx(), size.height)) }
+                            .padding(start = 26.dp, top = 16.dp, end = 16.dp, bottom = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Column(Modifier.weight(1f)) {
-                            Text(book.title, style = MaterialTheme.typography.titleMedium)
+                            Text(book.title, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             Text(book.author, style = MaterialTheme.typography.bodyMedium)
                         }
-                        if (right) Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-                        if (locked) Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(24.dp))
+                        if (right) Text("✓", Modifier.clearAndSetSemantics {}, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                        if (locked) Text("🔒", Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.titleLarge)
                     }
                 }
             }

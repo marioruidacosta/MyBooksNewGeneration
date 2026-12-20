@@ -1,5 +1,21 @@
 package com.mcosta.mybooks.ui.brainshelf.firstline
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import com.mcosta.mybooks.ui.brainshelf.common.rememberInfinite
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.deep
+import com.mcosta.mybooks.ui.brainshelf.arcade.game
+import com.mcosta.mybooks.ui.brainshelf.arcade.tileBottom
+import com.mcosta.mybooks.ui.brainshelf.arcade.tileTop
+import com.mcosta.mybooks.ui.brainshelf.arcade.livesFor
+import com.mcosta.mybooks.ui.brainshelf.arcade.potFor
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,12 +26,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -61,6 +74,8 @@ fun FirstLineScreen(viewModel: FirstLineViewModel, modifier: Modifier = Modifier
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
         onReload = viewModel::load,
+        lives = livesFor(puzzle),
+        pot = potFor(puzzle),
     ) {
         state.error?.let { ErrorBanner(it, onRetry = viewModel::retry) }
         // Once the answer shows, its full opening replaces the cut quote.
@@ -73,21 +88,33 @@ fun FirstLineScreen(viewModel: FirstLineViewModel, modifier: Modifier = Modifier
 
 @Composable
 private fun QuoteCard(text: String) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-        Text(
-            text,
-            Modifier.padding(20.dp),
-            style = MaterialTheme.typography.headlineSmall,
-            fontStyle = FontStyle.Italic,
-        )
-    }
+    val p = LocalBrainshelfPalette.current
+    val kind = Kind.FIRST_LINE
+    val colors = if (p.solidTiles) listOf(p.tileTop(kind), p.tileBottom(kind)) else listOf(kind.game, kind.deep)
+    val shine = rememberInfinite(3200)
+    Text(
+        text,
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Brush.linearGradient(colors))
+            .drawWithContent {
+                drawContent()
+                val x = shine() * size.width * 2f - size.width / 2f
+                drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.22f), Color.Transparent), Offset(x - 120f, 0f), Offset(x + 120f, size.height)))
+            }
+            .padding(20.dp),
+        color = p.tileInk,
+        style = MaterialTheme.typography.headlineSmall,
+        fontStyle = FontStyle.Italic,
+    )
 }
 
 @Composable
 private fun Clues(clues: List<String>) {
     if (clues.isEmpty()) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.politeLive()) {
-        clues.forEach { SuggestionChip(onClick = {}, enabled = false, label = { Text(it) }) }
+        val p = LocalBrainshelfPalette.current
+        clues.forEach {
+            Text(it, Modifier.clip(RoundedCornerShape(50)).background(p.goldFill).padding(horizontal = 12.dp, vertical = 6.dp), color = p.onGold, fontWeight = FontWeight.SemiBold)
+        }
     }
 }
 
@@ -95,7 +122,7 @@ private fun Clues(clues: List<String>) {
 private fun WrongGuesses(ids: List<String>, choices: List<BookChoice>) {
     if (ids.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text("Not these", style = MaterialTheme.typography.labelMedium)
+        Text("Not these", color = LocalBrainshelfPalette.current.inkSoft, style = MaterialTheme.typography.labelMedium)
         ids.forEach { id ->
             val title = choices.firstOrNull { it.id == id }?.title ?: "Unknown book"
             val description = "${title}, wrong guess"
@@ -103,7 +130,7 @@ private fun WrongGuesses(ids: List<String>, choices: List<BookChoice>) {
                 title,
                 Modifier.semantics { contentDescription = description },
                 textDecoration = TextDecoration.LineThrough,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = LocalBrainshelfPalette.current.inkSoft,
             )
         }
     }

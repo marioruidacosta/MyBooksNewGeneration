@@ -1,5 +1,9 @@
 package com.mcosta.mybooks.ui.brainshelf.arcade
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -34,7 +38,7 @@ import androidx.compose.ui.unit.dp
 private const val SHADOW_DP = 5
 private const val PRESS_DP = 3
 
-/** A chunky button standing on a 5 dp shadow of its own colour; it sinks 3 dp while pressed. */
+/** A chunky button standing on a 5 dp shadow of its own colour; it sinks 3 dp while pressed. Marks are drawn only. */
 @Composable
 fun Button3D(
     text: String,
@@ -44,6 +48,7 @@ fun Button3D(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     leading: String? = null,
+    trailing: String? = null,
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
@@ -66,6 +71,7 @@ fun Button3D(
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (leading != null) Text("$leading ", Modifier.clearAndSetSemantics {}, color = ink)
             Text(text, color = ink, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+            if (trailing != null) Text(" $trailing", Modifier.clearAndSetSemantics {}, color = ink)
         }
     }
 }
@@ -87,5 +93,17 @@ fun Pill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
+    )
+}
+
+/** A 2 dp dashed outline (open answer slots, the bridge gap); drawn only. */
+fun Modifier.dashedBorder(color: Color, radius: Dp = 12.dp): Modifier = drawBehind {
+    val w = 2.dp.toPx()
+    drawRoundRect(
+        color,
+        topLeft = Offset(w / 2, w / 2),
+        size = Size(size.width - w, size.height - w),
+        cornerRadius = CornerRadius(radius.toPx()),
+        style = Stroke(w, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx()))),
     )
 }

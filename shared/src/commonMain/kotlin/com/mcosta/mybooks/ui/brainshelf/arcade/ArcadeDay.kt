@@ -24,17 +24,24 @@ class ArcadeDayViewModel(private val play: PlayApi, val date: String) : ViewMode
     private val _day = MutableStateFlow<DayView?>(null)
     val day: StateFlow<DayView?> = _day.asStateFlow()
 
+    /** Results the game screens gave before the day arrived; they win over the loaded day's. */
+    private val applied = mutableMapOf<Kind, AttemptView>()
+
     init {
         viewModelScope.launch {
             // No day, no bar: the game still shows its own result.
-            _day.value = try { play.day(date) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+            val loaded = try { play.day(date) } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+            _day.value = loaded?.withApplied()
         }
     }
 
     /** Puts [attempt] in place of [kind]'s, as the game's screen just got it from the server. */
     fun apply(kind: Kind, attempt: AttemptView) {
-        _day.update { d -> d?.copy(puzzles = d.puzzles.map { if (it.kind == kind) it.withAttempt(attempt) else it }) }
+        applied[kind] = attempt
+        _day.update { it?.withApplied() }
     }
+
+    private fun DayView.withApplied() = copy(puzzles = puzzles.map { p -> applied[p.kind]?.let(p::withAttempt) ?: p })
 
     fun finishInfo(practice: Boolean): FinishInfo? = _day.value?.let { d ->
         FinishInfo(d.puzzles.sumOf { it.attempt.score }, dayMax(d), if (practice) "Practice" else "Today", nextToPlay(d))

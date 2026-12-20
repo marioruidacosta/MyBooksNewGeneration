@@ -1,5 +1,18 @@
 package com.mcosta.mybooks.ui.brainshelf.rule
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import com.mcosta.mybooks.ui.brainshelf.arcade.Button3D
+import com.mcosta.mybooks.ui.brainshelf.arcade.DarkInk
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.RightColor
+import com.mcosta.mybooks.ui.brainshelf.arcade.WrongColor
+import com.mcosta.mybooks.ui.brainshelf.arcade.livesFor
+import com.mcosta.mybooks.ui.brainshelf.arcade.potFor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,11 +21,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +69,8 @@ fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
         onReload = viewModel::load,
+        lives = livesFor(view),
+        pot = potFor(view),
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
@@ -79,7 +92,7 @@ fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
 @Composable
 private fun ColumnScope.Examples(examples: List<RuleTest>) {
     Text("Examples", style = MaterialTheme.typography.titleMedium)
-    examples.forEach { ItemLine(it.fits, it.item) }
+    ItemChips(examples.map { it.fits to it.item })
 }
 
 @Composable
@@ -93,16 +106,17 @@ private fun ColumnScope.Testing(view: PuzzleView.SecretRule, state: RuleUiState,
         keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Number else KeyboardType.Text),
         modifier = Modifier.fillMaxWidth(),
     )
-    Button(onClick = viewModel::test, enabled = state.canTest) { Text("Test") }
+    val p = LocalBrainshelfPalette.current
+    Button3D("Test", viewModel::test, p.accent, p.onAccent, enabled = state.canTest)
     if (!state.testsLeft) Text("No tests left. Choose I know it.", color = MaterialTheme.colorScheme.onSurfaceVariant)
     Tests(view.attempt.tests.orEmpty())
-    OutlinedButton(onClick = { viewModel.setClassifying(true) }) { Text("I know it") }
+    Button3D("I know the rule", { viewModel.setClassifying(true) }, p.surfaceStrong, p.ink, trailing = "→")
 }
 
 @Composable
 private fun ColumnScope.Tests(tests: List<RuleTest>) {
     Text(if (tests.size == 1) "1 test" else "${tests.size} tests", style = MaterialTheme.typography.titleMedium)
-    tests.forEach { ItemLine(it.fits, it.item) }
+    ItemChips(tests.map { it.fits to it.item })
 }
 
 @Composable
@@ -126,7 +140,8 @@ private fun ColumnScope.Classify(view: PuzzleView.SecretRule, state: RuleUiState
             }
         }
     }
-    Button(onClick = viewModel::classify, enabled = state.canSubmit) { Text("Submit answers") }
+    val p = LocalBrainshelfPalette.current
+    Button3D("Submit answers", viewModel::classify, p.accent, p.onAccent, enabled = state.canSubmit)
     TextButton(onClick = { viewModel.setClassifying(false) }) { Text("Back to testing") }
 }
 
@@ -135,13 +150,22 @@ private fun ColumnScope.Classify(view: PuzzleView.SecretRule, state: RuleUiState
 private fun ColumnScope.CorrectAnswers(view: PuzzleView.SecretRule) {
     val answers = (view.attempt.explanation as? Explanation.Rule)?.answers ?: return
     Text("Correct answers", style = MaterialTheme.typography.titleMedium)
-    view.public.checkItems.zip(answers).forEach { (item, fits) -> ItemLine(fits, item) }
+    ItemChips(view.public.checkItems.zip(answers).map { (item, fits) -> fits to item })
 }
 
-/** A mark and an item; the mark is decoration, so TalkBack reads "apple fits" instead of "check mark apple". */
+/** Items as chips, green with ✓ when they fit and red with ✗ when not; TalkBack reads "apple fits", not the mark. */
 @Composable
-private fun ItemLine(fits: Boolean, item: String) {
-    val mark = if (fits) "✓" else "✗"
-    val description = if (fits) "$item fits" else "$item does not fit"
-    Text("$mark  $item", Modifier.clearAndSetSemantics { contentDescription = description })
+private fun ItemChips(items: List<Pair<Boolean, String>>) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { (fits, item) ->
+            val description = if (fits) "$item fits" else "$item does not fit"
+            Text(
+                "${if (fits) "✓" else "✗"}  $item",
+                Modifier.clip(RoundedCornerShape(50)).background(if (fits) RightColor else WrongColor)
+                    .padding(horizontal = 12.dp, vertical = 6.dp).clearAndSetSemantics { contentDescription = description },
+                color = DarkInk,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
 }
