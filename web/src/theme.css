@@ -350,7 +350,7 @@ button.shelf-meta:hover:not(:disabled) { background: var(--paper-deep); color: v
 .cover-flow__track::-webkit-scrollbar, .curved-shelf__track::-webkit-scrollbar { display: none; }
 /* A slide is the book's own shape (2:3); sizes are of the Cover Flow's width (cqw), so the first and last can centre. */
 .cover-flow { container-type: inline-size; }
-.cover-flow__track { --slide: min(64cqw, 22rem, 38vh); scroll-snap-type: x mandatory; padding: 1.5rem calc(50cqw - var(--slide) / 2); }
+.cover-flow__track { --slide: min(52cqw, 18rem, 30vh); scroll-snap-type: x mandatory; padding: 1.5rem calc(50cqw - var(--slide) / 2); }
 .cover-flow__slide {
   flex: none; width: var(--slide); aspect-ratio: 2 / 3; padding: 0; border: 0; background: none; cursor: pointer;
   scroll-snap-align: center; transition: transform 80ms linear, opacity 80ms linear; will-change: transform;
