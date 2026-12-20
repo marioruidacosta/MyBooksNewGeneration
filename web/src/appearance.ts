@@ -76,3 +76,31 @@ export function chooseTheme(theme: Theme): void {
     // Not kept this time; the page still changes.
   }
 }
+
+/** How Brainshelf looks: the arcade (always dark, the default) or Libravio's chosen theme. */
+export type BrainshelfLook = 'arcade' | 'theme'
+
+/** Where this browser keeps the Brainshelf look. */
+export const BRAINSHELF_LOOK_KEY = 'mybooks.brainshelfLook'
+
+/** Sent on the window when the Brainshelf look is chosen in this tab (other tabs hear `storage`). */
+export const BRAINSHELF_LOOK_EVENT = 'mybooks:brainshelf-look'
+
+/** The Brainshelf look chosen in this browser; the arcade until one is chosen, or when it can't be read. */
+export function loadBrainshelfLook(): BrainshelfLook {
+  try {
+    return window.localStorage.getItem(BRAINSHELF_LOOK_KEY) === 'theme' ? 'theme' : 'arcade'
+  } catch {
+    return 'arcade'
+  }
+}
+
+/** Keeps [look] for this browser and tells the open page, which changes at once. */
+export function chooseBrainshelfLook(look: BrainshelfLook): void {
+  try {
+    window.localStorage.setItem(BRAINSHELF_LOOK_KEY, look)
+  } catch {
+    // Not kept this time; the page still changes.
+  }
+  window.dispatchEvent(new Event(BRAINSHELF_LOOK_EVENT))
+}
