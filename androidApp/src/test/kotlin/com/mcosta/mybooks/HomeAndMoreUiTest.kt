@@ -1,5 +1,15 @@
 package com.mcosta.mybooks
 
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.navigation.compose.composable
+import com.mcosta.mybooks.brainshelf.game.WordIndex
+import com.mcosta.mybooks.ui.brainshelf.BrainshelfHome
+import com.mcosta.mybooks.ui.brainshelf.brainshelfFor
+import com.mcosta.mybooks.ui.brainshelf.today.BrainshelfFrame
+import com.mcosta.mybooks.ui.brainshelf.today.FakePlay
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import android.content.Context
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
@@ -237,5 +247,80 @@ class HomeAndMoreUiTest {
         homeWithGoals(2026 to 30)
         compose.onNodeWithText("2026 Reading Challenge").assertExists()
         compose.onNodeWithTag("activityDots").assertDoesNotExist()
+    }
+
+    @Test
+    fun moreListsBrainshelfAfterQuotes() {
+        compose.setContent {
+            MyBooksTheme {
+                MoreScreen(
+                    onOpenPhysical = {}, onOpenNews = {}, onOpenQuotes = {}, onOpenSettings = {}, signOut = null,
+                    onOpenNotifications = {}, onOpenBrainshelf = {},
+                )
+            }
+        }
+        val rows = listOf("Notifications", "Physical library", "Book news", "Quotes", "Brainshelf", "Settings")
+        val tops = rows.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top }
+        assertEquals(tops.sorted(), tops)
+        compose.onNodeWithText("Five daily puzzles and the board").assertExists()
+    }
+
+    @Test
+    fun moreHasNoBrainshelfWithoutSocial() {
+        val signedIn = com.mcosta.mybooks.social.model.SessionState.SignedIn("u1", null)
+        val withGame = TestSocial(signedIn).services.let {
+            com.mcosta.mybooks.social.SocialServices(it.auth, it.profiles, it.friends, it.safety, it.activity, brainshelf = FakePlay())
+        }
+        // No community backend, nobody signed in, or no Brainshelf client: no row.
+        assertNull(brainshelfFor(null, signedIn))
+        assertNull(brainshelfFor(withGame, com.mcosta.mybooks.social.model.SessionState.SignedOut))
+        assertNull(brainshelfFor(TestSocial(signedIn).services, signedIn))
+        assertNotNull(brainshelfFor(withGame, signedIn))
+
+        compose.setContent {
+            MyBooksTheme { MoreScreen(onOpenPhysical = {}, onOpenNews = {}, onOpenQuotes = {}, onOpenSettings = {}, signOut = null) }
+        }
+        compose.onNodeWithText("Quotes").assertExists()
+        compose.onNodeWithText("Brainshelf").assertDoesNotExist()
+    }
+
+    @Test
+    fun brainshelfRowOpensToday() {
+        compose.setContent {
+            BrainshelfFrame {
+                val nav = androidx.navigation.compose.rememberNavController()
+                androidx.navigation.compose.NavHost(nav, startDestination = "more") {
+                    composable("more") {
+                        MoreScreen(
+                            onOpenPhysical = {}, onOpenNews = {}, onOpenQuotes = {}, onOpenSettings = {}, signOut = null,
+                            onOpenBrainshelf = { nav.navigate("brainshelf") },
+                        )
+                    }
+                    composable("brainshelf") {
+                        BrainshelfHome(
+                            FakePlay(), words = { WordIndex(emptyList(), emptySet()) }, hasProfile = true,
+                            onOpenAccount = {}, onBack = { nav.popBackStack() },
+                            clock = { kotlin.time.Instant.parse("2026-12-14T10:00:00Z") },
+                        )
+                    }
+                }
+            }
+        }
+        compose.onNodeWithText("Brainshelf").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Secret Rule")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Today").assertIsSelected()
+
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Quotes")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun wordAssetsArePackaged() {
+        fun lines(name: String) = context.assets.open("brainshelf/$name").bufferedReader().useLines { seq -> seq.filter { it.isNotBlank() }.toList() }
+        val words = lines("words.txt")
+        assertTrue("words.txt has ${words.size} lines", words.size > 25_000)
+        assertTrue(words.contains("ocean"))
+        val common = lines("common-words.txt")
+        assertTrue("common-words.txt has ${common.size} lines", common.size > 10_000)
     }
 }

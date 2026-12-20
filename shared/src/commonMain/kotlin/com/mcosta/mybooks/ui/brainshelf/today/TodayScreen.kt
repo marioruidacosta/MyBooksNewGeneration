@@ -1,0 +1,147 @@
+package com.mcosta.mybooks.ui.brainshelf.today
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mcosta.mybooks.brainshelf.DayView
+import com.mcosta.mybooks.brainshelf.Kind
+import com.mcosta.mybooks.brainshelf.Status
+import com.mcosta.mybooks.ui.brainshelf.common.Countdown
+import com.mcosta.mybooks.ui.brainshelf.common.ErrorBanner
+import com.mcosta.mybooks.ui.brainshelf.common.kind
+import com.mcosta.mybooks.platform.TextSharer
+import com.mcosta.mybooks.ui.LocalPlatformServices
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+
+@Composable
+fun TodayScreen(
+    viewModel: TodayViewModel,
+    clock: () -> Instant,
+    onOpenPuzzle: (date: String, kind: Kind) -> Unit,
+    onPractice: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+    TodayContent(state, clock, viewModel::refresh, onOpenPuzzle, onPractice, modifier)
+}
+
+@Composable
+internal fun TodayContent(
+    state: TodayUiState,
+    clock: () -> Instant,
+    onRetry: () -> Unit,
+    onOpenPuzzle: (date: String, kind: Kind) -> Unit,
+    onPractice: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val sharer = LocalPlatformServices.current.textSharer
+    val shareMessage = remember(state.date, state.puzzles, state.streak) {
+        state.date?.let { shareText(DayView(it, state.puzzles), state.streak, AppShareLabels) }
+    }
+    val ordered = remember(state.puzzles) { state.puzzles.sortedBy { it.kind } }
+    LazyColumn(
+        modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Header(state, clock) }
+        state.error?.let { error -> item { ErrorBanner(error, onRetry) } }
+        if (state.loading && state.puzzles.isEmpty() && state.error == null) {
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
+            }
+        }
+        val date = state.date
+        if (date != null) {
+            items(ordered, key = { it.kind }) { puzzle ->
+                PuzzleCard(puzzle, onClick = { onOpenPuzzle(date, puzzle.kind) })
+            }
+            if (state.puzzles.isNotEmpty()) item { TodayFooter(state.dayScore, state.streak) }
+            if (shareMessage != null && sharer != null) item { ShareButton(shareMessage, sharer) }
+        }
+        item {
+            OutlinedButton(onClick = onPractice, modifier = Modifier.fillMaxWidth()) {
+                Text("Practice past days")
+            }
+        }
+    }
+}
+
+/** Shown only once every puzzle of the day is finished; sends the plain-text result through the system chooser. */
+@Composable
+private fun ShareButton(text: String, sharer: TextSharer) {
+    Button(
+        onClick = { sharer.share(text) },
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.size(8.dp))
+        Text("Share result")
+    }
+}
+
+object AppShareLabels : ShareLabels {
+    override fun title(number: Int) = "Brainshelf #${number}"
+    override fun points(score: Int) = "${score} pts"
+    override fun streak(days: Int) = "\uD83D\uDD25${days}"
+    override val link: String get() = "https://marioruidacosta.github.io/MyBooksNewGeneration/app/brainshelf"
+    override fun mark(status: Status) = when (status) {
+        Status.SOLVED -> "\u2713"
+        Status.FAILED -> "\u2717"
+        Status.GAVE_UP -> "\u2796"
+        Status.PLAYING -> error("unfinished puzzles are never shared")
+    }
+}
+
+@Composable
+private fun Header(state: TodayUiState, clock: () -> Instant) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // The screen sits under Brainshelf's top bar, so the header is the day alone.
+        state.date?.let {
+            Text(shortDate(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        val date = state.date
+        if (date != null && state.puzzles.isNotEmpty()) {
+            val summary = todaySummary(DayView(date, state.puzzles))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                ProgressRing(summary.done, summary.total)
+                Spacer(Modifier.size(24.dp))
+                state.nextTrioAt?.let { Countdown(it, clock) }
+            }
+        }
+    }
+}
+
+/** "Sun 13 Dec" for a "2026-12-13" date. */
+internal fun shortDate(date: String): String {
+    val day = LocalDate.parse(date)
+    fun short(name: String) = name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+    return "${short(day.dayOfWeek.name)} ${day.day} ${short(day.month.name)}"
+}
+

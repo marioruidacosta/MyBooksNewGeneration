@@ -128,4 +128,6 @@ class SocialServices(
     val sync: com.mcosta.mybooks.sync.SyncApi? = null,
     /** Public copies of shared books' cover photos; null where photos aren't shared. */
     val sharedCovers: com.mcosta.mybooks.share.SharedCovers? = null,
+    /** Brainshelf, the daily puzzles, played as this account; null where it isn't available. */
+    val brainshelf: com.mcosta.mybooks.brainshelf.BrainshelfApi? = null,
 )

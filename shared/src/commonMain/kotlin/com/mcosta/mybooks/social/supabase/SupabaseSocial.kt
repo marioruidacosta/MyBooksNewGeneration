@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.social.supabase
 
+import com.mcosta.mybooks.brainshelf.SupabaseBrainshelf
 import com.mcosta.mybooks.share.SharedCovers
 import com.mcosta.mybooks.social.ActivityService
 import com.mcosta.mybooks.social.AuthService
@@ -88,7 +89,7 @@ import kotlin.time.Clock
  * iOS). Android passes its SharedPreferences: the default there needs an androidx-startup hook.
  */
 fun createSocialServices(config: SocialConfig, engine: HttpClientEngine, settings: Settings? = null): SocialServices =
-    SupabaseSocial(supabaseClient(config, engine, persistSession = true, settings)).services
+    SupabaseSocial(supabaseClient(config, engine, persistSession = true, settings), brainshelfEngine = engine).services
 
 /**
  * The user of the sign-in session kept in [settings] (what [createSocialServices] restores, later and asynchronously),
@@ -166,6 +167,8 @@ private const val COVERS_PAGE = 100
 internal class SupabaseSocial(
     private val client: SupabaseClient,
     private val currentUserId: () -> String? = { client.auth.currentUserOrNull()?.id },
+    /** Where Brainshelf's play calls go; without one there is no Brainshelf. */
+    private val brainshelfEngine: HttpClientEngine? = null,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val avatarBase = client.supabaseUrl.let { if (it.startsWith("http")) it else "https://$it" }.trimEnd('/')
@@ -557,5 +560,8 @@ internal class SupabaseSocial(
         }
     }
 
-    val services = SocialServices(auth, profiles, friends, safety, activity, SupabaseSync(client), sharedCovers)
+    val services = SocialServices(
+        auth, profiles, friends, safety, activity, SupabaseSync(client), sharedCovers,
+        brainshelf = brainshelfEngine?.let { SupabaseBrainshelf(client, it, ::avatarUrl) },
+    )
 }

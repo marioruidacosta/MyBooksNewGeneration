@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.brainshelf.BrainshelfHome
+import com.mcosta.mybooks.ui.brainshelf.brainshelfFor
 import com.mcosta.mybooks.ui.components.headerRuleColor
 import com.mcosta.mybooks.ui.components.classicStrongInk
 import com.mcosta.mybooks.ui.components.isClassic
@@ -46,6 +48,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -212,6 +215,8 @@ object Routes {
     const val MORE = "more"
     /** Every quote of the library. */
     const val QUOTES = "quotes"
+    /** Brainshelf: the five daily puzzles and the board, played with the Libravio account. */
+    const val BRAINSHELF = "brainshelf"
     /** The physical library: the bookcases in your home and where each book is. */
     const val PHYSICAL = "physical"
     const val BOOKCASE = "physical/case/{id}"
@@ -277,6 +282,8 @@ fun MyBooksNavHost(
     onOpened: () -> Unit = {},
 ) {
     val social = container.social
+    val session = social?.auth?.session?.collectAsStateWithLifecycle()?.value
+    val brainshelf = brainshelfFor(social, session)?.takeIf { container.brainshelfWords != null }
     val sharing = container.sharingStatus?.state?.collectAsStateWithLifecycle()?.value ?: SharingState()
     // While the library syncs: pull-to-refresh on Home and the library lists, and ebooks shown as on another device.
     val syncOn = (container.sync?.status?.collectAsStateWithLifecycle()?.value ?: SyncStatus.Off) != SyncStatus.Off
@@ -722,6 +729,7 @@ fun MyBooksNavHost(
                     onOpenQuotes = { nav.navigate(Routes.QUOTES) },
                     onOpenSettings = { nav.navigate(Routes.SETTINGS) },
                     onOpenNotifications = { nav.navigate(Routes.NOTIFICATIONS) },
+                    onOpenBrainshelf = brainshelf?.let { { nav.navigate(Routes.BRAINSHELF) } },
                     signOut = social?.let { s ->
                         {
                             com.mcosta.mybooks.ui.social.SignOutRow(
@@ -730,6 +738,29 @@ fun MyBooksNavHost(
                         }
                     },
                 )
+            }
+            screen(Routes.BRAINSHELF) {
+                val words = container.brainshelfWords
+                if (brainshelf != null && words != null) {
+                    // Whether the player has a community profile (a board row); asked again on every return, e.g. from Account.
+                    val hasProfile by produceState<Boolean?>(null) {
+                        value = try {
+                            social?.profiles?.myProfile() != null
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                    BrainshelfHome(
+                        brainshelf, words, hasProfile,
+                        onOpenAccount = { nav.navigate(Routes.ACCOUNT) },
+                        onBack = { nav.popBackStack() },
+                    )
+                } else {
+                    // Signed out while here: back to More, which no longer lists it.
+                    LaunchedEffect(Unit) { nav.popBackStack() }
+                }
             }
             screen(Routes.QUOTES) {
                 QuotesScreen(

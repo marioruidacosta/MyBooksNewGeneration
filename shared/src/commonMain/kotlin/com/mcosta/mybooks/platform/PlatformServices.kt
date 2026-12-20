@@ -43,6 +43,11 @@ interface ImageSharer {
     suspend fun share(image: ImageBitmap, name: String)
 }
 
+/** Shares plain text through the platform's share sheet. */
+fun interface TextSharer {
+    fun share(text: String)
+}
+
 /**
  * Runs the monthly New in Portugal check in the background. [enable] asks for permission to notify where needed and
  * returns false if it isn't given.
@@ -86,6 +91,8 @@ class PlatformServices(
     val spineReader: SpineReader? = null,
     /** Null where sharing pictures isn't available (the Share button is then hidden). */
     val imageSharer: ImageSharer? = null,
+    /** Null where sharing text isn't available (Brainshelf's Share result is then hidden). */
+    val textSharer: TextSharer? = null,
     /** Null where background notifications aren't available (the setting is then hidden). */
     val monthlyAlerts: MonthlyAlerts? = null,
     /** Background checks for books friends suggested; null where unavailable (the setting is then hidden). */

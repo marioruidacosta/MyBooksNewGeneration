@@ -90,6 +90,36 @@ android {
     }
 }
 
+// Brainshelf's Bridge word lists come straight from tools/brainshelf/data, never copied into the source tree.
+abstract class CopyBrainshelfWords : DefaultTask() {
+    @get:InputFiles
+    abstract val sources: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun copy() {
+        val out = outputDir.get().asFile
+        out.deleteRecursively()
+        val dir = out.resolve("brainshelf").apply { mkdirs() }
+        sources.files.forEach {
+            if (!it.isFile) throw GradleException("Missing word list: ${it.absolutePath}")
+            it.copyTo(dir.resolve(it.name))
+        }
+    }
+}
+
+val copyBrainshelfWords = tasks.register<CopyBrainshelfWords>("copyBrainshelfWords") {
+    sources.from(rootProject.file("tools/brainshelf/data/bridge/words.txt"), rootProject.file("tools/brainshelf/data/common-words.txt"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(copyBrainshelfWords, CopyBrainshelfWords::outputDir)
+    }
+}
+
 dependencies {
     implementation(project(":shared"))
     implementation(project(":androidReader"))
@@ -116,5 +146,7 @@ dependencies {
     testImplementation(libs.multiplatform.settings)
     // Tests that build a small NavHost (the shared cover transition), with the navigation the app already uses.
     testImplementation(libs.jb.navigation.compose)
+    // Brainshelf's view-model tests run their timers on a test dispatcher.
+    testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.compose.ui.test.manifest)
 }
