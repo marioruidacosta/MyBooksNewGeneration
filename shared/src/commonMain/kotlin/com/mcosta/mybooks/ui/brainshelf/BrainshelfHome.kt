@@ -30,7 +30,11 @@ import androidx.savedstate.read
 import com.mcosta.mybooks.brainshelf.BrainshelfApi
 import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.data.BrainshelfLook
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.ui.graphics.Color
 import com.mcosta.mybooks.ui.brainshelf.arcade.BrainshelfTheme
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.arcadePage
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.ui.brainshelf.about.AboutScreen
@@ -87,17 +91,20 @@ fun BrainshelfHome(
         composable(HOME) {
             var tab by rememberSaveable { mutableIntStateOf(0) }
             Scaffold(
+                Modifier.arcadePage(LocalBrainshelfPalette.current),
+                containerColor = Color.Transparent,
                 topBar = {
                     TopAppBar(
                         title = { Text("Brainshelf") },
                         navigationIcon = {
                             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                         },
+                        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
                     )
                 },
             ) { padding ->
                 Column(Modifier.fillMaxSize().padding(padding)) {
-                    PrimaryTabRow(selectedTabIndex = tab) {
+                    PrimaryTabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
                         TABS.forEachIndexed { i, label -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(label) }) }
                     }
                     when (tab) {
@@ -114,7 +121,7 @@ fun BrainshelfHome(
             }
         }
         composable(PRACTICE) {
-            Scaffold { padding ->
+            Scaffold(Modifier.arcadePage(LocalBrainshelfPalette.current), containerColor = Color.Transparent) { padding ->
                 PracticeScreen(clock, onOpenPuzzle = openPuzzle, onBack = { nav.popBackStack() }, modifier = Modifier.padding(padding))
             }
         }
@@ -123,7 +130,7 @@ fun BrainshelfHome(
             arguments = listOf(navArgument("date") { type = NavType.StringType }, navArgument("kind") { type = NavType.StringType }),
         ) { entry ->
             val date = entry.arguments?.read { getStringOrNull("date") }.orEmpty()
-            Scaffold { padding ->
+            Scaffold(Modifier.arcadePage(LocalBrainshelfPalette.current), containerColor = Color.Transparent) { padding ->
                 val modifier = Modifier.padding(padding)
                 when (kindFromWire(entry.arguments?.read { getStringOrNull("kind") })) {
                     Kind.SECRET_RULE -> RuleScreen(viewModel { RuleViewModel(api, date, createSavedStateHandle()) }, modifier)

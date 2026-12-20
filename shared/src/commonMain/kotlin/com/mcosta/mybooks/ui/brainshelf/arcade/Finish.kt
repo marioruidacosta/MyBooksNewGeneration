@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.brainshelf.Kind
@@ -41,7 +42,7 @@ private val CONFETTI = listOf(0xFFFFD23F, 0xFFF15BB5, 0xFF1FB59A, 0xFF4F8CFF, 0x
 
 /** Up to three gold stars for a score; one image to TalkBack ("2 of 3 stars"). They pop in when [animate]. */
 @Composable
-fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier) {
+fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.displaySmall) {
     val p = LocalBrainshelfPalette.current
     val n = starsFor(score)
     Row(modifier.clearAndSetSemantics { contentDescription = "$n of 3 stars" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -53,7 +54,7 @@ fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier) {
                 "★",
                 Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
                 color = if (on) p.goldInk else p.lineStrong,
-                style = MaterialTheme.typography.displaySmall,
+                style = style,
             )
         }
     }
@@ -63,24 +64,32 @@ fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier) {
 @Composable
 fun PointsBar(score: Int, max: Int, label: String, modifier: Modifier = Modifier) {
     val p = LocalBrainshelfPalette.current
-    val share = if (max > 0) (score.toFloat() / max).coerceIn(0f, 1f) else 0f
-    val shine = rememberInfinite(2400)
+    val share = if (max > 0) score.toFloat() / max else 0f
     Column(
         modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(label, color = p.inkSoft, style = MaterialTheme.typography.labelLarge)
-        Box(
-            Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(50)).background(p.surfaceStrong).drawBehind {
-                val w = size.width * share
-                if (w <= 0f) return@drawBehind
-                val shift = shine() * w * 2 - w
-                val brush = Brush.horizontalGradient(listOf(p.goldInk, p.accent, p.goldInk), startX = shift, endX = shift + w)
-                drawRect(brush, size = Size(w, size.height))
-            },
-        )
+        ShineBar(share)
         Text("$score / $max", color = p.ink, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
+}
+
+/** A gold bar filled to [share] (0 to 1); the fill shines while motion is on. Hidden from TalkBack: the text says it. */
+@Composable
+fun ShineBar(share: Float, modifier: Modifier = Modifier) {
+    val p = LocalBrainshelfPalette.current
+    val fill = share.coerceIn(0f, 1f)
+    val shine = rememberInfinite(2400)
+    Box(
+        modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(50)).background(p.surfaceStrong).drawBehind {
+            val w = size.width * fill
+            if (w <= 0f) return@drawBehind
+            val shift = shine() * w * 2 - w
+            val brush = Brush.horizontalGradient(listOf(p.goldInk, p.accent, p.goldInk), startX = shift, endX = shift + w)
+            drawRect(brush, size = Size(w, size.height))
+        },
+    )
 }
 
 /** Coloured bits drifting down over the finish screen. */

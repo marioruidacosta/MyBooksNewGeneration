@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import com.mcosta.mybooks.brainshelf.BooksQuizPublic
 import com.mcosta.mybooks.brainshelf.DayView
 import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.brainshelf.PuzzleView
@@ -60,13 +61,13 @@ class TodayScreenTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Secret Rule")).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** Card titles top to bottom; the tall screen keeps every card composed. */
     // A five game day: the quiz is the sixth kind and only shows when the server sends it.
     private val fiveKinds = Kind.entries - Kind.BOOKS_QUIZ
 
-    private fun titlesTopToBottom(): List<String> = fiveKinds.map(::titleOf)
-        .map { it to compose.onNodeWithText(it).getBoundsInRoot().top }
-        .sortedBy { it.second }
+    /** Tile titles in reading order (rows of two); the tall screen keeps every tile composed. */
+    private fun titlesTopToBottom(kinds: List<Kind> = fiveKinds): List<String> = kinds.map(::titleOf)
+        .map { it to compose.onNodeWithText(it).getBoundsInRoot() }
+        .sortedWith(compareBy({ it.second.top }, { it.second.left }))
         .map { it.first }
 
     @Test
@@ -94,10 +95,51 @@ class TodayScreenTest {
     }
 
     @Test
-    fun `ring counts out of five`() {
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `six tiles in kind order with status`() {
+        show { DayView("2026-12-20", sixWithRuleSolved()) }
+
+        assertEquals(Kind.entries.map(::titleOf), titlesTopToBottom(Kind.entries))
+        compose.onNodeWithText("Solved · 80 pts").assertExists()
+        compose.onNodeWithText("Continue · 3 left").assertExists()
+        compose.onNodeWithText("Difficulty 4/7").assertExists()
+        compose.onNodeWithContentDescription("3 of 3 stars").assertDoesNotExist()
+        compose.onNodeWithContentDescription("2 of 3 stars").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `the next game says Play next and Continue opens it`() {
+        show { DayView("2026-12-20", five().mapIndexed { i, p -> if (i < 1) solved(p) else p }) }
+
+        compose.onNodeWithText("Play next").assertExists()
+        compose.onNodeWithText("Continue: Glyph").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Give up")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `points caption counts the day`() {
+        show { DayView("2026-12-20", sixWithRuleSolved()) }
+        compose.onNodeWithText("Today 80 / 600 · 1 of 6 done").assertExists()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `an older day shows five tiles and max 500`() {
         show { DayView("2026-12-14", five().mapIndexed { i, p -> if (i < 2) solved(p) else p }) }
 
-        compose.onNodeWithContentDescription("2 of 5 puzzles finished").assertExists()
+        compose.onNodeWithText("Today 20 / 500 · 2 of 5 done").assertExists()
+        compose.onAllNodes(hasText("Books Quiz")).assertCountEquals(0)
+    }
+
+    /** Secret Rule solved for 80, Glyph two wrong tries in, the rest (with the quiz) not started. */
+    private fun sixWithRuleSolved(): List<PuzzleView> {
+        val p = five()
+        val rule = (p[0] as PuzzleView.SecretRule).copy(attempt = attempt(Status.SOLVED, 80))
+        val glyph = (p[1] as PuzzleView.Glyph).copy(attempt = attempt().copy(wrongTries = 2))
+        val quiz = PuzzleView.BooksQuiz(4, BooksQuizPublic(5, emptyList()), attempt())
+        return listOf(quiz, rule, glyph) + p.drop(2)
     }
 
     @Test
@@ -105,7 +147,7 @@ class TodayScreenTest {
     fun `practice day with three puzzles shows three cards and n of 3`() {
         show { DayView("2026-12-14", trio().mapIndexed { i, p -> if (i < 1) solved(p) else p }) }
 
-        compose.onNodeWithContentDescription("1 of 3 puzzles finished").assertExists()
+        compose.onNodeWithText("Today 10 / 300 · 1 of 3 done").assertExists()
         compose.onNodeWithText("Bridge").assertExists()
         compose.onAllNodes(hasText("First Line")).assertCountEquals(0)
         compose.onAllNodes(hasText("Shelf Order")).assertCountEquals(0)

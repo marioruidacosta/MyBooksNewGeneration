@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.brainshelf.today
 
+import com.mcosta.mybooks.ui.brainshelf.arcade.chipLabel
 import com.mcosta.mybooks.brainshelf.AttemptView
 import com.mcosta.mybooks.brainshelf.BridgePublic
 import com.mcosta.mybooks.brainshelf.DayView
@@ -10,7 +11,6 @@ import com.mcosta.mybooks.brainshelf.RuleTest
 import com.mcosta.mybooks.brainshelf.SecretRulePublic
 import com.mcosta.mybooks.brainshelf.Status
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class TodaySummaryTest {
@@ -63,17 +63,17 @@ class TodaySummaryTest {
         val rule = { a: AttemptView -> PuzzleView.SecretRule(3, SecretRulePublic("word", emptyList(), emptyList()), a) }
         val glyph = { a: AttemptView -> PuzzleView.Glyph(6, GlyphPublic(emptyList(), emptyList(), emptyList()), a) }
 
-        assertEquals(PuzzleChip(ChipState.PLAY), puzzleChip(rule(playing())))
-        assertEquals(PuzzleChip(ChipState.PLAY), puzzleChip(rule(playing(tests = emptyList()))))
-        assertEquals(PuzzleChip(ChipState.CONTINUE), puzzleChip(rule(playing(tests = listOf(RuleTest("cat", true))))))
-        assertEquals(PuzzleChip(ChipState.CONTINUE), puzzleChip(rule(playing(hintUsed = true))))
-        assertEquals(PuzzleChip(ChipState.SOLVED), puzzleChip(rule(finished(Status.SOLVED))))
-        assertEquals(PuzzleChip(ChipState.FAILED), puzzleChip(rule(finished(Status.FAILED))))
-        assertEquals(PuzzleChip(ChipState.GAVE_UP), puzzleChip(rule(finished(Status.GAVE_UP))))
+        assertEquals("Play", chipLabel(rule(playing())))
+        assertEquals("Play", chipLabel(rule(playing(tests = emptyList()))))
+        assertEquals("Continue", chipLabel(rule(playing(tests = listOf(RuleTest("cat", true))))))
+        assertEquals("Continue", chipLabel(rule(playing(hintUsed = true))))
+        assertEquals("Solved", chipLabel(rule(finished(Status.SOLVED))))
+        assertEquals("Failed", chipLabel(rule(finished(Status.FAILED))))
+        assertEquals("Gave up", chipLabel(rule(finished(Status.GAVE_UP))))
         // Glyph is the only kind where the server reports remaining tries.
-        assertEquals(PuzzleChip(ChipState.PLAY), puzzleChip(glyph(playing(wrongTries = 0))))
-        assertEquals(PuzzleChip(ChipState.CONTINUE, triesLeft = 3), puzzleChip(glyph(playing(wrongTries = 2))))
-        assertNull(puzzleChip(glyph(finished(Status.FAILED))).triesLeft)
+        assertEquals("Play", chipLabel(glyph(playing(wrongTries = 0))))
+        assertEquals("Continue · 3 left", chipLabel(glyph(playing(wrongTries = 2))))
+        assertEquals("Failed", chipLabel(glyph(finished(Status.FAILED))))
     }
 
     private fun PuzzleView.withAttempt(a: AttemptView): PuzzleView = when (this) {

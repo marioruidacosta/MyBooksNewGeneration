@@ -1,8 +1,8 @@
 package com.mcosta.mybooks.ui.brainshelf.today
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,48 +10,52 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.brainshelf.DayView
 import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.brainshelf.PuzzleView
 import com.mcosta.mybooks.brainshelf.Status
-import com.mcosta.mybooks.ui.brainshelf.glyph.MAX_WRONG_TRIES
-import com.mcosta.mybooks.ui.brainshelf.common.accent
-import com.mcosta.mybooks.ui.brainshelf.common.container
-import com.mcosta.mybooks.ui.brainshelf.common.hint
+import com.mcosta.mybooks.ui.brainshelf.arcade.DarkInk
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.Pill
+import com.mcosta.mybooks.ui.brainshelf.arcade.ShineBar
+import com.mcosta.mybooks.ui.brainshelf.arcade.Stars
+import com.mcosta.mybooks.ui.brainshelf.arcade.deep
+import com.mcosta.mybooks.ui.brainshelf.arcade.game
+import com.mcosta.mybooks.ui.brainshelf.arcade.tileBottom
+import com.mcosta.mybooks.ui.brainshelf.arcade.tileStatus
+import com.mcosta.mybooks.ui.brainshelf.arcade.tileTop
 import com.mcosta.mybooks.ui.brainshelf.common.icon
 import com.mcosta.mybooks.ui.brainshelf.common.kind
+import com.mcosta.mybooks.ui.brainshelf.common.rememberInfinite
 import com.mcosta.mybooks.ui.brainshelf.common.title
+import kotlin.math.PI
+import kotlin.math.sin
 
-/** What the header ring and footer show; the total is the number of puzzles the server sent for the day. */
+/** What the HUD and the points caption show; the total is the number of puzzles the server sent for the day. */
 data class TodaySummary(val done: Int, val total: Int, val score: Int, val statuses: Map<Kind, Status>)
 
 fun todaySummary(day: DayView): TodaySummary = TodaySummary(
@@ -61,137 +65,82 @@ fun todaySummary(day: DayView): TodaySummary = TodaySummary(
     statuses = day.puzzles.associate { it.kind to it.attempt.status },
 )
 
-enum class ChipState(val label: String) {
-    PLAY("Play"),
-    CONTINUE("Continue"),
-    SOLVED("Solved"),
-    FAILED("Failed"),
-    GAVE_UP("Gave up"),
-}
-
-/** [triesLeft] is set only where the server reports tries (Glyph) and the player has already used some. */
-data class PuzzleChip(val state: ChipState, val triesLeft: Int? = null)
-
-fun puzzleChip(puzzle: PuzzleView): PuzzleChip {
-    val attempt = puzzle.attempt
-    return when (attempt.status) {
-        Status.SOLVED -> PuzzleChip(ChipState.SOLVED)
-        Status.FAILED -> PuzzleChip(ChipState.FAILED)
-        Status.GAVE_UP -> PuzzleChip(ChipState.GAVE_UP)
-        Status.PLAYING -> {
-            val wrong = attempt.wrongTries ?: 0
-            val started = !attempt.tests.isNullOrEmpty() || wrong > 0 || attempt.hintUsed
-            when {
-                !started -> PuzzleChip(ChipState.PLAY)
-                puzzle is PuzzleView.Glyph && wrong > 0 ->
-                    PuzzleChip(ChipState.CONTINUE, (MAX_WRONG_TRIES - wrong).coerceAtLeast(0))
-                else -> PuzzleChip(ChipState.CONTINUE)
-            }
-        }
+/** The streak (signed-in players with a known one), the day, and the points so far. */
+@Composable
+fun TodayHud(date: String, streak: Int?, score: Int, modifier: Modifier = Modifier) {
+    val p = LocalBrainshelfPalette.current
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (streak != null) Pill { Text("🔥 $streak-day streak", color = p.ink, style = MaterialTheme.typography.labelLarge) }
+        Text(shortDate(date), Modifier.weight(1f), color = p.inkSoft, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleMedium)
+        Pill { Text("⭐ $score", color = p.goldInk, fontWeight = FontWeight.Bold) }
     }
 }
 
-/** Ring with "n/total" inside; the countdown beside it is the hero number of the screen. */
+/** The day's bar with "Today S / M · D of N done" under it. */
 @Composable
-fun ProgressRing(done: Int, total: Int, modifier: Modifier = Modifier) {
-    val description = "${done} of ${total} puzzles finished"
-    val track = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-    val progress = MaterialTheme.colorScheme.primary
-    Box(modifier.size(88.dp).clearAndSetSemantics { contentDescription = description }, contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round)
-            val inset = stroke.width / 2
-            val arc = Size(size.width - stroke.width, size.height - stroke.width)
-            drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = stroke)
-            if (done > 0) drawArc(progress, -90f, 360f * done / total, false, Offset(inset, inset), arc, style = stroke)
-        }
-        Text("${done}/${total}", style = MaterialTheme.typography.titleMedium)
-    }
-}
-
-@Composable
-fun PuzzleCard(puzzle: PuzzleView, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val kind = puzzle.kind
-    val accent = kind.accent()
-    val chip = puzzleChip(puzzle)
-    Card(
-        onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = kind.container()),
-    ) {
-        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(6.dp).fillMaxHeight().background(accent))
-            Row(Modifier.weight(1f).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(kind.icon, contentDescription = null, tint = accent, modifier = Modifier.size(32.dp))
-                Spacer(Modifier.size(16.dp))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(kind.title, style = MaterialTheme.typography.titleLarge, color = accent)
-                    Text(
-                        kind.hint,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    if (puzzle.attempt.status != Status.PLAYING) {
-                        Text(
-                            "${chip.state.label} · ${puzzle.attempt.score} pts",
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                    Text(
-                        "Difficulty ${puzzle.difficulty}/7",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Spacer(Modifier.size(12.dp))
-                StatusChip(chip, accent)
-            }
-        }
+fun TodayPoints(summary: TodaySummary, dayMax: Int, modifier: Modifier = Modifier) {
+    val p = LocalBrainshelfPalette.current
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ShineBar(if (dayMax > 0) summary.score.toFloat() / dayMax else 0f)
+        Text(
+            "Today ${summary.score} / $dayMax · ${summary.done} of ${summary.total} done",
+            color = p.inkSoft,
+            style = MaterialTheme.typography.labelLarge,
+        )
     }
 }
 
 /**
- * Labels use onSurface on a surface or card tint (contrast pinned in ChipContrastTest); the kind accent
- * only colours the border and icon.
+ * One game of the day: its icon square, title and status, with stars once finished. The next game to play has an
+ * accent ring and pulses.
  */
 @Composable
-private fun StatusChip(chip: PuzzleChip, accent: Color) {
-    val playable = chip.state == ChipState.PLAY || chip.state == ChipState.CONTINUE
-    val label = if (chip.state == ChipState.CONTINUE && chip.triesLeft != null) {
-        "Continue · ${chip.triesLeft} left"
-    } else {
-        chip.state.label
-    }
-    val icon: ImageVector? = when (chip.state) {
-        ChipState.SOLVED -> Icons.Filled.Check
-        ChipState.FAILED -> Icons.Filled.Close
-        else -> null
-    }
-    Surface(
-        shape = RoundedCornerShape(50),
-        color = if (playable) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = BorderStroke(if (playable) 2.dp else 1.5.dp, accent),
-    ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.size(4.dp))
+fun PuzzleTile(puzzle: PuzzleView, isNext: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val p = LocalBrainshelfPalette.current
+    val kind = puzzle.kind
+    val shape = RoundedCornerShape(20.dp)
+    val shadow = if (p.solidTiles) lerp(kind.game, Color.Black, 0.35f) else lerp(kind.deep, Color.Black, 0.4f)
+    val pulse = if (isNext) rememberInfinite(1600) else null
+    Box(
+        modifier
+            .graphicsLayer {
+                val s = if (pulse == null) 1f else 1f + 0.02f * sin(pulse() * 2 * PI).toFloat()
+                scaleX = s
+                scaleY = s
             }
-            Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = if (playable) FontWeight.Bold else null)
+            .padding(bottom = 5.dp)
+            .drawBehind { drawRoundRect(shadow, Offset(0f, 5.dp.toPx()), size, CornerRadius(20.dp.toPx())) }
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(p.tileTop(kind), p.tileBottom(kind))))
+            .then(if (isNext) Modifier.border(3.dp, p.accent, shape) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 120.dp)
+            .padding(14.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val square = if (p.solidTiles) Color.White.copy(alpha = 0.6f) else kind.game
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(square), contentAlignment = Alignment.Center) {
+                    Icon(kind.icon, contentDescription = null, tint = if (p.solidTiles) kind.deep else DarkInk, modifier = Modifier.size(24.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                if (puzzle.attempt.status != Status.PLAYING) {
+                    Stars(puzzle.attempt.score, animate = false, style = MaterialTheme.typography.titleMedium)
+                }
+            }
+            Text(kind.title, color = p.tileInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tileStatus(puzzle, isNext), color = p.tileInk, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
 
-/** "Today 24 pts" and, for signed-in players with a known streak, the streak. */
+/** The day's tiles two to a row, in the order given. */
 @Composable
-fun TodayFooter(score: Int, streak: Int?, modifier: Modifier = Modifier) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-        Text("Today ${score} pts", style = MaterialTheme.typography.titleMedium)
-        if (streak != null) {
-            Spacer(Modifier.size(16.dp))
-            Text("\uD83D\uDD25 ${streak}-day streak", style = MaterialTheme.typography.titleMedium)
+fun TileRow(puzzles: List<PuzzleView>, next: Kind?, onOpen: (Kind) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (puzzle in puzzles) {
+            PuzzleTile(puzzle, puzzle.kind == next, { onOpen(puzzle.kind) }, Modifier.weight(1f).fillMaxHeight())
         }
+        if (puzzles.size == 1) Spacer(Modifier.weight(1f))
     }
 }
