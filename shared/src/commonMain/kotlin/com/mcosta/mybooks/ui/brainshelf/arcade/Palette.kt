@@ -42,6 +42,10 @@ data class BrainshelfPalette(
 /** Dark ink on game colours. */
 val DarkInk = Color(0xFF1A1033)
 
+/** A right answer (and the right step); wrong is red. Both carry dark ink. */
+val RightColor = Color(0xFF1FB59A)
+val WrongColor = Color(0xFFE5484D)
+
 private val ArcadePage = Color(0xFF17123A)
 private val ArcadeGold = Color(0xFFFFD23F)
 

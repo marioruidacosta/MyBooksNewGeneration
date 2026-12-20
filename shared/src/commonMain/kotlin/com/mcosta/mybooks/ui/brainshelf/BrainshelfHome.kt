@@ -32,7 +32,13 @@ import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.data.BrainshelfLook
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.CompositionLocalProvider
+import com.mcosta.mybooks.ui.brainshelf.arcade.ArcadeDayViewModel
+import com.mcosta.mybooks.ui.brainshelf.arcade.ArcadeNav
 import com.mcosta.mybooks.ui.brainshelf.arcade.BrainshelfTheme
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalArcadeDay
+import com.mcosta.mybooks.ui.brainshelf.quiz.QuizScreen
+import com.mcosta.mybooks.ui.brainshelf.quiz.QuizViewModel
 import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
 import com.mcosta.mybooks.ui.brainshelf.arcade.arcadePage
 import com.mcosta.mybooks.social.SocialServices
@@ -130,7 +136,14 @@ fun BrainshelfHome(
             arguments = listOf(navArgument("date") { type = NavType.StringType }, navArgument("kind") { type = NavType.StringType }),
         ) { entry ->
             val date = entry.arguments?.read { getStringOrNull("date") }.orEmpty()
-            Scaffold(Modifier.arcadePage(LocalBrainshelfPalette.current), containerColor = Color.Transparent) { padding ->
+            val arcadeDay = viewModel { ArcadeDayViewModel(api, date) }
+            val arcadeNav = ArcadeNav(
+                arcadeDay,
+                // The next game replaces this one, so Back from it returns to the board.
+                onNext = { next -> nav.navigate(puzzleRoute(date, next)) { popUpTo(PUZZLE) { inclusive = true } } },
+                onBoard = { nav.popBackStack() },
+            )
+            CompositionLocalProvider(LocalArcadeDay provides arcadeNav) { Scaffold(Modifier.arcadePage(LocalBrainshelfPalette.current), containerColor = Color.Transparent) { padding ->
                 val modifier = Modifier.padding(padding)
                 when (kindFromWire(entry.arguments?.read { getStringOrNull("kind") })) {
                     Kind.SECRET_RULE -> RuleScreen(viewModel { RuleViewModel(api, date, createSavedStateHandle()) }, modifier)
@@ -138,10 +151,10 @@ fun BrainshelfHome(
                     Kind.BRIDGE -> BridgeScreen(viewModel { BridgeViewModel(api, words::load, date, createSavedStateHandle()) }, modifier)
                     Kind.FIRST_LINE -> FirstLineScreen(viewModel { FirstLineViewModel(api, date, createSavedStateHandle()) }, modifier)
                     Kind.SHELF_ORDER -> ShelfScreen(viewModel { ShelfViewModel(api, date, createSavedStateHandle()) }, modifier)
-                    Kind.BOOKS_QUIZ -> Unit // the quiz screen comes with the arcade (Task 6)
+                    Kind.BOOKS_QUIZ -> QuizScreen(viewModel { QuizViewModel(api, date) }, modifier)
                     null -> Unit
                 }
-            }
+            } }
         }
     } }
 }

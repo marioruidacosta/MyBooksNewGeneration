@@ -55,7 +55,6 @@ fun PuzzleChrome(
     onReload: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
     // A finished puzzle may show "The answer appears at ..."; coming back after that time loads the answer.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (attempt.status != Status.PLAYING) onReload() }
     HapticOnChange(solvedPulse, HapticFeedbackType.LongPress)
@@ -81,18 +80,25 @@ fun PuzzleChrome(
                     if (!attempt.hintUsed) {
                         OutlinedButton(onClick = onHint, enabled = !busy) { Text("Hint") }
                     }
-                    OutlinedButton(onClick = { confirmGiveUp = true }, enabled = !busy) {
-                        Text("Give up")
-                    }
+                    GiveUpButton(attempt.practice, busy, onGiveUp)
                 }
             }
         }
+    }
+}
+
+/** "Give up", asking first: a practice puzzle shows the answer now, a daily one scores nothing. */
+@Composable
+fun GiveUpButton(practice: Boolean, busy: Boolean, onGiveUp: () -> Unit, modifier: Modifier = Modifier) {
+    var confirmGiveUp by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(onClick = { confirmGiveUp = true }, enabled = !busy, modifier = modifier) {
+        Text("Give up")
     }
     if (confirmGiveUp) {
         AlertDialog(
             onDismissRequest = { confirmGiveUp = false },
             title = { Text("Give up this puzzle?") },
-            text = { Text(if (attempt.practice) "This practice puzzle ends and shows the answer now." else "You will score nothing for it today.") },
+            text = { Text(if (practice) "This practice puzzle ends and shows the answer now." else "You will score nothing for it today.") },
             confirmButton = {
                 TextButton(onClick = {
                     confirmGiveUp = false
@@ -134,7 +140,7 @@ private fun ResultPanel(attempt: AttemptView, revealAt: Instant) {
 }
 
 @Composable
-private fun ExplanationText(explanation: Explanation) {
+fun ExplanationText(explanation: Explanation) {
     when (explanation) {
         is Explanation.Rule -> Text("The rule was: ${explanation.rule}")
         is Explanation.Glyph -> {
