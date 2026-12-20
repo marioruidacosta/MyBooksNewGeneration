@@ -27,3 +27,11 @@ class AndroidImageSharer(private val activity: ComponentActivity) : ImageSharer 
         activity.startActivity(Intent.createChooser(send, null))
     }
 }
+
+/** Shares plain text through Android's share sheet. */
+class AndroidTextSharer(private val activity: ComponentActivity) : TextSharer {
+    override fun share(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+        activity.startActivity(Intent.createChooser(send, null))
+    }
+}

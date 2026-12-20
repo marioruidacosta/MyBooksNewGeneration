@@ -145,6 +145,7 @@ fun androidPlatformServices(
         spineReader = AndroidSpineReader(),
         liveScanner = AndroidLiveScanner(),
         imageSharer = AndroidImageSharer(activity),
+        textSharer = AndroidTextSharer(activity),
         monthlyAlerts = monthlyAlerts,
         suggestionAlerts = suggestionAlerts,
         notices = notices,

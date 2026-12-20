@@ -116,5 +116,7 @@ dependencies {
     testImplementation(libs.multiplatform.settings)
     // Tests that build a small NavHost (the shared cover transition), with the navigation the app already uses.
     testImplementation(libs.jb.navigation.compose)
+    // Brainshelf's view-model tests run their timers on a test dispatcher.
+    testImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.compose.ui.test.manifest)
 }
