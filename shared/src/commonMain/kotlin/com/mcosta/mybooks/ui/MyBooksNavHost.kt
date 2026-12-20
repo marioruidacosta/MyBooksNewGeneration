@@ -752,10 +752,12 @@ fun MyBooksNavHost(
                             null
                         }
                     }
+                    val brainshelfLook by container.appearance.brainshelfLook.collectAsStateWithLifecycle()
                     BrainshelfHome(
                         brainshelf, words, hasProfile,
                         onOpenAccount = { nav.navigate(Routes.ACCOUNT) },
                         onBack = { nav.popBackStack() },
+                        look = brainshelfLook,
                     )
                 } else {
                     // Signed out while here: back to More, which no longer lists it.

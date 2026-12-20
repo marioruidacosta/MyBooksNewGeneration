@@ -29,6 +29,8 @@ import androidx.navigation.navArgument
 import androidx.savedstate.read
 import com.mcosta.mybooks.brainshelf.BrainshelfApi
 import com.mcosta.mybooks.brainshelf.Kind
+import com.mcosta.mybooks.data.BrainshelfLook
+import com.mcosta.mybooks.ui.brainshelf.arcade.BrainshelfTheme
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.ui.brainshelf.about.AboutScreen
@@ -77,10 +79,11 @@ fun BrainshelfHome(
     onOpenAccount: () -> Unit,
     onBack: () -> Unit,
     clock: () -> Instant = { Clock.System.now() },
+    look: BrainshelfLook = BrainshelfLook.ARCADE,
 ) {
     val nav = rememberNavController()
     val openPuzzle = { date: String, kind: Kind -> nav.navigate(puzzleRoute(date, kind)) }
-    NavHost(nav, startDestination = HOME) {
+    BrainshelfTheme(look) { NavHost(nav, startDestination = HOME) {
         composable(HOME) {
             var tab by rememberSaveable { mutableIntStateOf(0) }
             Scaffold(
@@ -133,5 +136,5 @@ fun BrainshelfHome(
                 }
             }
         }
-    }
+    } }
 }

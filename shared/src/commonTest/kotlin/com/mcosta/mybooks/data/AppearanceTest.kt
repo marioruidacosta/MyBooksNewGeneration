@@ -20,6 +20,25 @@ class AppearanceTest {
     }
 
     @Test
+    fun brainshelfLookIsArcadeByDefault() {
+        assertEquals(BrainshelfLook.ARCADE, Appearance(MemoryPreferences()).brainshelfLook.value)
+    }
+
+    @Test
+    fun aChosenBrainshelfLookIsRemembered() {
+        val prefs = MemoryPreferences()
+        Appearance(prefs).setBrainshelfLook(BrainshelfLook.THEME)
+        assertEquals(BrainshelfLook.THEME, Appearance(prefs).brainshelfLook.value)
+        assertEquals("THEME", prefs.values["brainshelf_look"])
+    }
+
+    @Test
+    fun anUnknownStoredBrainshelfLookIsArcade() {
+        val prefs = MemoryPreferences().apply { values["brainshelf_look"] = "NEON" }
+        assertEquals(BrainshelfLook.ARCADE, Appearance(prefs).brainshelfLook.value)
+    }
+
+    @Test
     fun wallpaperSwitchOnBecomesTheWallpaperLook() {
         val prefs = MemoryPreferences().apply { values["appearance.followWallpaper"] = "true" }
         assertEquals(Look.WALLPAPER, Appearance(prefs).look.value)
