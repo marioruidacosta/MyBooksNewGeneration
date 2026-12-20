@@ -97,7 +97,7 @@ export function RuleScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<'s
       )}
       {playing && !classifying && (
         <div className="row">
-          <button type="button" className="btn btn-outline" onClick={() => setClassifying(true)}>I know it</button>
+          <button type="button" className="btn btn-outline" onClick={() => setClassifying(true)}>I know the rule <span aria-hidden="true">→</span></button>
         </div>
       )}
       {playing && classifying && (

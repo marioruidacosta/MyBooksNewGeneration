@@ -97,6 +97,13 @@ describe('TodayScreen', () => {
     expect(await screen.findByText('Continue · 3 left')).toBeInTheDocument()
   })
 
+  it('shows questions done on a started quiz', async () => {
+    const done = { prompt: 'Q?', choices: ['a', 'b', 'c', 'd'], choice: 0, answer: 0, correct: true, timedOut: false, hinted: false, fact: 'F.' }
+    const day: DayView = { date: TODAY, puzzles: [puzzle('books_quiz', 'playing', 0, { quiz: { answered: [done, done], current: null } })] }
+    renderToday(fakePlay([day]))
+    expect(await screen.findByText('Continue · 2 of 5 done')).toBeInTheDocument()
+  })
+
   it('practice day with three puzzles shows three', async () => {
     const old: DayView = {
       date: '2026-12-12',

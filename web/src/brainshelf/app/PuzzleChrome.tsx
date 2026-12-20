@@ -69,7 +69,8 @@ export function PuzzleChrome({ kind, puzzle, date, busy, error, onHint, onGiveUp
             dayMax={finish.dayMax}
             next={finish.next ? { kind: finish.next, onPlay: () => finish.onNext(finish.next!) } : undefined}
             onBoard={finish.onBoard}
-            reducedMotion={!motion}
+            // Confetti and popping stars only for a game that ended in this visit, not one opened again later.
+            reducedMotion={!motion || !feedback}
           />
         )}
         {!playing && <ResultPanel puzzle={puzzle} date={date} showScore={!finish} />}

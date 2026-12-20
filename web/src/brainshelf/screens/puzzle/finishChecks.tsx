@@ -14,6 +14,8 @@ export function finishChecks(kind: Kind) {
   it('finished game shows FinishScreen with the attempt score', async () => {
     renderAt(`/play/${DATE}/${kind}`, { play: playWith({ date: DATE, puzzles: [puzzle(kind, 'solved', 80)] }) })
     expect(await screen.findByText('+80')).toBeInTheDocument()
+    // Opening a game finished earlier shows the result without the celebration.
+    expect(document.querySelector('.bs-confetti')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Next:/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Back to board' })).toBeInTheDocument()
   })
