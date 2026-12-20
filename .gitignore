@@ -10,3 +10,6 @@ __pycache__/
 
 # Downloaded quote sources (scripts/check-quotes.py)
 scripts/.quote-cache/
+
+# Brainshelf word lists, copied in from tools/brainshelf/data by web/scripts/copy-brainshelf-words.mjs
+web/public/words/

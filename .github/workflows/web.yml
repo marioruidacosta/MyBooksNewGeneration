@@ -5,10 +5,14 @@ on:
     paths:
       - 'web/**'
       - '.github/workflows/web.yml'
+      - 'tools/brainshelf/data/bridge/words.txt'
+      - 'tools/brainshelf/data/common-words.txt'
   push:
     paths:
       - 'web/**'
       - '.github/workflows/web.yml'
+      - 'tools/brainshelf/data/bridge/words.txt'
+      - 'tools/brainshelf/data/common-words.txt'
 
 jobs:
   web:
