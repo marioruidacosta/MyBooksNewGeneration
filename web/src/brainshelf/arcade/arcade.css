@@ -258,6 +258,8 @@
 .brainshelf .bs-verdict { font-weight: 900; font-size: 1.1rem; }
 .brainshelf .bs-fact { color: var(--ink-soft); }
 .brainshelf .bs-timeup { font-weight: 900; color: var(--error); font-size: 1.1rem; }
+.brainshelf .bs-review { display: flex; flex-direction: column; gap: 8px; }
+.brainshelf .bs-review li { display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .brainshelf .bs-timer { position: relative; width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
 .brainshelf .bs-timer svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .brainshelf .bs-timer__track { fill: none; stroke: rgb(255 255 255 / 0.15); stroke-width: 3.5; }

@@ -133,4 +133,24 @@ describe('QuizScreen', () => {
     expect(await screen.findByText('+80')).toBeInTheDocument()
     expect(screen.getByText('4 of 5 right')).toBeInTheDocument()
   })
+
+  it('a finished quiz lists each answer with the right one and its fact, the last included', async () => {
+    const quiz = fakeQuiz()
+    renderQuiz(quiz)
+    await start()
+    for (let i = 0; i < 5; i++) {
+      const q = quiz.questions[i]
+      fireEvent.click(screen.getByRole('button', { name: q.choices[i < 4 ? q.answer : (q.answer + 1) % 4] }))
+      if (i < 4) {
+        await screen.findByText(`Fact ${i + 1}.`)
+        fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+        await screen.findByText(`Question ${i + 2}?`)
+      }
+    }
+    const review = await screen.findByRole('list', { name: 'Your answers' })
+    expect(review.querySelectorAll(':scope > li')).toHaveLength(5)
+    expect(review).toHaveTextContent('Question 5?')
+    expect(review).toHaveTextContent(`Answer: ${quiz.questions[4].choices[quiz.questions[4].answer]}`)
+    expect(review).toHaveTextContent('Fact 5.')
+  })
 })

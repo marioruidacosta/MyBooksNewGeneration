@@ -662,10 +662,15 @@ function settleQuiz(row: AttemptRow, quiz: QuizState, size: number, now: Date) {
  * Runs at the top of every quiz action: an open question past its time and
  * grace is recorded as timed out. Returns whether the row changed.
  */
-function expireQuiz(row: AttemptRow, size: number, now: Date): boolean {
+function expireQuiz(
+  row: AttemptRow,
+  size: number,
+  now: Date,
+  limit = QUIZ_SECONDS + QUIZ_GRACE_SECONDS,
+): boolean {
   const quiz = quizState(row.state);
   const shown = quiz.shown;
-  if (!shown || elapsed(shown, now) <= QUIZ_SECONDS + QUIZ_GRACE_SECONDS) {
+  if (!shown || elapsed(shown, now) <= limit) {
     return false;
   }
   quiz.answered.push({
@@ -695,7 +700,9 @@ const questionsOf = (ctx: Ctx) =>
 function quizNext(ctx: Ctx): Promise<Reply> {
   return act(ctx, (row): Outcome => {
     const questions = questionsOf(ctx);
-    const changed = expireQuiz(row, questions.length, ctx.now);
+    // Asking for the next question past 20 s gives the open one up: the grace is for answers in flight, and the
+    // screen's Time's up Next must not get the dead question back.
+    const changed = expireQuiz(row, questions.length, ctx.now, QUIZ_SECONDS);
     const quiz = quizState(row.state);
     if (row.status !== "playing") return { save: row }; // the last question just timed out
     if (quiz.shown) {

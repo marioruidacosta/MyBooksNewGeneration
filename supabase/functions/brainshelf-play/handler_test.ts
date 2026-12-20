@@ -1168,6 +1168,15 @@ Deno.test("answer at 19 s counts; at 22.9 s counts; at 23.1 s is wrong with time
   }
 });
 
+Deno.test("quiz_next after 20 s, inside the answer grace, times the open question out and moves on", async () => {
+  // The screen shows Time's up at 20 s; its Next must not get the dead question back for 3 more seconds.
+  const play = game(quizStore());
+  await play(next());
+  const r = await play(next(), plus(NOON, 21));
+  assertEquals(r.body.verdict.question.index, 1);
+  assertEquals(r.body.attempt.quiz.answered[0].timedOut, true);
+});
+
 Deno.test("an expired open question is marked timed out before the next is shown", async () => {
   const store = quizStore();
   const play = game(store);

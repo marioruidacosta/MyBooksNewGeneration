@@ -123,6 +123,22 @@ export function QuizScreen(props: PuzzleScreenProps<'books_quiz'>) {
         </>
       )}
 
+      {/* Once over, the player's own answers (the last one never had a result view); after the reveal the explanation lists them. */}
+      {!q.playing && q.answered.length > 0 && !puzzle.attempt.explanation && (
+        <ol className="plain-list bs-review" aria-label="Your answers">
+          {q.answered.map((a, i) => (
+            <li key={i} className="bs-panel">
+              <p className="strong">
+                <span aria-hidden="true">{a.correct ? '✓ ' : '✗ '}</span>
+                {a.prompt}
+              </p>
+              <p>{`Answer: ${a.choices[a.answer]}`}</p>
+              <p className="soft">{a.fact}</p>
+            </li>
+          ))}
+        </ol>
+      )}
+
       {q.playing && <span role="status" data-testid="quiz-time-status" className="visually-hidden">{q.current ? announcement(q.secondsLeft) : ''}</span>}
     </PuzzleChrome>
   )
