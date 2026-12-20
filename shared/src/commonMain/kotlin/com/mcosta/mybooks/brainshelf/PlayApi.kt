@@ -11,6 +11,8 @@ interface PlayApi {
     suspend fun bridgeSubmit(date: String, chain: List<String>): ActionResult
     suspend fun firstLineGuess(date: String, book: String): ActionResult
     suspend fun shelfSubmit(date: String, order: List<String>): ActionResult
+    suspend fun quizNext(date: String): ActionResult
+    suspend fun quizAnswer(date: String, index: Int, choice: Int): ActionResult
     suspend fun hint(date: String, kind: Kind): ActionResult
     suspend fun giveUp(date: String, kind: Kind): ActionResult
 }

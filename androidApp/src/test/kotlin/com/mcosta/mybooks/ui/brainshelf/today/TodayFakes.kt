@@ -69,6 +69,8 @@ class FakePlay(
     override suspend fun hint(date: String, kind: Kind): ActionResult = error("unused")
     override suspend fun firstLineGuess(date: String, book: String): ActionResult = error("unused")
     override suspend fun shelfSubmit(date: String, order: List<String>): ActionResult = error("unused")
+    override suspend fun quizNext(date: String): ActionResult = error("unused")
+    override suspend fun quizAnswer(date: String, index: Int, choice: Int): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult = error("unused")
     override suspend fun boardToday(limit: Int): List<BoardRow> = error("unused")
     override suspend fun boardAllTime(limit: Int): List<BoardRow> = error("unused")

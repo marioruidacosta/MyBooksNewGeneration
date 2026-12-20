@@ -61,7 +61,10 @@ class TodayScreenTest {
     }
 
     /** Card titles top to bottom; the tall screen keeps every card composed. */
-    private fun titlesTopToBottom(): List<String> = Kind.entries.map(::titleOf)
+    // A five game day: the quiz is the sixth kind and only shows when the server sends it.
+    private val fiveKinds = Kind.entries - Kind.BOOKS_QUIZ
+
+    private fun titlesTopToBottom(): List<String> = fiveKinds.map(::titleOf)
         .map { it to compose.onNodeWithText(it).getBoundsInRoot().top }
         .sortedBy { it.second }
         .map { it.first }
@@ -71,7 +74,7 @@ class TodayScreenTest {
     fun `shows five cards in order`() {
         show { DayView("2026-12-14", five()) }
 
-        assertEquals(Kind.entries.map(::titleOf), titlesTopToBottom())
+        assertEquals(fiveKinds.map(::titleOf), titlesTopToBottom())
     }
 
     @Test
@@ -79,7 +82,7 @@ class TodayScreenTest {
     fun `cards stay in kind order when the server sends another`() {
         show { DayView("2026-12-14", five().reversed()) }
 
-        assertEquals(Kind.entries.map(::titleOf), titlesTopToBottom())
+        assertEquals(fiveKinds.map(::titleOf), titlesTopToBottom())
     }
 
     @Test
@@ -114,6 +117,7 @@ class TodayScreenTest {
         Kind.BRIDGE -> "Bridge"
         Kind.FIRST_LINE -> "First Line"
         Kind.SHELF_ORDER -> "Shelf Order"
+        Kind.BOOKS_QUIZ -> "Books Quiz"
     }
 
     private fun solved(p: PuzzleView): PuzzleView {
@@ -124,6 +128,7 @@ class TodayScreenTest {
             is PuzzleView.Bridge -> p.copy(attempt = a)
             is PuzzleView.FirstLine -> p.copy(attempt = a)
             is PuzzleView.ShelfOrder -> p.copy(attempt = a)
+            is PuzzleView.BooksQuiz -> p.copy(attempt = a)
         }
     }
 }

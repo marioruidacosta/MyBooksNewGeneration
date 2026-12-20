@@ -55,6 +55,17 @@ class HttpPlayApiTest {
         assertEquals("""{"action":"hint","date":"2026-12-14","kind":"secret_rule"}""", body)
     }
 
+    @Test fun `quiz requests carry their fields`() = runTest {
+        val bodies = mutableListOf<String>()
+        val reply = """{"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false},"verdict":{"correct":true,"timedOut":false,"answer":3,"fact":"F",""" +
+            """"question":{"index":3,"prompt":"P","choices":["a","b","c","d"],"secondsLeft":20,"removed":[]}}}"""
+        val play = api { bodies += (it.body as TextContent).text; reply(HttpStatusCode.OK, reply) }
+        play.quizAnswer("2026-12-20", 2, 3)
+        assertEquals("""{"action":"quiz_answer","date":"2026-12-20","index":2,"choice":3}""", bodies[0])
+        play.quizNext("2026-12-20")
+        assertEquals("""{"action":"quiz_next","date":"2026-12-20"}""", bodies[1])
+    }
+
     @Test fun `retries once with a refreshed token on 401`() = runTest {
         val tokens = mutableListOf<Boolean>()
         val auths = mutableListOf<String?>()

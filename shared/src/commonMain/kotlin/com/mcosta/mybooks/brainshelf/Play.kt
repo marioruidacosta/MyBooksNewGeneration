@@ -28,6 +28,7 @@ enum class Kind {
     @SerialName("bridge") BRIDGE,
     @SerialName("first_line") FIRST_LINE,
     @SerialName("shelf_order") SHELF_ORDER,
+    @SerialName("books_quiz") BOOKS_QUIZ,
 }
 
 @Serializable
@@ -68,6 +69,33 @@ data class ShelfPublic(val books: List<ShelfCard>)
 @Serializable
 data class ShelfTry(val order: List<String>, val positions: List<Boolean>)
 
+/** Books Quiz: only how many questions and their kinds; each question arrives when it is shown. */
+@Serializable
+data class BooksQuizPublic(val count: Int, val kinds: List<String>)
+
+/** A question already over; [choice] is null when the time ran out or the player gave up. */
+@Serializable
+data class QuizAnswered(
+    val prompt: String,
+    val choices: List<String>,
+    val choice: Int? = null,
+    val answer: Int,
+    val correct: Boolean,
+    val timedOut: Boolean,
+    val hinted: Boolean,
+    val fact: String,
+)
+
+/** The question on screen; [secondsLeft] is the server's clock, [removed] the choices 50:50 took away. */
+@Serializable
+data class QuizCurrent(val index: Int, val prompt: String, val choices: List<String>, val secondsLeft: Int, val removed: List<Int>)
+
+@Serializable
+data class QuizProgress(val answered: List<QuizAnswered>, val current: QuizCurrent? = null)
+
+@Serializable
+data class QuizSolution(val prompt: String, val choices: List<String>, val answer: Int, val fact: String)
+
 @Serializable
 data class ShelfYear(val id: String, val title: String, val author: String, val year: Int)
 
@@ -100,6 +128,9 @@ sealed interface Explanation {
 
     @Serializable @SerialName("shelf_order")
     data class Shelf(val books: List<ShelfYear>) : Explanation
+
+    @Serializable @SerialName("books_quiz")
+    data class BooksQuiz(val questions: List<QuizSolution>) : Explanation
 }
 
 @Serializable
@@ -114,6 +145,7 @@ data class AttemptView(
     val guesses: List<String>? = null,
     val clues: List<String>? = null,
     val tries: List<ShelfTry>? = null,
+    val quiz: QuizProgress? = null,
     val explanation: Explanation? = null,
 )
 
@@ -151,6 +183,12 @@ sealed interface PuzzleView {
         val public: ShelfPublic,
         override val attempt: AttemptView,
     ) : PuzzleView
+
+    data class BooksQuiz(
+        override val difficulty: Int,
+        val public: BooksQuizPublic,
+        override val attempt: AttemptView,
+    ) : PuzzleView
 }
 
 @Serializable
@@ -162,6 +200,8 @@ sealed interface Verdict {
     data class Link(val result: String) : Verdict
     data class Chain(val ok: Boolean, val links: Int?, val reason: String?, val at: Int?) : Verdict
     data class Shelf(val correct: Boolean, val positions: List<Boolean>) : Verdict
+    data class QuizQuestion(val question: QuizCurrent) : Verdict
+    data class QuizResult(val correct: Boolean, val timedOut: Boolean, val answer: Int, val fact: String) : Verdict
 }
 
 data class ActionResult(val attempt: AttemptView, val verdict: Verdict?)
@@ -207,6 +247,7 @@ object PuzzleViewSerializer : KSerializer<PuzzleView> {
             "bridge" -> PuzzleView.Bridge(difficulty, json.decodeFromJsonElement(BridgePublic.serializer(), pub), attempt)
             "first_line" -> PuzzleView.FirstLine(difficulty, json.decodeFromJsonElement(FirstLinePublic.serializer(), pub), attempt)
             "shelf_order" -> PuzzleView.ShelfOrder(difficulty, json.decodeFromJsonElement(ShelfPublic.serializer(), pub), attempt)
+            "books_quiz" -> PuzzleView.BooksQuiz(difficulty, json.decodeFromJsonElement(BooksQuizPublic.serializer(), pub), attempt)
             else -> throw SerializationException("unknown puzzle kind: $kind")
         }
     }
@@ -249,6 +290,15 @@ object PlayJson {
                 correct = v.bool("correct"),
                 positions = (v["positions"] as? JsonArray ?: throw SerializationException("missing positions"))
                     .map { (it as? JsonPrimitive)?.booleanOrNull ?: throw SerializationException("bad positions") },
+            )
+            "quiz_next" -> Verdict.QuizQuestion(
+                json.decodeFromJsonElement(QuizCurrent.serializer(), v["question"] ?: throw SerializationException("missing question")),
+            )
+            "quiz_answer" -> Verdict.QuizResult(
+                correct = v.bool("correct"),
+                timedOut = v.bool("timedOut"),
+                answer = (v["answer"] as? JsonPrimitive)?.intOrNull ?: throw SerializationException("missing answer"),
+                fact = v.text("fact"),
             )
             else -> null
         }

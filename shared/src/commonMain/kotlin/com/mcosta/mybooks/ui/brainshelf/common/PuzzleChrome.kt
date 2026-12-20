@@ -155,5 +155,12 @@ private fun ExplanationText(explanation: Explanation) {
                 Text("${i + 1}. ${book.title} by ${book.author} (${book.year})")
             }
         }
+        is Explanation.BooksQuiz -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            explanation.questions.forEach { q ->
+                Text(q.prompt, style = MaterialTheme.typography.titleSmall)
+                Text("Answer: ${q.choices[q.answer]}")
+                Text(q.fact, style = MaterialTheme.typography.bodySmall)
+            }
+        }
     }
 }

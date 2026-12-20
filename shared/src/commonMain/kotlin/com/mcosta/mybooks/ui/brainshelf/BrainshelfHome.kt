@@ -128,6 +128,7 @@ fun BrainshelfHome(
                     Kind.BRIDGE -> BridgeScreen(viewModel { BridgeViewModel(api, words::load, date, createSavedStateHandle()) }, modifier)
                     Kind.FIRST_LINE -> FirstLineScreen(viewModel { FirstLineViewModel(api, date, createSavedStateHandle()) }, modifier)
                     Kind.SHELF_ORDER -> ShelfScreen(viewModel { ShelfViewModel(api, date, createSavedStateHandle()) }, modifier)
+                    Kind.BOOKS_QUIZ -> Unit // the quiz screen comes with the arcade (Task 6)
                     null -> Unit
                 }
             }

@@ -82,5 +82,6 @@ class TodaySummaryTest {
         is PuzzleView.Bridge -> copy(attempt = a)
         is PuzzleView.FirstLine -> copy(attempt = a)
         is PuzzleView.ShelfOrder -> copy(attempt = a)
+        is PuzzleView.BooksQuiz -> copy(attempt = a)
     }
 }

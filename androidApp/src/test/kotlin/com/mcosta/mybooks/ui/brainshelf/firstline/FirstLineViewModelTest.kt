@@ -77,6 +77,8 @@ private class FirstLinePlay : PlayApi {
     override suspend fun bridgeSubmit(date: String, chain: List<String>): ActionResult = error("unused")
     override suspend fun shelfSubmit(date: String, order: List<String>): ActionResult = error("unused")
     override suspend fun hint(date: String, kind: Kind): ActionResult = ActionResult(attempt().copy(hintUsed = true), null)
+    override suspend fun quizNext(date: String): ActionResult = error("unused")
+    override suspend fun quizAnswer(date: String, index: Int, choice: Int): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult = ActionResult(attempt(Status.GAVE_UP), null)
 }
 
