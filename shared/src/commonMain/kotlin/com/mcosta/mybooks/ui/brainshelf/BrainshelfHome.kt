@@ -26,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.savedstate.read
 import com.mcosta.mybooks.brainshelf.BrainshelfApi
 import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.social.SocialServices
@@ -118,10 +119,10 @@ fun BrainshelfHome(
             PUZZLE,
             arguments = listOf(navArgument("date") { type = NavType.StringType }, navArgument("kind") { type = NavType.StringType }),
         ) { entry ->
-            val date = entry.arguments?.getString("date").orEmpty()
+            val date = entry.arguments?.read { getStringOrNull("date") }.orEmpty()
             Scaffold { padding ->
                 val modifier = Modifier.padding(padding)
-                when (kindFromWire(entry.arguments?.getString("kind"))) {
+                when (kindFromWire(entry.arguments?.read { getStringOrNull("kind") })) {
                     Kind.SECRET_RULE -> RuleScreen(viewModel { RuleViewModel(api, date, createSavedStateHandle()) }, modifier)
                     Kind.GLYPH -> GlyphScreen(viewModel { GlyphViewModel(api, date, createSavedStateHandle()) }, modifier)
                     Kind.BRIDGE -> BridgeScreen(viewModel { BridgeViewModel(api, words::load, date, createSavedStateHandle()) }, modifier)
