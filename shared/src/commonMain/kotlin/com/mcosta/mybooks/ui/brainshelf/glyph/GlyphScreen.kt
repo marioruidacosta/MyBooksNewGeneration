@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.brainshelf.glyph
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
@@ -174,6 +175,7 @@ private fun WordTile(word: String, used: Boolean, onClick: () -> Unit, modifier:
             .alpha(if (used) 0.45f else 1f)
             .clip(RoundedCornerShape(10.dp))
             .background(Color.White)
+            .border(1.dp, LocalBrainshelfPalette.current.line, RoundedCornerShape(10.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { if (used) stateDescription = "Used" }
             .heightIn(min = 48.dp)

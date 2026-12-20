@@ -2,6 +2,7 @@ package com.mcosta.mybooks.ui.brainshelf.arcade
 
 import android.content.Context
 import androidx.compose.material3.Button
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -74,6 +75,20 @@ class PaletteTest {
     fun readablePicksTheBetterInkWhenTheWishFails() {
         assertEquals(Color(0xFF1A1033), readable(Color.White, Color(0xFFFFD23F)))
         assertEquals(Color.White, readable(Color.White, Color(0xFF17123A)))
+    }
+
+    @Test
+    fun plainTextTakesThePalettesInkInBothLooks() {
+        val seen = mutableMapOf<BrainshelfLook, Pair<Color, Color>>()
+        compose.setContent {
+            MyBooksTheme(Look.PAPER) {
+                BrainshelfLook.entries.forEach { look ->
+                    BrainshelfTheme(look) { seen[look] = LocalContentColor.current to LocalBrainshelfPalette.current.ink }
+                }
+            }
+        }
+        compose.waitForIdle()
+        BrainshelfLook.entries.forEach { look -> assertEquals(look.name, seen.getValue(look).second, seen.getValue(look).first) }
     }
 
     @Test

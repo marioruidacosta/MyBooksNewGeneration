@@ -90,13 +90,13 @@ fun BridgeScreen(viewModel: BridgeViewModel, modifier: Modifier = Modifier) {
         if (view.attempt.status == Status.PLAYING) {
             Text("${(view.public.maxLinks - draft.links).coerceAtLeast(0)} links left for full points", color = LocalBrainshelfPalette.current.inkSoft)
         }
-        Chain(draft, view.public.maxLinks)
+        Chain(draft, view.public.maxLinks, playing = view.attempt.status == Status.PLAYING)
         if (view.attempt.status == Status.PLAYING) Entry(state, viewModel)
     }
 }
 
 @Composable
-private fun ColumnScope.Chain(draft: BridgeDraft, maxLinks: Int) {
+private fun ColumnScope.Chain(draft: BridgeDraft, maxLinks: Int, playing: Boolean) {
     Text("${draft.links} / ${maxLinks} links", style = MaterialTheme.typography.titleMedium)
     WordCard("Start", draft.start)
     // The start is the first word of the draft; the target shows once at the bottom, filled in when reached.
@@ -106,7 +106,7 @@ private fun ColumnScope.Chain(draft: BridgeDraft, maxLinks: Int) {
     draft.words.drop(1).filter { it != draft.target }.forEach { word ->
         key(word) { WordCard(null, word, Modifier.slideFadeIn(animate = word !in atStart)) }
     }
-    if (!draft.isComplete) Gap()
+    if (playing && !draft.isComplete) Gap()
     WordCard("Target", draft.target, reached = draft.isComplete)
 }
 

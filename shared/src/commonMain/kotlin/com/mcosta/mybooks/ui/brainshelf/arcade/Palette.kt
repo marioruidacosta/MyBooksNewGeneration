@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.brainshelf.arcade
 
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -167,6 +168,7 @@ fun BrainshelfTheme(look: BrainshelfLook, content: @Composable () -> Unit) {
     val arcade = look == BrainshelfLook.ARCADE
     val palette = if (arcade) ArcadePalette else themedPalette(outer, outer.background.luminance() < 0.5f)
     MaterialTheme(colorScheme = if (arcade) ArcadeScheme else outer) {
-        CompositionLocalProvider(LocalBrainshelfPalette provides palette, content = content)
+        // Plain text follows the palette, not the app theme's content colour (dark ink on the arcade page otherwise).
+        CompositionLocalProvider(LocalBrainshelfPalette provides palette, LocalContentColor provides palette.ink, content = content)
     }
 }
