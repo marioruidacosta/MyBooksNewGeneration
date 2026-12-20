@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboard
 import { Link, useLocation } from '@tanstack/react-router'
 import { SuggestionBadge } from '../community/SuggestionBadge'
 import { ThemeSwitch } from '../ThemeSwitch'
+import { BrainshelfLookSwitch } from '../BrainshelfLookSwitch'
 
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
@@ -165,6 +166,7 @@ export function BottomBar({ onSignOut }: { onSignOut: () => void }) {
               <span>Theme</span>
               <ThemeSwitch />
             </div>
+            <BrainshelfLookSwitch className="more-sheet__row" showLabel />
             <button type="button" className="quiet" onClick={onSignOut}>
               Sign out
             </button>

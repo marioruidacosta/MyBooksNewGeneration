@@ -202,6 +202,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .app-bar nav a[aria-current='page'], .app-bar nav a[data-status='active'] { color: var(--ink); border-bottom-color: var(--teal); }
 .save-badge { font-size: 0.8125rem; color: var(--ink-soft); }
 .theme-switch { padding: 0.3rem 0.5rem; font-size: 0.8125rem; color: var(--ink-soft); background: transparent; border-color: var(--rule); }
+.look-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 0.375rem; font-size: 0.8125rem; color: var(--ink-soft); white-space: nowrap; }
 .save-badge--offline, .save-badge--rejected { color: var(--error); }
 
 /* The reading owl above an empty screen's words. */
@@ -1307,6 +1308,8 @@ html, body { overscroll-behavior-y: none; }
   }
   .more-sheet__row { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 0.5rem; font-size: 1.0625rem; font-weight: 500; }
   .more-sheet .theme-switch { min-height: 2.5rem; }
+  .more-sheet label.more-sheet__row { flex-direction: row; gap: 0.5rem; }
+  .more-sheet label.more-sheet__row > span:first-child { font: inherit; color: inherit; }
 }
 
 /* iOS zooms the page when a field under 16px gets the focus, and never zooms back. All fields, on touch devices and on

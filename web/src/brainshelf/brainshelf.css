@@ -20,6 +20,10 @@
 /* The section's own tabs: Today, Board, About. */
 .brainshelf .bs-nav { display: flex; gap: 4px; max-width: 640px; margin: 0 auto; padding: 8px 16px 0; }
 .brainshelf .bs-nav a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); text-decoration: none; font-weight: 500; border-bottom: 2px solid transparent; }
+.brainshelf .bs-look-switch { align-self: center; margin-left: 8px; }
+@media (max-width: 52rem), (pointer: coarse) and (max-height: 30rem) {
+  .brainshelf .bs-look-switch { display: none; }
+}
 .brainshelf .bs-nav a[data-status='active'] { color: var(--ink); font-weight: 700; border-bottom-color: var(--teal); }
 .brainshelf button, .brainshelf a, .brainshelf .token, .brainshelf .btn, .brainshelf .icon-btn, .brainshelf .book-result, .brainshelf .avatar-option {touch-action: manipulation; }
 .brainshelf h1, .brainshelf h2, .brainshelf p {margin: 0; }
