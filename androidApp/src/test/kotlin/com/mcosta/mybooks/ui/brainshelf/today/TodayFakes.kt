@@ -49,6 +49,7 @@ class FakePlay(
     var failure: Throwable? = null,
     var stats: MyStats? = null,
     var statsFailure: Throwable? = null,
+    var pastDay: (String) -> DayView = { DayView(it, trio()) },
 ) : BrainshelfApi {
     var todayCalls = 0
         private set
@@ -60,7 +61,7 @@ class FakePlay(
         return day()
     }
 
-    override suspend fun day(date: String): DayView = DayView(date, trio())
+    override suspend fun day(date: String): DayView = pastDay(date)
     override suspend fun ruleTest(date: String, item: String): ActionResult = error("unused")
     override suspend fun ruleClassify(date: String, answers: List<Boolean>): ActionResult = error("unused")
     override suspend fun glyphSubmit(date: String, tokens: List<String>): ActionResult = error("unused")
