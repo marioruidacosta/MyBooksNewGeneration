@@ -49,7 +49,7 @@ export function PracticeDayScreen() {
     <main className="screen">
       <header className="back-header">
         <Link to="/brainshelf/practice" className="back-link">Back</Link>
-        <h1>{`${weekdayLabel(date)}, ${date}`}</h1>
+        <h1>{`${weekdayLabel(date)}, `}<span className="no-break">{date}</span></h1>
       </header>
       {error && <ErrorBanner error={error} onRetry={refresh} />}
       {loading && !day && !error && <p role="status" className="center soft">Loading…</p>}

@@ -55,6 +55,14 @@ describe('TodayScreen', () => {
     expect(screen.queryByText('Share result')).toBeNull()
   })
 
+  it('practice day: Back above a title whose date never breaks', async () => {
+    renderAt('/practice/2026-12-12', { play: fakePlay([fullDay(TODAY)], { '2026-12-12': fullDay('2026-12-12') }) })
+    const title = await screen.findByRole('heading', { level: 1 })
+    expect(title).toHaveTextContent('Saturday, 2026-12-12')
+    expect(title.querySelector('.no-break')).toHaveTextContent('2026-12-12')
+    expect(title.parentElement?.firstElementChild).toBe(screen.getByRole('link', { name: 'Back' }))
+  })
+
   it('share needs all five', async () => {
     const { unmount } = renderToday(fakePlay([fullDay(TODAY, 4)]))
     await screen.findAllByRole('heading', { level: 2 })

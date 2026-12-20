@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 3 * * *"
   workflow_dispatch:
+    inputs:
+      start_date:
+        description: "Backfill from this past day (YYYY-MM-DD); empty = today"
+        required: false
+        default: ""
 permissions:
   contents: write
 # One run at a time: a manual run and the schedule must not generate or push concurrently.
@@ -25,6 +30,7 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           PUZZLE_SEED_KEY: ${{ secrets.BRAINSHELF_SEED_KEY }}
+          START_DATE: ${{ inputs.start_date }}
       # A commit on the 1st of each month keeps GitHub from disabling the schedule after 60 quiet days.
       - name: Keepalive commit
         run: |

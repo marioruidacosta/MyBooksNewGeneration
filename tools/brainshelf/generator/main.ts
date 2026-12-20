@@ -69,6 +69,28 @@ export function readSeedKey(get: (name: string) => string | undefined): string {
   return key;
 }
 
+/**
+ * First day to generate: optional START_DATE (YYYY-MM-DD, not after today) to
+ * backfill past days, else today. Throws on a malformed or future date.
+ */
+export function readStartDay(
+  get: (name: string) => string | undefined,
+  now: Date,
+): string {
+  const today = todayUtc(now);
+  const start = get("START_DATE");
+  if (!start) return today;
+  const ms = Date.parse(`${start}T00:00:00Z`);
+  const valid = /^\d{4}-\d{2}-\d{2}$/.test(start) && !isNaN(ms) &&
+    new Date(ms).toISOString().startsWith(start);
+  if (!valid || start > today) {
+    throw new Error(
+      `START_DATE must be a YYYY-MM-DD date not after ${today}, got "${start}"`,
+    );
+  }
+  return start;
+}
+
 const asFirstLine = (s: unknown) => s as Partial<FirstLineSecret> | null;
 const asShelf = (s: unknown) => s as Partial<ShelfSecret> | null;
 
@@ -199,7 +221,10 @@ export async function generateRange(
 }
 
 function supabaseSink(url: string, key: string): PuzzleSink {
-  const db = createClient(url, key, { auth: { persistSession: false }, db: { schema: "brainshelf" } });
+  const db = createClient(url, key, {
+    auth: { persistSession: false },
+    db: { schema: "brainshelf" },
+  });
   return {
     async existing(from, to) {
       const { data, error } = await db.from("puzzles").select("date, kind")
@@ -251,9 +276,21 @@ async function main(): Promise<number> {
     firstLines: await loadFirstLines("data"),
     shelf: await loadShelf("data"),
   };
+  const now = new Date();
+  let start: string;
+  try {
+    start = readStartDay((name) => Deno.env.get(name), now);
+  } catch (e) {
+    console.error((e as Error).message);
+    return 1;
+  }
+  // Up to 21 days ahead of today, however far back the start is.
+  const days = Math.round(
+    (Date.parse(todayUtc(now)) - Date.parse(start)) / DAY_MS,
+  ) + 21;
   const n = await generateRange(
-    todayUtc(new Date()),
-    21,
+    start,
+    days,
     supabaseSink(url, key),
     data,
     seedKey,
