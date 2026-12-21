@@ -1,7 +1,8 @@
 # Library alerts: new editions, favourite publishers and price changes
 
 **Date:** 2026-12-21
-**Status:** Approved 2026-12-21
+**Status:** Approved 2026-12-21. Part 1 shipped (PR #137). **Part 2 (price changes) dropped on 2026-12-21** by the
+owner, to avoid future legal issues: it will not be built.
 **Branch:** `feature/library-alerts` (from `main`)
 
 ## Why
@@ -93,7 +94,11 @@ The label has the same limit today.
 
 Favourite authors do not change.
 
-## Part 2: price changes
+## Part 2: price changes (dropped)
+
+> Dropped on 2026-12-21 and not to be built: reading shop pages every night is a legal risk the owner won't take, even
+> without showing prices. Everything below about prices, the shops, the job, the `prices` schema and the price rows
+> is kept only as a record. "Where to buy" stays as plain search links.
 
 ### Shops
 
@@ -179,8 +184,8 @@ still hold.
 ## Order of work
 
 1. Part 1 on Android and the website, as its own pull request.
-2. Part 2's trial, then the migration, the job, both apps and the privacy page, as a second pull request. The migration
-   goes live before the apps that use it.
+2. ~~Part 2's trial, then the migration, the job, both apps and the privacy page, as a second pull request. The migration
+   goes live before the apps that use it.~~ Dropped.
 
 ## Testing
 
