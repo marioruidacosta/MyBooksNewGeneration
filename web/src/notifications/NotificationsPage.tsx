@@ -3,11 +3,14 @@ import { CoverImage } from '../covers/CoverImage'
 import { ago, noticeParts, type Notice, type NoticeKind, type NoticeTarget } from './notices'
 import { useNotices } from './useNotices'
 
+const SPARK = 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8'
 /** Rows not about a person: an icon in the avatar's place. */
 const ICONS: Partial<Record<NoticeKind, string>> = {
   'year-review': 'M12 2l2.9 6.9L22 9.3l-5.5 4.7L18.2 21 12 17.3 5.8 21l1.7-7L2 9.3l7.1-.4z',
   stalled: 'M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5zM4 19.5V4.5',
-  'favourite-author': 'M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8',
+  'favourite-author': SPARK,
+  'favourite-publisher': SPARK,
+  edition: SPARK,
 }
 const BELL = 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'
 

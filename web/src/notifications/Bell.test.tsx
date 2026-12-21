@@ -14,7 +14,7 @@ const memory = (): NoticeStorage => {
 }
 const person = (i: number): Person => ({ id: `p${String(i)}`, username: `p${String(i)}`, displayName: `Person ${String(i)}`, avatarUrl: null, visibility: 'friends' })
 const inputs = (requests: Person[]): NoticeInputs =>
-  ({ library: [], suggestions: [], requests, news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [] })
+  ({ library: [], suggestions: [], requests, news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [] })
 
 describe('Bell and the notifications page', () => {
   it('theBellCountsUnreadAndOpensThePage', async () => {

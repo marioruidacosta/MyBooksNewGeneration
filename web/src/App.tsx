@@ -132,6 +132,7 @@ function NotificationsRoute() {
       case 'people': return void navigate({ to: '/community/people' })
       case 'person': return void navigate({ to: '/community/person/$id', params: { id: t.id } })
       case 'book': return void navigate({ to: '/book/$id', params: { id: t.id } })
+      case 'release':
       case 'releases': return void navigate({ to: '/releases' })
     }
   }

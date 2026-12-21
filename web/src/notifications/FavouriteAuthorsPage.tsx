@@ -1,7 +1,8 @@
 import { useMemo, useState, useSyncExternalStore } from 'react'
 import type { LibraryStore } from '../sync/store'
 import { authorKey, searchKey } from '../text/keys'
-import { authorNames, FAVOURITE_AUTHORS, parseFavourites, withAuthor } from './favouriteAuthors'
+import { authorNames, FAVOURITE_AUTHORS, withAuthor } from './favouriteAuthors'
+import { parseNames } from './favouriteNames'
 
 /** How many of the library's authors are offered while typing. */
 const OFFERED = 8
@@ -9,7 +10,7 @@ const OFFERED = 8
 /** Favourite authors: whose new books the bell tells about. Pick from the library's authors or type a name. */
 export function FavouriteAuthorsPage({ store }: { store: LibraryStore }) {
   const stored = useSyncExternalStore(store.subscribe, () => store.pref(FAVOURITE_AUTHORS) ?? '')
-  const names = useMemo(() => parseFavourites(stored), [stored])
+  const names = useMemo(() => parseNames(stored), [stored])
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const library = useMemo(() => authorNames(books.filter((b) => !b.deleted).map((b) => b.authors)), [books])
   const [typed, setTyped] = useState('')

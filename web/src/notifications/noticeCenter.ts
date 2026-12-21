@@ -1,7 +1,8 @@
 import type { CommunityApi } from '../community/api'
-import type { ReleasesClient } from '../releases/releasesClient'
+import type { ReleaseBook, ReleasesClient } from '../releases/releasesClient'
 import type { LibraryStore } from '../sync/store'
 import { favouriteAuthors } from './favouriteAuthors'
+import { favouritePublishers } from './favouritePublishers'
 import { allNotices, emptyState, KEEP_DAYS, remember, shown, trackProgress, trimmed, type Notice, type NoticeInputs, type NoticeState } from './notices'
 
 /** Where one browser keeps its NoticeState; localStorage in real life. */
@@ -57,25 +58,36 @@ const orElse = async <T,>(empty: T, load: () => Promise<T>): Promise<T> => {
   }
 }
 
+/** New in Portugal's newest finished month, or null while there is none. */
+export async function latestFinished(client: ReleasesClient): Promise<{ month: string; books: ReleaseBook[] } | null> {
+  const month = (await client.months()).filter((m) => m.complete).map((m) => m.month).sort().pop()
+  return month === undefined ? null : { month, books: await client.books(month) }
+}
+
 /**
  * What the notices are made from. Without [api] (signed out of the community) only the library's own. Each source
- * that fails (offline) counts as empty. New in Portugal: its newest finished month, as the app reads it.
+ * that fails (offline) counts as empty. New in Portugal: its newest finished month,
+ * when there are books or favourites to compare it with, as the app reads it.
  */
 export async function gatherInputs(
   store: Pick<LibraryStore, 'books' | 'pref'>, api: CommunityApi | null, me: string | null, releases: ReleasesClient | null, now: number,
 ): Promise<NoticeInputs> {
-  const favourites = favouriteAuthors(store)
+  const library = store.books()
+  const authors = favouriteAuthors(store)
+  const publishers = favouritePublishers(store)
+  const wanted = library.some((b) => !b.deleted) || authors.length > 0 || publishers.length > 0
   const [suggestions, requests, news, feed, latest] = await Promise.all([
     api ? orElse([], () => api.bookSuggestions()) : [],
     api ? orElse([], () => api.incomingRequests()) : [],
     api ? orElse([], () => api.communityNews(now - KEEP_DAYS * 86_400_000)) : [],
     api ? orElse([], async () => (await api.feed('friends')).entries) : [],
-    favourites.length > 0 && releases ? orElse({}, async () => {
-      const month = (await releases.months()).filter((m) => m.complete).map((m) => m.month).sort().pop()
-      return month ? { [month]: await releases.books(month) } : {}
+    wanted && releases ? orElse({}, async () => {
+      const found = await latestFinished(releases)
+      return found ? { [found.month]: found.books } : {}
     }) : {},
   ])
   return {
-    library: store.books(), suggestions, requests, news, friendsFeed: feed, me: api ? me : null, releases: latest, favouriteAuthors: favourites,
+    library: store.books(), suggestions, requests, news, friendsFeed: feed, me: api ? me : null, releases: latest, favouriteAuthors: authors,
+    favouritePublishers: publishers,
   }
 }
