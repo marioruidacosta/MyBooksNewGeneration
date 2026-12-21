@@ -118,7 +118,8 @@ class NoticesBellUiTest {
             store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
         )
         var opened: NoticeTarget? = null
-        compose.setContent { MyBooksTheme { NoticesScreen(NoticesViewModel(c), onOpen = { opened = it }, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}, now = { now }) } }
+        val vm = NoticesViewModel(c)
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = { opened = it }, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}, now = { now }) } }
         compose.onNodeWithText("New edition of Os Maias · Porto Editora").performClick()
         compose.waitForIdle()
         assertEquals(NoticeTarget.Release("2026-11", "1"), opened)
