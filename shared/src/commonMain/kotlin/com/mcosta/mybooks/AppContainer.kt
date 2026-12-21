@@ -298,6 +298,9 @@ class AppContainer(
     /** The authors whose new books the bell tells about (synced with the library). */
     val favouriteAuthors get() = space.favouriteAuthors
 
+    /** The publishers whose new books the bell tells about (synced with the library). */
+    val favouritePublishers get() = space.favouritePublishers
+
     /** Which notices also go to the phone's notification bar (this device). */
     val noticeSwitches = com.mcosta.mybooks.notifications.NoticeSwitches(preferences)
 
@@ -308,6 +311,7 @@ class AppContainer(
             social = social,
             favouriteAuthors = { favouriteAuthors.names.value },
             releases = releases,
+            favouritePublishers = { favouritePublishers.names.value },
         )
         com.mcosta.mybooks.notifications.NoticeCenter(source::load, com.mcosta.mybooks.notifications.NoticeStore(preferences))
     }

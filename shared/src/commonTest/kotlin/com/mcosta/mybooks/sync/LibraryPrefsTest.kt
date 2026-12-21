@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.sync
 
+import com.mcosta.mybooks.data.FavouritePublishers
 import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
@@ -55,6 +56,19 @@ class LibraryPrefsTest {
         assertEquals(setOf("x", "y"), HiddenSuggestions(prefs).keys.value)
         // Not sent back.
         assertTrue(changed.isEmpty())
+    }
+
+    @Test
+    fun favouritePublishersSync() {
+        val publishers = FavouritePublishers(prefs, onChanged = { changed += it }, scope = now)
+        val synced = LibraryPrefs(pinned, hidden, favouritePublishers = publishers)
+        publishers.add("Antígona")
+        assertEquals(listOf("publishers.favourites"), changed)
+        assertTrue("publishers.favourites" in synced.keys)
+        assertEquals("Antígona", synced.get("publishers.favourites"))
+        synced.set("publishers.favourites", "Caminho")
+        assertEquals(listOf("Caminho"), publishers.names.value)
+        assertEquals(1, changed.size)      // not sent back
     }
 
     @Test

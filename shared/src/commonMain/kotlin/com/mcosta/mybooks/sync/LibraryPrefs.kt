@@ -3,6 +3,7 @@ package com.mcosta.mybooks.sync
 import com.mcosta.mybooks.challenges.DatedChallenges
 import com.mcosta.mybooks.challenges.CHALLENGE_PREFIX
 import com.mcosta.mybooks.data.FavouriteAuthors
+import com.mcosta.mybooks.data.FavouritePublishers
 import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import com.mcosta.mybooks.physical.BOOKCASE_PREFIX
@@ -21,15 +22,17 @@ class LibraryPrefs(
     private val bookcases: BookcaseStore? = null,
     private val challenges: DatedChallenges? = null,
     private val favouriteAuthors: FavouriteAuthors? = null,
+    private val favouritePublishers: FavouritePublishers? = null,
 ) : SyncedPrefs {
     override val keys: Collection<String>
         get() = listOf(PinnedTags.KEY, HiddenSuggestions.KEY) + shares?.exclusionKeys().orEmpty() + bookcases?.keys.orEmpty() +
-            challenges?.keys.orEmpty() + listOfNotNull(favouriteAuthors?.let { FavouriteAuthors.KEY })
+            challenges?.keys.orEmpty() + listOfNotNull(favouriteAuthors?.key, favouritePublishers?.key)
 
     override fun get(key: String): String? = when (key) {
         PinnedTags.KEY -> pinned.stored()
         HiddenSuggestions.KEY -> hidden.stored()
         FavouriteAuthors.KEY -> favouriteAuthors?.stored()
+        FavouritePublishers.KEY -> favouritePublishers?.stored()
         else -> when {
             isShareExclusionKey(key) -> shares?.exclusionValue(key)
             key.startsWith(BOOKCASE_PREFIX) -> bookcases?.value(key)
@@ -43,6 +46,7 @@ class LibraryPrefs(
             PinnedTags.KEY -> pinned.pulled(value)
             HiddenSuggestions.KEY -> hidden.pulled(value)
             FavouriteAuthors.KEY -> favouriteAuthors?.pulled(value)
+            FavouritePublishers.KEY -> favouritePublishers?.pulled(value)
             else -> when {
                 isShareExclusionKey(key) -> shares?.storeExclusion(key, value)
                 key.startsWith(BOOKCASE_PREFIX) -> bookcases?.pulled(key, value)

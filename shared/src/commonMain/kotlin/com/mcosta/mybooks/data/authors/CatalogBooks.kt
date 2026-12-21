@@ -46,13 +46,19 @@ fun sameTitleInLibrary(title: String, authors: String, library: List<Book>): Boo
 class LibraryIndex(library: List<Book>) {
     private val isbns = library.mapNotNull { it.isbn }.toSet()
     private val authors = LibraryAuthors(library)
-    private val titles = library.map { key(it.title, it.authors) }.toSet()
+    private val titles = library.groupBy { key(it.title, it.authors) }
 
     /** Same ISBN, or the same title (before any subtitle) by the same first author, as [findInLibrary]. */
     fun contains(isbn: String?, title: String, authors: String): Boolean =
         (isbn != null && isbn in isbns) || key(title, authors) in titles
 
     fun contains(book: AuthorBook): Boolean = contains(book.isbn, book.title, book.authors)
+
+    fun hasIsbn(isbn: String): Boolean = isbn in isbns
+
+    /** The library's books with this title by this first author; none without an author (a title alone isn't a book). */
+    fun copies(title: String, authors: String): List<Book> =
+        if (authors.substringBefore(',').isBlank()) emptyList() else titles[key(title, authors)].orEmpty()
 
     private fun key(title: String, authors: String) =
         catalogTitleKey(title) + "|" + authorKey(this.authors.spelling(authors.substringBefore(',').trim()))

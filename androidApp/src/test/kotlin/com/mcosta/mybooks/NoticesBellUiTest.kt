@@ -24,6 +24,7 @@ import com.mcosta.mybooks.ui.notifications.NoticesScreen
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import kotlin.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -48,7 +49,7 @@ class NoticesBellUiTest {
     private val now = Instant.parse("2026-12-08T12:00:00Z")
     private fun center(requests: List<Person>) = NoticeCenter(
         source = { NoticeInputs(emptyList(), emptyList(), requests, emptyList(), emptyList(), "me", emptyMap(), emptyList()) },
-        store = NoticeStore(prefs), clock = { Instant.parse("2026-12-08T10:00:00Z") }, zone = { TimeZone.UTC },
+        store = NoticeStore(prefs), clock = { Instant.parse("2026-12-08T10:00:00Z") }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
     )
 
     @Test
@@ -108,7 +109,7 @@ class NoticesBellUiTest {
         var calls = 0
         val c = NoticeCenter(
             source = { if (calls++ > 0) awaitCancellation(); NoticeInputs(emptyList(), emptyList(), people, emptyList(), emptyList(), "me", emptyMap(), emptyList()) },
-            store = NoticeStore(prefs), clock = { Instant.parse("2026-12-08T10:00:00Z") }, zone = { TimeZone.UTC },
+            store = NoticeStore(prefs), clock = { Instant.parse("2026-12-08T10:00:00Z") }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
         )
         runBlocking { c.refresh() }   // the bell on Home made it; the page's own refresh never answers
         val vm = NoticesViewModel(c)
@@ -119,7 +120,7 @@ class NoticesBellUiTest {
 
     @Test
     fun whileTheFirstListLoadsItNeverSaysNothingNew() {
-        val loading = NoticeCenter(source = { awaitCancellation() }, store = NoticeStore(prefs))
+        val loading = NoticeCenter(source = { awaitCancellation() }, store = NoticeStore(prefs), dispatcher = Dispatchers.Unconfined)
         val vm = NoticesViewModel(loading)
         compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}) } }
         compose.waitForIdle()

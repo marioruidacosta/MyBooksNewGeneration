@@ -95,7 +95,7 @@ fun NoticesScreen(
 private fun NoticeKind.icon(): ImageVector = when (this) {
     NoticeKind.YEAR_REVIEW -> Icons.Filled.Celebration
     NoticeKind.STALLED -> Icons.Filled.AutoStories
-    NoticeKind.FAVOURITE_AUTHOR -> Icons.Filled.NewReleases
+    NoticeKind.FAVOURITE_AUTHOR, NoticeKind.FAVOURITE_PUBLISHER, NoticeKind.EDITION -> Icons.Filled.NewReleases
     else -> Icons.Outlined.Notifications
 }
 

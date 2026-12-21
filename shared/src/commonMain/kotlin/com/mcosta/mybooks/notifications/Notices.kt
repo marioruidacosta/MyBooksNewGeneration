@@ -1,10 +1,13 @@
 package com.mcosta.mybooks.notifications
 
 import com.mcosta.mybooks.data.authors.LibraryIndex
+import com.mcosta.mybooks.data.releases.NOT_STATED
 import com.mcosta.mybooks.data.releases.ReleaseBook
+import com.mcosta.mybooks.data.releases.publisherKey
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.authorKey
+import com.mcosta.mybooks.domain.publisherMatchKey
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.CommunityNews
@@ -16,7 +19,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-enum class NoticeKind { YEAR_REVIEW, SUGGESTION, FRIEND_REQUEST, REQUEST_ACCEPTED, LIKE, FRIENDS_ACTIVITY, STALLED, FAVOURITE_AUTHOR }
+enum class NoticeKind { YEAR_REVIEW, SUGGESTION, FRIEND_REQUEST, REQUEST_ACCEPTED, LIKE, FRIENDS_ACTIVITY, STALLED, FAVOURITE_AUTHOR, FAVOURITE_PUBLISHER, EDITION }
 
 /** Where tapping a notice goes. */
 sealed interface NoticeTarget {
@@ -31,6 +34,8 @@ sealed interface NoticeTarget {
     data class FriendsDay(val entryId: Long) : NoticeTarget
     data class Book(val id: Long) : NoticeTarget
     data class Releases(val month: String) : NoticeTarget
+    /** One book of New in Portugal, on its own page. */
+    data class Release(val month: String, val id: String) : NoticeTarget
 }
 
 /** Who a notice is about (their avatar on the row). */
@@ -99,6 +104,7 @@ data class NoticeInputs(
     val me: String?,
     val releases: Map<String, List<ReleaseBook>>,
     val favouriteAuthors: List<String>,
+    val favouritePublishers: List<String> = emptyList(),
 )
 
 /** A reading book's progress as last seen ("120", "40%", or "-" without either) and since when it has been so. */
@@ -158,6 +164,13 @@ fun shown(all: List<Notice>, now: Instant): List<Notice> = all.filter { now - it
     .sortedWith(compareByDescending<Notice> { it.at }.thenBy { it.id })
     .take(MAX_NOTICES)
 
+/**
+ * Whether [listed] is another edition than the library's [copies] of it, whose ISBNs it doesn't have. When no copy has an
+ * ISBN to tell by, only a later year than every copy's says so.
+ */
+private fun isNewEdition(listed: ReleaseBook, copies: List<Book>): Boolean = copies.isNotEmpty() &&
+    (copies.any { it.isbn != null } || copies.all { copy -> listed.year != null && copy.publishedYear != null && listed.year > copy.publishedYear })
+
 /** Every notice the inputs make, however old, in no order. */
 fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZone): List<Notice> {
     val out = mutableListOf<Notice>()
@@ -211,22 +224,42 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
             null, b.asNoticeBook())
     }
 
-    val favourites = inputs.favouriteAuthors.associateBy { authorKey(it) }
-    if (favourites.isNotEmpty()) {
-        val owned = LibraryIndex(inputs.library)
-        for ((month, books) in inputs.releases) {
-            val found = books.mapNotNull { b ->
-                if (owned.contains(b.isbn.takeIf { it.isNotBlank() }, b.title, b.authors.joinToString(", "))) return@mapNotNull null
-                b.authors.firstNotNullOfOrNull { favourites[authorKey(it)] }?.let { b to it }
+    val authors = inputs.favouriteAuthors.associateBy { authorKey(it) }
+    val publishers = inputs.favouritePublishers.associateBy { publisherMatchKey(it) }
+    val index = LibraryIndex(inputs.library)
+    for ((month, books) in inputs.releases) {
+        val byAuthor = mutableListOf<Pair<ReleaseBook, String>>()
+        val fromPublisher = mutableListOf<Pair<ReleaseBook, String>>()
+        val editions = mutableSetOf<String>()
+        for (b in books) {
+            val isbn = b.isbn.takeIf { it.isNotBlank() }
+            val by = b.authors.joinToString(", ")
+            val publisher = b.publisherKey().takeIf { it != NOT_STATED }
+            val copies = index.copies(b.title, by)
+            if (index.contains(isbn, b.title, by)) {
+                if (isbn != null && !index.hasIsbn(isbn) && isNewEdition(b, copies) && editions.add(isbn)) {
+                    val copy = copies.first()
+                    add("edition:$isbn", NoticeKind.EDITION, "New edition of \"${copy.title}\"" + publisher?.let { " · $it" }.orEmpty(), null,
+                        NoticeTarget.Release(month, b.id), true, null,
+                        b.shownCover?.let { noticeBook(copy.title, copy.authors, it) } ?: copy.asNoticeBook())
+                }
+                continue
             }
-            val matched = found.map { it.second }
-            if (matched.isEmpty()) continue
-            val ranked = matched.groupingBy { it }.eachCount().entries
+            val author = b.authors.firstNotNullOfOrNull { authors[authorKey(it)] }
+            val favourite = publisher?.let { publishers[publisherMatchKey(it)] }
+            if (author != null) byAuthor += b to author else if (favourite != null) fromPublisher += b to favourite
+        }
+        /** One row for the month's [found] books, naming those with most books first. */
+        fun addFound(id: String, kind: NoticeKind, word: String, found: List<Pair<ReleaseBook, String>>) {
+            if (found.isEmpty()) return
+            val ranked = found.groupingBy { it.second }.eachCount().entries
                 .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { searchKey(it.key) }).map { it.key }
-            val books = if (matched.size == 1) "1 new book" else "${matched.size} new books"
-            add("authors:$month", NoticeKind.FAVOURITE_AUTHOR, "$books by ${names(ranked) { "$it more" }}", null, NoticeTarget.Releases(month), true,
+            val count = if (found.size == 1) "1 new book" else "${found.size} new books"
+            add("$id:$month", kind, "$count $word ${names(ranked) { "$it more" }}", null, NoticeTarget.Releases(month), true,
                 null, found.first().first.let { noticeBook(it.title, it.authors.joinToString(", "), it.shownCover) })
         }
+        addFound("authors", NoticeKind.FAVOURITE_AUTHOR, "by", byAuthor)
+        addFound("publishers", NoticeKind.FAVOURITE_PUBLISHER, "from", fromPublisher)
     }
 
     return out

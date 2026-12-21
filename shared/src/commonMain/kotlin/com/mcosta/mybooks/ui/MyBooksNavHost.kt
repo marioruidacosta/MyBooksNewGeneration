@@ -174,6 +174,7 @@ fun noticeRoute(target: NoticeTarget): String = when (target) {
     is NoticeTarget.Person -> Routes.profile(target.id)
     is NoticeTarget.Book -> Routes.book(target.id)
     is NoticeTarget.Releases -> Routes.RELEASES
+    is NoticeTarget.Release -> Routes.releaseBook(target.month, target.id)
 }
 
 object Routes {
