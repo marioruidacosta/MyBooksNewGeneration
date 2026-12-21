@@ -70,7 +70,7 @@ value in the transaction that adds it), as `2026120801_year_review_kind.sql` did
   columns and include it. Same visibility rule as every entry (`can_see_activity_of`).
 - `community_news` (likes on your activity) already returns `activity_kind` with a null title; Kotlin decodes
   unknown kinds as null there, so it needs no change. The new apps word a like on a Brainshelf post as
-  "liked your Brainshelf #12".
+  "liked your Brainshelf result" (the news row carries no day number).
 - pgTAP tests in `supabase/tests`: publish works for a finished day; refuses an unfinished day, a practice day,
   sharing off, and signed out; posting twice keeps one row; v2 functions never return the kind, v3 do.
 
