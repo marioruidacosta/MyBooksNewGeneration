@@ -166,6 +166,8 @@ class NoticesTest {
     fun anEditionYouHaveIsNotNewAndOneListedTwiceIsToldOnce() {
         val second = maias.copy(id = 5, isbn = "9789720000002")
         assertEquals(emptyList(), told(listOf(maias, second), release("1", "Os Maias", isbn = "9789720000002")))
+        // Typed with hyphens on the site's book page: still the same edition.
+        assertEquals(emptyList(), told(listOf(maias.copy(isbn = "978-972-0-00000-2")), release("1", "Os Maias", isbn = "9789720000002")))
         assertEquals(1, told(listOf(maias, second), release("1", "Os Maias"), release("2", "Os Maias", isbn = "9780000000001")).size)
     }
 

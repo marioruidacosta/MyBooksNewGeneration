@@ -138,6 +138,8 @@ describe('the bell', () => {
     const second = { ...maias, id: '5', isbn: '9789720000002' }
     expect(told([maias, second], [release('1', 'Os Maias', { isbn: '9789720000002' })])).toEqual([])
     expect(told([maias, second], [release('1', 'Os Maias'), release('2', 'Os Maias', { isbn: '9780000000001' })])).toHaveLength(1)
+    // Typed with hyphens on the site's book page: still the same edition.
+    expect(told([{ ...maias, isbn: '978-972-0-00000-2' }], [release('1', 'Os Maias', { isbn: '9789720000002' })])).toEqual([])
     expect(told([{ ...maias, deleted: true }], [release('1', 'Os Maias')])).toEqual([])
   })
 

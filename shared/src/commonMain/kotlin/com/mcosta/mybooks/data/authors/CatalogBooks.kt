@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.data.authors
 
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.Isbn
 import com.mcosta.mybooks.domain.LibraryAuthors
 import com.mcosta.mybooks.domain.authorKey
 import com.mcosta.mybooks.domain.searchKey
@@ -44,7 +45,8 @@ fun sameTitleInLibrary(title: String, authors: String, library: List<Book>): Boo
  * out once (normalising every library book again for each candidate took seconds with a few thousand).
  */
 class LibraryIndex(library: List<Book>) {
-    private val isbns = library.mapNotNull { it.isbn }.toSet()
+    /** As 13 digits: the website's book page keeps an ISBN as it was typed. */
+    private val isbns = library.mapNotNull { b -> b.isbn?.let { Isbn.normalize(it) ?: it } }.toSet()
     private val authors = LibraryAuthors(library)
     private val titles = library.groupBy { key(it.title, it.authors) }
 

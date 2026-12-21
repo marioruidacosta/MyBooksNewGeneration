@@ -1,4 +1,5 @@
 import type { Book } from '../sync/model'
+import { normalizeIsbn } from './isbn'
 
 /** Removes accents: decomposes (NFD) and drops the combining marks ("Ética" gives "Etica"). */
 export function foldAccents(text: string): string {
@@ -98,7 +99,8 @@ export function findInLibrary(candidate: Candidate, books: Book[]): Book | undef
 export function libraryIndex(books: Book[]) {
   const spelling = libraryAuthors(books)
   const key = (title: string, authors: string) => `${catalogTitleKey(title)}|${authorKey(spelling(firstAuthor(authors)))}`
-  const isbns = new Set(books.map((b) => b.isbn).filter((i) => i !== null))
+  // As 13 digits: the book page keeps an ISBN as it was typed.
+  const isbns = new Set(books.flatMap((b) => (b.isbn === null ? [] : [normalizeIsbn(b.isbn) ?? b.isbn])))
   const titles = new Map<string, Book[]>()
   for (const b of books) {
     const k = key(b.title, b.authors)

@@ -8,9 +8,11 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.publisherMatchKey
 import com.mcosta.mybooks.domain.searchKey
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 
 private val WORDS = FavouriteWords(
     title = "Favourite publishers",
@@ -31,7 +33,7 @@ fun knownPublishers(library: Flow<List<Book>>, listed: suspend () -> List<String
         emit(emptyList())
         emit(try { listed() } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() })
     }
-    return combine(library, more) { books, others -> publisherNames(books.map { it.publisher } + others) }
+    return combine(library, more) { books, others -> publisherNames(books.map { it.publisher } + others) }.flowOn(Dispatchers.Default)
 }
 
 /** Each publisher once (as first written, without the cataloguers' brackets), sorted; those not stated left out. */
