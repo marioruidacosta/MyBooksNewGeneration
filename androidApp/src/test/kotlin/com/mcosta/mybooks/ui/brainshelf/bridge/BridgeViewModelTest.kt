@@ -80,6 +80,8 @@ private class BridgePlay : PlayApi {
 
     override suspend fun firstLineGuess(date: String, book: String): ActionResult = error("unused")
     override suspend fun shelfSubmit(date: String, order: List<String>): ActionResult = error("unused")
+    override suspend fun quizNext(date: String): ActionResult = error("unused")
+    override suspend fun quizAnswer(date: String, index: Int, choice: Int): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult {
         giveUps += kind
         return ActionResult(attempt(Status.GAVE_UP), null)

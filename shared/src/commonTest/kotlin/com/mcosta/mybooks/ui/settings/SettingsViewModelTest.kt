@@ -1,7 +1,10 @@
 package com.mcosta.mybooks.ui.settings
 
 import com.mcosta.mybooks.MainDispatcherTest
+import com.mcosta.mybooks.data.Appearance
 import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.BrainshelfLook
+import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.FakeBookDao
 import com.mcosta.mybooks.data.backup.BackupSerializer
 import com.mcosta.mybooks.data.backup.Zip
@@ -125,5 +128,19 @@ class SettingsViewModelTest : MainDispatcherTest() {
         val vm = SettingsViewModel(repo, FakeDocuments(toOpen = "{}".encodeToByteArray()))
         vm.importGoodreads()
         assertEquals("Import failed: Not a Goodreads library export", vm.message.value)
+    }
+
+    @Test
+    fun choosingFollowAppThemeStoresIt() {
+        val stored = mutableMapOf<String, String>()
+        val prefs = object : Preferences {
+            override fun get(key: String) = stored[key]
+            override fun set(key: String, value: String) { stored[key] = value }
+        }
+        val vm = SettingsViewModel(repo, FakeDocuments(), appearance = Appearance(prefs))
+        assertEquals(BrainshelfLook.ARCADE, vm.brainshelfLook.value)
+        vm.setBrainshelfLook(BrainshelfLook.THEME)
+        assertEquals(BrainshelfLook.THEME, vm.brainshelfLook.value)
+        assertEquals("THEME", stored["brainshelf_look"])
     }
 }

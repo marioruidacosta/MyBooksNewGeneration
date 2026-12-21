@@ -66,6 +66,12 @@ class HttpPlayApi(
     override suspend fun shelfSubmit(date: String, order: List<String>) =
         act("shelf_submit", Kind.SHELF_ORDER, "date" to JsonPrimitive(date), "order" to JsonArray(order.map(::JsonPrimitive)))
 
+    override suspend fun quizNext(date: String) =
+        act("quiz_next", Kind.BOOKS_QUIZ, "date" to JsonPrimitive(date))
+
+    override suspend fun quizAnswer(date: String, index: Int, choice: Int) =
+        act("quiz_answer", Kind.BOOKS_QUIZ, "date" to JsonPrimitive(date), "index" to JsonPrimitive(index), "choice" to JsonPrimitive(choice))
+
     override suspend fun hint(date: String, kind: Kind) =
         act("hint", kind, "date" to JsonPrimitive(date), "kind" to kindJson(kind))
 

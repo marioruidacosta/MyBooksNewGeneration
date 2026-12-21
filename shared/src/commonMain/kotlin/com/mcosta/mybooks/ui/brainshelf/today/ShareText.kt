@@ -24,11 +24,14 @@ fun dayNumber(date: String): Int =
 
 /**
  * The text a player shares: number, one mark per puzzle, points, streak (signed-in only), link.
- * Marks are always in the fixed kind order, whatever order the server sent.
- * Null unless all five puzzles are present and finished, and for practice days. Never carries answers or hints.
+ * Marks are always in the fixed kind order, whatever order the server sent. Books Quiz counts only on days that have
+ * it (days before it have five games).
+ * Null unless every game is present and finished, and for practice days. Never carries answers or hints.
  */
 fun shareText(day: DayView, streak: Int?, labels: ShareLabels): String? {
-    val ordered = Kind.entries.map { kind -> day.puzzles.firstOrNull { it.kind == kind } }
+    val ordered = Kind.entries
+        .filter { kind -> kind != Kind.BOOKS_QUIZ || day.puzzles.any { it.kind == kind } }
+        .map { kind -> day.puzzles.firstOrNull { it.kind == kind } }
     if (ordered.any { it == null || it.attempt.practice || it.attempt.status == Status.PLAYING }) return null
     val summary = todaySummary(day)
     val marks = ordered.joinToString("") { labels.mark(it!!.attempt.status) }

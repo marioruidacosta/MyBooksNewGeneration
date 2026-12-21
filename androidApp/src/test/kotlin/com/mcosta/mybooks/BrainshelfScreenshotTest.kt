@@ -4,9 +4,8 @@ import android.graphics.Bitmap
 import android.os.Looper
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -33,7 +32,19 @@ import com.mcosta.mybooks.brainshelf.ShelfCard
 import com.mcosta.mybooks.brainshelf.ShelfPublic
 import com.mcosta.mybooks.brainshelf.Status
 import com.mcosta.mybooks.brainshelf.game.WordIndex
+import com.mcosta.mybooks.data.BrainshelfLook
 import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.brainshelf.arcade.ArcadeDayViewModel
+import com.mcosta.mybooks.ui.brainshelf.arcade.ArcadeNav
+import com.mcosta.mybooks.ui.brainshelf.arcade.BrainshelfTheme
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalArcadeDay
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.arcadePage
+import com.mcosta.mybooks.ui.brainshelf.quiz.QuizPlay
+import com.mcosta.mybooks.ui.brainshelf.quiz.QuizScreen
+import com.mcosta.mybooks.ui.brainshelf.quiz.QuizViewModel
+import com.mcosta.mybooks.ui.brainshelf.quiz.right
+import com.mcosta.mybooks.ui.brainshelf.quiz.wrong
 import com.mcosta.mybooks.ui.brainshelf.about.AboutScreen
 import com.mcosta.mybooks.ui.brainshelf.board.BoardContent
 import com.mcosta.mybooks.ui.brainshelf.board.BoardUiState
@@ -106,8 +117,15 @@ private val day = DayView(
             ),
             AttemptView(Status.FAILED, false, 0, false),
         ),
+        QuizPlay(answered = listOf(right(0))).puzzle(),
     ),
 )
+
+/** Question 2 open with 14 s left, question 1 answered right. */
+private fun openQuiz() = QuizPlay(answered = listOf(right(0)), secondsLeft = 14).also { it.current = it.question(1) }
+
+/** All five answered, no explanation yet: the finish screen lists the answers. */
+private fun finishedQuiz() = QuizPlay(answered = listOf(right(0), wrong(1), right(2), right(3), wrong(4)))
 
 private val board = BoardUiState(
     rows = listOf(
@@ -123,7 +141,7 @@ private val board = BoardUiState(
 /** Brainshelf's screens in every Libravio look, saved as images under build/screenshots/brainshelf. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+@Config(sdk = [35], qualifiers = "w360dp-h1400dp-xxhdpi")
 class BrainshelfScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -141,16 +159,21 @@ class BrainshelfScreenshotTest {
         "bridge" to { BridgeScreen(remember { BridgeViewModel(play, { WordIndex(listOf("ocean", "sea", "book"), emptySet()) }, DATE, SavedStateHandle()) }) },
         "firstline" to { FirstLineScreen(remember { FirstLineViewModel(play, DATE, SavedStateHandle()) }) },
         "shelf" to { ShelfScreen(remember { ShelfViewModel(play, DATE, SavedStateHandle()) }) },
+        "quiz" to { QuizScreen(remember { QuizViewModel(openQuiz(), DATE) }) },
+        "quizfinish" to { QuizScreen(remember { QuizViewModel(finishedQuiz(), DATE) }) },
         "board" to { BoardContent(board, hasProfile = false, onOpenAccount = {}, onSelectTab = {}, onRetry = {}) },
         "about" to { AboutScreen() },
     )
 
-    private fun shootAll(look: Look) {
+    private fun shootAll(look: Look, brainshelfLook: BrainshelfLook = BrainshelfLook.THEME) {
         var index by mutableIntStateOf(0)
+        val arcadeDay = ArcadeDayViewModel(play, DATE)
         compose.setContent {
             BrainshelfFrame(look) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.fillMaxSize()) { screens[index].second() }
+                BrainshelfTheme(brainshelfLook) {
+                    CompositionLocalProvider(LocalArcadeDay provides ArcadeNav(arcadeDay, onNext = {}, onBoard = {})) {
+                        Box(Modifier.fillMaxSize().arcadePage(LocalBrainshelfPalette.current)) { screens[index].second() }
+                    }
                 }
             }
         }
@@ -160,7 +183,7 @@ class BrainshelfScreenshotTest {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(500))
             compose.waitForIdle()
             val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-            File(out, "${look.name.lowercase()}-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(out, "${look.name.lowercase()}-${brainshelfLook.name.lowercase()}-$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 
@@ -172,4 +195,6 @@ class BrainshelfScreenshotTest {
     @Test fun sepia() = shootAll(Look.SEPIA)
     @Test fun ink() = shootAll(Look.INK)
     @Test fun ocean() = shootAll(Look.OCEAN)
+    @Test fun paperArcade() = shootAll(Look.PAPER, BrainshelfLook.ARCADE)
+    @Test fun nightArcade() = shootAll(Look.NIGHT, BrainshelfLook.ARCADE)
 }

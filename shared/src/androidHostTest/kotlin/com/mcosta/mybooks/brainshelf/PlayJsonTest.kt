@@ -84,7 +84,7 @@ class PlayJsonTest {
     @Test fun `a day skips puzzles of a kind this app does not know`() {
         val obj = Json.parseToJsonElement(fixture("today.json")).jsonObject
         val unknown = Json.parseToJsonElement(
-            """{"kind":"books_quiz","difficulty":3,"public":{"count":5},"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false}}""",
+            """{"kind":"word_ladder","difficulty":3,"public":{"rungs":5},"attempt":{"status":"playing","practice":false,"score":0,"hintUsed":false}}""",
         )
         val puzzles = kotlinx.serialization.json.JsonArray(obj["puzzles"]!!.let { it as kotlinx.serialization.json.JsonArray } + unknown)
         val d = PlayJson.day(JsonObject(obj + ("puzzles" to puzzles)).toString())
@@ -171,5 +171,44 @@ class PlayJsonTest {
         val r = PlayJson.action(fixture("shelf_solved.json"), Kind.SHELF_ORDER, "shelf_submit")
         assertEquals(Explanation.Shelf(listOf(ShelfYear("a", "A", "X", 1800), ShelfYear("b", "B", "Y", 1900))),
             r.attempt.explanation)
+    }
+
+    private val quizAttempt = """{"status":"playing","practice":false,"score":20,"hintUsed":false,""" +
+        """"quiz":{"answered":[{"prompt":"Who wrote Dracula?","choices":["Stoker","Shelley","Poe","Wilde"],"choice":null,"answer":0,""" +
+        """"correct":false,"timedOut":true,"hinted":false,"fact":"Stoker was Irish."}],""" +
+        """"current":{"index":1,"prompt":"Where is Moby-Dick set?","choices":["Sea","Moon","Mars","Paris"],"secondsLeft":14,"removed":[1,3]}}}"""
+
+    @Test fun `a Books Quiz day decodes`() {
+        val d = PlayJson.day("""{"date":"2026-12-20","puzzles":[{"kind":"books_quiz","difficulty":2,"public":{"count":5,"kinds":["author","setting"]},"attempt":$quizAttempt}]}""")
+        val quiz = assertIs<PuzzleView.BooksQuiz>(d.puzzles.single())
+        assertEquals(BooksQuizPublic(5, listOf("author", "setting")), quiz.public)
+        val answered = quiz.attempt.quiz!!.answered.single()
+        assertNull(answered.choice)
+        assertTrue(answered.timedOut)
+        assertEquals(QuizCurrent(1, "Where is Moby-Dick set?", listOf("Sea", "Moon", "Mars", "Paris"), 14, listOf(1, 3)), quiz.attempt.quiz!!.current)
+    }
+
+    @Test fun `quiz_next and quiz_answer verdicts`() {
+        val next = PlayJson.action(
+            """{"attempt":$quizAttempt,"verdict":{"question":{"index":2,"prompt":"P","choices":["a","b","c","d"],"secondsLeft":20,"removed":[]}}}""",
+            Kind.BOOKS_QUIZ, "quiz_next",
+        )
+        assertEquals(2, assertIs<Verdict.QuizQuestion>(next.verdict).question.index)
+        val answer = PlayJson.action(
+            """{"attempt":$quizAttempt,"verdict":{"correct":false,"timedOut":true,"answer":0,"fact":"Stoker was Irish."}}""",
+            Kind.BOOKS_QUIZ, "quiz_answer",
+        )
+        assertEquals(Verdict.QuizResult(correct = false, timedOut = true, answer = 0, fact = "Stoker was Irish."), answer.verdict)
+    }
+
+    @Test fun `a Books Quiz explanation decodes`() {
+        val q = """{"prompt":"P","choices":["a","b","c","d"],"answer":2,"fact":"F"}"""
+        val a = PlayJson.action(
+            """{"attempt":{"status":"solved","practice":false,"score":60,"hintUsed":false,"explanation":{"kind":"books_quiz","questions":[$q,$q,$q,$q,$q]}},"verdict":null}""",
+            Kind.BOOKS_QUIZ, "hint",
+        )
+        val e = assertIs<Explanation.BooksQuiz>(a.attempt.explanation)
+        assertEquals(5, e.questions.size)
+        assertEquals(QuizSolution("P", listOf("a", "b", "c", "d"), 2, "F"), e.questions[0])
     }
 }

@@ -2,6 +2,9 @@ package com.mcosta.mybooks.ui.brainshelf.common
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -48,6 +51,15 @@ fun rememberPulse(trigger: Int, millis: Int): () -> Float {
         progress.animateTo(1f, tween(millis, easing = LinearEasing))
     }
     return { progress.value }
+}
+
+/** 0 to 1 over [millis], again and again (pulse, shine, float); always 0 with reduced motion. Read in the draw phase. */
+@Composable
+fun rememberInfinite(millis: Int): () -> Float {
+    if (LocalReduceMotion.current) return { 0f }
+    val loop = rememberInfiniteTransition()
+    val value = loop.animateFloat(0f, 1f, infiniteRepeatable(tween(millis, easing = LinearEasing)))
+    return { value.value }
 }
 
 /** Same trigger rule as [rememberPulse], for a haptic buzz that still fires with reduced motion. */

@@ -78,6 +78,8 @@ private class ShelfPlay : PlayApi {
         return ActionResult(attempt(tries = tries.toList(), hint = hint), null)
     }
 
+    override suspend fun quizNext(date: String): ActionResult = error("unused")
+    override suspend fun quizAnswer(date: String, index: Int, choice: Int): ActionResult = error("unused")
     override suspend fun giveUp(date: String, kind: Kind): ActionResult = ActionResult(attempt(Status.GAVE_UP, tries.toList(), hint), null)
 
     override suspend fun today(): DayView = error("unused")

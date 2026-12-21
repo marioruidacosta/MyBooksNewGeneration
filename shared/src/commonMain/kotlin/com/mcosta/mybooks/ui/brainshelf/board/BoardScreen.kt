@@ -32,6 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.graphics.compositeOver
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -130,6 +133,9 @@ private fun BoardList(rows: List<BoardRow>, modifier: Modifier = Modifier) {
     }
 }
 
+/** Step height for first, second and third place. */
+private val PODIUM_STEPS = listOf(64.dp, 48.dp, 36.dp)
+
 /** Avatar size for each podium column, left to right in visual order. */
 private val PODIUM_SIZES = listOf(88.dp, 76.dp, 64.dp)
 
@@ -140,11 +146,12 @@ private fun Podium(podium: List<BoardRow>) {
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        val p = LocalBrainshelfPalette.current
         for ((index, row) in podiumVisualOrder(podium).withIndex()) {
             val place = placeText(row.rank)
-            val background = if (row.isMe) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+            val background = if (row.isMe) p.accent.copy(alpha = 0.2f) else Color.Transparent
             Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(background).padding(vertical = 8.dp),
+                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(background).padding(top = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 RingedAvatar(row, size = PODIUM_SIZES[index], description = if (row.isMe) "$place, you" else place)
@@ -155,8 +162,17 @@ private fun Podium(podium: List<BoardRow>) {
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Text("${row.score} pts", style = MaterialTheme.typography.titleMedium)
+                Text("${row.score} pts", color = p.ink, style = MaterialTheme.typography.titleMedium)
                 if (row.streak > 0) Text("🔥 ${row.streak}", style = MaterialTheme.typography.bodySmall)
+                // The step: tallest for first place, tinted gold, silver or bronze.
+                Box(
+                    Modifier.padding(top = 8.dp).fillMaxWidth().height(PODIUM_STEPS[(row.rank - 1).coerceIn(0, 2)])
+                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                        .background(positionRing(row).copy(alpha = 0.35f).compositeOver(p.surface)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text("${row.rank}", Modifier.clearAndSetSemantics {}, color = p.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+                }
             }
         }
     }
@@ -201,9 +217,11 @@ private fun boardInitials(row: BoardRow): String {
 
 @Composable
 private fun BoardRowItem(row: BoardRow) {
-    val background = if (row.isMe) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+    val p = LocalBrainshelfPalette.current
+    val background = if (row.isMe) p.accent.copy(alpha = 0.2f).compositeOver(p.surface) else p.surface
     Row(
-        Modifier.fillMaxWidth().background(background).padding(horizontal = 4.dp, vertical = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(14.dp))
+            .background(background).padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -213,6 +231,6 @@ private fun BoardRowItem(row: BoardRow) {
             Text("@${row.username}", fontWeight = if (row.isMe) FontWeight.Bold else FontWeight.Normal)
             if (row.streak > 0) Text("🔥 ${row.streak}", style = MaterialTheme.typography.bodySmall)
         }
-        Text("${row.score} pts", Modifier.padding(end = 12.dp), style = MaterialTheme.typography.titleMedium)
+        Text("${row.score} pts", Modifier.padding(end = 12.dp), color = p.ink, style = MaterialTheme.typography.titleMedium)
     }
 }

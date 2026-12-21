@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.ui.brainshelf.today
 
 import com.mcosta.mybooks.brainshelf.AttemptView
+import com.mcosta.mybooks.brainshelf.BooksQuizPublic
 import com.mcosta.mybooks.brainshelf.BridgePublic
 import com.mcosta.mybooks.brainshelf.DayView
 import com.mcosta.mybooks.brainshelf.FirstLinePublic
@@ -115,5 +116,27 @@ class ShareTextTest {
     fun `the app's share text links to Brainshelf on the Libravio website`() {
         assertEquals("https://marioruidacosta.github.io/MyBooksNewGeneration/app/brainshelf", AppShareLabels.link)
         assertEquals("Brainshelf #2", AppShareLabels.title(2))
+    }
+
+    private fun withQuiz(quiz: AttemptView) = day("2026-12-20", attempt(Status.SOLVED, 10)).let { d ->
+        // The server sends the quiz anywhere; marks follow the kind order, quiz last.
+        DayView(d.date, listOf(PuzzleView.BooksQuiz(2, BooksQuizPublic(5, emptyList()), quiz)) + d.puzzles)
+    }
+
+    @Test
+    fun `a six game day shares six marks, quiz last`() {
+        val text = shareText(withQuiz(attempt(Status.GAVE_UP)), null, labels)!!
+        assertTrue(text, text.contains(" VVVVV- "))
+    }
+
+    @Test
+    fun `a five game day still shares`() {
+        val text = shareText(day("2026-12-14", attempt(Status.SOLVED, 10)), null, labels)!!
+        assertTrue(text, text.contains(" VVVVV "))
+    }
+
+    @Test
+    fun `a quiz still playing holds the share back`() {
+        assertNull(shareText(withQuiz(attempt(Status.PLAYING)), null, labels))
     }
 }

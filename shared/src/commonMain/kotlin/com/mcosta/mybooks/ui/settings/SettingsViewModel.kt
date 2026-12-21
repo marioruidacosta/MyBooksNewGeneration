@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.Appearance
 import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.BrainshelfLook
 import com.mcosta.mybooks.data.CoverFinder
 import com.mcosta.mybooks.platform.DocumentPicker
 import com.mcosta.mybooks.platform.MonthlyAlerts
@@ -103,6 +104,13 @@ class SettingsViewModel(
 
     fun setLook(look: Look) {
         appearance?.setLook(look)
+    }
+
+    /** Brainshelf's look: the arcade, or the app's theme. */
+    val brainshelfLook: StateFlow<BrainshelfLook> = appearance?.brainshelfLook ?: MutableStateFlow(BrainshelfLook.ARCADE)
+
+    fun setBrainshelfLook(look: BrainshelfLook) {
+        appearance?.setBrainshelfLook(look)
     }
     /** The current or last cover search. */
     val coverProgress: StateFlow<CoverFinder.Progress?> = covers?.progress ?: MutableStateFlow(null)

@@ -32,7 +32,12 @@ import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.brainshelf.Status
 import com.mcosta.mybooks.ui.brainshelf.common.Countdown
 import com.mcosta.mybooks.ui.brainshelf.common.ErrorBanner
+import com.mcosta.mybooks.ui.brainshelf.arcade.Button3D
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.dayMax
+import com.mcosta.mybooks.ui.brainshelf.arcade.nextToPlay
 import com.mcosta.mybooks.ui.brainshelf.common.kind
+import com.mcosta.mybooks.ui.brainshelf.common.title
 import com.mcosta.mybooks.platform.TextSharer
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import kotlinx.datetime.LocalDate
@@ -65,24 +70,35 @@ internal fun TodayContent(
         state.date?.let { shareText(DayView(it, state.puzzles), state.streak, AppShareLabels) }
     }
     val ordered = remember(state.puzzles) { state.puzzles.sortedBy { it.kind } }
+    val p = LocalBrainshelfPalette.current
     LazyColumn(
         modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        item { Header(state, clock) }
+        val date = state.date
+        if (date != null) item { TodayHud(date, state.streak, state.dayScore) }
         state.error?.let { error -> item { ErrorBanner(error, onRetry) } }
         if (state.loading && state.puzzles.isEmpty() && state.error == null) {
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
             }
         }
-        val date = state.date
-        if (date != null) {
-            items(ordered, key = { it.kind }) { puzzle ->
-                PuzzleCard(puzzle, onClick = { onOpenPuzzle(date, puzzle.kind) })
+        if (date != null && state.puzzles.isNotEmpty()) {
+            val day = DayView(date, state.puzzles)
+            val next = nextToPlay(day)
+            item { TodayPoints(todaySummary(day), dayMax(day)) }
+            items(ordered.chunked(2), key = { row -> row.first().kind }) { row ->
+                TileRow(row, next, onOpen = { onOpenPuzzle(date, it) })
             }
-            if (state.puzzles.isNotEmpty()) item { TodayFooter(state.dayScore, state.streak) }
+            if (next != null) {
+                item {
+                    Button3D("Continue: ${next.title}", { onOpenPuzzle(date, next) }, p.accent, p.onAccent, Modifier.fillMaxWidth(), leading = "▶")
+                }
+            }
+            state.nextTrioAt?.let { at ->
+                item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Countdown(at, clock) } }
+            }
             if (shareMessage != null && sharer != null) item { ShareButton(shareMessage, sharer) }
         }
         item {
@@ -116,25 +132,6 @@ object AppShareLabels : ShareLabels {
         Status.FAILED -> "\u2717"
         Status.GAVE_UP -> "\u2796"
         Status.PLAYING -> error("unfinished puzzles are never shared")
-    }
-}
-
-@Composable
-private fun Header(state: TodayUiState, clock: () -> Instant) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // The screen sits under Brainshelf's top bar, so the header is the day alone.
-        state.date?.let {
-            Text(shortDate(it), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        val date = state.date
-        if (date != null && state.puzzles.isNotEmpty()) {
-            val summary = todaySummary(DayView(date, state.puzzles))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                ProgressRing(summary.done, summary.total)
-                Spacer(Modifier.size(24.dp))
-                state.nextTrioAt?.let { Countdown(it, clock) }
-            }
-        }
     }
 }
 

@@ -1,5 +1,24 @@
 package com.mcosta.mybooks.ui.brainshelf.glyph
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import com.mcosta.mybooks.ui.brainshelf.arcade.Button3D
+import com.mcosta.mybooks.ui.brainshelf.arcade.DarkInk
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
+import com.mcosta.mybooks.ui.brainshelf.arcade.dashedBorder
+import com.mcosta.mybooks.ui.brainshelf.arcade.livesFor
+import com.mcosta.mybooks.ui.brainshelf.arcade.potFor
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,7 +29,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -60,6 +78,8 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
         solvedPulse = state.solvedPulse,
         wrongPulse = state.wrongPulse,
         onReload = viewModel::load,
+        lives = livesFor(view),
+        pot = potFor(view),
     ) {
         state.error?.let { error ->
             if (error == GameError.InvalidItem) {
@@ -83,10 +103,11 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
             Text("Words", style = MaterialTheme.typography.titleMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 view.public.tiles.forEach { tile ->
-                    AssistChip(onClick = { viewModel.addTile(tile) }, label = { Text(tile) })
+                    WordTile(tile, used = tile in state.answer, onClick = { viewModel.addTile(tile) })
                 }
             }
-            Button(onClick = viewModel::check, enabled = state.canCheck) { Text("Check") }
+            val p = LocalBrainshelfPalette.current
+            Button3D("Check", viewModel::check, p.accent, p.onAccent, enabled = state.canCheck)
         } else {
             Dictionary(view.attempt.explanation)
         }
@@ -96,20 +117,18 @@ fun GlyphScreen(viewModel: GlyphViewModel, modifier: Modifier = Modifier) {
 @Composable
 private fun ColumnScope.Answer(state: GlyphUiState, viewModel: GlyphViewModel) {
     Text("Your translation", style = MaterialTheme.typography.titleMedium)
+    val p = LocalBrainshelfPalette.current
     FlowRow(
-        Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth().dashedBorder(p.lineStrong).padding(10.dp).heightIn(min = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (state.answer.isEmpty()) Text("Tap words below to build it", style = MaterialTheme.typography.bodyMedium)
+        if (state.answer.isEmpty()) Text("Tap words below to build it", color = p.inkSoft, style = MaterialTheme.typography.bodyMedium)
         val ids = remember { StableIds() }
         val chipIds = ids.update(state.answer)
         state.answer.forEachIndexed { index, word ->
             key(chipIds[index]) {
-                AssistChip(
-                    onClick = { viewModel.removeAt(index) },
-                    label = { Text(word) },
-                    modifier = Modifier.flipIn(animate = chipIds[index] >= ids.initialCount),
-                )
+                WordTile(word, used = false, onClick = { viewModel.removeAt(index) }, Modifier.flipIn(animate = chipIds[index] >= ids.initialCount))
             }
         }
     }
@@ -145,4 +164,23 @@ private fun GlyphRow(glyphs: List<Int>) {
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         glyphs.forEach { GlyphView(it, 44.dp, MaterialTheme.colorScheme.onSurface) }
     }
+}
+
+/** A white word tile; a used one fades to 45% and says "Used" but stays tappable, as on the website. */
+@Composable
+private fun WordTile(word: String, used: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        word,
+        modifier
+            .alpha(if (used) 0.45f else 1f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color.White)
+            .border(1.dp, LocalBrainshelfPalette.current.line, RoundedCornerShape(10.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { if (used) stateDescription = "Used" }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        color = DarkInk,
+        fontWeight = FontWeight.SemiBold,
+    )
 }

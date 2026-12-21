@@ -15,6 +15,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import com.mcosta.mybooks.brainshelf.DayView
+import com.mcosta.mybooks.ui.brainshelf.arcade.ArcadeDayViewModel
+import com.mcosta.mybooks.ui.brainshelf.arcade.ArcadeNav
+import com.mcosta.mybooks.ui.brainshelf.arcade.LocalArcadeDay
+import com.mcosta.mybooks.ui.brainshelf.arcade.Lives
+import com.mcosta.mybooks.ui.brainshelf.today.FakePlay
+import com.mcosta.mybooks.ui.brainshelf.today.five
+import org.junit.Assert.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -71,5 +83,54 @@ class PuzzleChromeTest {
         show(attempt(Status.PLAYING).copy(hintUsed = true, hint = Hint.GlyphHint(3, "fox")))
         assert(compose.onAllNodes(hasText("Hint:", substring = true)).fetchSemanticsNodes().isEmpty())
         assert(compose.onAllNodes(hasText("fox", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
+
+    @Test
+    fun playingShowsLivesPotAndPowerUp() {
+        compose.setContent {
+            BrainshelfFrame {
+                PuzzleChrome(
+                    attempt(Status.PLAYING), Kind.SECRET_RULE, Instant.parse("2026-12-15T00:10:00Z"), {}, {}, busy = false,
+                    lives = Lives(2, 3, "2 of 3 free tests left"), pot = 95,
+                ) {}
+            }
+        }
+        compose.onNodeWithContentDescription("2 of 3 free tests left").assertExists()
+        compose.onNodeWithContentDescription("95 points possible").assertExists()
+        compose.onNodeWithText("Hint −30%").assertExists()
+        compose.onNodeWithText("Give up").assertExists()
+    }
+
+    private fun finished(solvedPulse: Int, onNext: (Kind) -> Unit = {}) {
+        val day = ArcadeDayViewModel(FakePlay(pastDay = { DayView(it, five()) }), "2026-12-14")
+        compose.setContent {
+            BrainshelfFrame {
+                CompositionLocalProvider(LocalArcadeDay provides ArcadeNav(day, onNext, onBoard = {})) {
+                    PuzzleChrome(
+                        attempt(Status.SOLVED).copy(score = 80), Kind.SECRET_RULE, Instant.parse("2026-12-15T00:10:00Z"), {}, {},
+                        busy = false, solvedPulse = solvedPulse,
+                    ) {}
+                }
+            }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Next: Glyph")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun finishedShowsTheFinishScreenWithNext() {
+        val nexts = mutableListOf<Kind>()
+        finished(solvedPulse = 1) { nexts += it }
+        compose.onNodeWithText("+80").assertExists()
+        compose.onNodeWithText("Today").assertExists()
+        compose.onNodeWithText("80 / 500").assertExists()
+        compose.onNodeWithText("Next: Glyph").performClick()
+        assertEquals(listOf(Kind.GLYPH), nexts)
+        compose.onNodeWithTag("confetti").assertExists()
+    }
+
+    @Test
+    fun reopeningAFinishedGameHasNoConfetti() {
+        finished(solvedPulse = 0)
+        compose.onNodeWithTag("confetti").assertDoesNotExist()
     }
 }

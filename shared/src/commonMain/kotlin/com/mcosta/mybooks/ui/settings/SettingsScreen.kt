@@ -33,6 +33,7 @@ import com.mcosta.mybooks.notifications.NoticeSwitches
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mcosta.mybooks.data.BrainshelfLook
 import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.lookColors
 import com.mcosta.mybooks.ui.theme.offeredLooks
@@ -70,6 +71,7 @@ fun SettingsScreen(
     val message by viewModel.message.collectAsStateWithLifecycle()
     val coverProgress by viewModel.coverProgress.collectAsStateWithLifecycle()
     val look by viewModel.look.collectAsStateWithLifecycle()
+    val brainshelfLook by viewModel.brainshelfLook.collectAsStateWithLifecycle()
     val alertsOn by viewModel.alertsOn.collectAsStateWithLifecycle()
     val suggestionAlertsOn by viewModel.suggestionAlertsOn.collectAsStateWithLifecycle()
     val noticesOn by viewModel.noticesOn.collectAsStateWithLifecycle()
@@ -122,6 +124,25 @@ fun SettingsScreen(
                     }
                 }
             } }
+            Text("Brainshelf look", style = MaterialTheme.typography.labelLarge)
+            Column(Modifier.selectableGroup()) {
+                for ((option, label, detail) in BRAINSHELF_LOOKS) {
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(brainshelfLook == option, role = Role.RadioButton) {
+                            viewModel.setBrainshelfLook(option)
+                        },
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = brainshelfLook == option, onClick = null)
+                        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                            Text(label, style = MaterialTheme.typography.bodyLarge)
+                            if (detail != null) {
+                                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
             HorizontalDivider()
             if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable || viewModel.noticeSwitchesAvailable || onOpenFavouriteAuthors != null) {
                 Text("Notifications", style = MaterialTheme.typography.titleMedium)
@@ -237,3 +258,9 @@ fun SettingsScreen(
         )
     }
 }
+
+/** Brainshelf's looks as Settings offers them: the choice, its label and a line under it. */
+private val BRAINSHELF_LOOKS = listOf(
+    Triple(BrainshelfLook.ARCADE, "Arcade", "Always dark"),
+    Triple(BrainshelfLook.THEME, "Follow app theme", null),
+)
