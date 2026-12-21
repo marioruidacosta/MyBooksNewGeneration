@@ -61,6 +61,7 @@ class SettingsNoticesUiTest {
         }
         val switches = NoticeSwitches(prefs)
         var openedAuthors = false
+        var openedPublishers = false
         val repo = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
         })
@@ -69,9 +70,9 @@ class SettingsNoticesUiTest {
             override suspend fun open(mimeTypes: List<String>): ByteArray? = null
         }
         val vm = SettingsViewModel(repo, documents, noticeSwitches = switches, noticePlatform = platform)
-        compose.setContent { MyBooksTheme { SettingsScreen(vm, onOpenFavouriteAuthors = { openedAuthors = true }) } }
+        compose.setContent { MyBooksTheme { SettingsScreen(vm, onOpenFavouriteAuthors = { openedAuthors = true }, onOpenFavouritePublishers = { openedPublishers = true }) } }
 
-        for (label in listOf("Year in review", "Friends", "Reading reminders", "Favourite authors")) {
+        for (label in listOf("Year in review", "Friends", "Reading reminders", "Favourite authors", "New editions", "Favourite publishers")) {
             compose.onNodeWithTag("notice-switch:$label").performScrollTo().assertIsOn()
         }
         compose.onNodeWithTag("notice-switch:Reading reminders").performClick()
@@ -82,5 +83,7 @@ class SettingsNoticesUiTest {
         assertEquals(1, asked)        // turning one on asks the phone for permission to notify
         compose.onNodeWithText("Choose favourite authors").performScrollTo().performClick()
         assert(openedAuthors)
+        compose.onNodeWithText("Choose favourite publishers").performScrollTo().performClick()
+        assert(openedPublishers)
     }
 }

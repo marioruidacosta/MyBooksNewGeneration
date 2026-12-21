@@ -71,7 +71,7 @@ class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             ) return
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
                 NotificationChannel(CHANNEL, "Notices", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Your year in review, friends, reading reminders and favourite authors"
+                    description = "Your year in review, friends, reading reminders, new editions, and favourite authors and publishers"
                 },
             )
             // Its own request code per notice: PendingIntents differing only in extras would overwrite each other.

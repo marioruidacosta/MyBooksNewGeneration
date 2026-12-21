@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,6 +62,7 @@ import kotlin.time.Instant
 @Composable
 fun NoticesScreen(
     viewModel: NoticesViewModel, onOpen: (NoticeTarget) -> Unit, onOpenFavouriteAuthors: () -> Unit,
+    onOpenFavouritePublishers: () -> Unit,
     now: () -> Instant = { Clock.System.now() },
 ) {
     val notices by viewModel.notices.collectAsStateWithLifecycle()
@@ -84,8 +86,9 @@ fun NoticesScreen(
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
             }
             item {
-                Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                FlowRow(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) {
                     TextButton(onClick = onOpenFavouriteAuthors) { Text("Favourite authors") }
+                    TextButton(onClick = onOpenFavouritePublishers) { Text("Favourite publishers") }
                 }
             }
         }

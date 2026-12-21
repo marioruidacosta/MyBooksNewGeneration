@@ -14,7 +14,7 @@ open class FavouriteNames(
     /** The preference's key, also its id in sync. */
     val key: String,
     /** The same for every way of writing one name. */
-    private val sameName: (String) -> String,
+    val sameName: (String) -> String,
     private val prefs: Preferences?,
     /** Told (with the preference key) after each change; used by sync. Runs in [scope]. */
     private val onChanged: (suspend (key: String) -> Unit)? = null,

@@ -133,6 +133,8 @@ import com.mcosta.mybooks.ui.library.LibraryScreen
 import com.mcosta.mybooks.ui.library.LibraryViewModel
 import com.mcosta.mybooks.ui.settings.SettingsScreen
 import com.mcosta.mybooks.ui.notifications.FavouriteAuthorsScreen
+import com.mcosta.mybooks.ui.notifications.FavouritePublishersScreen
+import com.mcosta.mybooks.ui.notifications.knownPublishers
 import com.mcosta.mybooks.ui.notifications.authorNames
 import com.mcosta.mybooks.ui.notifications.NoticesBell
 import com.mcosta.mybooks.ui.notifications.NoticesScreen
@@ -236,6 +238,7 @@ object Routes {
     const val ACTIVITY_ENTRY = "activity/entry/{id}"
     fun activityEntry(id: Long) = "activity/entry/$id"
     const val FAVOURITE_AUTHORS = "favourite-authors"
+    const val FAVOURITE_PUBLISHERS = "favourite-publishers"
     const val NOTIFICATIONS = "notifications"
     const val FRIENDS = "friends?tab={tab}"
     const val ACTIVITY = "activity"
@@ -840,6 +843,7 @@ fun MyBooksNavHost(
                     accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                     onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
+                    onOpenFavouritePublishers = { nav.navigate(Routes.FAVOURITE_PUBLISHERS) },
                 )
             }
             // Each row opens its page on top of this one, so back comes here.
@@ -851,11 +855,18 @@ fun MyBooksNavHost(
                         nav.navigate(noticeRoute(target))
                     },
                     onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
+                    onOpenFavouritePublishers = { nav.navigate(Routes.FAVOURITE_PUBLISHERS) },
                 )
             }
             screen(Routes.FAVOURITE_AUTHORS) {
                 val authors = remember { container.repository.observeBooks(null, "").map { books -> authorNames(books.map { it.authors }) } }
                 FavouriteAuthorsScreen(container.favouriteAuthors, authors, onBack = { nav.popBackStack() })
+            }
+            screen(Routes.FAVOURITE_PUBLISHERS) {
+                val known = remember {
+                    knownPublishers(container.repository.observeBooks(null, "")) { container.releases.latestFinished()?.books.orEmpty().map { it.publisher } }
+                }
+                FavouritePublishersScreen(container.favouritePublishers, known, onBack = { nav.popBackStack() })
             }
             if (social != null) {
                 val toCommunity = {

@@ -19,8 +19,11 @@ sealed interface ReleaseFilter {
 private val NO_PUBLISHER = Regex("""\bs\.\s?n\.""", RegexOption.IGNORE_CASE)
 
 /** The publisher as listed, or [NOT_STATED]; stray catalogue brackets are trimmed. */
-fun ReleaseBook.publisherKey(): String {
-    val name = publisher?.trim(' ', '[', ']')?.takeIf { it.isNotEmpty() } ?: return NOT_STATED
+fun ReleaseBook.publisherKey(): String = statedPublisher(publisher)
+
+/** [raw] as [publisherKey] gives it. */
+fun statedPublisher(raw: String?): String {
+    val name = raw?.trim(' ', '[', ']')?.takeIf { it.isNotEmpty() } ?: return NOT_STATED
     return if (NO_PUBLISHER.containsMatchIn(name)) NOT_STATED else name
 }
 

@@ -14,6 +14,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import com.mcosta.mybooks.data.Preferences
+import com.mcosta.mybooks.data.releases.ReleaseBook
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.ui.noticeRoute
 import com.mcosta.mybooks.notifications.NoticeCenter
 import com.mcosta.mybooks.notifications.NoticeInputs
 import com.mcosta.mybooks.notifications.NoticeStore
@@ -74,8 +77,9 @@ class NoticesBellUiTest {
         val vm = NoticesViewModel(center(people))
         var opened: NoticeTarget? = null
         var favourites = false
+        var publishers = false
         compose.setContent {
-            MyBooksTheme { NoticesScreen(vm, onOpen = { opened = it }, onOpenFavouriteAuthors = { favourites = true }, now = { now }) }
+            MyBooksTheme { NoticesScreen(vm, onOpen = { opened = it }, onOpenFavouriteAuthors = { favourites = true }, onOpenFavouritePublishers = { publishers = true }, now = { now }) }
         }
 
         compose.onNodeWithText("Notifications").assertExists()
@@ -100,7 +104,25 @@ class NoticesBellUiTest {
         compose.onNodeWithText("Favourite authors").performClick()
         compose.waitForIdle()
         assert(favourites)
+        compose.onNodeWithText("Favourite publishers").performClick()
+        assert(publishers)
         compose.onNodeWithContentDescription("Back").assertDoesNotExist()   // a page under More: no back arrow
+    }
+
+    @Test
+    fun aNewEditionOpensItsPageInNewInPortugal() {
+        val maias = Book(id = 4, isbn = "9789720000001", title = "Os Maias", authors = "Eça de Queirós")
+        val listed = ReleaseBook(id = "1", isbn = "9780000000001", title = "Os Maias", authors = listOf("Eça de Queirós"), publisher = "Porto Editora")
+        val c = NoticeCenter(
+            source = { NoticeInputs(listOf(maias), emptyList(), emptyList(), emptyList(), emptyList(), "me", mapOf("2026-11" to listOf(listed)), emptyList()) },
+            store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
+        )
+        var opened: NoticeTarget? = null
+        compose.setContent { MyBooksTheme { NoticesScreen(NoticesViewModel(c), onOpen = { opened = it }, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}, now = { now }) } }
+        compose.onNodeWithText("New edition of Os Maias · Porto Editora").performClick()
+        compose.waitForIdle()
+        assertEquals(NoticeTarget.Release("2026-11", "1"), opened)
+        assertEquals("releases/2026-11/book/1", noticeRoute(opened!!))
     }
 
     @Test
@@ -113,7 +135,7 @@ class NoticesBellUiTest {
         )
         runBlocking { c.refresh() }   // the bell on Home made it; the page's own refresh never answers
         val vm = NoticesViewModel(c)
-        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, now = { now }) } }
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}, now = { now }) } }
         compose.onNodeWithText("Person 1 wants to be friends").assertExists()
         compose.onNodeWithText("Nothing new").assertDoesNotExist()
     }
@@ -122,7 +144,7 @@ class NoticesBellUiTest {
     fun whileTheFirstListLoadsItNeverSaysNothingNew() {
         val loading = NoticeCenter(source = { awaitCancellation() }, store = NoticeStore(prefs), dispatcher = Dispatchers.Unconfined)
         val vm = NoticesViewModel(loading)
-        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}) } }
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}) } }
         compose.waitForIdle()
         compose.onNodeWithText("Nothing new").assertDoesNotExist()
     }
@@ -130,7 +152,7 @@ class NoticesBellUiTest {
     @Test
     fun anEmptyPageSaysNothingNew() {
         val vm = NoticesViewModel(center(emptyList()))
-        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}) } }
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}) } }
         compose.onNodeWithText("Nothing new").assertExists()
     }
 }
