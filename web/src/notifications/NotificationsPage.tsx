@@ -40,8 +40,10 @@ function Row({ n, unread, now, onClick }: { n: Notice; unread: boolean; now: num
   )
 }
 
+type Props = { onOpen: (target: NoticeTarget) => void; onFavouriteAuthors: () => void; onFavouritePublishers: () => void }
+
 /** The notifications page: newest first; a row read is a row tapped (it then opens), or all with Mark all read. */
-export function NotificationsPage({ onOpen, onFavouriteAuthors }: { onOpen: (target: NoticeTarget) => void; onFavouriteAuthors: () => void }) {
+export function NotificationsPage({ onOpen, onFavouriteAuthors, onFavouritePublishers }: Props) {
   const { notices, read, now, readThese } = useNotices()
   const unread = notices.filter((n) => !read.has(n.id)).map((n) => n.id)
   return (
@@ -57,7 +59,10 @@ export function NotificationsPage({ onOpen, onFavouriteAuthors }: { onOpen: (tar
           ))}
         </ul>
       )}
-      <button type="button" className="quiet notifications-page__authors" onClick={onFavouriteAuthors}>Favourite authors</button>
+      <div className="notifications-page__favourites">
+        <button type="button" className="quiet" onClick={onFavouriteAuthors}>Favourite authors</button>
+        <button type="button" className="quiet" onClick={onFavouritePublishers}>Favourite publishers</button>
+      </div>
     </main>
   )
 }

@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ReleasesClient, type ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
-import { publisherNames, withPublisher } from './favouritePublishers'
+import { publisherMatchKey } from '../text/keys'
+import { withName } from './favouriteNames'
+import { publisherNames } from './favouritePublishers'
 import { gatherInputs } from './noticeCenter'
 
 const ulysses = { id: '3', title: 'Ulysses', authors: 'James Joyce', deleted: false } as Book
@@ -34,7 +36,7 @@ describe('noticeCenter', () => {
 
   it('publisherNamesAreListedOnce', () => {
     expect(publisherNames(['[Antígona]', 'Antigona', null, '[s.n.]', ' ', 'Caminho'])).toEqual(['Antígona', 'Caminho'])
-    expect(withPublisher(['Tinta-da-china'], ' Tinta da China ')).toEqual(['Tinta-da-china'])
-    expect(withPublisher(['Caminho'], ' Antígona ')).toEqual(['Caminho', 'Antígona'])
+    expect(withName(['Tinta-da-china'], ' Tinta da China ', publisherMatchKey)).toEqual(['Tinta-da-china'])
+    expect(withName(['Caminho'], ' Antígona ', publisherMatchKey)).toEqual(['Caminho', 'Antígona'])
   })
 })

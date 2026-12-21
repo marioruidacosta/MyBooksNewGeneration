@@ -32,11 +32,12 @@ describe('Bell and the notifications page', () => {
     const people = Array.from({ length: 10 }, (_, i) => person(i + 1))
     const onOpen = vi.fn()
     const onFavouriteAuthors = vi.fn()
+    const onFavouritePublishers = vi.fn()
     const user = userEvent.setup()
     const page = () => (
       <NoticesProvider source={async () => inputs(people)} storage={storage}>
         <Bell onOpenList={vi.fn()} />
-        <NotificationsPage onOpen={onOpen} onFavouriteAuthors={onFavouriteAuthors} />
+        <NotificationsPage onOpen={onOpen} onFavouriteAuthors={onFavouriteAuthors} onFavouritePublishers={onFavouritePublishers} />
       </NoticesProvider>
     )
     const { unmount } = render(page())
@@ -62,10 +63,13 @@ describe('Bell and the notifications page', () => {
     expect(loadState(storage).read).toHaveLength(10)
     await user.click(screen.getByRole('button', { name: 'Favourite authors' }))
     expect(onFavouriteAuthors).toHaveBeenCalled()
+    expect(onFavouritePublishers).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Favourite publishers' }))
+    expect(onFavouritePublishers).toHaveBeenCalled()
   })
 
   it('anEmptyPageSaysNothingNew', async () => {
-    render(<NoticesProvider source={async () => inputs([])} storage={memory()}><NotificationsPage onOpen={vi.fn()} onFavouriteAuthors={vi.fn()} /></NoticesProvider>)
+    render(<NoticesProvider source={async () => inputs([])} storage={memory()}><NotificationsPage onOpen={vi.fn()} onFavouriteAuthors={vi.fn()} onFavouritePublishers={vi.fn()} /></NoticesProvider>)
     await act(async () => {})
     expect(screen.getByText('Nothing new')).toBeTruthy()
   })

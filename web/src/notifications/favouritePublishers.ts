@@ -1,15 +1,12 @@
 import { cleanPublisher } from '../releases/releases'
 import type { LibraryStore } from '../sync/store'
 import { publisherMatchKey, searchKey } from '../text/keys'
-import { parseNames, withName } from './favouriteNames'
+import { parseNames } from './favouriteNames'
 
 /** The publishers whose new books the bell tells about: a library pref, one name per line, as the app's. */
 export const FAVOURITE_PUBLISHERS = 'publishers.favourites'
 
 export const favouritePublishers = (store: Pick<LibraryStore, 'pref'>): string[] => parseNames(store.pref(FAVOURITE_PUBLISHERS))
-
-/** [names] with [name] (trimmed) added, unless blank or already there whatever its case, accents or punctuation. */
-export const withPublisher = (names: string[], name: string): string[] => withName(names, name, publisherMatchKey)
 
 /** Each publisher once (as first written, without the cataloguers' brackets), sorted; those not stated left out. */
 export function publisherNames(names: (string | null)[]): string[] {

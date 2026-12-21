@@ -70,6 +70,7 @@ const TidyPage = lazy(() => import('./tidy/TidyPage').then((m) => ({ default: m.
 // The scanner and its readers load only when it opens.
 const ScanPage = lazy(() => import('./scan/ScanPage').then((m) => ({ default: m.ScanPage })))
 const ReaderPage = lazy(() => import('./ebooks/ReaderPage').then((m) => ({ default: m.ReaderPage })))
+const FavouritePublishersPage = lazy(() => import('./notifications/FavouritePublishersPage').then((m) => ({ default: m.FavouritePublishersPage })))
 const FavouriteAuthorsPage = lazy(() => import('./notifications/FavouriteAuthorsPage').then((m) => ({ default: m.FavouriteAuthorsPage })))
 const QuotesPage = lazy(() => import('./quotes/QuotesPage').then((m) => ({ default: m.QuotesPage })))
 const ReleasesPage = lazy(() => import('./releases/ReleasesPage').then((m) => ({ default: m.ReleasesPage })))
@@ -132,13 +133,17 @@ function NotificationsRoute() {
       case 'people': return void navigate({ to: '/community/people' })
       case 'person': return void navigate({ to: '/community/person/$id', params: { id: t.id } })
       case 'book': return void navigate({ to: '/book/$id', params: { id: t.id } })
-      case 'release':
+      case 'release': return void navigate({ to: '/releases', search: { month: t.month, book: t.id } })
       case 'releases': return void navigate({ to: '/releases' })
     }
   }
   return (
     <PageBoundary>
-      <NotificationsPage onOpen={open} onFavouriteAuthors={() => void navigate({ to: '/favourite-authors' })} />
+      <NotificationsPage
+        onOpen={open}
+        onFavouriteAuthors={() => void navigate({ to: '/favourite-authors' })}
+        onFavouritePublishers={() => void navigate({ to: '/favourite-publishers' })}
+      />
     </PageBoundary>
   )
 }
@@ -406,10 +411,15 @@ function PersonRoute() {
 function ReleasesRoute() {
   const store = useStore()
   const navigate = useNavigate()
+  const { month, book } = releasesRoute.useSearch()
   return (
     <PageBoundary>
       <Suspense fallback={loadingPage}>
-        <ReleasesPage store={store} onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })} />
+        <ReleasesPage
+          store={store}
+          onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
+          show={month !== undefined && book !== undefined ? { month, id: book } : undefined}
+        />
       </Suspense>
     </PageBoundary>
   )
@@ -421,6 +431,17 @@ function FavouriteAuthorsRoute() {
     <PageBoundary>
       <Suspense fallback={loadingPage}>
         <FavouriteAuthorsPage store={store} />
+      </Suspense>
+    </PageBoundary>
+  )
+}
+
+function FavouritePublishersRoute() {
+  const store = useStore()
+  return (
+    <PageBoundary>
+      <Suspense fallback={loadingPage}>
+        <FavouritePublishersPage store={store} />
       </Suspense>
     </PageBoundary>
   )
@@ -819,10 +840,21 @@ const favouriteAuthorsRoute = createRoute({
   component: FavouriteAuthorsRoute,
 })
 
+const favouritePublishersRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/favourite-publishers',
+  beforeLoad: requireSession,
+  component: FavouritePublishersRoute,
+})
+
 const releasesRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/releases',
   beforeLoad: requireSession,
+  // A listed book to open on: ?month=2026-11&book=<id>, both or neither.
+  validateSearch: (search: Record<string, unknown>): { month?: string; book?: string } =>
+    typeof search.month === 'string' && (typeof search.book === 'string' || typeof search.book === 'number')
+      ? { month: search.month, book: String(search.book) } : {},
   component: ReleasesRoute,
 })
 
@@ -833,7 +865,7 @@ const brainshelfRoute = createRoute({
   beforeLoad: requireSession,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
 
 const router = createRouter({
   routeTree,
