@@ -1,4 +1,7 @@
 import { supabase } from '../supabase'
+import { normalizeIsbn } from '../text/isbn'
+
+export { normalizeIsbn }
 
 /** A book as a lookup source describes it. `isbn` is null when the source has none (never an empty text). */
 export type Found = {
@@ -28,22 +31,6 @@ export interface Lookup {
   /** The book for a valid ISBN-13, or null when no source has it. Throws NotFoundWithErrors when none has it and some could not be reached, and a plain error when none could be asked. */
   lookupIsbn(isbn: string): Promise<Found | null>
   searchTitle(q: string): Promise<Found[]>
-}
-
-/** As the app's `Isbn.normalize`: ISBN-10 or ISBN-13 (hyphens and spaces allowed) as 13 digits, or null. */
-export function normalizeIsbn(raw: string): string | null {
-  const s = raw.replace(/[-\s]/g, '').toUpperCase()
-  const ean = (first12: string) =>
-    (10 - (first12.split('').reduce((sum, c, i) => sum + Number(c) * (i % 2 === 0 ? 1 : 3), 0) % 10)) % 10
-  if (s.length === 10) {
-    if (!/^\d{9}[\dX]$/.test(s)) return null
-    const sum = s.split('').reduce((acc, c, i) => acc + (10 - i) * (c === 'X' ? 10 : Number(c)), 0)
-    if (sum % 11 !== 0) return null
-    const body = `978${s.slice(0, 9)}`
-    return body + String(ean(body))
-  }
-  if (s.length === 13 && /^97[89]\d{10}$/.test(s) && ean(s.slice(0, 12)) === Number(s[12])) return s
-  return null
 }
 
 const TIMEOUT_MS = 12_000

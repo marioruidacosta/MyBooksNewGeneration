@@ -1,10 +1,12 @@
 import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
+import { publisherName } from '../releases/releases'
 import { shownCover, type ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
-import { authorKey, findInLibrary, searchKey } from '../text/keys'
+import { authorKey, libraryIndex, publisherMatchKey, searchKey } from '../text/keys'
 
 export type NoticeKind =
   | 'year-review' | 'suggestion' | 'friend-request' | 'request-accepted' | 'like' | 'friends-activity' | 'stalled' | 'favourite-author'
+  | 'favourite-publisher' | 'edition'
 
 /** Where tapping a notice goes. */
 export type NoticeTarget =
@@ -17,6 +19,8 @@ export type NoticeTarget =
   | { to: 'friends-day'; entryId: number }
   | { to: 'book'; id: string }
   | { to: 'releases'; month: string }
+  /** One book of New in Portugal. */
+  | { to: 'release'; month: string; id: string }
 
 /** Who a notice is about (their avatar on the row), and which book (its cover); `id`: the library's copy, when it is one. */
 export type NoticePerson = { name: string; avatarUrl: string | null }
@@ -38,6 +42,7 @@ export type NoticeInputs = {
   me: string | null
   releases: Record<string, ReleaseBook[]>
   favouriteAuthors: string[]
+  favouritePublishers: string[]
 }
 
 /** A reading book's progress as last seen ("120", "40%", or "-" without either) and since when (ms). */
@@ -132,6 +137,17 @@ function localDay(ms: number, timeZone?: string): string {
 const names = (list: string[]) =>
   list.length === 1 ? list[0] : list.length === 2 ? `${list[0]} and ${list[1]}` : `${list[0]}, ${list[1]} and ${String(list.length - 2)} more`
 
+/** A listed book, and the favourite it is by or from. */
+type Found = { book: ReleaseBook; name: string }
+
+/**
+ * Whether [listed] is another edition than the library's [copies] of it, whose ISBNs it doesn't have. When no copy has
+ * an ISBN to tell by, only a later year than every copy's says so.
+ */
+const isNewEdition = (listed: ReleaseBook, copies: Book[]): boolean =>
+  copies.length > 0 &&
+  (copies.some((c) => c.isbn !== null) || copies.every((c) => listed.year !== null && c.publishedYear !== null && listed.year > c.publishedYear))
+
 /** The bell's list: newest first, the last KEEP_DAYS days, at most MAX_NOTICES. The same rules as the app's. */
 export function notices(inputs: NoticeInputs, state: NoticeState, now: number, opts: { timeZone?: string } = {}): Notice[] {
   return shown(allNotices(inputs, state, now, opts), now)
@@ -196,30 +212,49 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
       seen.since + STALL_DAYS * DAY, { to: 'book', id: b.id }, true, null, libraryBook(b))
   }
 
-  const favourites = new Map(inputs.favouriteAuthors.map((a) => [authorKey(a), a]))
-  if (favourites.size > 0) {
-    const library = inputs.library.filter((b) => !b.deleted)
-    for (const [month, books] of Object.entries(inputs.releases)) {
-      const matched: string[] = []
-      let first: ReleaseBook | null = null
-      for (const b of books) {
-        if (findInLibrary({ isbn: b.isbn || null, title: b.title, authors: b.authors.join(', ') }, library)) continue
-        const who = b.authors.map((a) => favourites.get(authorKey(a))).find((x) => x !== undefined)
-        if (who !== undefined) {
-          matched.push(who)
-          first ??= b
+  const authors = new Map(inputs.favouriteAuthors.map((a) => [authorKey(a), a]))
+  const publishers = new Map(inputs.favouritePublishers.map((p) => [publisherMatchKey(p), p]))
+  const index = libraryIndex(inputs.library.filter((b) => !b.deleted))
+  for (const [month, books] of Object.entries(inputs.releases)) {
+    const byAuthor: Found[] = []
+    const fromPublisher: Found[] = []
+    const editions = new Set<string>()
+    for (const b of books) {
+      const isbn = b.isbn.trim() === '' ? null : b.isbn
+      const by = b.authors.join(', ')
+      const publisher = publisherName(b)
+      if (index.contains({ isbn, title: b.title, authors: by })) {
+        const copies = index.copies(b.title, by)
+        if (isbn !== null && !index.hasIsbn(isbn) && !editions.has(isbn) && isNewEdition(b, copies)) {
+          editions.add(isbn)
+          const [copy] = copies
+          const cover = shownCover(b)
+          add(`edition:${isbn}`, 'edition', `New edition of "${copy.title}"${publisher === null ? '' : ` · ${publisher}`}`, null,
+            { to: 'release', month, id: b.id }, true, null, cover === null ? libraryBook(copy) : bookOf(copy.title, copy.authors, cover))
         }
+        continue
       }
-      if (matched.length === 0) continue
+      const author = b.authors.map((a) => authors.get(authorKey(a))).find((x) => x !== undefined)
+      const favourite = publisher === null ? undefined : publishers.get(publisherMatchKey(publisher))
+      // A book of both is told under its author.
+      if (author !== undefined) byAuthor.push({ book: b, name: author })
+      else if (favourite !== undefined) fromPublisher.push({ book: b, name: favourite })
+    }
+    /** One row for the month's [found] books, naming those with most books first. */
+    const addFound = (id: string, kind: NoticeKind, word: string, found: Found[]) => {
+      if (found.length === 0) return
       const counts = new Map<string, number>()
-      for (const m of matched) counts.set(m, (counts.get(m) ?? 0) + 1)
+      for (const f of found) counts.set(f.name, (counts.get(f.name) ?? 0) + 1)
       const ranked = [...counts.entries()]
         .sort((a, b) => b[1] - a[1] || (searchKey(a[0]) < searchKey(b[0]) ? -1 : searchKey(a[0]) > searchKey(b[0]) ? 1 : 0))
         .map(([name]) => name)
-      const what = matched.length === 1 ? '1 new book' : `${String(matched.length)} new books`
-      add(`authors:${month}`, 'favourite-author', `${what} by ${names(ranked)}`, null, { to: 'releases', month }, true, null,
-        first && bookOf(first.title, first.authors.join(', '), shownCover(first)))
+      const count = found.length === 1 ? '1 new book' : `${String(found.length)} new books`
+      const first = found[0].book
+      add(`${id}:${month}`, kind, `${count} ${word} ${names(ranked)}`, null, { to: 'releases', month }, true, null,
+        bookOf(first.title, first.authors.join(', '), shownCover(first)))
     }
+    addFound('authors', 'favourite-author', 'by', byAuthor)
+    addFound('publishers', 'favourite-publisher', 'from', fromPublisher)
   }
 
   return out

@@ -14,6 +14,9 @@ fun searchKey(text: String): String = foldAccents(text).lowercase()
  */
 fun authorKey(name: String): String = nameWords(name).sorted().joinToString(" ")
 
+/** Who a publisher is, ignoring case, accents and punctuation ("Tinta-da-China" and "Tinta da China" → "tinta da china"). */
+fun publisherMatchKey(name: String): String = searchKey(name).split(nonNameChars).filter(String::isNotEmpty).joinToString(" ")
+
 /** The folded words of [name], in order, each spelled as [authorKey] spells it. */
 internal fun nameWords(name: String): List<String> =
     searchKey(name).split(nonNameChars).filter(String::isNotEmpty).map(::transliterated)

@@ -19,7 +19,7 @@ function surnameKey(authors: string[]): string | null {
 }
 
 /** A publisher as listed, without the cataloguers' brackets; null for none ("[s.n.]": the book names no publisher). */
-function cleanPublisher(raw: string | null): string | null {
+export function cleanPublisher(raw: string | null): string | null {
   const name = (raw ?? '').replace(/^[ [\]]+|[ [\]]+$/g, '')
   return name === '' || /\bs\.\s?n\./i.test(name) ? null : name
 }

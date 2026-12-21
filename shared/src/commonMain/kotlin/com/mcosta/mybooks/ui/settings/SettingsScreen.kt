@@ -67,6 +67,7 @@ fun SettingsScreen(
     onOpenAccount: (() -> Unit)? = null,
     /** Opens the favourite authors page; null hides its row. */
     onOpenFavouriteAuthors: (() -> Unit)? = null,
+    onOpenFavouritePublishers: (() -> Unit)? = null,
 ) {
     val message by viewModel.message.collectAsStateWithLifecycle()
     val coverProgress by viewModel.coverProgress.collectAsStateWithLifecycle()
@@ -144,7 +145,7 @@ fun SettingsScreen(
                 }
             }
             HorizontalDivider()
-            if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable || viewModel.noticeSwitchesAvailable || onOpenFavouriteAuthors != null) {
+            if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable || viewModel.noticeSwitchesAvailable || onOpenFavouriteAuthors != null || onOpenFavouritePublishers != null) {
                 Text("Notifications", style = MaterialTheme.typography.titleMedium)
                 if (viewModel.alertsAvailable) Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -183,6 +184,9 @@ fun SettingsScreen(
                 }
                 if (onOpenFavouriteAuthors != null) {
                     OutlinedButton(onClick = onOpenFavouriteAuthors, modifier = Modifier.fillMaxWidth()) { Text("Choose favourite authors") }
+                }
+                if (onOpenFavouritePublishers != null) {
+                    OutlinedButton(onClick = onOpenFavouritePublishers, modifier = Modifier.fillMaxWidth()) { Text("Choose favourite publishers") }
                 }
                 HorizontalDivider()
             }

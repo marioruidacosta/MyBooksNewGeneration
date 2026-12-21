@@ -9,6 +9,7 @@ import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.ChallengeRepository
 import com.mcosta.mybooks.data.CoverFinder
 import com.mcosta.mybooks.data.FavouriteAuthors
+import com.mcosta.mybooks.data.FavouritePublishers
 import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.QuoteRepository
@@ -178,6 +179,9 @@ class LibrarySpace(
     /** The authors whose new books the bell tells about (synced). */
     val favouriteAuthors = FavouriteAuthors(libraryPrefs, prefChanged, prefScope)
 
+    /** The publishers whose new books the bell tells about (synced). */
+    val favouritePublishers = FavouritePublishers(libraryPrefs, prefChanged, prefScope)
+
     /** Yearly reading challenges. */
     val challenges = ChallengeRepository(SyncingChallengeDao(database.challengeDao(), syncRecorder))
 
@@ -263,7 +267,7 @@ class LibrarySpace(
             challenges = database.challengeDao(),
             queue = database.syncQueueDao(),
             state = database.syncStateDao(),
-            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors),
+            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors, favouritePublishers),
             shareState = database.shareStateDao(),
         ),
         syncRecorder, spaceScope, device.clock, sharing?.tracker, coverStore, ebookFiles,
@@ -275,6 +279,7 @@ class LibrarySpace(
         libraryPrefs.load()
         pinnedTags.reload()
         favouriteAuthors.reload()
+        favouritePublishers.reload()
         hiddenSuggestions.reload()
         bookcases.reload()
         datedChallenges.reload()

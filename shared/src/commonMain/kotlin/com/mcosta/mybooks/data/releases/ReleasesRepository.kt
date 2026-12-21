@@ -90,6 +90,12 @@ class ReleasesRepository(
         return AllMonths(loaded, missing, savedAt)
     }
 
+    /** The newest finished month with its books (what notifications are made from), or null when none is finished. */
+    suspend fun latestFinished(): MonthBooks? {
+        val month = months().value.filter { it.complete }.maxOfOrNull { it.month } ?: return null
+        return MonthBooks(month, complete = true, books(month).value)
+    }
+
     /** The month as listed in the saved index (no download), or null. */
     suspend fun savedMonth(month: String): ReleaseMonth? = savedIndexMonth(month)?.toMonth()
 

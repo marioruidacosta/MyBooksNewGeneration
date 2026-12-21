@@ -1,4 +1,5 @@
 import type { Book } from '../sync/model'
+import { normalizeIsbn } from './isbn'
 
 /** Removes accents: decomposes (NFD) and drops the combining marks ("Ética" gives "Etica"). */
 export function foldAccents(text: string): string {
@@ -33,6 +34,14 @@ const nameWords = (name: string): string[] =>
  */
 export function authorKey(name: string): string {
   return nameWords(name).sort().join(' ')
+}
+
+/** Who a publisher is, ignoring case, accents and punctuation ("Tinta-da-China" and "Tinta da China": "tinta da china"). */
+export function publisherMatchKey(name: string): string {
+  return searchKey(name)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter((w) => w.length > 0)
+    .join(' ')
 }
 
 /** The first of "A, B". */
@@ -84,4 +93,24 @@ export function findInLibrary(candidate: Candidate, books: Book[]): Book | undef
   const title = catalogTitleKey(candidate.title)
   const author = authorKey(libraryAuthors(books)(firstAuthor(candidate.authors)))
   return books.find((b) => catalogTitleKey(b.title) === title && firstAuthorKey(b.authors) === author)
+}
+
+/** The library by ISBN and by title and first author, each book's keys worked out once: for many lookups, as the app's LibraryIndex. */
+export function libraryIndex(books: Book[]) {
+  const spelling = libraryAuthors(books)
+  const key = (title: string, authors: string) => `${catalogTitleKey(title)}|${authorKey(spelling(firstAuthor(authors)))}`
+  // As 13 digits: the book page keeps an ISBN as it was typed.
+  const isbns = new Set(books.flatMap((b) => (b.isbn === null ? [] : [normalizeIsbn(b.isbn) ?? b.isbn])))
+  const titles = new Map<string, Book[]>()
+  for (const b of books) {
+    const k = key(b.title, b.authors)
+    titles.set(k, [...(titles.get(k) ?? []), b])
+  }
+  return {
+    hasIsbn: (isbn: string): boolean => isbns.has(isbn),
+    /** Whether findInLibrary finds it. */
+    contains: ({ isbn, title, authors }: Candidate): boolean => (isbn != null && isbns.has(isbn)) || titles.has(key(title, authors)),
+    /** The books with this title by this first author; none without an author (a title alone isn't a book). */
+    copies: (title: string, authors: string): Book[] => (firstAuthor(authors) === '' ? [] : titles.get(key(title, authors)) ?? []),
+  }
 }

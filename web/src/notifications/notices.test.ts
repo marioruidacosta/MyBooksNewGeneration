@@ -22,7 +22,7 @@ function book(id: string, over: Partial<Book> = {}): Book {
 }
 const read2026 = book('1', { title: 'Stoner', status: 'READ', dateRead: at('2026-03-01T12:00') })
 const inputs = (over: Partial<NoticeInputs> = {}): NoticeInputs => ({
-  library: [], suggestions: [], requests: [], news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], ...over,
+  library: [], suggestions: [], requests: [], news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], ...over,
 })
 const opts = { timeZone: 'UTC' }
 
@@ -110,6 +110,68 @@ describe('the bell', () => {
       emptyState, at('2026-12-07T10:00'), opts,
     )
     expect(many[0].text).toBe('4 new books by Afonso Cruz, Eca de Queiros and 1 more')
+  })
+
+  const release = (id: string, title: string, over: Partial<ReleaseBook> = {}): ReleaseBook => ({
+    id, isbn: `978000000000${id}`, title, authors: ['Eça de Queirós'], translators: [], publisher: null, place: null, year: 2026,
+    genre: 'novel', link: null, cover: null, ...over,
+  })
+  const maias = book('4', { isbn: '9789720000001', title: 'Os Maias', authors: 'Eça de Queirós', publishedYear: 2001, coverUrl: 'https://c/mine.jpg', status: 'WISHLIST' })
+  const told = (library: Book[], month: ReleaseBook[], over: Partial<NoticeInputs> = {}) =>
+    notices(inputs({ library, releases: { '2026-11': month }, ...over }), emptyState, at('2026-12-07T10:00'), opts)
+
+  it('aNewEditionOfABookYouHave', () => {
+    const [n, ...others] = told([maias], [release('1', 'Os Maias: episódios da vida romântica', { publisher: '[Porto Editora]', cover: 'https://c/new.jpg' })])
+    expect(others).toEqual([])
+    expect(n).toMatchObject({
+      id: 'edition:9780000000001', kind: 'edition', text: 'New edition of "Os Maias" · Porto Editora',
+      target: { to: 'release', month: '2026-11', id: '1' }, phone: true,
+      book: { id: null, title: 'Os Maias', authors: 'Eça de Queirós', cover: 'https://c/new.jpg' },
+    })
+    // No publisher and no cover: the library copy's own cover.
+    const [plain] = told([maias], [release('2', 'Os Maias', { publisher: '[s.n.]' })])
+    expect(plain.text).toBe('New edition of "Os Maias"')
+    expect(plain.book).toEqual({ id: '4', title: 'Os Maias', authors: 'Eça de Queirós', cover: 'https://c/mine.jpg' })
+  })
+
+  it('anEditionYouHaveIsNotNewAndOneListedTwiceIsToldOnce', () => {
+    const second = { ...maias, id: '5', isbn: '9789720000002' }
+    expect(told([maias, second], [release('1', 'Os Maias', { isbn: '9789720000002' })])).toEqual([])
+    expect(told([maias, second], [release('1', 'Os Maias'), release('2', 'Os Maias', { isbn: '9780000000001' })])).toHaveLength(1)
+    // Typed with hyphens on the site's book page: still the same edition.
+    expect(told([{ ...maias, isbn: '978-972-0-00000-2' }], [release('1', 'Os Maias', { isbn: '9789720000002' })])).toEqual([])
+    expect(told([{ ...maias, deleted: true }], [release('1', 'Os Maias')])).toEqual([])
+  })
+
+  it('withoutAnIsbnOnlyALaterYearIsANewEdition', () => {
+    const old = { ...maias, isbn: null }
+    expect(told([old], [release('1', 'Os Maias')])).toHaveLength(1)
+    expect(told([old], [release('1', 'Os Maias', { year: 2001 })])).toEqual([])
+    expect(told([old], [release('1', 'Os Maias', { year: null })])).toEqual([])
+    expect(told([{ ...old, publishedYear: null }], [release('1', 'Os Maias')])).toEqual([])
+    expect(told([old, { ...old, id: '5', publishedYear: 2026 }], [release('1', 'Os Maias')])).toEqual([])
+  })
+
+  it('aTitleWithoutAnAuthorIsNeverANewEdition', () => {
+    expect(told([{ ...maias, title: 'Poesia', authors: '' }], [release('1', 'Poesia', { authors: [] })])).toEqual([])
+  })
+
+  it('favouritePublishersNewBooksHoweverWritten', () => {
+    const month = [
+      release('1', 'Um', { authors: ['A'], publisher: 'Tinta-da-china' }), release('2', 'Dois', { authors: ['B'], publisher: '[Tinta da China]' }),
+      release('3', 'Três', { authors: ['C'], publisher: 'Antígona' }), release('4', 'Os Maias', { isbn: '9789720000001', publisher: 'Antígona' }),
+      release('5', 'Quatro', { authors: ['Afonso Cruz'], publisher: 'Antígona' }), release('6', 'Cinco', { authors: ['D'], publisher: '[s.n.]' }),
+    ]
+    const all = told([maias], month, { favouriteAuthors: ['Afonso Cruz'], favouritePublishers: ['Tinta-da-China', 'Antigona'] })
+    expect(all.map((n) => n.id).sort()).toEqual(['authors:2026-11', 'publishers:2026-11'])   // a book of both is told under its author
+    const n = all.find((x) => x.id === 'publishers:2026-11')
+    expect(n).toMatchObject({
+      kind: 'favourite-publisher', text: '3 new books from Tinta-da-China and Antigona', target: { to: 'releases', month: '2026-11' }, phone: true, book: { title: 'Um' },
+    })
+    expect(all.find((x) => x.id === 'authors:2026-11')?.text).toBe('1 new book by Afonso Cruz')
+    expect(told([], [month[2]], { favouritePublishers: ['Antigona'] })[0].text).toBe('1 new book from Antigona')
+    const more = told([], [...month.slice(0, 3), release('7', 'Sete', { authors: ['E'], publisher: 'Caminho' })], { favouritePublishers: ['Tinta-da-China', 'Antigona', 'Caminho'] })
+    expect(more.map((x) => x.text)).toEqual(['4 new books from Tinta-da-China, Antigona and 1 more'])
   })
 
   it('onlyTheLast7DaysNewestFirstAndRememberedTimes', () => {

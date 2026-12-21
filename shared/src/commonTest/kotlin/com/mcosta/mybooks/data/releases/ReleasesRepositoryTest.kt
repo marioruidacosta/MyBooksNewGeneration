@@ -64,6 +64,16 @@ class ReleasesRepositoryTest {
     }
 
     @Test
+    fun latestFinishedIsTheNewestCompleteMonth() = runTest {
+        files["index.json"] = """{"months":[{"month":"2026-11","complete":false,"total":3},{"month":"2026-10","complete":true,"total":8},{"month":"2026-09","complete":true,"total":2}]}"""
+        val latest = repo.latestFinished()!!
+        assertEquals("2026-10" to 8, latest.month to latest.books.size)
+        files["index.json"] = """{"months":[{"month":"2026-11","complete":false,"total":3}]}"""
+        now += 7.hours
+        assertEquals(null, repo.latestFinished())
+    }
+
+    @Test
     fun freshCacheSkipsNetwork() = runTest {
         repo.months()
         repo.books("2026-10")

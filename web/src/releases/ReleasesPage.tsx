@@ -21,6 +21,8 @@ type Props = {
   onOpen: (id: string) => void
   /** Who an author is (Wikipedia); the app's own unless a test brings its own. */
   authors?: AuthorSource
+  /** A listed book to open the page on, whatever month it shows; one no longer listed opens the page alone. */
+  show?: { month: string; id: string }
 }
 
 /** How many books show at first, and how many each "Show more" adds. */
@@ -34,7 +36,7 @@ const SORTS: { id: ReleaseSort; label: string }[] = [
 const countText = (n: number): string => `${n.toLocaleString('en')} ${n === 1 ? 'book' : 'books'}`
 
 /** Each month's new books in Portugal, from the National Library: found, read about, and added to the library. */
-export function ReleasesPage({ store, client = releasesClient(), lookup = defaultLookup, onOpen, authors = wikipediaAuthors }: Props) {
+export function ReleasesPage({ store, client = releasesClient(), lookup = defaultLookup, onOpen, authors = wikipediaAuthors, show }: Props) {
   const library = useSyncExternalStore(store.subscribe, () => store.books())
   const toast = useToast()
   const heading = useRef<HTMLHeadingElement>(null)
@@ -71,6 +73,23 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
       live = false
     }
   }, [client, tries])
+
+  const showMonth = show?.month
+  const showId = show?.id
+  useEffect(() => {
+    if (showMonth === undefined) return
+    let live = true
+    client.books(showMonth).then(
+      (books) => {
+        const book = books.find((b) => b.id === showId)
+        if (live && book) setDetails(book)
+      },
+      () => {},   // The page itself says what failed.
+    )
+    return () => {
+      live = false
+    }
+  }, [client, showMonth, showId])
 
   // A month that is gone: the newest.
   const chosen = (months?.find((m) => m.month === kept.month) ?? months?.[0])?.month

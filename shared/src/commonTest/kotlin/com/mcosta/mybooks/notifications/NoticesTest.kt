@@ -34,8 +34,8 @@ class NoticesTest {
     private fun inputs(
         library: List<Book> = emptyList(), suggestions: List<BookSuggestion> = emptyList(), requests: List<Person> = emptyList(),
         news: List<CommunityNews> = emptyList(), feed: List<FeedEntry> = emptyList(), releases: Map<String, List<ReleaseBook>> = emptyMap(),
-        favourites: List<String> = emptyList(),
-    ) = NoticeInputs(library, suggestions, requests, news, feed, "me", releases, favourites)
+        favourites: List<String> = emptyList(), publishers: List<String> = emptyList(),
+    ) = NoticeInputs(library, suggestions, requests, news, feed, "me", releases, favourites, publishers)
     private val empty = NoticeState()
 
     @Test
@@ -137,6 +137,71 @@ class NoticesTest {
             empty, at("2026-12-07T10:00"), zone,
         ).single()
         assertEquals("4 new books by Afonso Cruz, Eca de Queiros and 1 more", many.text)
+    }
+
+    private val december = at("2026-12-07T10:00")
+    private fun release(
+        id: String, title: String, author: String = "Eça de Queirós", isbn: String = "978000000000$id", publisher: String? = null,
+        year: Int? = 2026, cover: String? = null,
+    ) = ReleaseBook(id = id, isbn = isbn, title = title, authors = listOf(author).filter { it.isNotEmpty() }, publisher = publisher, year = year, cover = cover)
+    private val maias = Book(id = 4, isbn = "9789720000001", title = "Os Maias", authors = "Eça de Queirós", publishedYear = 2001, coverUrl = "https://c/mine.jpg", status = ReadingStatus.WISHLIST)
+    private fun told(library: List<Book>, vararg month: ReleaseBook, authors: List<String> = emptyList(), publishers: List<String> = emptyList()) =
+        notices(inputs(library = library, releases = mapOf("2026-11" to month.toList()), favourites = authors, publishers = publishers), empty, december, zone)
+
+    @Test
+    fun aNewEditionOfABookYouHave() {
+        val n = told(listOf(maias), release("1", "Os Maias: episódios da vida romântica", publisher = "[Porto Editora]", cover = "https://c/new.jpg")).single()
+        assertEquals(listOf("edition:9780000000001", "New edition of \"Os Maias\" · Porto Editora"), listOf(n.id, n.text))
+        assertEquals(NoticeKind.EDITION, n.kind)
+        assertEquals(NoticeTarget.Release("2026-11", "1"), n.target)
+        assertTrue(n.phone)
+        assertEquals(NoticeBook("Os Maias", "Eça de Queirós", "https://c/new.jpg"), n.book)
+        // No publisher and no cover: the library copy's own cover.
+        val plain = told(listOf(maias), release("2", "Os Maias", publisher = "[s.n.]")).single()
+        assertEquals("New edition of \"Os Maias\"", plain.text)
+        assertEquals(NoticeBook("Os Maias", "Eça de Queirós", "https://c/mine.jpg", 4), plain.book)
+    }
+
+    @Test
+    fun anEditionYouHaveIsNotNewAndOneListedTwiceIsToldOnce() {
+        val second = maias.copy(id = 5, isbn = "9789720000002")
+        assertEquals(emptyList(), told(listOf(maias, second), release("1", "Os Maias", isbn = "9789720000002")))
+        // Typed with hyphens on the site's book page: still the same edition.
+        assertEquals(emptyList(), told(listOf(maias.copy(isbn = "978-972-0-00000-2")), release("1", "Os Maias", isbn = "9789720000002")))
+        assertEquals(1, told(listOf(maias, second), release("1", "Os Maias"), release("2", "Os Maias", isbn = "9780000000001")).size)
+    }
+
+    @Test
+    fun withoutAnIsbnOnlyALaterYearIsANewEdition() {
+        val old = maias.copy(isbn = null)
+        assertEquals(1, told(listOf(old), release("1", "Os Maias", year = 2026)).size)
+        assertEquals(emptyList(), told(listOf(old), release("1", "Os Maias", year = 2001)))
+        assertEquals(emptyList(), told(listOf(old), release("1", "Os Maias", year = null)))
+        assertEquals(emptyList(), told(listOf(old.copy(publishedYear = null)), release("1", "Os Maias")))
+        assertEquals(emptyList(), told(listOf(old, old.copy(id = 5, publishedYear = 2026)), release("1", "Os Maias")))
+    }
+
+    @Test
+    fun aTitleWithoutAnAuthorIsNeverANewEdition() {
+        assertEquals(emptyList(), told(listOf(maias.copy(title = "Poesia", authors = "")), release("1", "Poesia", author = "")))
+    }
+
+    @Test
+    fun favouritePublishersNewBooksHoweverWritten() {
+        val month = arrayOf(
+            release("1", "Um", "A", publisher = "Tinta-da-china"), release("2", "Dois", "B", publisher = "[Tinta da China]"),
+            release("3", "Três", "C", publisher = "Antígona"), release("4", "Os Maias", isbn = "9789720000001", publisher = "Antígona"),
+            release("5", "Quatro", "Afonso Cruz", publisher = "Antígona"), release("6", "Cinco", "D", publisher = "[s.n.]"),
+        )
+        val all = told(listOf(maias), *month, authors = listOf("Afonso Cruz"), publishers = listOf("Tinta-da-China", "Antigona")).associateBy { it.id }
+        assertEquals(setOf("authors:2026-11", "publishers:2026-11"), all.keys)     // a book of both is told under its author
+        val n = all.getValue("publishers:2026-11")
+        assertEquals("3 new books from Tinta-da-China and Antigona", n.text)
+        assertEquals(listOf(NoticeKind.FAVOURITE_PUBLISHER, NoticeTarget.Releases("2026-11"), true, "Um"), listOf(n.kind, n.target, n.phone, n.book?.title))
+        assertEquals("1 new book by Afonso Cruz", all.getValue("authors:2026-11").text)
+        assertEquals("1 new book from Antigona", told(emptyList(), month[2], publishers = listOf("Antigona")).single().text)
+        val more = told(emptyList(), *month.take(3).toTypedArray(), release("7", "Sete", "E", publisher = "Caminho"), publishers = listOf("Tinta-da-China", "Antigona", "Caminho"))
+        assertEquals("4 new books from Tinta-da-China, Antigona and 1 more", more.single().text)
     }
 
     @Test

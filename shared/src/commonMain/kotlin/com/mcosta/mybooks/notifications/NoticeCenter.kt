@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.notifications
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -10,6 +13,8 @@ class NoticeCenter(
     val store: NoticeStore,
     private val clock: () -> Instant = { Clock.System.now() },
     private val zone: () -> TimeZone = { TimeZone.currentSystemDefault() },
+    /** Where the list is made: off the main thread (the library is compared with a month of New in Portugal). */
+    private val dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     /** Remakes the list from fresh inputs, recording first sightings and reading progress. */
     suspend fun refresh(): List<Notice> {
@@ -17,7 +22,7 @@ class NoticeCenter(
         val inputs = source(now)
         val before = store.load()
         val tracked = before.copy(progress = trackProgress(inputs.library, before.progress, now))
-        val all = allNotices(inputs, tracked, now, zone())
+        val all = withContext(dispatcher) { allNotices(inputs, tracked, now, zone()) }
         store.save(tracked.remember(all, now).trimmed(now, all.map { it.id }.toSet()))
         return shown(all, now).also { last = it }
     }

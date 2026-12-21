@@ -1,14 +1,24 @@
 package com.mcosta.mybooks.notifications
 
 import com.mcosta.mybooks.data.Preferences
+import com.mcosta.mybooks.data.releases.ReleasesClient
+import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.model.ActivityKind
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.Person
+import com.mcosta.mybooks.testing.fixture
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
+import kotlinx.io.IOException
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -49,6 +59,28 @@ class NoticeCenterTest {
         assertEquals(listOf(ulysses), inputs.library)
         assertTrue(inputs.requests.isEmpty() && inputs.news.isEmpty() && inputs.friendsFeed.isEmpty() && inputs.suggestions.isEmpty())
         assertEquals(null, inputs.me)
+    }
+
+    @Test
+    fun newInPortugalIsReadForAnyLibrary() = runTest {
+        var requests = 0
+        var offline = false
+        val engine = MockEngine { request ->
+            requests++
+            if (offline) throw IOException("no network")
+            respond(fixture("releases_" + request.url.encodedPath.substringAfterLast('/')), HttpStatusCode.OK)
+        }
+        fun source(library: List<Book>) = NoticeSource(
+            { library }, social = null, favouriteAuthors = { emptyList() },
+            releases = ReleasesRepository(ReleasesClient(HttpClient(engine), "https://pages.test/releases/"), FakeFileSystem(), "/releases".toPath(), { now }),
+        )
+        assertTrue(source(emptyList()).load(now).releases.isEmpty())
+        assertEquals(0, requests)
+        assertEquals(setOf("2026-10"), source(listOf(ulysses)).load(now).releases.keys)
+        offline = true
+        val without = source(listOf(ulysses)).load(now)
+        assertTrue(without.releases.isEmpty())
+        assertEquals(listOf(ulysses), without.library)
     }
 
     private val feedEntry = FeedEntry(

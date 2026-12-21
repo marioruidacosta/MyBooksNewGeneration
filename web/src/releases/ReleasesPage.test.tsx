@@ -54,9 +54,9 @@ afterEach(async () => {
   await store.close()
 })
 
-const page = (client = fakeClient()) => (
+const page = (client = fakeClient(), show?: { month: string; id: string }) => (
   <ToastProvider>
-    <ReleasesPage store={store} client={client} lookup={lookup} onOpen={onOpen} />
+    <ReleasesPage store={store} client={client} lookup={lookup} onOpen={onOpen} show={show} />
   </ToastProvider>
 )
 const rows = () => screen.queryAllByRole('listitem').filter((li) => li.classList.contains('release'))
@@ -65,6 +65,30 @@ const row = (title: string) => rows().find((li) => li.querySelector('strong')?.t
 const ready = () => waitFor(() => expect(rows().length).toBeGreaterThan(0))
 
 describe('New in Portugal', () => {
+  it('aBookAskedForOpensOnce', async () => {
+    const client = fakeClient()
+    const { rerender } = render(page(client, { month: '2026-10', id: 'd' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Outubro')).toBeInTheDocument()
+    await ready()
+    expect(titles()).toEqual(['Amor', 'Mar', 'Zebra'])   // the page behind stays on its own month
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    rerender(page(client, { month: '2026-10', id: 'd' }))
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(loadKeptReleases(store.owner)).toEqual(NO_KEPT)
+  })
+
+  it('aBookNoLongerListedOpensThePageAlone', async () => {
+    const client = fakeClient()
+    render(page(client, { month: '2026-10', id: 'gone' }))
+    await ready()
+    await waitFor(() => expect(client.books).toHaveBeenCalledWith('2026-10'))
+    await act(async () => {})
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
   it('opensOnTheNewestMonthInTitleOrder', async () => {
     const client = fakeClient()
     render(page(client))
