@@ -1,7 +1,7 @@
 # Library alerts: new editions, favourite publishers and price changes
 
 **Date:** 2026-12-21
-**Status:** Design agreed in conversation, pending spec review
+**Status:** Approved 2026-12-21
 **Branch:** `feature/library-alerts` (from `main`)
 
 ## Why
@@ -84,7 +84,7 @@ The label has the same limit today.
 - **The list:** a synced preference, `publishers.favourites`, one name per line, like `authors.favourites`. It needs no
   migration. A phone with an older version ignores it.
 - **The page:** Settings › Favourite publishers, laid out like Favourite authors. It offers the library's publishers and
-  those in the New in Portugal months already on the device, accepts a typed name, and removes with ×.
+  those in New in Portugal's newest finished month, accepts a typed name, and removes with ×.
 - **Matching:** names are compared ignoring case, accents and punctuation ("Tinta-da-China" = "Tinta da China"). "[s.n.]"
   is never a publisher.
 - **Counted books:** those not in the library and not by a favourite author. A book matching both is announced once,
