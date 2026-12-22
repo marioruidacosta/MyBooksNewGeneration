@@ -2,6 +2,7 @@ package com.mcosta.mybooks.brainshelf
 
 import com.mcosta.mybooks.MainDispatcherTest
 import com.mcosta.mybooks.social.SocialConfig
+import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.supabase.SupabaseSocial
 import com.mcosta.mybooks.social.supabase.supabaseClient
 import io.ktor.client.engine.mock.MockEngine
@@ -21,10 +22,10 @@ class SupabaseBrainshelfTest : MainDispatcherTest() {
     private val baseUrl = "https://test.supabase.co"
     private val seen = mutableListOf<Pair<HttpRequestData, String>>()
 
-    private fun api(replies: Map<String, String>): BrainshelfApi {
+    private fun api(replies: Map<String, String>, status: HttpStatusCode = HttpStatusCode.OK): BrainshelfApi {
         val engine = MockEngine { request ->
             seen += request to ((request.body as? OutgoingContent.ByteArrayContent)?.bytes()?.decodeToString().orEmpty())
-            respond(replies[request.url.encodedPath] ?: "[]", HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+            respond(replies[request.url.encodedPath] ?: "[]", status, headersOf(HttpHeaders.ContentType, "application/json"))
         }
         val social = SupabaseSocial(supabaseClient(SocialConfig(baseUrl, "anon-key"), engine, persistSession = false), brainshelfEngine = engine)
         return assertNotNull(social.services.brainshelf)
@@ -66,6 +67,15 @@ class SupabaseBrainshelfTest : MainDispatcherTest() {
         assertEquals("/rest/v1/rpc/publish_brainshelf_day", request.url.encodedPath)
         assertEquals("""{"p_date":"2026-12-20"}""", body)
         assertEquals(41L, id)
+    }
+
+    @Test fun publishDayWithSharingOffSaysSo() = runTest {
+        val api = api(
+            mapOf("/rest/v1/rpc/publish_brainshelf_day" to """{"code":"P0403","message":"sharing_off","details":null,"hint":null}"""),
+            HttpStatusCode.BadRequest,
+        )
+        val e = runCatching { api.publishDay("2026-12-20") }.exceptionOrNull()
+        assertEquals(SocialException.Kind.SHARING_OFF, (e as? SocialException)?.kind)
     }
 
     @Test fun playWithoutASessionIsUnauthorizedAndSendsNothing() = runTest {
