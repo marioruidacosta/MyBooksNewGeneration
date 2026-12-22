@@ -158,15 +158,6 @@ describe('the phone layout', () => {
     expect(within(bar).getByRole('button', { name: 'More' })).toHaveAttribute('data-current', 'true')
   })
 
-  it('wideNavHasBrainshelfAfterQuotes', async () => {
-    setPhone(false)
-    render(<App createApi={() => api} />)
-    const pages = await screen.findByRole('navigation', { name: 'Pages' })
-    const names = within(pages).getAllByRole('link').map((l) => l.textContent?.trim())
-    expect(names[names.indexOf('Quotes') + 1]).toBe('Brainshelf')
-    expect(within(pages).getByRole('link', { name: 'Brainshelf' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/brainshelf')
-  })
-
   it('newBooksHasItsOwnButton', async () => {
     setPhone(true)
     window.history.pushState({}, '', '/MyBooksNewGeneration/app/releases')
@@ -199,8 +190,8 @@ describe('the phone layout', () => {
       expect(search.compareDocumentPosition(bell) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(bell.compareDocumentPosition(me) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(screen.queryByText('Saved')).not.toBeInTheDocument()
-      // The theme, on a wide screen, comes after them.
-      if (!phone) expect(tools).not.toContainElement(screen.getByLabelText('Theme'))
+      // The theme is not in the bar: the phone has it under More, a computer in the picture's menu.
+      expect(screen.queryByLabelText('Theme')).not.toBeInTheDocument()
       unmount()
     }
   })
@@ -212,15 +203,71 @@ describe('the phone layout', () => {
     expect(screen.queryByText(/Ctrl K|⌘ K/)).not.toBeInTheDocument()
   })
 
-  it('aWideScreenKeepsTheTopBarAsItWas', async () => {
+  it('theWideTopBarHoldsFourPagesAndMore', async () => {
     setPhone(false)
     render(<App createApi={() => api} />)
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
-    expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual([
-      'Library', 'Add a book', 'Community', 'Challenges', 'Physical library', 'Import', 'Tidy up', 'Quotes', 'Brainshelf', 'Book news', 'New in Portugal',
-    ])
+    expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual(['Library', 'Add a book', 'New in Portugal', 'Community'])
+    expect(within(pages).getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ctrl K|⌘ K/)).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Theme' })).not.toBeInTheDocument()
+  })
+
+  it('theWideMoreListsChallengesFirstThenThePhonesPages', async () => {
+    setPhone(false)
+    const user = userEvent.setup({ delay: null })
+    render(<App createApi={() => api} />)
+    const pages = await screen.findByRole('navigation', { name: 'Pages' })
+    await user.click(within(pages).getByRole('button', { name: 'More' }))
+    const panel = screen.getByLabelText('More pages')
+    expect(within(panel).getAllByRole('link').map((a) => a.textContent)).toEqual([
+      'Challenges', 'Physical library', 'Book news', 'Quotes', 'Brainshelf', 'Import', 'Tidy up',
+    ])
+    expect(within(panel).getByRole('link', { name: 'Brainshelf' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/brainshelf')
+  })
+
+  it('theWideMorePointsAtItsPanelOnlyWhileOpenAndClosesWhenTabLeavesIt', async () => {
+    setPhone(false)
+    const user = userEvent.setup({ delay: null })
+    render(<App createApi={() => api} />)
+    const pages = await screen.findByRole('navigation', { name: 'Pages' })
+    const more = within(pages).getByRole('button', { name: 'More' })
+    expect(more).not.toHaveAttribute('aria-controls')
+    await user.click(more)
+    const panel = screen.getByLabelText('More pages')
+    expect(more.getAttribute('aria-controls')).toBe(panel.id)
+    // Tab through More's seven pages, then once more: focus has left, so the panel closes.
+    for (let i = 0; i < 8; i++) await user.tab()
+    expect(screen.queryByLabelText('More pages')).not.toBeInTheDocument()
+  })
+
+  it('theWideMoreClosesOnEscapeOnASecondClickOutsideAndWhenAPageIsChosen', async () => {
+    setPhone(false)
+    const user = userEvent.setup({ delay: null })
+    render(<App createApi={() => api} />)
+    const pages = await screen.findByRole('navigation', { name: 'Pages' })
+    const more = within(pages).getByRole('button', { name: 'More' })
+    await user.click(more)
+    await user.keyboard('{Escape}')
+    expect(screen.queryByLabelText('More pages')).not.toBeInTheDocument()
+    expect(more).toHaveFocus()
+    await user.click(more)
+    await user.click(more)
+    expect(screen.queryByLabelText('More pages')).not.toBeInTheDocument()
+    await user.click(more)
+    await user.click(document.body)
+    expect(screen.queryByLabelText('More pages')).not.toBeInTheDocument()
+    await user.click(more)
+    await user.click(within(screen.getByLabelText('More pages')).getByRole('link', { name: 'Import' }))
+    expect(screen.queryByLabelText('More pages')).not.toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: /Import/ })).toBeInTheDocument()
+    expect(more).toHaveAttribute('data-current', 'true')
+    // A page deeper under a More item still marks More.
+    await user.click(more)
+    await user.click(within(screen.getByLabelText('More pages')).getByRole('link', { name: 'Brainshelf' }))
+    await user.click(within(await screen.findByRole('navigation', { name: 'Brainshelf' })).getByRole('link', { name: 'Board' }))
+    expect(more).toHaveAttribute('data-current', 'true')
   })
 })
 

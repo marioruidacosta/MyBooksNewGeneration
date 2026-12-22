@@ -166,6 +166,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 .me__names { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .me__names span { color: var(--ink-soft); }
 .wordmark { font-family: var(--serif); font-size: 1.375rem; font-weight: 650; letter-spacing: -0.02em; }
+/* A computer: one short row now, so the name and the owl can be larger; the @username gives way on narrow windows. */
+.app-bar--wide .wordmark { font-size: 1.625rem; }
+.app-bar--wide .brand img { width: 36px; height: 36px; }
+@media (max-width: 62.5rem) { .app-bar--wide .me__handle { display: none; } }
+.me__theme { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.25rem 0 0.5rem calc(0.9rem + 1px); font-size: 0.875rem; color: var(--ink-soft); }
 
 /* Opening the app: the owl appears, the name rises in beside it, then a shelf line draws under them. Their resting
  * state is the visible one, so with animations off (reduced motion) it all simply shows. */
@@ -200,6 +205,26 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .app-bar nav a:hover { color: var(--ink); }
 .app-bar nav a[aria-current='page'], .app-bar nav a[data-status='active'] { color: var(--ink); border-bottom-color: var(--teal); }
+/* One row: the links never wrap. More looks like a link and opens a small card of the other pages. */
+.app-bar nav { align-items: center; }
+.app-bar nav a, .top-more > button { white-space: nowrap; }
+.top-more { position: relative; }
+.top-more > button {
+  font: inherit; font-weight: 500; font-size: 0.9375rem; color: var(--ink-soft); background: none; border: 0;
+  border-bottom: 2px solid transparent; border-radius: 0; padding: 0.25rem 0; cursor: pointer; min-height: 0;
+}
+.top-more > button:hover:not(:disabled) { color: var(--ink); background: none; }
+.top-more > button[data-current='true'], .top-more > button[aria-expanded='true'] { color: var(--ink); border-bottom-color: var(--teal); }
+.top-more__panel {
+  position: absolute; left: 0; top: calc(100% + 0.5rem); z-index: 30; min-width: 13rem; padding: 0.375rem;
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+}
+.top-more__panel ul { list-style: none; margin: 0; padding: 0; }
+.app-bar nav .top-more__panel a {
+  display: flex; align-items: center; min-height: 40px; padding: 0 0.75rem; border: 0; border-radius: 8px; color: var(--ink);
+}
+.app-bar nav .top-more__panel a:hover { background: var(--paper-low); }
+.app-bar nav .top-more__panel a[data-status='active'] { color: var(--teal); }
 .save-badge { font-size: 0.8125rem; color: var(--ink-soft); }
 .theme-switch { padding: 0.3rem 0.5rem; font-size: 0.8125rem; color: var(--ink-soft); background: transparent; border-color: var(--rule); }
 .look-switch { display: inline-flex; flex-direction: row; align-items: center; gap: 0.375rem; font-size: 0.8125rem; color: var(--ink-soft); white-space: nowrap; }
