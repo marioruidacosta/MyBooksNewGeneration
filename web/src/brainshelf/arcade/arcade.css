@@ -25,8 +25,10 @@
   --shelf-container: rgb(67 170 139 / 0.2);
   color: var(--ink);
   background: var(--bs-bg);
-  min-height: 100%;
 }
+/* The look fills the window below the top bar, so a short page (the board, About) does not end in the app's paper. */
+#root:has(> .brainshelf.bs-look) { min-height: 100dvh; display: flex; flex-direction: column; }
+#root > .brainshelf.bs-look { flex: 1 0 auto; }
 /* Arcade: always dark. It redefines Libravio's theme tokens, so older Brainshelf styles read white here too. */
 .brainshelf.bs-arcade {
   --paper: #17123a;
