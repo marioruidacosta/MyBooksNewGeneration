@@ -14,7 +14,7 @@ const PAGES = [
 
 /**
  * More, at the end of the computer's top bar: a small panel of the pages that don't fit on one row. It closes when a page
- * is chosen, on Escape (focus back on More), on a second click on More, and on a click anywhere else.
+ * is chosen, on Escape (focus back on More), on a second click on More, on a click anywhere else, and when Tab leaves it.
  */
 export function TopMore() {
   const [open, setOpen] = useState(false)
@@ -45,12 +45,19 @@ export function TopMore() {
   }, [open])
 
   return (
-    <div className="top-more" ref={rootRef}>
+    <div
+      className="top-more"
+      ref={rootRef}
+      // Tab past the last page (or back past More): focus has left, so the panel closes.
+      onBlur={(e) => {
+        if (open && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(false)
+      }}
+    >
       <button
         ref={buttonRef}
         type="button"
         aria-expanded={open}
-        aria-controls={panelId}
+        aria-controls={open ? panelId : undefined}
         data-current={holdsCurrentPage ? 'true' : undefined}
         onClick={() => setOpen((o) => !o)}
       >

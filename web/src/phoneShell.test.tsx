@@ -227,6 +227,21 @@ describe('the phone layout', () => {
     expect(within(panel).getByRole('link', { name: 'Brainshelf' }).getAttribute('href')).toBe('/MyBooksNewGeneration/app/brainshelf')
   })
 
+  it('theWideMorePointsAtItsPanelOnlyWhileOpenAndClosesWhenTabLeavesIt', async () => {
+    setPhone(false)
+    const user = userEvent.setup({ delay: null })
+    render(<App createApi={() => api} />)
+    const pages = await screen.findByRole('navigation', { name: 'Pages' })
+    const more = within(pages).getByRole('button', { name: 'More' })
+    expect(more).not.toHaveAttribute('aria-controls')
+    await user.click(more)
+    const panel = screen.getByLabelText('More pages')
+    expect(more.getAttribute('aria-controls')).toBe(panel.id)
+    // Tab through More's seven pages, then once more: focus has left, so the panel closes.
+    for (let i = 0; i < 8; i++) await user.tab()
+    expect(screen.queryByLabelText('More pages')).not.toBeInTheDocument()
+  })
+
   it('theWideMoreClosesOnEscapeOnASecondClickOutsideAndWhenAPageIsChosen', async () => {
     setPhone(false)
     const user = userEvent.setup({ delay: null })
