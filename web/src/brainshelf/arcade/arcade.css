@@ -25,8 +25,10 @@
   --shelf-container: rgb(67 170 139 / 0.2);
   color: var(--ink);
   background: var(--bs-bg);
-  min-height: 100%;
 }
+/* The look fills the window below the top bar, so a short page (the board, About) does not end in the app's paper. */
+#root:has(> .brainshelf.bs-look) { min-height: 100dvh; display: flex; flex-direction: column; }
+#root > .brainshelf.bs-look { flex: 1 0 auto; }
 /* Arcade: always dark. It redefines Libravio's theme tokens, so older Brainshelf styles read white here too. */
 .brainshelf.bs-arcade {
   --paper: #17123a;
@@ -318,13 +320,7 @@
 .brainshelf.bs-look .tabs { border-bottom: 0; gap: 6px; background: var(--card); border-radius: 14px; padding: 4px; }
 .brainshelf.bs-look .tab { border-radius: 10px; border-bottom: 0; font-weight: 800; }
 .brainshelf.bs-look .tab[aria-selected='true'] { background: var(--teal); color: var(--on-teal); }
-.brainshelf .podium { gap: 8px; padding: 8px 0 0; }
-.brainshelf .bs-step { justify-content: flex-start; border-radius: 16px 16px 6px 6px; padding: 10px 4px; box-shadow: 0 5px 0 rgb(0 0 0 / 0.35); }
-.brainshelf .bs-step--1 { background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 45%, transparent), color-mix(in srgb, var(--gold) 12%, transparent)); min-height: 210px; }
-.brainshelf .bs-step--2 { background: linear-gradient(180deg, color-mix(in srgb, var(--ink-soft) 35%, transparent), color-mix(in srgb, var(--ink-soft) 8%, transparent)); min-height: 180px; }
-.brainshelf .bs-step--3 { background: linear-gradient(180deg, color-mix(in srgb, var(--bridge-accent) 40%, transparent), color-mix(in srgb, var(--bridge-accent) 10%, transparent)); min-height: 160px; }
-.brainshelf .bs-step strong { color: var(--bs-gold-ink); }
-.brainshelf .board-list:not(.podium) { display: flex; flex-direction: column; gap: 8px; }
+.brainshelf .board-list { display: flex; flex-direction: column; gap: 8px; }
 .brainshelf .bs-rowtile { background: var(--card); border: 1px solid var(--rule); border-radius: 16px; box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); }
 .brainshelf .bs-rowtile strong { color: var(--bs-gold-ink); padding-right: 12px; white-space: nowrap; }
 .brainshelf .bs-rowtile .name { overflow-wrap: anywhere; }

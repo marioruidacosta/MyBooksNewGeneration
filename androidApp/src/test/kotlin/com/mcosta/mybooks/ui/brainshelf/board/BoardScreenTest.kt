@@ -2,8 +2,8 @@ package com.mcosta.mybooks.ui.brainshelf.board
 
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.mcosta.mybooks.brainshelf.BoardRow
@@ -60,13 +60,12 @@ class BoardScreenTest {
     }
 
     @Test
-    fun podiumAndRowsShowRankNameAndScore() {
+    fun everyRowShowsRankNameAndScore() {
         show(hasProfile = true)
 
-        // The podium's places are told by the avatars (the step numbers are drawn only); the rows carry their rank.
-        for (place in listOf("1st place", "2nd place", "3rd place")) compose.onNodeWithContentDescription(place).assertExists()
-        compose.onNodeWithText("4").assertExists()
-        compose.onNodeWithText("1", useUnmergedTree = true).assertDoesNotExist()
+        // One list, no podium: every row carries its rank.
+        compose.onAllNodesWithContentDescription("1st place").assertCountEquals(0)
+        for (rank in listOf("1", "2", "3", "4")) compose.onNodeWithText(rank).assertExists()
         compose.onNodeWithText("@ana").assertExists()
         compose.onNodeWithText("90 pts").assertExists()
         compose.onNodeWithText("@joao").assertExists()

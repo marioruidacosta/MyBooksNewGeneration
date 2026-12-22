@@ -25,24 +25,21 @@ function board(rows: BoardRow[] = ROWS) {
 const renderBoard = (b: BoardApi = board()) => renderAt('/board', { play: fakePlay([]), board: b })
 
 describe('BoardScreen', () => {
-  it('podium shows 1 2 3 left to right', async () => {
+  it('every row is in one ranked list, top three with medal rings', async () => {
     renderBoard()
-    const podium = await screen.findByRole('list', { name: 'Podium' })
-    const places = within(podium).getAllByRole('listitem')
-    expect(places.map((p) => within(p).getByText(/^@(ada|bo|cy)$/).textContent)).toEqual(['@ada', '@bo', '@cy'])
-    const sizes = ['1st place', '2nd place', '3rd place'].map(
-      (name) => (within(podium).getByRole('img', { name }).firstElementChild as HTMLElement).style.width,
-    )
-    expect(sizes).toEqual(['88px', '76px', '64px'])
-    const rest = within(screen.getByRole('list', { name: 'Ranking' })).getAllByRole('listitem')
-    expect(rest.map((r) => r.textContent)).toEqual([expect.stringContaining('@dora'), expect.stringContaining('@eli')])
+    const list = await screen.findByRole('list', { name: 'Ranking' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows.map((r) => within(r).getByText(/^@/).textContent)).toEqual(['@ada', '@bo', '@cy', '@dora', '@eli'])
+    expect(screen.queryByRole('list', { name: 'Podium' })).not.toBeInTheDocument()
+    expect(rows.slice(0, 4).map((r) => r.querySelector('.rank-ring')?.className)).toEqual([
+      'rank-ring rank-ring-1', 'rank-ring rank-ring-2', 'rank-ring rank-ring-3', 'rank-ring',
+    ])
   })
 
-  it('fewer than three rows leave out the missing places', async () => {
-    renderBoard(board(ROWS.slice(0, 2)))
-    const podium = await screen.findByRole('list', { name: 'Podium' })
-    expect(within(podium).getAllByRole('listitem')).toHaveLength(2)
-    expect(screen.queryByRole('list', { name: 'Ranking' })).not.toBeInTheDocument()
+  it('a far own row right after the top two follows a gap', async () => {
+    renderBoard(board([...ROWS.slice(0, 2), row(57, 'me', { isMe: true })]))
+    await screen.findByText('@me')
+    expect(document.querySelector('.board-gap')).toBeInTheDocument()
   })
 
   it('shows an empty board', async () => {
@@ -125,14 +122,10 @@ describe('BoardScreen', () => {
 
   it('board rows render as tiles with rank, @username and score', async () => {
     renderBoard()
-    const podium = await screen.findByRole('list', { name: 'Podium' })
-    expect(within(podium).getAllByRole('listitem').map((p) => p.className)).toEqual([
-      expect.stringContaining('bs-step--1'), expect.stringContaining('bs-step--2'), expect.stringContaining('bs-step--3'),
-    ])
-    const rest = within(screen.getByRole('list', { name: 'Ranking' })).getAllByRole('listitem')
-    expect(rest[0]).toHaveClass('bs-rowtile')
-    expect(rest[0]).toHaveTextContent('4')
-    expect(rest[0]).toHaveTextContent('@dora')
-    expect(rest[0]).toHaveTextContent('96 pts')
+    const rows = within(await screen.findByRole('list', { name: 'Ranking' })).getAllByRole('listitem')
+    expect(rows[3]).toHaveClass('bs-rowtile')
+    expect(rows[3]).toHaveTextContent('4')
+    expect(rows[3]).toHaveTextContent('@dora')
+    expect(rows[3]).toHaveTextContent('96 pts')
   })
 })

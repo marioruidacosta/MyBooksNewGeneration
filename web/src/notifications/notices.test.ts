@@ -35,6 +35,13 @@ describe('the bell', () => {
     expect(notices(inputs(), emptyState, at('2026-12-28T08:00'), opts)).toEqual([])
   })
 
+  it('aLikeOnABrainshelfDayNamesIt', () => {
+    const news: CommunityNews[] = [
+      { kind: 'like', person: rui, activityId: 9, activityKind: 'brainshelf_day', title: null, reviewYear: null, at: at('2026-12-03T10:00') },
+    ]
+    expect(notices(inputs({ news }), emptyState, at('2026-12-06T10:00'), opts).map((n) => n.text)).toEqual(['Rui liked your Brainshelf result'])
+  })
+
   it('suggestionsRequestsLikesAndAcceptedRequests', () => {
     const s: BookSuggestion = {
       id: 9, sender: rui, note: '', createdAt: at('2026-12-01T10:00'), seen: false,

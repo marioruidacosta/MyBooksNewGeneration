@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.brainshelf
 
+import com.mcosta.mybooks.social.supabase.mapSocialError
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
@@ -50,6 +51,15 @@ internal class SupabaseBrainshelf(
     override suspend fun boardToday(limit: Int): List<BoardRow> = board("brainshelf_board_today", limit)
 
     override suspend fun boardAllTime(limit: Int): List<BoardRow> = board("brainshelf_board_all_time", limit)
+
+    /** Failures come back as [com.mcosta.mybooks.social.SocialException], so sharing off can be told apart. */
+    override suspend fun publishDay(date: String): Long = try {
+        client.postgrest.rpc("publish_brainshelf_day", buildJsonObject { put("p_date", date) }).decodeAs<Long>()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        throw mapSocialError(e)
+    }
 
     override suspend fun myStats(): MyStats? =
         client.postgrest.rpc("brainshelf_my_stats").decodeList<MyStatsJson>().firstOrNull()

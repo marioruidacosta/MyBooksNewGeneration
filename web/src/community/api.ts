@@ -4,7 +4,7 @@ import { parseCardData, withCoverLinks, type ReviewCardData } from '../year/revi
 import type { Status } from '../sync/model'
 import {
   FEED_PAGE_SIZE, NO_SCORE, type ActivityKind, type BookReview, type CommunityNews, type BookScore, type BookSuggestion, type FeedBook, type FeedCursor,
-  type FeedEntry, type FeedPage, type FeedScope, type FriendReading, type FriendWithBook, type Person, type Profile,
+  type BrainshelfDayCard, type FeedEntry, type FeedPage, type FeedScope, type FriendReading, type FriendWithBook, type Person, type Profile,
   type Relationship, type ReportReason, type SearchResult, type SuggestedReader, type Visibility,
 } from './model'
 
@@ -164,15 +164,16 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     review: row.review ?? null,
     likeCount: row.like_count ?? 0,
     likedByMe: row.liked_by_me ?? false,
-    yearReview: row.review_summary == null ? null : linkedCard(parseCardData(row.review_summary)),
+    yearReview: row.kind !== 'year_review' || row.review_summary == null ? null : linkedCard(parseCardData(row.review_summary)),
+    brainshelfDay: row.kind === 'brainshelf_day' ? parseBrainshelfDay(row.review_summary) : null,
   })
 
   const page = (rows: FeedRow[] | null): FeedPage => {
     const entries = (rows ?? []).map(entry)
     const last = entries[entries.length - 1]
     return {
-      // A year in review whose card this version can't read is left out (the page still continues after it).
-      entries: entries.filter((e) => e.book !== null || e.yearReview !== null),
+      // A year in review or Brainshelf day whose card this version can't read is left out (the page still continues after it).
+      entries: entries.filter((e) => e.book !== null || e.yearReview !== null || e.brainshelfDay != null),
       next: last && entries.length >= FEED_PAGE_SIZE ? { createdAt: last.createdAtText, id: last.id } : null,
     }
   }
@@ -378,17 +379,17 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     // ---- the feed ----
 
     async feed(scope: FeedScope, cursor: FeedCursor | null = null): Promise<FeedPage> {
-      return page((await run(() => client.rpc('feed_v2', { scope, ...cursorArgs(cursor) }))) as FeedRow[] | null)
+      return page((await run(() => client.rpc('feed_v3', { scope, ...cursorArgs(cursor) }))) as FeedRow[] | null)
     },
 
     /** One person's entries; empty when the caller may not see them. */
     async personActivity(id: string, cursor: FeedCursor | null = null): Promise<FeedPage> {
-      return page((await run(() => client.rpc('person_activity_v2', { person: id, ...cursorArgs(cursor) }))) as FeedRow[] | null)
+      return page((await run(() => client.rpc('person_activity_v3', { person: id, ...cursorArgs(cursor) }))) as FeedRow[] | null)
     },
 
     /** One activity, as the feed shows it; null when it is gone or the caller may not see it. */
     async activityEntry(id: number): Promise<FeedEntry | null> {
-      return page((await run(() => client.rpc('activity_entry_v2', { p_id: id }))) as FeedRow[] | null).entries[0] ?? null
+      return page((await run(() => client.rpc('activity_entry_v3', { p_id: id }))) as FeedRow[] | null).entries[0] ?? null
     },
 
     /** Likes on the signed-in person's activity and their friend requests accepted, after [since] (ms), newest first. */
@@ -406,6 +407,10 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     },
 
     /** Publishes (or replaces) the year in review [card] (already `forFriends`); its entry's id. */
+    /** Posts (or replaces) the caller's finished Brainshelf [date]; the server builds the result. Its entry's id. */
+    async publishBrainshelfDay(date: string): Promise<number> {
+      return (await run(() => client.rpc('publish_brainshelf_day', { p_date: date }))) as number
+    },
     async publishYearReview(card: ReviewCardData): Promise<number> {
       return (await run(() => client.rpc('publish_year_review', { p_year: card.year, p_summary: card }))) as number
     },
@@ -551,6 +556,19 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
       await run(() => client.rpc('close_book_suggestion', { suggestion: id }))
     },
   }
+}
+
+const MARKS = ['solved', 'failed', 'gave_up'] as const
+
+/** A posted Brainshelf day's summary, or null when a field is missing or a mark is not a finished game's. */
+export function parseBrainshelfDay(raw: unknown): BrainshelfDayCard | null {
+  if (typeof raw !== 'object' || raw === null) return null
+  const r = raw as Record<string, unknown>
+  const int = (v: unknown) => typeof v === 'number' && Number.isInteger(v)
+  if (typeof r.date !== 'string' || !int(r.number) || !int(r.score) || !int(r.streak) || !Array.isArray(r.marks)) return null
+  const marks = r.marks as unknown[]
+  if (!marks.every((m) => (MARKS as readonly unknown[]).includes(m))) return null
+  return { date: r.date, number: r.number as number, marks: marks as BrainshelfDayCard['marks'], score: r.score as number, streak: r.streak as number }
 }
 
 export type CommunityApi = ReturnType<typeof createCommunityApi>

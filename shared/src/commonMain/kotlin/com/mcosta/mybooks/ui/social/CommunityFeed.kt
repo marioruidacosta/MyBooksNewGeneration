@@ -32,6 +32,8 @@ data class FeedCallbacks(
     val onSeeAllReading: () -> Unit = {},
     /** "Suggest to a friend"; null hides it. */
     val onSuggest: ((FeedBook) -> Unit)? = null,
+    /** "Play Brainshelf" on a posted Brainshelf day; null hides it. */
+    val onOpenBrainshelf: (() -> Unit)? = null,
 )
 
 /**
@@ -92,6 +94,7 @@ fun CommunityFeed(
                         onWantToBuy = if (mine || book == null) null else ({ callbacks.onWantToBuy(book) }),
                         onOpenMine = { book?.let(callbacks.onOpenMine) },
                         onSuggest = if (book == null) null else callbacks.onSuggest?.let { suggest -> { suggest(book) } },
+                        onOpenBrainshelf = callbacks.onOpenBrainshelf,
                     )
                 }
                 is FeedItem.Group -> FeedGroupCard(item, onPerson = { callbacks.onPerson(item.actor.id) }, onBook = callbacks.onBook)

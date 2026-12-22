@@ -7,4 +7,7 @@ interface BrainshelfApi : PlayApi {
 
     /** Null only when the server sends no row. */
     suspend fun myStats(): MyStats?
+
+    /** Posts (or replaces) the player's finished day [date] to the community feed; its entry's id. */
+    suspend fun publishDay(date: String): Long
 }

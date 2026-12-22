@@ -166,6 +166,7 @@ function WithCommunity({ children }: { children: ReactNode }) {
     openPeople: () => void navigate({ to: '/community/people' }),
     openAccount: () => void navigate({ to: '/community/account' }),
     openFeed: () => void navigate({ to: '/community' }),
+    openBrainshelf: () => void navigate({ to: '/brainshelf' }),
     back: () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: '/' })),
   }), [navigate, router])
   return api ? <CommunityProvider key={owner} api={api} nav={nav}>{children}</CommunityProvider> : <>{children}</>

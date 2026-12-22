@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { CommunityError } from '../../../community/api'
+import type { Community } from '../../../community/useCommunity'
 import { GameError } from '../../api/play'
 import type { DayView } from '../../api/types'
 import { KINDS } from '../../core/kinds'
@@ -11,6 +13,48 @@ const TODAY = '2026-12-14'
 function renderToday(play: ReturnType<typeof fakePlay>, now = () => new Date(`${TODAY}T20:00:00Z`)) {
   return renderAt('/', { play, now })
 }
+
+/** A signed-in player's community: [profile] false has none; [publish] stands in for the database call. */
+function community(publish: (date: string) => Promise<number>, profile = true): Community {
+  return {
+    status: 'ready', profile: profile ? { id: 'me' } : null, ensureLoaded: () => {},
+    api: { publishBrainshelfDay: vi.fn(publish) }, nav: {},
+  } as unknown as Community
+}
+
+describe('posting to Community', () => {
+  it('a finished day with a profile can be posted', async () => {
+    const c = community(async () => 7)
+    renderAt('/', { play: fakePlay([fullDay(TODAY, KINDS.length)]), now: () => new Date(`${TODAY}T20:00:00Z`), community: c })
+    fireEvent.click(await screen.findByRole('button', { name: 'Post to Community' }))
+    expect(await screen.findByText('Posted to Community')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Post to Community' })).not.toBeInTheDocument()
+    expect(c.api.publishBrainshelfDay).toHaveBeenCalledWith(TODAY)
+  })
+
+  it('no button without a profile or before the day is finished', async () => {
+    renderAt('/', { play: fakePlay([fullDay(TODAY, KINDS.length)]), community: community(async () => 7, false) })
+    await screen.findByRole('button', { name: 'Share result' })
+    expect(screen.queryByRole('button', { name: 'Post to Community' })).not.toBeInTheDocument()
+  })
+
+  it('an unfinished day has no button', async () => {
+    renderAt('/', { play: fakePlay([fullDay(TODAY, 2)]), community: community(async () => 7) })
+    await screen.findByText(/2 of 6 done/)
+    expect(screen.queryByRole('button', { name: 'Post to Community' })).not.toBeInTheDocument()
+  })
+
+  it('failures explain themselves and keep the button', async () => {
+    const publish = vi.fn<(date: string) => Promise<number>>()
+      .mockRejectedValueOnce(new CommunityError('sharing_off', 'sharing off'))
+      .mockRejectedValueOnce(new Error('boom'))
+    renderAt('/', { play: fakePlay([fullDay(TODAY, KINDS.length)]), community: community(publish) })
+    fireEvent.click(await screen.findByRole('button', { name: 'Post to Community' }))
+    expect(await screen.findByText('Turn on sharing your activity in Account to post.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Post to Community' }))
+    expect(await screen.findByText('Could not post your result. Try again.')).toBeInTheDocument()
+  })
+})
 
 describe('TodayScreen', () => {
   it('today shows a tile per puzzle with name and status, in order', async () => {

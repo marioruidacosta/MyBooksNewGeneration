@@ -39,6 +39,8 @@ describe('feed text', () => {
       busiestMonth: null, topAuthor: null, first: null, latest: null, mosaic: [],
     }
     expect(actionText(entry('year_review', { book: null, yearReview: card }))).toBe('published their 2026 in review')
+    const day = { date: '2026-12-20', number: 9, marks: [], score: 0, streak: 0 }
+    expect(actionText(entry('brainshelf_day', { book: null, brainshelfDay: day }))).toBe('played Brainshelf #9')
   })
 
   it('progressPrefersThePage', () => {

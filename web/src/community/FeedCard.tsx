@@ -7,7 +7,7 @@ import { findInLibrary } from '../text/keys'
 import { useToast } from '../ui/toastContext'
 import { communityMessage } from './api'
 import { useCommunity } from './useCommunity'
-import { REPORT_REASONS, type FeedBook, type FeedEntry, type Person, type ReportReason } from './model'
+import { REPORT_REASONS, type BrainshelfDayCard, type FeedBook, type FeedEntry, type Person, type ReportReason } from './model'
 import { actionText, groupText, relativeTime, starsLabel, starsText, type FeedItem } from './text'
 import { foundFrom } from './suggestedBook'
 import { SuggestDialog } from './SuggestDialog'
@@ -16,6 +16,7 @@ import { useLoaded } from './useLoaded'
 import { groupedNumber, scoreText } from '../year/readingStats'
 import type { ReviewCardData } from '../year/reviewCard'
 import { ReviewCard } from '../year/YearReviewPage'
+import { DEFAULT_SHARE_LABELS } from '../brainshelf/core/shareText'
 
 const REPORT_DETAILS_MAX = 1000
 
@@ -182,6 +183,22 @@ function YearReviewPanel({ card }: { card: ReviewCardData }) {
   )
 }
 
+/** "340 pts · 🔥5"; no flame without a streak. */
+const brainshelfDayNumbers = (d: BrainshelfDayCard) =>
+  [`${String(d.score)} pts`, d.streak > 0 ? `🔥${String(d.streak)}` : null].filter((x) => x !== null).join(' · ')
+
+/** A posted Brainshelf day: one mark per game, the points and the streak, and a way into the game. */
+function BrainshelfDayPanel({ day }: { day: BrainshelfDayCard }) {
+  const { nav } = useCommunity()
+  return (
+    <div className="feed-review feed-day">
+      <p className="feed-day__marks">{day.marks.map((m) => DEFAULT_SHARE_LABELS.mark(m)).join('')}</p>
+      <p className="feed-review__numbers">{brainshelfDayNumbers(day)}</p>
+      {nav.openBrainshelf && <button type="button" className="quiet" onClick={nav.openBrainshelf}>Play Brainshelf</button>}
+    </div>
+  )
+}
+
 function EntryCard({ entry, onChange, now }: { entry: FeedEntry; onChange: (entry: FeedEntry) => void; now: number }) {
   const { api, profile } = useCommunity()
   const toast = useToast()
@@ -225,6 +242,7 @@ function EntryCard({ entry, onChange, now }: { entry: FeedEntry; onChange: (entr
         />
       )}
       {entry.yearReview && <YearReviewPanel card={entry.yearReview} />}
+      {entry.brainshelfDay && <BrainshelfDayPanel day={entry.brainshelfDay} />}
       <div className="feed-card__actions">
         {!mine && (
           <button

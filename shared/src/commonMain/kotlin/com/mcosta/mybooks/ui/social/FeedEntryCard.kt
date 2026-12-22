@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.social.model.BrainshelfDayCard
+import com.mcosta.mybooks.ui.brainshelf.today.AppShareLabels
 import com.mcosta.mybooks.ui.activity.ReviewCard
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -87,6 +89,8 @@ fun FeedEntryCard(
     onWantToBuy: (() -> Unit)? = null,
     onOpenMine: () -> Unit = {},
     onSuggest: (() -> Unit)? = null,
+    /** "Play Brainshelf" on a posted Brainshelf day; null hides it. */
+    onOpenBrainshelf: (() -> Unit)? = null,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     var reviewExpanded by rememberSaveable(entry.id) { mutableStateOf(false) }
@@ -121,6 +125,7 @@ fun FeedEntryCard(
         }
         val card = entry.yearReview
         if (card != null) YearReviewPanel(card)
+        entry.brainshelfDay?.let { BrainshelfDayPanel(it, onOpenBrainshelf) }
         entry.book?.let { book ->
         BookPanel(
             book = book,
@@ -244,6 +249,24 @@ private fun YearReviewPanel(card: ReviewCardData) {
         }
     }
 }
+
+/** A posted Brainshelf day: one mark per game, the points and the streak, and a way into the game. */
+@Composable
+private fun BrainshelfDayPanel(card: BrainshelfDayCard, onOpenBrainshelf: (() -> Unit)?) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainerLow).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(card.marks.joinToString("") { AppShareLabels.mark(it) }, style = MaterialTheme.typography.titleLarge)
+        Text(brainshelfDayNumbers(card), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (onOpenBrainshelf != null) TextButton(onClick = onOpenBrainshelf) { Text("Play Brainshelf") }
+    }
+}
+
+/** "340 pts · 🔥5"; no flame without a streak. */
+internal fun brainshelfDayNumbers(card: BrainshelfDayCard): String =
+    listOfNotNull("${card.score} pts", card.streak.takeIf { it > 0 }?.let { "\uD83D\uDD25$it" }).joinToString(" · ")
 
 /** "42 books · 12 300 pages · 4.1 ★", as on the card. */
 internal fun yearReviewNumbers(card: ReviewCardData): String = listOfNotNull(

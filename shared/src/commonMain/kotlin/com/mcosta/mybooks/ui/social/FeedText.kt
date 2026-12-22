@@ -24,6 +24,7 @@ fun actionText(entry: FeedEntry): String = when (entry.kind) {
     ActivityKind.REVIEWED -> "reviewed"
     ActivityKind.RATED -> "rated it"
     ActivityKind.YEAR_REVIEW -> "published their ${entry.yearReview?.year ?: ""} in review"
+    ActivityKind.BRAINSHELF_DAY -> "played Brainshelf #${entry.brainshelfDay?.number ?: ""}"
     ActivityKind.PROGRESS -> {
         val page = entry.book?.currentPage
         val pages = entry.book?.pages

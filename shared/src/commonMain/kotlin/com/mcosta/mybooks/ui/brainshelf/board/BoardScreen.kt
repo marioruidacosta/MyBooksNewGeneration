@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.height
 import androidx.compose.ui.graphics.compositeOver
 import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
 import androidx.compose.ui.layout.onSizeChanged
@@ -98,7 +97,6 @@ fun BoardContent(
 
 @Composable
 private fun BoardList(rows: List<BoardRow>, modifier: Modifier = Modifier) {
-    val split = remember(rows) { splitPodium(rows) }
     val listState = rememberLazyListState()
     val pinned by remember(rows) {
         derivedStateOf { pinnedOwnRow(rows, listState.layoutInfo.visibleItemsInfo.map { it.key }) }
@@ -106,11 +104,10 @@ private fun BoardList(rows: List<BoardRow>, modifier: Modifier = Modifier) {
     var barHeightPx by remember { mutableIntStateOf(0) }
     val bottomPadding = if (pinned != null) with(LocalDensity.current) { barHeightPx.toDp() } else 0.dp
     Box(modifier.fillMaxWidth()) {
-        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = bottomPadding)) {
-            item(key = PODIUM_KEY) { Podium(split.podium) }
-            split.rest.forEachIndexed { i, row ->
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 8.dp, bottom = bottomPadding)) {
+            rows.forEachIndexed { i, row ->
                 // The server appends the own row after a gap when it is outside the top N.
-                if (gapBefore(rows, i + 3)) {
+                if (gapBefore(rows, i)) {
                     item(key = gapKey(row)) {
                         Text(
                             "⋮",
@@ -131,57 +128,6 @@ private fun BoardList(rows: List<BoardRow>, modifier: Modifier = Modifier) {
             ) { BoardRowItem(row) }
         }
     }
-}
-
-/** Step height for first, second and third place. */
-private val PODIUM_STEPS = listOf(64.dp, 48.dp, 36.dp)
-
-/** Avatar size for each podium column, left to right in visual order. */
-private val PODIUM_SIZES = listOf(88.dp, 76.dp, 64.dp)
-
-@Composable
-private fun Podium(podium: List<BoardRow>) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        val p = LocalBrainshelfPalette.current
-        for ((index, row) in podiumVisualOrder(podium).withIndex()) {
-            val place = placeText(row.rank)
-            val background = if (row.isMe) p.accent.copy(alpha = 0.2f) else Color.Transparent
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(background).padding(top = 8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                RingedAvatar(row, size = PODIUM_SIZES[index], description = if (row.isMe) "$place, you" else place)
-                Text(
-                    "@${row.username}",
-                    Modifier.padding(top = 8.dp),
-                    fontWeight = if (row.isMe) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text("${row.score} pts", color = p.ink, style = MaterialTheme.typography.titleMedium)
-                if (row.streak > 0) Text("🔥 ${row.streak}", style = MaterialTheme.typography.bodySmall)
-                // The step: tallest for first place, tinted gold, silver or bronze.
-                Box(
-                    Modifier.padding(top = 8.dp).fillMaxWidth().height(PODIUM_STEPS[(row.rank - 1).coerceIn(0, 2)])
-                        .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
-                        .background(positionRing(row).copy(alpha = 0.35f).compositeOver(p.surface)),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("${row.rank}", Modifier.clearAndSetSemantics {}, color = p.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
-                }
-            }
-        }
-    }
-}
-
-private fun placeText(rank: Int): String = when (rank) {
-    1 -> "1st place"
-    2 -> "2nd place"
-    else -> "3rd place"
 }
 
 /** Keyed on rank, not position, so tied players share a colour: gold, silver and bronze as on the website. */

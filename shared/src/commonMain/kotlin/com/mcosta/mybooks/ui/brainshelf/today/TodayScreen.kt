@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.brainshelf.today
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,11 +50,13 @@ fun TodayScreen(
     clock: () -> Instant,
     onOpenPuzzle: (date: String, kind: Kind) -> Unit,
     onPractice: () -> Unit,
+    /** True with a community profile: a finished day can be posted to the feed. */
+    canPost: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
-    TodayContent(state, clock, viewModel::refresh, onOpenPuzzle, onPractice, modifier)
+    TodayContent(state, clock, viewModel::refresh, onOpenPuzzle, onPractice, modifier, onPost = viewModel::post.takeIf { canPost })
 }
 
 @Composable
@@ -64,6 +67,8 @@ internal fun TodayContent(
     onOpenPuzzle: (date: String, kind: Kind) -> Unit,
     onPractice: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Null hides "Post to Community" (no community profile). */
+    onPost: (() -> Unit)? = null,
 ) {
     val sharer = LocalPlatformServices.current.textSharer
     val shareMessage = remember(state.date, state.puzzles, state.streak) {
@@ -100,6 +105,7 @@ internal fun TodayContent(
                 item { Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { Countdown(at, clock) } }
             }
             if (shareMessage != null && sharer != null) item { ShareButton(shareMessage, sharer) }
+            if (shareMessage != null && onPost != null) item { PostToCommunity(state.post, onPost) }
         }
         item {
             OutlinedButton(onClick = onPractice, modifier = Modifier.fillMaxWidth()) {
@@ -119,6 +125,25 @@ private fun ShareButton(text: String, sharer: TextSharer) {
         Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(Modifier.size(8.dp))
         Text("Share result")
+    }
+}
+
+/** Shown with the share button once the day is finished; the server checks the day again and builds the post. */
+@Composable
+private fun PostToCommunity(post: PostState, onPost: () -> Unit) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (post == PostState.POSTED) {
+            Text("Posted to Community", fontWeight = FontWeight.SemiBold)
+        } else {
+            OutlinedButton(onClick = onPost, enabled = post != PostState.POSTING, modifier = Modifier.fillMaxWidth()) {
+                Text("Post to Community")
+            }
+            when (post) {
+                PostState.SHARING_OFF -> Text("Turn on sharing your activity in Account to post.", style = MaterialTheme.typography.bodySmall)
+                PostState.FAILED -> Text("Could not post your result. Try again.", style = MaterialTheme.typography.bodySmall)
+                else -> {}
+            }
+        }
     }
 }
 

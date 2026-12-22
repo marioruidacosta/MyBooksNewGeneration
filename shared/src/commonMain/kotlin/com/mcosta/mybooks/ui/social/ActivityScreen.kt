@@ -63,6 +63,8 @@ fun ActivityScreen(
     suggestServices: SocialServices? = null,
     /** A friends' entry to show (from a notification); cleared once shown. */
     focusEntry: MutableStateFlow<Long?>? = null,
+    /** Opens Brainshelf from a posted day; null hides the button. */
+    onOpenBrainshelf: (() -> Unit)? = null,
 ) {
     val noFocus = remember { MutableStateFlow<Long?>(null) }
     val focus by (focusEntry ?: noFocus).collectAsStateWithLifecycle()
@@ -157,6 +159,7 @@ fun ActivityScreen(
                             onLoadMore = viewModel::loadMore,
                             onSeeAllReading = { seeAllReading = true },
                             onSuggest = suggestServices?.let { { book -> suggesting = book } },
+                            onOpenBrainshelf = onOpenBrainshelf,
                         ),
                         header = suggestedHeader,
                         focusEntry = focus,

@@ -21,6 +21,12 @@ describe('arcade.css', () => {
     expect(title).toMatch(/color:\s*var\(--bs-tile-ink\)/)
   })
 
+  it('theLookReachesTheBottomOfTheWindowOnAShortPage', () => {
+    // min-height: 100% did nothing (the root has no height), so a short board ended in the app's paper.
+    expect(css).toMatch(/#root:has\(> \.brainshelf\.bs-look\)\s*\{[^}]*min-height:\s*100dvh[^}]*display:\s*flex[^}]*flex-direction:\s*column/)
+    expect(css).toMatch(/#root > \.brainshelf\.bs-look\s*\{[^}]*flex:\s*1 0 auto/)
+  })
+
   it('theFollowLookFillsEverySlotArcadeFills', () => {
     expect(slots('bs-arcade').length).toBeGreaterThanOrEqual(10)
     expect(slots('bs-themed')).toEqual(slots('bs-arcade'))

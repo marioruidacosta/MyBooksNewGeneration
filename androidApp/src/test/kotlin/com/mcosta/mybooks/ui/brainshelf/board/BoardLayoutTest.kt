@@ -8,12 +8,10 @@ private fun row(rank: Int, id: String) = BoardRow(rank, id, "user$rank", "User $
 
 class BoardLayoutTest {
     @Test
-    fun `podium keeps server order left to right`() {
-        assertEquals(listOf(1, 2, 3), podiumVisualOrder(listOf(row(1, "a"), row(2, "b"), row(3, "c"))).map { it.rank })
-        assertEquals(listOf(1, 2), podiumVisualOrder(listOf(row(1, "a"), row(2, "b"))).map { it.rank })
-        assertEquals(
-            listOf("a", "b", "c"),
-            podiumVisualOrder(listOf(row(1, "a"), row(1, "b"), row(3, "c"))).map { it.userId },
-        )
+    fun `the gap is found from the first rows on, ties are not a gap`() {
+        val rows = listOf(row(1, "a"), row(2, "b"), row(57, "me"))
+        assertEquals(listOf(false, false, true), rows.indices.map { gapBefore(rows, it) })
+        val tied = listOf(row(1, "a"), row(1, "b"), row(3, "c"))
+        assertEquals(listOf(false, false, false), tied.indices.map { gapBefore(tied, it) })
     }
 }

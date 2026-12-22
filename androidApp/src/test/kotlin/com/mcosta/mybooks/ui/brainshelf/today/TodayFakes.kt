@@ -37,6 +37,15 @@ fun trio(vararg scores: Int): List<PuzzleView> = listOf(
     PuzzleView.Bridge(2, BridgePublic("cat", "moon", 4), attempt(score = scores.getOrElse(2) { 0 })),
 )
 
+/** A finished five game day: solved, failed, gave up, solved, solved; 10 + 20 + 30 + 40 + 50 points. */
+fun fiveDone(): List<PuzzleView> = listOf(
+    PuzzleView.SecretRule(3, SecretRulePublic("word", emptyList(), emptyList()), attempt(Status.SOLVED, 10)),
+    PuzzleView.Glyph(6, GlyphPublic(emptyList(), emptyList(), emptyList()), attempt(Status.FAILED, 20)),
+    PuzzleView.Bridge(2, BridgePublic("cat", "moon", 4), attempt(Status.GAVE_UP, 30)),
+    PuzzleView.FirstLine(2, FirstLinePublic("It was the best of times", emptyList()), attempt(Status.SOLVED, 40)),
+    PuzzleView.ShelfOrder(3, ShelfPublic(emptyList()), attempt(Status.SOLVED, 50)),
+)
+
 /** The five puzzles of a day, in the backend's order, with the given scores. */
 fun five(vararg scores: Int): List<PuzzleView> = trio(*scores) + listOf(
     PuzzleView.FirstLine(2, FirstLinePublic("It was the best of times", emptyList()), attempt(score = scores.getOrElse(3) { 0 })),
@@ -78,6 +87,16 @@ class FakePlay(
     override suspend fun myStats(): MyStats? {
         statsFailure?.let { throw it }
         return stats
+    }
+
+    /** Dates posted with [publishDay]; [publishFailure] makes it throw instead. */
+    val published = mutableListOf<String>()
+    var publishFailure: Throwable? = null
+
+    override suspend fun publishDay(date: String): Long {
+        publishFailure?.let { throw it }
+        published += date
+        return 1L
     }
 }
 

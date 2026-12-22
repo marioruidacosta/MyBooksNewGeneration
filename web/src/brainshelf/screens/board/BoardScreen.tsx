@@ -4,7 +4,7 @@ import { ErrorBanner } from '../../app/ErrorBanner'
 import { Avatar } from '../../../community/ui'
 import { useOptionalCommunity } from '../../../community/useCommunity'
 import { initials } from '../../../shell/account'
-import { gapBefore, PLACE_LABELS, PODIUM_SIZES, splitPodium } from './boardLayout'
+import { gapBefore } from './boardLayout'
 import { useBoard } from './useBoard'
 import type { BoardTab } from './useBoard'
 
@@ -19,24 +19,6 @@ function RingedAvatar({ row, size, label }: { row: BoardRow; size: number; label
     <span className={`rank-ring${ring ? ` rank-ring-${ring}` : ''}`} role="img" aria-label={label}>
       <Avatar person={row} size={size} letters={initials(row.displayName, row.username)} />
     </span>
-  )
-}
-
-function Podium({ podium }: { podium: BoardRow[] }) {
-  return (
-    <ul className="podium board-list" aria-label="Podium">
-      {podium.map((row, i) => {
-        const place = PLACE_LABELS[Math.min(Math.max(row.rank, 1), 3) - 1]
-        return (
-          <li key={row.userId} className={`podium-place bs-step bs-step--${Math.min(Math.max(row.rank, 1), 3)}${row.isMe ? ' me' : ''}`}>
-            <RingedAvatar row={row} size={PODIUM_SIZES[i]} label={row.isMe ? `${place}, you` : place} />
-            <span className="podium-name name">@{row.username}</span>
-            <strong>{`${row.score} pts`}</strong>
-            {row.streak > 0 && <span className="small">{`🔥 ${row.streak}`}</span>}
-          </li>
-        )
-      })}
-    </ul>
   )
 }
 
@@ -58,7 +40,6 @@ export function BoardScreen() {
   const board = useBoard()
   const community = useOptionalCommunity()
   const noProfile = community?.status === 'ready' && !community.profile
-  const { podium, rest } = splitPodium(board.rows)
   // Left and Right (Home and End) move between the tabs; only the selected tab is in the Tab order.
   const onTabKey = (e: KeyboardEvent<HTMLDivElement>) => {
     const at = TABS.findIndex(([id]) => id === board.tab)
@@ -93,16 +74,11 @@ export function BoardScreen() {
         {!board.error && board.loading && board.rows.length === 0 && <p role="status" className="center soft">Loading…</p>}
         {!board.error && !board.loading && board.rows.length === 0 && <p>Nobody is on the board yet.</p>}
         {board.rows.length > 0 && (
-          <>
-            <Podium podium={podium} />
-            {rest.length > 0 && (
-              <ul className="board-list" aria-label="Ranking">
-                {rest.map((row, i) => (
-                  <FragmentRow key={row.userId} gap={gapBefore(board.rows, i + 3)} row={row} />
-                ))}
-              </ul>
-            )}
-          </>
+          <ul className="board-list" aria-label="Ranking">
+            {board.rows.map((row, i) => (
+              <FragmentRow key={row.userId} gap={gapBefore(board.rows, i)} row={row} />
+            ))}
+          </ul>
         )}
       </div>
     </main>
