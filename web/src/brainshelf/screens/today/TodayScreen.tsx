@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { CommunityError } from '../../../community/api'
+import { useOptionalCommunity } from '../../../community/useCommunity'
 import { Link } from '@tanstack/react-router'
 import { Countdown } from '../../app/Countdown'
 import { ErrorBanner } from '../../app/ErrorBanner'
@@ -50,10 +52,41 @@ export function TodayScreen() {
         </div>
       )}
       {message && <ShareButton text={message} />}
+      {message && date && <PostToCommunity date={date} />}
       <Link to="/brainshelf/practice" className="bs-b3 bs-b3--ghost">
         Practice past days
       </Link>
     </main>
+  )
+}
+
+type PostState = 'idle' | 'posting' | 'posted' | 'sharing_off' | 'failed'
+
+/** With a community profile, once the day is finished; the server checks the day again and builds the post. */
+function PostToCommunity({ date }: { date: string }) {
+  const community = useOptionalCommunity()
+  const [state, setState] = useState<{ date: string; post: PostState }>({ date, post: 'idle' })
+  const post = state.date === date ? state.post : 'idle'
+  if (!community?.profile) return null
+  async function send() {
+    if (!community) return
+    setState({ date, post: 'posting' })
+    try {
+      await community.api.publishBrainshelfDay(date)
+      setState({ date, post: 'posted' })
+    } catch (e) {
+      setState({ date, post: e instanceof CommunityError && e.kind === 'sharing_off' ? 'sharing_off' : 'failed' })
+    }
+  }
+  if (post === 'posted') return <p className="center strong" role="status">Posted to Community</p>
+  return (
+    <>
+      <button type="button" className="bs-b3 bs-b3--ghost" disabled={post === 'posting'} onClick={() => void send()}>
+        Post to Community
+      </button>
+      {post === 'sharing_off' && <p className="center small" role="status">Turn on sharing your activity in Account to post.</p>}
+      {post === 'failed' && <p className="center small" role="status">Could not post your result. Try again.</p>}
+    </>
   )
 }
 

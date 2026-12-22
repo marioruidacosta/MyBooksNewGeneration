@@ -185,7 +185,9 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
     if (n.kind === 'accepted') {
       add(`accepted:${n.person.id}`, 'request-accepted', `${n.person.displayName} accepted your friend request`, n.at, { to: 'person', id: n.person.id }, true, personOf(n.person))
     } else {
-      const what = n.reviewYear !== null ? `your ${String(n.reviewYear)} in review` : n.title !== null ? `your activity on "${n.title}"` : 'your activity'
+      const what = n.reviewYear !== null ? `your ${String(n.reviewYear)} in review`
+        : n.activityKind === 'brainshelf_day' ? 'your Brainshelf result'
+          : n.title !== null ? `your activity on "${n.title}"` : 'your activity'
       const target: NoticeTarget = n.activityId !== null ? { to: 'activity', id: n.activityId } : { to: 'feed' }
       add(`like:${String(n.activityId)}:${n.person.id}`, 'like', `${n.person.displayName} liked ${what}`, n.at, target, true,
         personOf(n.person), n.title !== null ? likedBook(n.title, inputs.library) : null)

@@ -47,7 +47,17 @@ export type SuggestedReader = {
   topTitle: string | null
 }
 
-export type ActivityKind = 'started' | 'finished' | 'want_to_read' | 'want_to_buy' | 'rated' | 'reviewed' | 'progress' | 'year_review'
+export type ActivityKind =
+  | 'started' | 'finished' | 'want_to_read' | 'want_to_buy' | 'rated' | 'reviewed' | 'progress' | 'year_review' | 'brainshelf_day'
+
+/** A posted Brainshelf day, as the server built it: number since the first day, one mark per game in display order. */
+export type BrainshelfDayCard = {
+  date: string
+  number: number
+  marks: Array<'solved' | 'failed' | 'gave_up'>
+  score: number
+  streak: number
+}
 
 export type FeedScope = 'friends' | 'everyone'
 
@@ -79,6 +89,8 @@ export type FeedEntry = {
   likedByMe: boolean
   /** The card of a published year in review (`year_review`). */
   yearReview: ReviewCardData | null
+  /** The result of a posted Brainshelf day (`brainshelf_day`); absent on other kinds. */
+  brainshelfDay?: BrainshelfDayCard | null
 }
 
 /** Something that happened to the signed-in person: a like on their activity, or their friend request accepted. */

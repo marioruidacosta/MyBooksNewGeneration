@@ -11,6 +11,8 @@ export type CommunityNav = {
   openPeople: () => void
   openAccount: () => void
   openFeed: () => void
+  /** Opens Brainshelf from a posted day; absent hides the button. */
+  openBrainshelf?: () => void
   /** Back to the screen before (the library when there is none in this app). */
   back: () => void
 }

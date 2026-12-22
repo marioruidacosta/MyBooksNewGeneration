@@ -94,10 +94,6 @@
 .brainshelf .tab[aria-selected='true'] {color: var(--ink); font-weight: 700; border-bottom-color: var(--ink); }
 .brainshelf .tab-panel {display: flex; flex-direction: column; gap: 12px; }
 .brainshelf .board-list {list-style: none; margin: 0; padding: 0; }
-.brainshelf .podium {display: flex; align-items: flex-end; gap: 4px; padding: 16px 8px; }
-.brainshelf .podium-place {flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; }
-.brainshelf .podium-name {max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 6px; }
-.brainshelf .podium-spacer {height: 44px; }
 .brainshelf .me {background: var(--card); }
 .brainshelf .me .name {font-weight: 700; }
 .brainshelf .rank-ring {display: inline-flex; border-radius: 50%; border: 3px solid var(--ring, var(--ink-soft)); padding: 3px; flex: none; }

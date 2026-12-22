@@ -1407,6 +1407,7 @@ h2.person-activity { margin-top: 2rem; }
 .feed-stars { margin: 0.625rem 0 0; color: var(--gold); letter-spacing: 0.08em; }
 .feed-review { margin: 0.75rem 0 0; padding-left: 0.875rem; border-left: 2px solid var(--rule-strong); font-family: var(--serif); }
 .feed-review p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.feed-day__marks { font-size: 1.4rem; line-height: 1.4; letter-spacing: 0.05em; }
 .feed-review--cut p { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .feed-book { display: flex; gap: 0.875rem; margin-top: 0.875rem; padding: 0.75rem; background: var(--paper-deep); border-radius: 8px; }
 .feed-book__cover, .feed-book .generated-cover { flex: none; width: 4.5rem; height: 6.75rem; }

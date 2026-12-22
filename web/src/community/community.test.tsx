@@ -110,6 +110,7 @@ const nav: CommunityNav = {
   openPeople: vi.fn(),
   openAccount: vi.fn(),
   openFeed: vi.fn(),
+  openBrainshelf: vi.fn(),
   back: vi.fn(),
 }
 const toast = { show: vi.fn() }
@@ -255,6 +256,18 @@ describe('the feed', () => {
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByRole('article', { name: 'My 2026 in books' })).toBeInTheDocument()
     expect(within(dialog).getByText('Ulysses')).toBeInTheDocument()
+  })
+
+  it('aPostedBrainshelfDayShowsItsResultAndOpensTheGame', async () => {
+    const user = userEvent.setup()
+    const day = { date: '2026-12-20', number: 9, marks: ['solved', 'failed', 'gave_up', 'solved', 'solved'] as const, score: 340, streak: 5 }
+    const api = fakeApi({ feed: vi.fn(async () => ({ entries: [entry({ kind: 'brainshelf_day', book: null, brainshelfDay: { ...day, marks: [...day.marks] } })], next: null })) })
+    show(api, <CommunityPage />)
+    expect(await screen.findByText(/played Brainshelf #9/)).toBeInTheDocument()
+    expect(screen.getByText('✓✗➖✓✓')).toBeInTheDocument()
+    expect(screen.getByText('340 pts · 🔥5')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Play Brainshelf' }))
+    expect(nav.openBrainshelf).toHaveBeenCalledTimes(1)
   })
 
   it('showsAnUpdateWithItsBook', async () => {
@@ -668,7 +681,7 @@ describe('the server calls', () => {
   it('aPublishedYearInReviewHasItsCardAndNoBook', async () => {
     const c = client([{ ...feedRow(7), kind: 'year_review', book_id: null, title: null, review_year: 2026, review_summary: card }])
     const page = await createCommunityApi(c, 'me').feed('friends')
-    expect(c.rpc).toHaveBeenCalledWith('feed_v2', expect.objectContaining({ scope: 'friends' }))
+    expect(c.rpc).toHaveBeenCalledWith('feed_v3', expect.objectContaining({ scope: 'friends' }))
     expect(page.entries[0]).toMatchObject({ id: 7, kind: 'year_review', book: null, yearReview: { books: 42, pages: 12300 } })
   })
 
@@ -684,6 +697,26 @@ describe('the server calls', () => {
   it('aBookEntryHasNoCard', async () => {
     const page = await createCommunityApi(client([{ ...feedRow(1), review_year: null, review_summary: null }]), 'me').feed('friends')
     expect(page.entries[0]).toMatchObject({ book: { title: 'Dune' }, yearReview: null })
+  })
+
+  it('aPostedBrainshelfDayHasItsResultAndNoBook', async () => {
+    const summary = { date: '2026-12-20', number: 9, marks: ['solved', 'failed', 'gave_up'], score: 60, streak: 0 }
+    const c = client([{ ...feedRow(8), kind: 'brainshelf_day', book_id: null, title: null, review_year: null, review_summary: summary }])
+    const page = await createCommunityApi(c, 'me').feed('friends')
+    expect(page.entries[0]).toMatchObject({ id: 8, kind: 'brainshelf_day', book: null, yearReview: null, brainshelfDay: summary })
+  })
+
+  it('aBrainshelfDayThisVersionCantReadIsLeftOut', async () => {
+    const summary = { date: '2026-12-20', number: 9, marks: ['solved', 'lucky'], score: 60, streak: 0 }
+    const rows = [{ ...feedRow(8), kind: 'brainshelf_day', book_id: null, title: null, review_year: null, review_summary: summary }, feedRow(1)]
+    const page = await createCommunityApi(client(rows), 'me').feed('friends')
+    expect(page.entries.map((e) => e.id)).toEqual([1])
+  })
+
+  it('postingABrainshelfDaySendsOnlyItsDate', async () => {
+    const c = client(11)
+    expect(await createCommunityApi(c, 'me').publishBrainshelfDay('2026-12-20')).toBe(11)
+    expect(c.rpc).toHaveBeenCalledWith('publish_brainshelf_day', { p_date: '2026-12-20' })
   })
 
   it('aCardThisVersionCantReadIsLeftOut', async () => {
@@ -710,7 +743,7 @@ describe('the server calls', () => {
   it('oneActivityByItsIdOrNullWhenNotVisible', async () => {
     const c = client([feedRow(42)])
     expect((await createCommunityApi(c, 'me').activityEntry(42))?.id).toBe(42)
-    expect(c.rpc).toHaveBeenCalledWith('activity_entry_v2', { p_id: 42 })
+    expect(c.rpc).toHaveBeenCalledWith('activity_entry_v3', { p_id: 42 })
     expect(await createCommunityApi(client([]), 'me').activityEntry(43)).toBeNull()
   })
 

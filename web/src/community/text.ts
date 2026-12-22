@@ -25,6 +25,8 @@ export function actionText(entry: FeedEntry): string {
       return 'reviewed'
     case 'rated':
       return 'rated it'
+    case 'brainshelf_day':
+      return `played Brainshelf #${entry.brainshelfDay ? String(entry.brainshelfDay.number) : ''}`
     case 'year_review':
       return `published their ${entry.yearReview ? String(entry.yearReview.year) : ''} in review`
     case 'progress': {
