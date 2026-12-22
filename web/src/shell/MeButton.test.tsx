@@ -1,7 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { loadTheme } from '../appearance'
 import type { Profile } from '../community/model'
 import { CommunityContext, type Community } from '../community/useCommunity'
 import { AccountEmailContext } from './account'
@@ -42,6 +43,35 @@ describe('MeButton', () => {
     await user.click(button)
     await user.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(onSignOut).toHaveBeenCalled()
+  })
+
+  it('onAWideScreenTheCardHoldsTheThemeAfterTheNameAndBeforeAccount', async () => {
+    const user = userEvent.setup()
+    render(withAccount(<MeButton onSignOut={() => {}} wide />, profile))
+    await user.click(screen.getByRole('button', { name: 'Your account: @mcosta' }))
+    const card = screen.getByRole('dialog', { name: 'Your account' })
+    const theme = within(card).getByRole('combobox', { name: 'Theme' })
+    const account = within(card).getByRole('button', { name: 'Account' })
+    expect(card.querySelector('.me__who')!.compareDocumentPosition(theme) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(theme.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await user.selectOptions(theme, 'night')
+    expect(document.documentElement.dataset.theme).toBe('night')
+    expect(loadTheme()).toBe('night')
+  })
+
+  it('onAWideScreenThePictureIs36pxAndOnAPhone32px', () => {
+    const { unmount } = render(withAccount(<MeButton onSignOut={() => {}} wide />, profile))
+    expect(screen.getByRole('button', { name: 'Your account: @mcosta' }).querySelector('.avatar')).toHaveStyle({ width: '36px' })
+    unmount()
+    render(withAccount(<MeButton onSignOut={() => {}} />, profile))
+    expect(screen.getByRole('button', { name: 'Your account: @mcosta' }).querySelector('.avatar')).toHaveStyle({ width: '32px' })
+  })
+
+  it('onAPhoneTheCardHasNoTheme', async () => {
+    const user = userEvent.setup()
+    render(withAccount(<MeButton onSignOut={() => {}} />, profile))
+    await user.click(screen.getByRole('button', { name: 'Your account: @mcosta' }))
+    expect(within(screen.getByRole('dialog', { name: 'Your account' })).queryByRole('combobox', { name: 'Theme' })).toBeNull()
   })
 
   it('showsTheUsernameBesideThePictureOnAWideScreen', () => {

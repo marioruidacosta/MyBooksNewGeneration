@@ -1,11 +1,13 @@
 import { useContext, useEffect, useId, useRef, useState } from 'react'
 import { Avatar } from '../community/ui'
 import { useOptionalCommunity } from '../community/useCommunity'
+import { ThemeSwitch } from '../ThemeSwitch'
 import { AccountEmailContext, initials } from './account'
 
 /**
  * Who is signed in, at the right end of the top bar: their picture (or initials), and on a wide screen their @username.
- * It opens a small card with the name, the @username (or the email, before a username is chosen), Account and Sign out.
+ * It opens a small card with the name, the @username (or the email, before a username is chosen), on a wide screen the
+ * theme, then Account and Sign out.
  */
 export function MeButton({ onSignOut, wide = false }: { onSignOut: () => void; wide?: boolean }) {
   const community = useOptionalCommunity()
@@ -49,7 +51,7 @@ export function MeButton({ onSignOut, wide = false }: { onSignOut: () => void; w
         aria-controls={open ? cardId : undefined}
         onClick={() => setOpen((o) => !o)}
       >
-        <Avatar person={person} size={32} letters={letters} />
+        <Avatar person={person} size={wide ? 36 : 32} letters={letters} />
         {wide && profile && <span className="me__handle">{handle}</span>}
       </button>
       {open && (
@@ -61,6 +63,13 @@ export function MeButton({ onSignOut, wide = false }: { onSignOut: () => void; w
               <span>{handle}</span>
             </div>
           </div>
+          {/* A computer's top bar has no room for it; the phone keeps it under More. */}
+          {wide && (
+            <label className="me__theme">
+              <span>Theme</span>
+              <ThemeSwitch />
+            </label>
+          )}
           {community && (
             <button type="button" className="quiet" onClick={() => { setOpen(false); community.nav.openAccount() }}>
               Account
