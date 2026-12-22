@@ -79,6 +79,16 @@ class FakePlay(
         statsFailure?.let { throw it }
         return stats
     }
+
+    /** Dates posted with [publishDay]; [publishFailure] makes it throw instead. */
+    val published = mutableListOf<String>()
+    var publishFailure: Throwable? = null
+
+    override suspend fun publishDay(date: String): Long {
+        publishFailure?.let { throw it }
+        published += date
+        return 1L
+    }
 }
 
 fun brainshelfServices(sharer: TextSharer? = null) = PlatformServices(

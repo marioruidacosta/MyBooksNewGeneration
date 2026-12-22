@@ -410,8 +410,8 @@ internal class SupabaseSocial(
     private fun page(rows: List<FeedRow>): FeedPage {
         val entries = rows.map { it.toEntry(::avatarUrl, ::coverLink) }
         val next = entries.takeIf { it.size >= FEED_PAGE_SIZE }?.last()?.let { FeedCursor(it.createdAt, it.id) }
-        // A year in review whose card this version can't read is left out (the page still continues after it).
-        return FeedPage(entries.filter { it.book != null || it.yearReview != null }, next)
+        // A year in review or Brainshelf day whose card this version can't read is left out (the page still continues after it).
+        return FeedPage(entries.filter { it.book != null || it.yearReview != null || it.brainshelfDay != null }, next)
     }
 
     private fun JsonObjectBuilder.putCursor(cursor: FeedCursor?) {
@@ -440,21 +440,21 @@ internal class SupabaseSocial(
         }
 
         override suspend fun feed(scope: FeedScope, cursor: FeedCursor?): FeedPage = call {
-            page(client.postgrest.rpc("feed_v2", buildJsonObject {
+            page(client.postgrest.rpc("feed_v3", buildJsonObject {
                 put("scope", scope.name.lowercase())
                 putCursor(cursor)
             }).decodeList<FeedRow>())
         }
 
         override suspend fun personActivity(userId: String, cursor: FeedCursor?): FeedPage = call {
-            page(client.postgrest.rpc("person_activity_v2", buildJsonObject {
+            page(client.postgrest.rpc("person_activity_v3", buildJsonObject {
                 put("person", userId)
                 putCursor(cursor)
             }).decodeList<FeedRow>())
         }
 
         override suspend fun activityEntry(id: Long): FeedEntry? = call {
-            page(client.postgrest.rpc("activity_entry_v2", buildJsonObject { put("p_id", id) }).decodeList<FeedRow>()).entries.firstOrNull()
+            page(client.postgrest.rpc("activity_entry_v3", buildJsonObject { put("p_id", id) }).decodeList<FeedRow>()).entries.firstOrNull()
         }
 
         override suspend fun like(activityId: Long) = call {

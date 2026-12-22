@@ -1,11 +1,15 @@
 package com.mcosta.mybooks.social.model
 
+import com.mcosta.mybooks.brainshelf.Status
 import com.mcosta.mybooks.domain.ReviewCardData
 
 import com.mcosta.mybooks.domain.ReadingStatus
 import kotlin.time.Instant
 
-enum class ActivityKind { STARTED, FINISHED, WANT_TO_READ, WANT_TO_BUY, RATED, REVIEWED, PROGRESS, YEAR_REVIEW }
+enum class ActivityKind { STARTED, FINISHED, WANT_TO_READ, WANT_TO_BUY, RATED, REVIEWED, PROGRESS, YEAR_REVIEW, BRAINSHELF_DAY }
+
+/** A posted Brainshelf day, as the server built it: number since the first day, one mark per game in display order. */
+data class BrainshelfDayCard(val date: String, val number: Int, val marks: List<Status>, val score: Int, val streak: Int)
 
 /** The Activity screen's tabs: friends and me, or every public reader. */
 enum class FeedScope { FRIENDS, EVERYONE }
@@ -60,6 +64,8 @@ data class FeedEntry(
     val likedByMe: Boolean,
     /** The card of a published year in review ([ActivityKind.YEAR_REVIEW]). */
     val yearReview: ReviewCardData? = null,
+    /** The result of a posted Brainshelf day ([ActivityKind.BRAINSHELF_DAY]). */
+    val brainshelfDay: BrainshelfDayCard? = null,
 )
 
 /** Something that happened to the signed-in person: a like on their activity, or their friend request accepted. */

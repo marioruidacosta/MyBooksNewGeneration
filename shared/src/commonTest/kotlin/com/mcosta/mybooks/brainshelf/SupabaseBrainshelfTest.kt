@@ -60,6 +60,14 @@ class SupabaseBrainshelfTest : MainDispatcherTest() {
         assertNull(api(emptyMap()).myStats())
     }
 
+    @Test fun publishDayCallsTheFunction() = runTest {
+        val id = api(mapOf("/rest/v1/rpc/publish_brainshelf_day" to "41")).publishDay("2026-12-20")
+        val (request, body) = seen.single()
+        assertEquals("/rest/v1/rpc/publish_brainshelf_day", request.url.encodedPath)
+        assertEquals("""{"p_date":"2026-12-20"}""", body)
+        assertEquals(41L, id)
+    }
+
     @Test fun playWithoutASessionIsUnauthorizedAndSendsNothing() = runTest {
         val api = api(emptyMap())
         assertEquals(GameError.Unauthorized, runCatching { api.today() }.exceptionOrNull())

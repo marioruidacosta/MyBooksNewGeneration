@@ -51,6 +51,9 @@ internal class SupabaseBrainshelf(
 
     override suspend fun boardAllTime(limit: Int): List<BoardRow> = board("brainshelf_board_all_time", limit)
 
+    override suspend fun publishDay(date: String): Long =
+        client.postgrest.rpc("publish_brainshelf_day", buildJsonObject { put("p_date", date) }).decodeAs<Long>()
+
     override suspend fun myStats(): MyStats? =
         client.postgrest.rpc("brainshelf_my_stats").decodeList<MyStatsJson>().firstOrNull()
             ?.let { MyStats(it.todayScore, it.total, it.currentStreak, it.bestStreak, it.todayRank, it.allTimeRank) }

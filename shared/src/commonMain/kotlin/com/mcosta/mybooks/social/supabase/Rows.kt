@@ -1,5 +1,10 @@
 package com.mcosta.mybooks.social.supabase
 
+import com.mcosta.mybooks.brainshelf.Status
+import com.mcosta.mybooks.social.model.BrainshelfDayCard
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonPrimitive
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.reviewCardData
 import com.mcosta.mybooks.social.model.ActivityKind
@@ -63,8 +68,21 @@ internal fun FeedRow.toEntry(avatarUrl: (String?) -> String?, coverLink: (String
     review = review,
     likeCount = likeCount,
     likedByMe = likedByMe,
-    yearReview = reviewSummary?.let { reviewCardData(it.toString()) }?.withCoverLinks(coverLink),
+    yearReview = reviewSummary?.takeIf { kind == "year_review" }?.let { reviewCardData(it.toString()) }?.withCoverLinks(coverLink),
+    brainshelfDay = reviewSummary?.takeIf { kind == "brainshelf_day" }?.let(::brainshelfDayCard),
 )
+
+/** Null when a field is missing or a mark is not a finished game's (a newer server's summary this version can't read). */
+internal fun brainshelfDayCard(summary: JsonObject): BrainshelfDayCard? = runCatching {
+    val finished = mapOf("solved" to Status.SOLVED, "failed" to Status.FAILED, "gave_up" to Status.GAVE_UP)
+    BrainshelfDayCard(
+        date = summary.getValue("date").jsonPrimitive.content,
+        number = summary.getValue("number").jsonPrimitive.int,
+        marks = summary.getValue("marks").jsonArray.map { finished.getValue(it.jsonPrimitive.content) },
+        score = summary.getValue("score").jsonPrimitive.int,
+        streak = summary.getValue("streak").jsonPrimitive.int,
+    )
+}.getOrNull()
 
 @Serializable
 internal data class CommunityNewsRow(
