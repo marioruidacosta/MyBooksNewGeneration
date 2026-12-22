@@ -30,7 +30,6 @@ import { LibraryPage } from './library/LibraryPage'
 import { PageBoundary } from './PageBoundary'
 import { UpdateNotice } from './pwa/UpdateNotice'
 import { updates } from './pwa/updates'
-import { ThemeSwitch } from './ThemeSwitch'
 import { Publisher } from './share/publisher'
 import { SharingContext } from './share/SharingContext'
 import { supabase } from './supabase'
@@ -42,6 +41,7 @@ import type { LibraryStore as Store } from './sync/store'
 import { useLibraryStore, useWarnBeforeClosing } from './sync/useLibraryStore'
 import { ToastProvider } from './ui/Toast'
 import { usePhone } from './ui/usePhone'
+import { TopMore } from './shell/TopMore'
 import { useCommitOnHide } from './ui/useCommitOnHide'
 import { BottomBar } from './shell/BottomBar'
 import { createCommunityApi } from './community/api'
@@ -185,26 +185,21 @@ function Shell() {
     <ToastProvider pinned={<UpdateNotice watcher={updates} store={store} publisher={publisher} />}>
     <NoticesRoot store={store}>
       {store && (
-        <header className="app-bar">
+        <header className={phone ? 'app-bar' : 'app-bar app-bar--wide'}>
           <div className="brand">
             <img src={svgUrl(seasonalOwlSvg(currentOccasion()))} alt="" width={32} height={32} />
             <span className="wordmark">{APP_NAME}</span>
           </div>
           {!phone && (
+            // The phone's four pages, in its order; the rest sit under More so the bar stays one row.
             <nav aria-label="Pages">
               <Link to="/" activeOptions={{ exact: true }}>
                 Library
               </Link>
               <Link to="/add">Add a book</Link>
-              <Link to="/community">Community<SuggestionBadge /></Link>
-              <Link to="/challenges">Challenges</Link>
-              <Link to="/physical">Physical library</Link>
-              <Link to="/import">Import</Link>
-              <Link to="/tidy">Tidy up</Link>
-              <Link to="/quotes">Quotes</Link>
-              <Link to="/brainshelf">Brainshelf</Link>
-              <Link to="/news">Book news</Link>
               <Link to="/releases">New in Portugal</Link>
+              <Link to="/community">Community<SuggestionBadge /></Link>
+              <TopMore />
             </nav>
           )}
           <div className="app-bar__tools">
@@ -214,7 +209,6 @@ function Shell() {
             <NoticesBell />
             <MeButton onSignOut={() => void signOut()} wide={!phone} />
           </div>
-          {!phone && <ThemeSwitch />}
         </header>
       )}
       {store && <InstallHint />}
