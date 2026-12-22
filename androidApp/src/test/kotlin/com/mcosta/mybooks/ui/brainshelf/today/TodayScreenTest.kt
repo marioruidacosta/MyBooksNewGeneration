@@ -20,6 +20,7 @@ import com.mcosta.mybooks.ui.brainshelf.BrainshelfHome
 import kotlin.time.Instant
 import org.junit.Assert.assertEquals
 import org.junit.Rule
+import com.mcosta.mybooks.social.SocialException
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,13 +45,54 @@ class TodayScreenTest {
         compose.onAllNodes(hasText("Secret Rule")).assertCountEquals(0)
     }
 
-    private fun show(day: () -> DayView) {
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `a finished day with a profile can be posted`() {
+        val play = FakePlay(day = { DayView("2026-12-14", fiveDone()) })
+        show(play = play) { DayView("2026-12-14", fiveDone()) }
+        compose.onNodeWithText("Post to Community").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Posted to Community")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodes(hasText("Post to Community")).assertCountEquals(0)
+        assertEquals(listOf("2026-12-14"), play.published)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `no post button without a profile`() {
+        show(hasProfile = false) { DayView("2026-12-14", fiveDone()) }
+        compose.onNodeWithText("Practice past days").assertExists()
+        compose.onAllNodes(hasText("Post to Community")).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `an unfinished day has no post button`() {
+        show { DayView("2026-12-14", five()) }
+        compose.onAllNodes(hasText("Post to Community")).assertCountEquals(0)
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "w400dp-h3000dp")
+    fun `post failures explain themselves and keep the button`() {
+        val play = FakePlay(day = { DayView("2026-12-14", fiveDone()) })
+        play.publishFailure = SocialException(SocialException.Kind.SHARING_OFF, "sharing off")
+        show(play = play) { DayView("2026-12-14", fiveDone()) }
+        compose.onNodeWithText("Post to Community").performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(hasText("Turn on sharing your activity in Account to post.")).fetchSemanticsNodes().isNotEmpty()
+        }
+        play.publishFailure = IllegalStateException("boom")
+        compose.onNodeWithText("Post to Community").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Could not post your result. Try again.")).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun show(hasProfile: Boolean = true, play: FakePlay? = null, day: () -> DayView) {
         compose.setContent {
             BrainshelfFrame {
                 BrainshelfHome(
-                    FakePlay(day = day),
+                    play ?: FakePlay(day = day),
                     words = { WordIndex(emptyList(), emptySet()) },
-                    hasProfile = true,
+                    hasProfile = hasProfile,
                     onOpenAccount = {},
                     onBack = {},
                     clock = { Instant.parse("2026-12-14T10:00:00Z") },

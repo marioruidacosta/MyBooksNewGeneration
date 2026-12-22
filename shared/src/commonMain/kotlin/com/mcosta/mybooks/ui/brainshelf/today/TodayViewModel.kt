@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.brainshelf.today
 
+import com.mcosta.mybooks.social.SocialException
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.brainshelf.BrainshelfApi
@@ -22,6 +23,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** Posting the finished day to the community feed. */
+enum class PostState { IDLE, POSTING, POSTED, SHARING_OFF, FAILED }
+
 data class TodayUiState(
     val date: String? = null,
     val puzzles: List<PuzzleView> = emptyList(),
@@ -30,6 +34,7 @@ data class TodayUiState(
     val nextTrioAt: Instant? = null,
     val loading: Boolean = true,
     val error: GameError? = null,
+    val post: PostState = PostState.IDLE,
 )
 
 class TodayViewModel(
@@ -63,6 +68,24 @@ class TodayViewModel(
      * The delay counts uptime, which stops while the phone sleeps, so it runs in short slices that re-read the
      * wall clock and ends as soon as that clock passes the target.
      */
+    /** Posts (or replaces) today's finished result in the community feed. */
+    fun post() {
+        val date = _state.value.date ?: return
+        if (_state.value.post == PostState.POSTING) return
+        _state.update { it.copy(post = PostState.POSTING) }
+        viewModelScope.launch {
+            val result = try {
+                play.publishDay(date)
+                PostState.POSTED
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if ((e as? SocialException)?.kind == SocialException.Kind.SHARING_OFF) PostState.SHARING_OFF else PostState.FAILED
+            }
+            _state.update { if (it.date == date) it.copy(post = result) else it }
+        }
+    }
+
     private suspend fun waitBeforeNextLoad() {
         val start = clock()
         val planned = plannedWaitMillis(start)
@@ -96,6 +119,7 @@ class TodayViewModel(
                 puzzles = day.puzzles,
                 dayScore = day.puzzles.sumOf { it.attempt.score },
                 streak = _state.value.streak.takeIf { _state.value.date == day.date },
+                post = _state.value.post.takeIf { _state.value.date == day.date } ?: PostState.IDLE,
                 nextTrioAt = Days.nextTrioAt(clock()),
                 loading = false,
             )

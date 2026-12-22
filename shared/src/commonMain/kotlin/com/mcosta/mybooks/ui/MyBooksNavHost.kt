@@ -895,6 +895,7 @@ fun MyBooksNavHost(
                         onOpenLibraryBook = { nav.navigate(Routes.book(it)) },
                         onOpenPerson = { nav.navigate(Routes.profile(it)) },
                         focusEntry = feedFocus,
+                        onOpenBrainshelf = brainshelf?.let { { nav.navigate(Routes.BRAINSHELF) } },
                     )
                 }
                 screen(Routes.ACTIVITY_ENTRY, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->

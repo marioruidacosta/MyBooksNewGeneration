@@ -21,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.mcosta.mybooks.social.SocialException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TodayViewModelTest {
@@ -56,6 +57,51 @@ class TodayViewModelTest {
         assertEquals(5, vm.state.value.puzzles.size)
         assertTrue(!vm.state.value.loading)
         assertEquals(Instant.parse("2026-12-15T00:00:00Z"), vm.state.value.nextTrioAt)
+    }
+
+    @Test
+    fun `post sends the day`() = viewModelTest {
+        play.day = { DayView("2026-12-14", fiveDone()) }
+        val vm = viewModel()
+        runCurrent()
+        vm.post()
+        runCurrent()
+
+        assertEquals(listOf("2026-12-14"), play.published)
+        assertEquals(PostState.POSTED, vm.state.value.post)
+    }
+
+    @Test
+    fun `post with sharing off says so and other failures say failed`() = viewModelTest {
+        play.day = { DayView("2026-12-14", fiveDone()) }
+        val vm = viewModel()
+        runCurrent()
+        play.publishFailure = SocialException(SocialException.Kind.SHARING_OFF, "sharing off")
+        vm.post()
+        runCurrent()
+        assertEquals(PostState.SHARING_OFF, vm.state.value.post)
+
+        play.publishFailure = IllegalStateException("boom")
+        vm.post()
+        runCurrent()
+        assertEquals(PostState.FAILED, vm.state.value.post)
+    }
+
+    @Test
+    fun `a reload keeps posted on the same day and a new day resets it`() = viewModelTest {
+        play.day = { DayView("2026-12-14", fiveDone()) }
+        val vm = viewModel()
+        runCurrent()
+        vm.post()
+        runCurrent()
+        vm.refresh()
+        runCurrent()
+        assertEquals(PostState.POSTED, vm.state.value.post)
+
+        play.day = { DayView("2026-12-15", five()) }
+        vm.refresh()
+        runCurrent()
+        assertEquals(PostState.IDLE, vm.state.value.post)
     }
 
     @Test

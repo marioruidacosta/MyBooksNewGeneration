@@ -119,6 +119,7 @@ fun BrainshelfHome(
                             clock,
                             onOpenPuzzle = openPuzzle,
                             onPractice = { nav.navigate(PRACTICE) },
+                            canPost = hasProfile == true,
                         )
                         1 -> BoardScreen(viewModel { BoardViewModel(api, clock) }, hasProfile, onOpenAccount)
                         else -> AboutScreen()

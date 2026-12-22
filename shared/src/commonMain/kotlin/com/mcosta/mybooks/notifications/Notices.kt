@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.notifications
 
+import com.mcosta.mybooks.social.model.ActivityKind
 import com.mcosta.mybooks.data.authors.LibraryIndex
 import com.mcosta.mybooks.data.releases.NOT_STATED
 import com.mcosta.mybooks.data.releases.ReleaseBook
@@ -196,6 +197,7 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
         CommunityNews.Kind.LIKE -> {
             val what = when {
                 n.reviewYear != null -> "your ${n.reviewYear} in review"
+                n.activityKind == ActivityKind.BRAINSHELF_DAY -> "your Brainshelf result"
                 n.title != null -> "your activity on \"${n.title}\""
                 else -> "your activity"
             }

@@ -60,6 +60,8 @@ import com.mcosta.mybooks.ui.brainshelf.shelf.ShelfScreen
 import com.mcosta.mybooks.ui.brainshelf.shelf.ShelfViewModel
 import com.mcosta.mybooks.ui.brainshelf.today.BrainshelfFrame
 import com.mcosta.mybooks.ui.brainshelf.today.FakePlay
+import com.mcosta.mybooks.ui.brainshelf.today.fiveDone
+import com.mcosta.mybooks.platform.TextSharer
 import com.mcosta.mybooks.ui.brainshelf.today.TodayScreen
 import com.mcosta.mybooks.ui.brainshelf.today.TodayViewModel
 import org.junit.Rule
@@ -154,6 +156,10 @@ class BrainshelfScreenshotTest {
 
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "today" to { TodayScreen(remember { TodayViewModel(play, clock) }, clock, onOpenPuzzle = { _, _ -> }, onPractice = {}) },
+        "todaydone" to {
+            val done = remember { FakePlay(day = { DayView(DATE, fiveDone()) }) }
+            TodayScreen(remember { TodayViewModel(done, clock) }, clock, onOpenPuzzle = { _, _ -> }, onPractice = {}, canPost = true)
+        },
         "rule" to { RuleScreen(remember { RuleViewModel(play, DATE, SavedStateHandle()) }) },
         "glyph" to { GlyphScreen(remember { GlyphViewModel(play, DATE, SavedStateHandle()) }) },
         "bridge" to { BridgeScreen(remember { BridgeViewModel(play, { WordIndex(listOf("ocean", "sea", "book"), emptySet()) }, DATE, SavedStateHandle()) }) },
@@ -169,7 +175,7 @@ class BrainshelfScreenshotTest {
         var index by mutableIntStateOf(0)
         val arcadeDay = ArcadeDayViewModel(play, DATE)
         compose.setContent {
-            BrainshelfFrame(look) {
+            BrainshelfFrame(look, sharer = TextSharer {}) {
                 BrainshelfTheme(brainshelfLook) {
                     CompositionLocalProvider(LocalArcadeDay provides ArcadeNav(arcadeDay, onNext = {}, onBoard = {})) {
                         Box(Modifier.fillMaxSize().arcadePage(LocalBrainshelfPalette.current)) { screens[index].second() }

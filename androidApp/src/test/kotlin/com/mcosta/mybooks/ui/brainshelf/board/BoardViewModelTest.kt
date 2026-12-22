@@ -145,34 +145,16 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `podium takes the first three rows`() {
-        val rows = (1..6).map { row(it, "u$it", 100 - it) }
-        val split = splitPodium(rows)
-        assertEquals(listOf("u1", "u2", "u3"), split.podium.map { it.userId })
-        assertEquals(listOf("u4", "u5", "u6"), split.rest.map { it.userId })
-        assertEquals(listOf("u1", "u2", "u3"), podiumVisualOrder(split.podium).map { it.userId })
-    }
-
-    @Test
-    fun `podium shows what exists when there are fewer than three rows`() {
-        assertTrue(splitPodium(emptyList()).podium.isEmpty())
-        val two = splitPodium(listOf(row(1, "a", 9), row(2, "b", 8)))
-        assertEquals(listOf("a", "b"), podiumVisualOrder(two.podium).map { it.userId })
-        assertTrue(two.rest.isEmpty())
-    }
-
-    @Test
-    fun `podium keeps the server rank values for ties`() {
-        val rows = listOf(row(1, "a", 9), row(1, "b", 9), row(3, "c", 7), row(4, "d", 5))
-        val split = splitPodium(rows)
-        assertEquals(listOf(1, 1, 3), split.podium.map { it.rank })
-        assertEquals(listOf(4), split.rest.map { it.rank })
+    fun `a far own row right after the top two follows a gap`() {
+        val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(57, "me", 1, isMe = true))
+        assertTrue(gapBefore(rows, 2))
+        assertFalse(gapBefore(rows, 0))
     }
 
     @Test
     fun `pinned own row when outside the visible range`() {
         val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5), row(90, "me", 1, isMe = true))
-        assertEquals("me", pinnedOwnRow(rows, listOf(PODIUM_KEY, "d", "e"))?.userId)
+        assertEquals("me", pinnedOwnRow(rows, listOf("a", "b", "c", "d", "e"))?.userId)
     }
 
     @Test
@@ -187,16 +169,16 @@ class BoardViewModelTest {
     }
 
     @Test
-    fun `own row on the podium is visible when the podium is`() {
+    fun `own row in the top three is keyed by its user id`() {
         val rows = listOf(row(1, "a", 9), row(2, "me", 8, isMe = true), row(3, "c", 7), row(4, "d", 6), row(5, "e", 5))
-        assertNull(pinnedOwnRow(rows, listOf(PODIUM_KEY, "d")))
+        assertNull(pinnedOwnRow(rows, listOf("a", "me", "c")))
         assertEquals("me", pinnedOwnRow(rows, listOf("d", "e"))?.userId)
     }
 
     @Test
     fun `no pinned row without an own row or before the list is measured`() {
         val rows = listOf(row(1, "a", 9), row(2, "b", 8), row(3, "c", 7), row(4, "d", 6))
-        assertNull(pinnedOwnRow(rows, listOf(PODIUM_KEY)))
+        assertNull(pinnedOwnRow(rows, listOf("a")))
         val withMe = rows + row(70, "me", 1, isMe = true)
         assertNull(pinnedOwnRow(withMe, emptyList()))
     }

@@ -254,6 +254,12 @@ class NoticesTest {
     }
 
     @Test
+    fun aLikeOnABrainshelfDayNamesIt() {
+        val like = CommunityNews(CommunityNews.Kind.LIKE, rui, 9, ActivityKind.BRAINSHELF_DAY, null, null, at("2026-12-03T10:00"))
+        assertEquals("Rui liked your Brainshelf result", notices(inputs(news = listOf(like)), empty, at("2026-12-06T10:00"), zone).single().text)
+    }
+
+    @Test
     fun friendsDaysShowTheirNewestFriend() {
         val n = notices(inputs(feed = listOf(entry(1, rui, "2026-12-06T09:00"), entry(2, ana, "2026-12-06T20:00"))), empty, at("2026-12-07T10:00"), zone).single()
         assertEquals(NoticePerson("Ana", null) to null, n.who to n.book)
