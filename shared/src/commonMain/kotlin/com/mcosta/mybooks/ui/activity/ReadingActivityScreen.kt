@@ -93,6 +93,7 @@ fun ReadingActivityScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<GoalEdit?>(null) }
     var editingDates by remember { mutableStateOf<DatedEdit?>(null) }
+    var showArchived by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -166,45 +167,32 @@ fun ReadingActivityScreen(
             item { Heading("Challenges") }
             if (state.others.isEmpty() && state.dated.isEmpty()) item { Hint("Your other years' challenges will be listed here.") }
             items(state.dated, key = { "dated:" + it.challenge.id }) { progress ->
-                val c = progress.challenge
-                Row(
-                    Modifier.fillMaxWidth().clickable { onOpenChallenge(ActivityFocus.Dated(c.id)) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${c.name} · ${ChallengeProgress(0, c.goal, progress.read).countText()}", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "${c.datesText()} · ${if (progress.pace == Pace.Upcoming) "Starts on ${c.start.shortText()}" else progress.pace.text()}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    IconButton(onClick = { editingDates = DatedEdit(c) }) { Icon(Icons.Filled.Edit, "Edit ${c.name}") }
-                }
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                DatedRow(progress, onOpen = { onOpenChallenge(ActivityFocus.Dated(it)) }, onEdit = { editingDates = DatedEdit(it) })
             }
             items(state.others, key = { it.progress.year }) { challenge ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onOpenChallenge(ActivityFocus.Year(challenge.progress.year)) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("${challenge.progress.year} · ${challenge.progress.countText()}", style = MaterialTheme.typography.titleSmall)
-                        Text(challenge.pace.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    IconButton(onClick = { editing = GoalEdit(challenge.progress.year, challenge.progress.goal, isNew = false) }) {
-                        Icon(Icons.Filled.Edit, "Edit ${challenge.progress.year} goal")
-                    }
-                }
-                HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                YearRow(challenge, onOpen = { onOpenChallenge(ActivityFocus.Year(it)) }, onEdit = { y, g -> editing = GoalEdit(y, g, isNew = false) })
             }
             item {
-                OutlinedButton(
-                    onClick = { editing = GoalEdit(state.year + 1, null, isNew = true) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                ) {
-                    Icon(Icons.Filled.Add, null)
-                    Text("  New challenge")
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { editing = GoalEdit(state.year + 1, null, isNew = true) }) {
+                        Icon(Icons.Filled.Add, null)
+                        Text("  New challenge")
+                    }
+                    // Challenges that are over wait here; the list starts hidden each time the screen opens.
+                    if (state.archived.isNotEmpty()) {
+                        OutlinedButton(onClick = { showArchived = !showArchived }) { Text("Archived (${state.archived.size})") }
+                    }
+                }
+            }
+            if (showArchived && state.archived.isNotEmpty()) {
+                item { Heading("Archived") }
+                items(state.archived, key = { "archived:" + it.key() }) { archived ->
+                    when (archived) {
+                        is ArchivedChallenge.Dated ->
+                            DatedRow(archived.progress, onOpen = { onOpenChallenge(ActivityFocus.Dated(it)) }, onEdit = { editingDates = DatedEdit(it) })
+                        is ArchivedChallenge.Year ->
+                            YearRow(archived.challenge, onOpen = { onOpenChallenge(ActivityFocus.Year(it)) }, onEdit = { y, g -> editing = GoalEdit(y, g, isNew = false) })
+                    }
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
@@ -410,6 +398,50 @@ private fun GoalDialog(
             }
         },
     )
+}
+
+private fun ArchivedChallenge.key(): String = when (this) {
+    is ArchivedChallenge.Dated -> "dated:" + progress.challenge.id
+    is ArchivedChallenge.Year -> "year:" + challenge.progress.year
+}
+
+/** A challenge with dates in a list: opens on tap, with its Edit button. */
+@Composable
+private fun DatedRow(progress: DatedProgress, onOpen: (String) -> Unit, onEdit: (DatedChallenge) -> Unit) {
+    val c = progress.challenge
+    Row(
+        Modifier.fillMaxWidth().clickable { onOpen(c.id) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("${c.name} · ${ChallengeProgress(0, c.goal, progress.read).countText()}", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "${c.datesText()} · ${if (progress.pace == Pace.Upcoming) "Starts on ${c.start.shortText()}" else progress.pace.text()}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        IconButton(onClick = { onEdit(c) }) { Icon(Icons.Filled.Edit, "Edit ${c.name}") }
+    }
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+}
+
+/** A year's challenge in a list: opens on tap, with its Edit button. */
+@Composable
+private fun YearRow(challenge: YearChallenge, onOpen: (Int) -> Unit, onEdit: (Int, Int) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable { onOpen(challenge.progress.year) }.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("${challenge.progress.year} · ${challenge.progress.countText()}", style = MaterialTheme.typography.titleSmall)
+            Text(challenge.pace.text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        IconButton(onClick = { onEdit(challenge.progress.year, challenge.progress.goal) }) {
+            Icon(Icons.Filled.Edit, "Edit ${challenge.progress.year} goal")
+        }
+    }
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
 }
 
 @Composable

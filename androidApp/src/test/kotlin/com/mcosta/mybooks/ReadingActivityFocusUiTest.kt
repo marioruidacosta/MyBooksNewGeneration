@@ -131,8 +131,54 @@ class ReadingActivityFocusUiTest {
         compose.onNodeWithText("2026 · 0 of 10 books").performClick()
         list.performScrollToNode(hasText("2027 · 0 of 30 books"))
         compose.onNodeWithText("2027 · 0 of 30 books").performClick()
+        // Summer ended on 30 September: it is under Archived.
+        list.performScrollToNode(hasText("Archived (1)"))
+        compose.onNodeWithText("Archived (1)").performClick()
         list.performScrollToNode(hasText("Summer · 0 of 2 books"))
         compose.onNodeWithText("Summer · 0 of 2 books").performClick()
         assertEquals(listOf(ActivityFocus.Year(2026), ActivityFocus.Year(2027), ActivityFocus.Dated("s")), opened)
+    }
+
+    private fun withPastChallenges() = show(ActivityFocus.Year(2026)) { _, challenges, dated ->
+        dated.save(DatedChallenge("s", "Summer", 2, LocalDate.parse("2026-06-01"), LocalDate.parse("2026-09-30")))
+        challenges.setGoal(2025, 10)
+        challenges.setGoal(2026, 12)
+    }
+
+    @Test
+    fun archivedChallengesHideBehindTheirButton() {
+        withPastChallenges()
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("Archived (2)"))
+        compose.onNodeWithText("New challenge", substring = true).assertExists()
+        compose.onNodeWithText("2025 · 0 of 10 books").assertDoesNotExist()
+        compose.onNodeWithText("Summer · 0 of 2 books").assertDoesNotExist()
+        compose.onNodeWithText("Archived (2)").performClick()
+        list.performScrollToNode(hasText("2025 · 0 of 10 books"))
+        compose.onNodeWithText("Archived").assertExists()
+        compose.onNodeWithText("Summer · 0 of 2 books").assertExists()
+        compose.onNodeWithText("2025 · 0 of 10 books").assertExists()
+        list.performScrollToNode(hasText("Archived (2)"))
+        compose.onNodeWithText("Archived (2)").performClick()
+        compose.onNodeWithText("2025 · 0 of 10 books").assertDoesNotExist()
+    }
+
+    @Test
+    fun noArchivedButtonWithoutArchivedChallenges() {
+        show(ActivityFocus.Year(2026)) { _, challenges, _ -> challenges.setGoal(2026, 12) }
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("New challenge", substring = true))
+        compose.onNodeWithText("Archived", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun anArchivedRowOpensItsChallenge() {
+        withPastChallenges()
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("Archived (2)"))
+        compose.onNodeWithText("Archived (2)").performClick()
+        list.performScrollToNode(hasText("2025 · 0 of 10 books"))
+        compose.onNodeWithText("2025 · 0 of 10 books").performClick()
+        assertEquals(listOf<ActivityFocus>(ActivityFocus.Year(2025)), opened)
     }
 }
