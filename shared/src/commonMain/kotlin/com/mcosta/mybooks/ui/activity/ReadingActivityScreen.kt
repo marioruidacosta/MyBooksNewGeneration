@@ -19,6 +19,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -173,7 +174,8 @@ fun ReadingActivityScreen(
                 YearRow(challenge, onOpen = { onOpenChallenge(ActivityFocus.Year(it)) }, onEdit = { y, g -> editing = GoalEdit(y, g, isNew = false) })
             }
             item {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Wraps: with large text the two don't fit side by side on a narrow phone.
+                FlowRow(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(onClick = { editing = GoalEdit(state.year + 1, null, isNew = true) }) {
                         Icon(Icons.Filled.Add, null)
                         Text("  New challenge")

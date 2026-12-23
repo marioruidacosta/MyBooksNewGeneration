@@ -1,6 +1,8 @@
 package com.mcosta.mybooks
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,8 +40,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
 
 /** A challenge tapped on Home opens the reading activity on that challenge. */
@@ -180,5 +184,19 @@ class ReadingActivityFocusUiTest {
         list.performScrollToNode(hasText("2025 · 0 of 10 books"))
         compose.onNodeWithText("2025 · 0 of 10 books").performClick()
         assertEquals(listOf<ActivityFocus>(ActivityFocus.Year(2025)), opened)
+    }
+
+    /** Large text on a narrow phone: the second button goes below the first instead of being squeezed. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Real text widths.
+    fun theButtonsWrapWithLargeText() {
+        RuntimeEnvironment.setFontScale(1.5f)
+        withPastChallenges()
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("Archived (2)"))
+        val new = compose.onNodeWithText("New challenge", substring = true).getUnclippedBoundsInRoot()
+        val archived = compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot()
+        assertTrue("archived $archived is not below new $new", archived.top >= new.bottom)
     }
 }

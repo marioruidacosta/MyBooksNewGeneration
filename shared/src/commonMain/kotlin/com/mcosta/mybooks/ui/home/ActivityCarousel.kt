@@ -38,7 +38,7 @@ import com.mcosta.mybooks.ui.activity.countText
 import com.mcosta.mybooks.ui.activity.text
 import com.mcosta.mybooks.ui.components.animatedProgress
 
-/** "Your reading activity": every challenge, one card at a time, each the whole width; swipe between them. */
+/** "Your reading activity": every current challenge, one card at a time, each the whole width; swipe between them. */
 @Composable
 internal fun ActivityCarousel(cards: List<ActivityCard>, onClick: (ActivityCard) -> Unit, modifier: Modifier = Modifier) {
     if (cards.isEmpty()) return

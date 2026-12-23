@@ -225,21 +225,22 @@ class HomeAndMoreUiTest {
 
     @Test
     fun readingActivitySwipesBetweenChallenges() {
-        homeWithGoals(2026 to 30, 2025 to 20)
+        // 2025 is over: archived, not in the carousel.
+        homeWithGoals(2026 to 30, 2027 to 20, 2025 to 20)
         compose.onNodeWithText("2026 Reading Challenge").assertExists()
         compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 1 of 2")
         // The card takes the whole width: the next one doesn't peek in.
-        compose.onNodeWithText("2025 Reading Challenge").assertDoesNotExist()
+        compose.onNodeWithText("2027 Reading Challenge").assertDoesNotExist()
         compose.onNodeWithTag("activityPager").performTouchInput { swipeLeft() }
         compose.waitForIdle()
         compose.onNodeWithTag("activityDots").assertContentDescriptionEquals("Challenge 2 of 2")
-        compose.onNodeWithText("2025 Reading Challenge").assertExists()
+        compose.onNodeWithText("2027 Reading Challenge").assertExists()
         // Each card opens the reading activity on its own challenge; this year's on today's.
-        compose.onNodeWithText("2025 Reading Challenge").performClick()
+        compose.onNodeWithText("2027 Reading Challenge").performClick()
         compose.onNodeWithTag("activityPager").performTouchInput { swipeRight() }
         compose.waitForIdle()
         compose.onNodeWithText("2026 Reading Challenge").performClick()
-        assertEquals(listOf(com.mcosta.mybooks.ui.activity.ActivityFocus.Year(2025), null), openedActivity)
+        assertEquals(listOf(com.mcosta.mybooks.ui.activity.ActivityFocus.Year(2027), null), openedActivity)
     }
 
     @Test
