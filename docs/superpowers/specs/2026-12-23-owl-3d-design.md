@@ -1,6 +1,6 @@
 # The owl in 3D, with movement
 
-Date: 2026-12-23. Status: waiting for the owner's approval.
+Date: 2026-12-23. Status: approved by the owner.
 
 ## Why
 
