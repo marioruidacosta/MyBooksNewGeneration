@@ -20,7 +20,10 @@ export function mesh(geo, m, parent) {
   return o
 }
 
-function body(owl) {
+// The body's shape is slow to work out and always the same: kept for the next owl.
+let bodyShape
+function bodyGeometry() {
+  if (bodyShape) return bodyShape
   const g = new THREE.SphereGeometry(1, 640, 420)
   g.rotateY(-Math.PI / 2)
   const p = g.attributes.position
@@ -39,7 +42,11 @@ function body(owl) {
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3))
   g.computeVertexNormals()
-  mesh(g, mat('#ffffff', { vertexColors: true, roughness: 0.62, sheen: 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color('#f4e3c8') }), owl)
+  return (bodyShape = g)
+}
+
+function body(owl) {
+  mesh(bodyGeometry(), mat('#ffffff', { vertexColors: true, roughness: 0.62, sheen: 0.15, sheenRoughness: 0.6, sheenColor: new THREE.Color('#f4e3c8') }), owl)
 }
 
 function ear(head, owl, side) {
@@ -61,11 +68,13 @@ function eye(head, owl, x) {
   head.add(g)
   const white = mesh(new THREE.SphereGeometry(0.56, 64, 48), mat(C.eye, { roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.1 }), g)
   white.scale.z = 0.36
-  mesh(new THREE.TorusGeometry(0.58, 0.066, 32, 96), mat(C.ink, { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12 }), g).position.z = 0.13
+  const rim = mesh(new THREE.TorusGeometry(0.58, 0.066, 32, 96), mat(C.ink, { roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12 }), g)
+  rim.position.z = 0.13
   // The glasses' arm, back along the head.
   const side = Math.sign(px)
   const curve = new THREE.CatmullRomCurve3([[0.6, 0.06, 0.08], [0.76, 0.08, -0.32], [0.98, 0.09, -0.7], [1.03, 0.06, -1.15]].map(([a, b, c]) => new THREE.Vector3(side * a, b, c)))
-  mesh(new THREE.TubeGeometry(curve, 40, 0.042, 16), mat(C.ink, { roughness: 0.3, clearcoat: 1 }), g)
+  owl.userData.arms.push(mesh(new THREE.TubeGeometry(curve, 40, 0.042, 16), mat(C.ink, { roughness: 0.3, clearcoat: 1 }), g))
+  owl.userData.glasses.push(rim)
   const pupil = mesh(new THREE.SphereGeometry(0.235, 48, 32), mat(C.ink, { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03 }), g)
   pupil.scale.z = 0.45
   pupil.position.set(0.08, -0.08, 0.155)
@@ -84,7 +93,7 @@ function eye(head, owl, x) {
     if (up > 0) mesh(new THREE.TorusGeometry(0.566, 0.022, 12, 96), mat(C.ink, { roughness: 0.4 }), lid).rotation.x = Math.PI / 2
     return { lid, up }
   })
-  owl.userData.eyes.push({ lids, look: [pupil, shine], at: [pupil.position.clone(), shine.position.clone()] })
+  owl.userData.eyes.push({ group: g, lids, look: [pupil, shine], at: [pupil.position.clone(), shine.position.clone()] })
 }
 
 export const rad = THREE.MathUtils.degToRad
@@ -153,14 +162,15 @@ export function makeOwl({ reading = false, outfit = null } = {}) {
   root.add(place)
   place.add(owl)
   owl.add(head)
-  owl.userData = { ears: [], eyes: [] }
+  // The parts an outfit may hide or colour: its ears under a hat, its glasses behind a mask.
+  owl.userData = { ears: [], eyes: [], glasses: [], arms: [] }
   root.userData.owl = owl
   body(owl)
   ear(head, owl, -1); ear(head, owl, 1)
   eye(head, owl, 196); eye(head, owl, 316)
   const z = bodyZ(0, Y(228))
   const bridge = new THREE.CatmullRomCurve3([[-0.1, 0.05, 0.1], [0, 0.1, 0.17], [0.1, 0.05, 0.1]].map(([a, b, c]) => new THREE.Vector3(a, Y(228) + b, z + c)))
-  mesh(new THREE.TubeGeometry(bridge, 24, 0.05, 20), mat(C.ink, { roughness: 0.25, clearcoat: 1 }), head)
+  owl.userData.glasses.push(mesh(new THREE.TubeGeometry(bridge, 24, 0.05, 20), mat(C.ink, { roughness: 0.25, clearcoat: 1 }), head))
   // The beak: rounded, pointing out and down.
   const pts = []
   for (let i = 40; i >= 0; i--) { const t = (i / 40) ** 2; pts.push(new THREE.Vector2(0.22 * Math.pow(t, 0.56), 0.42 * (1 - t))) }
@@ -177,10 +187,16 @@ export function makeOwl({ reading = false, outfit = null } = {}) {
   if (outfit) {
     const wears = OUTFITS[outfit]
     if (!wears) throw new Error(`no outfit called ${outfit}`)
-    wears.head?.(head)
+    wears.head?.(head, owl.userData)
     if (reading && wears.reading) wears.reading(owl)
     else wears.body?.(owl)
-    wears.beside?.(place)
+    if (wears.beside) {
+      const beside = new THREE.Group()
+      place.add(beside)
+      wears.beside(beside)
+      // The reading owl's wings and book take more room: what stands beside it moves out.
+      if (reading) for (const o of beside.children) o.position.x += Math.sign(o.position.x) * 0.24
+    }
   }
   pose(owl, {})
   return root
@@ -266,7 +282,7 @@ export async function picture({ owl, outfit, size, kind }) {
     draw()
     at = measure(g, size)
   }
-  model.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() })
+  model.traverse((o) => { if (o.geometry !== bodyShape) o.geometry?.dispose(); o.material?.dispose() })
   key.shadow.map?.dispose()
   const where = { reach: at.reach, edge: at.edge }
   if (kind === 'clear' || kind === 'adaptive') return { blob: await new Promise((done) => out.toBlob(done, 'image/webp', 0.92)), ...where }

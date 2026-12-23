@@ -1,6 +1,7 @@
 """The check on the 3D owl's pictures. Run: python -m unittest discover -s art/owl"""
 import hashlib
 import os
+import re
 import tempfile
 import unittest
 
@@ -56,6 +57,11 @@ class PicturesTest(unittest.TestCase):
     def test_the_android_pictures_stay_under_one_megabyte(self):
         self.assertOneProblem(pictures.problems(self.root, *self.drawn('shared/a.webp', data=b'x' * 1_000_001)), 'over 1 MB')
         self.assertEqual([], pictures.problems(self.root, *self.drawn('shared/a.webp', data=b'x' * 1_000_000)))
+
+    def test_every_occasion_has_an_outfit(self):
+        with open(os.path.join(pictures.MODEL, 'outfits.js'), encoding='utf-8') as f:
+            outfits = f.read().split('export const OUTFITS = {', 1)[1]
+        self.assertEqual(list(pictures.OCCASIONS), re.findall(r"^  '?([a-z-]+)'?: \{", outfits, re.M))
 
 
 if __name__ == '__main__':

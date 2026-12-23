@@ -8,17 +8,17 @@
 </script>
 </head>
 <body>
-<!-- Opened by scripts/draw-owl.py: draws each picture it lists, and sends it back. -->
+<!-- Opened by scripts/draw-owl.py: draws the pictures it asks for, and sends them back. -->
 <script type="module">
 const send = (path, body) => fetch(path, { method: 'POST', body })
 try {
   const { picture } = await import('./owl3d.js')
-  const jobs = await (await fetch('/jobs')).json()
-  for (const [i, job] of jobs.entries()) {
+  for (;;) {
+    const job = await (await fetch('/next')).json()
+    if (!job) break
     const { blob, reach, edge } = await picture(job)
-    await send(`/picture?job=${i}&reach=${reach}&edge=${edge}`, blob)
+    await send(`/picture?job=${job.id}&reach=${reach}&edge=${edge}`, blob)
   }
-  await send('/done')
 } catch (e) {
   await send('/failed', String(e?.stack ?? e))
 }

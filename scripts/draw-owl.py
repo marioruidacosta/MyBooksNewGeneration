@@ -10,6 +10,7 @@ come from scripts/build-owl.py, whose --check also checks these pictures. Set ED
 import argparse
 import hashlib
 import http.server
+import importlib.util
 import json
 import os
 import shutil
@@ -51,6 +52,7 @@ def draw(wanted):
                        env={**os.environ, 'NODE_USE_SYSTEM_CA': '1'})
     # The same owl can be in several places: drawn once.
     jobs = list(dict.fromkeys((p.owl, p.outfit, p.size, p.kind) for p in wanted))
+    queue = iter(enumerate(jobs))
     drawn, failure, finished = {}, [], threading.Event()
 
     class Handler(http.server.SimpleHTTPRequestHandler):
@@ -70,8 +72,9 @@ def draw(wanted):
             self.wfile.write(body)
 
         def do_GET(self):
-            if self.path == '/jobs':
-                return self.answer(json.dumps([dict(zip(('owl', 'outfit', 'size', 'kind'), j)) for j in jobs]).encode())
+            if self.path == '/next':
+                i, job = next(queue, (None, None))
+                return self.answer(json.dumps(job and dict(zip(('id', 'owl', 'outfit', 'size', 'kind'), (i, *job)))).encode())
             super().do_GET()
 
         def do_POST(self):
@@ -85,14 +88,15 @@ def draw(wanted):
             elif url.path == '/failed':
                 failure.append(body.decode())
             self.answer()
-            if url.path in ('/done', '/failed'):
+            if failure or len(drawn) == len(jobs):
                 finished.set()
 
     server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
-        edge = subprocess.Popen([EDGE, '--headless=new', '--no-first-run', '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
-                                 f'--user-data-dir={profile}', '--remote-debugging-port=0',
+        # With the graphics card if there is one, else in software (slower, the same picture to the eye).
+        edge = subprocess.Popen([EDGE, '--headless=new', '--no-first-run', '--enable-gpu', '--ignore-gpu-blocklist',
+                                 '--enable-unsafe-swiftshader', f'--user-data-dir={profile}', '--remote-debugging-port=0',
                                  f'http://127.0.0.1:{server.server_port}/draw.html'],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         in_time = finished.wait(LIMIT_S)
@@ -134,17 +138,75 @@ def write(only):
     print(f'drew {len(wanted)} pictures')
 
 
+PAGE = """<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The owls in 3D</title>
+<style>
+body { margin: 0; padding: 24px; background: #fbf9f4; color: #2a2521; font: 16px/1.5 system-ui, sans-serif; }
+h2 { margin: 40px 0 8px; font-size: 20px; }
+.big, .icons { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
+.owl { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+.themes { display: grid; gap: 8px; }
+.theme { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 1px solid #0002; border-radius: 12px; }
+.light { background: #fbf9f4; } .sepia { background: #f3e9d2; } .dark { background: #1a1a1a; }
+figure { margin: 0; text-align: center; font-size: 13px; }
+.safe { position: relative; display: inline-block; background: #1f5f5b; width: 216px; height: 216px; }
+.safe img { width: 216px; } .safe::after { content: ""; position: absolute; inset: calc(50% - 66px); border: 1px dashed #fff; border-radius: 50%; }
+</style>
+</head>
+<body>
+<h1>The owls in 3D</h1>
+<p>Each owl large, then at its real size on the app's light, sepia and dark backgrounds: today's flat owl first, the new one after it.</p>
+"""
+
+
 def page(folder, names):
-    """A page with the owls [names] ('plain' or occasions), to look at."""
+    """A page with the owls [names] ('plain' or occasions) beside today's flat ones, and the icon, to look at."""
+    spec = importlib.util.spec_from_file_location('build_owl', os.path.join(ROOT, 'scripts', 'build-owl.py'))
+    flat = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(flat)
     os.makedirs(folder, exist_ok=True)
+
+    def save(name, data):
+        with open(os.path.join(folder, name), 'wb') as f:
+            f.write(data)
+
     wanted = [Picture(f'{owl}-{name}.webp', owl, None if name == 'plain' else name, 384, 'clear') for name in names for owl in ('face', 'reading')]
-    figures = []
-    for p, d in zip(wanted, draw(wanted)):
-        with open(os.path.join(folder, p.path), 'wb') as f:
-            f.write(d['bytes'])
-        figures.append(f'<figure><img src="{p.path}" alt=""><figcaption>{p.owl} {p.outfit or "plain"}, edge {d["edge"]}, {len(d["bytes"]) // 1024} KB</figcaption></figure>')
-    with open(os.path.join(folder, 'owls.html'), 'w', encoding='utf-8', newline='\n') as f:
-        f.write('<!DOCTYPE html><meta charset="utf-8"><title>The owls</title><style>body{background:#FBF7F0;font:14px sans-serif}figure{display:inline-block;margin:8px}</style>' + ''.join(figures))
+    icons = [Picture('icon.png', 'face', None, 512, 'teal'), Picture('icon-maskable.png', 'face', None, 512, 'maskable'),
+             Picture('icon-android.webp', 'face', None, 432, 'adaptive')]
+    plain = {}
+    for p, d in zip(wanted + icons, draw(wanted + icons)):
+        if d['edge'] < pictures.MIN_EDGE:
+            sys.exit(f'{p.path} is cut off at the edge')
+        if p.kind == 'clear' and p.outfit is None:
+            plain[p.owl] = d['bytes']
+        elif d['bytes'] == plain.get(p.owl):
+            sys.exit(f'{p.path} looks just like the plain owl')
+        save(p.path, d['bytes'])
+    html = [PAGE]
+    for name in names:
+        shapes = (flat.owl.FACE, flat.reading_shapes()) if name == 'plain' else (flat.seasonal_shapes(name), flat.reading_seasonal_shapes(name))
+        for owl, sh in zip(('face', 'reading'), shapes):
+            save(f'flat-{owl}-{name}.svg', flat.svg(sh).encode())
+        img = lambda file, size: f'<img src="{file}" width="{size}" height="{size}" alt="">'
+        html.append(f'<h2>{name.replace("-", " ").capitalize()}</h2><div class="owl"><div class="big">{img(f"face-{name}.webp", 260)}{img(f"reading-{name}.webp", 260)}</div><div class="themes">')
+        for theme in ('light', 'sepia', 'dark'):
+            html.append(f'<div class="theme {theme}">' + ''.join(img(f, s) for f, s in (
+                (f'flat-face-{name}.svg', 32), (f'face-{name}.webp', 32), (f'flat-face-{name}.svg', 88), (f'face-{name}.webp', 88),
+                (f'flat-reading-{name}.svg', 96), (f'reading-{name}.webp', 96))) + '</div>')
+        html.append('</div></div>')
+    shutil.copy(os.path.join(ROOT, 'web', 'public', 'icon-512.png'), os.path.join(folder, 'icon-today.png'))
+    html.append('<h2>The app icon</h2><div class="icons">')
+    for file, words, style in (('icon-today.png', 'Today', 'border-radius:22%'), ('icon.png', 'New: iPhone, installed website', 'border-radius:22%'),
+                               ('icon.png', 'New: the store', ''), ('icon-maskable.png', 'New: website icon cut to a circle', 'border-radius:50%')):
+        html.append(f'<figure><img src="{file}" width="180" height="180" style="{style}" alt=""><figcaption>{words}</figcaption></figure>')
+    for size in (48, 96):
+        html.append(f'<figure><img src="icon.png" width="{size}" height="{size}" style="border-radius:22%" alt=""><figcaption>{size} px</figcaption></figure>')
+    html.append('<figure><span class="safe"><img src="icon-android.webp" alt=""></span><figcaption>New: Android; the circle is what every phone shows</figcaption></figure></div></body></html>')
+    save('owls.html', '\n'.join(html).encode())
     print(f'wrote {os.path.join(folder, "owls.html")}')
 
 
