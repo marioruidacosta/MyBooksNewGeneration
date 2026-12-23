@@ -575,9 +575,11 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(30)
   }, T)
 
-  it('readingActivityShowsEveryChallenge', async () => {
+  it('readingActivityShowsEveryCurrentChallenge', async () => {
     const store = await open([book('a', { status: 'READ', dateRead: new Date(2026, 9, 10).getTime() })])
     store.edit('challenges', '2026', { goal: 10 })
+    store.edit('challenges', '2027', { goal: 5 })
+    // Past: archived, not here.
     store.edit('challenges', '2025', { goal: 5 })
     store.setPref(CHALLENGE_PREFIX + 'c1', JSON.stringify({ name: 'Autumn', goal: 4, start: '2026-10-01', end: '2026-12-31' }))
     const scrollBy = vi.fn()
@@ -589,17 +591,17 @@ describe('LibraryPage', () => {
       const activity = screen.getByRole('region', { name: 'Your reading activity' })
       const cards = within(activity).getAllByRole('listitem')
       expect(cards.map((c) => within(c).getByRole('heading').textContent)).toEqual([
-        '2026 Reading Challenge', 'Autumn', '2025 Reading Challenge',
+        '2026 Reading Challenge', '2027 Reading Challenge', 'Autumn',
       ])
       expect(within(cards[0]).getByRole('link', { name: '2026 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges`)
       // The others open on their own challenge.
-      expect(within(cards[1]).getByRole('link', { name: 'Autumn' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?challenge=c1`)
-      expect(within(cards[2]).getByRole('link', { name: '2025 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?year=2025`)
+      expect(within(cards[2]).getByRole('link', { name: 'Autumn' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?challenge=c1`)
+      expect(within(cards[1]).getByRole('link', { name: '2027 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?year=2027`)
       expect(within(cards[0]).getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(10)
-      expect(within(cards[1]).getByText('1 of 4 books')).toBeInTheDocument()
-      expect(within(cards[1]).getByText('1 Oct – 31 Dec 2026 · On track')).toBeInTheDocument()
-      expect(within(cards[2]).getByText('Ended 5 books short')).toBeInTheDocument()
-      expect(within(cards[2]).queryByRole('spinbutton')).not.toBeInTheDocument()
+      expect(within(cards[2]).getByText('1 of 4 books')).toBeInTheDocument()
+      expect(within(cards[2]).getByText('1 Oct – 31 Dec 2026 · On track')).toBeInTheDocument()
+      expect(within(cards[1]).getByText('Starts on 1 January')).toBeInTheDocument()
+      expect(within(cards[1]).queryByRole('spinbutton')).not.toBeInTheDocument()
       expect(screen.getByTestId('activity-dots')).toHaveAccessibleName('Challenge 1 of 3')
       await user.click(within(activity).getByRole('button', { name: 'Next' }))
       expect(scrollBy).toHaveBeenCalledTimes(1)

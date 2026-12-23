@@ -92,6 +92,7 @@ describe('reading challenges', () => {
     const user = userEvent.setup()
     store.edit('challenges', '2025', { goal: 10 })
     show()
+    await user.click(screen.getByRole('button', { name: 'Archived (1)' }))
     await user.click(screen.getByRole('button', { name: 'Edit 2025 goal' }))
     let dialog = screen.getByRole('dialog', { name: 'Edit 2025 goal' })
     const goal = within(dialog).getByLabelText('Books to read')
@@ -113,6 +114,7 @@ describe('reading challenges', () => {
     store.create(book('past', { dateRead: day(2025, 5, 1) }))
     store.edit('challenges', '2025', { goal: 2 })
     const { onOpenChallenge } = show()
+    await user.click(screen.getByRole('button', { name: 'Archived (1)' }))
     expect(screen.getByText('Ended 1 book short')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: '2025 · 1 of 2 books' }))
     // That challenge's own page, not the year in books.
@@ -129,8 +131,53 @@ describe('reading challenges', () => {
     // This year's challenge too: on a challenge with dates no year is the one shown.
     await user.click(screen.getByRole('button', { name: /^2026 · / }))
     await user.click(screen.getByRole('button', { name: /^2027 · / }))
+    await user.click(screen.getByRole('button', { name: 'Archived (1)' }))
     await user.click(screen.getByRole('button', { name: /^Summer · / }))
     expect(onOpenChallenge.mock.calls).toEqual([[{ year: 2026 }], [{ year: 2027 }], [{ challenge: 's' }]])
+  })
+
+  /** As the app's view-model test: E and F finished, L ends today, 2024 and 2025 past, 2027 ahead. */
+  const pastAndPresent = () => {
+    const save = (id: string, start: string, end: string) =>
+      store.setPref(CHALLENGE_PREFIX + id, JSON.stringify({ name: id, goal: 3, start, end }))
+    save('E', '2026-01-01', '2026-06-30')
+    save('F', '2025-10-01', '2025-12-31')
+    save('L', '2026-10-01', '2026-11-03')
+    for (const y of [2024, 2025, 2026, 2027]) store.edit('challenges', String(y), { goal: 10 })
+  }
+  const rowNames = (list: HTMLElement) =>
+    within(list).getAllByRole('button', { name: / · / }).map((b) => (b.textContent ?? '').split(' · ')[0])
+
+  it('archivedChallengesHideBehindTheirButton', async () => {
+    const user = userEvent.setup()
+    pastAndPresent()
+    show()
+    expect(rowNames(screen.getByRole('list', { name: 'Challenges' }))).toEqual(['L', '2027'])
+    expect(screen.getByRole('button', { name: 'New challenge' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Archived' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Archived (4)' }))
+    expect(screen.getByRole('heading', { name: 'Archived' })).toBeInTheDocument()
+    // F ends on 31 December 2025, like the 2025 challenge: the one with dates comes first.
+    expect(rowNames(screen.getByRole('list', { name: 'Archived' }))).toEqual(['E', 'F', '2025', '2024'])
+    await user.click(screen.getByRole('button', { name: 'Archived (4)' }))
+    expect(screen.queryByRole('heading', { name: 'Archived' })).not.toBeInTheDocument()
+  })
+
+  it('noArchivedButtonWithoutArchivedChallenges', () => {
+    store.edit('challenges', '2026', { goal: 10 })
+    store.edit('challenges', '2027', { goal: 10 })
+    show()
+    expect(screen.queryByRole('button', { name: /^Archived/ })).not.toBeInTheDocument()
+  })
+
+  it('openingAnArchivedYearShowsItOnTopAndThisYearInTheList', async () => {
+    const user = userEvent.setup()
+    pastAndPresent()
+    show(vi.fn(), vi.fn(), { year: 2025 })
+    expect(screen.getByRole('heading', { name: '2025 Reading Challenge' })).toBeInTheDocument()
+    expect(rowNames(screen.getByRole('list', { name: 'Challenges' }))).toEqual(['L', '2027', '2026'])
+    await user.click(screen.getByRole('button', { name: 'Archived (3)' }))
+    expect(rowNames(screen.getByRole('list', { name: 'Archived' }))).toEqual(['E', 'F', '2024'])
   })
 
   it('theBooksReadThisYearOpen', async () => {
@@ -230,7 +277,8 @@ describe('reading challenges', () => {
     expect(screen.getByRole('heading', { name: 'Read in this challenge · 1' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'in' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'before' })).not.toBeInTheDocument()
-    // Only the others in the list.
+    // Only the others in the list; Summer is over, so it is in the archive.
+    fireEvent.click(screen.getByRole('button', { name: 'Archived (1)' }))
     expect(screen.getByText('Summer · 1 of 2 books')).toBeInTheDocument()
     expect(screen.queryByText('Autumn · 1 of 4 books')).not.toBeInTheDocument()
   })

@@ -1657,6 +1657,9 @@ button.review-favourite:hover:not(:disabled) { background: none; }
 button.challenge-list__open { padding: 0; border: 0; background: none; font-weight: 600; text-align: left; }
 button.challenge-list__open:hover:not(:disabled) { background: none; color: var(--teal); text-decoration: underline; }
 .challenge-list__pace { color: var(--ink-soft); font-size: 0.875rem; }
+.challenge-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+/* The archive's heading reads as the Challenges heading above it, as on the app. */
+.challenges-page h3.challenge-archived { font-size: 1.25rem; margin: 2rem 0 0.75rem; }
 @media (pointer: coarse) {
   button.feed-like { min-width: 2.75rem; }
   button.feed-group__cover, button.feed-group__more, button.friends-reading__open, button.challenge-list__open { min-height: 2.75rem; }
