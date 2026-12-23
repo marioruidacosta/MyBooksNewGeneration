@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drawing the owl</title>
+<script type="importmap">
+{ "imports": { "three": "/node_modules/three/build/three.module.js", "three/addons/": "/node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<!-- Opened by scripts/draw-owl.py: draws each picture it lists, and sends it back. -->
+<script type="module">
+const send = (path, body) => fetch(path, { method: 'POST', body })
+try {
+  const { picture } = await import('./owl3d.js')
+  const jobs = await (await fetch('/jobs')).json()
+  for (const [i, job] of jobs.entries()) {
+    const { blob, reach, edge } = await picture(job)
+    await send(`/picture?job=${i}&reach=${reach}&edge=${edge}`, blob)
+  }
+  await send('/done')
+} catch (e) {
+  await send('/failed', String(e?.stack ?? e))
+}
+</script>
+</body>
+</html>

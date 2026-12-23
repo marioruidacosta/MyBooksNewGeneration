@@ -1,13 +1,15 @@
 """Makes every picture of the owl from art/owl/owl.py.
 
     python scripts/build-owl.py            writes the files (and the PNGs, through headless Edge)
-    python scripts/build-owl.py --check    checks the owl fits the icon safe zones and the written files are current
+    python scripts/build-owl.py --check    checks the owl fits the icon safe zones and the written files are current,
+                                           and the 3D owl's pictures too (scripts/draw-owl.py)
 
 Writes: the master SVGs (art/owl/), the Android icon layers and notification icon, the Compose ImageVectors
 (OwlArt.kt), the web module (web/src/brand/owl.ts), the web and store PNG icons, and the favicons.
 """
 import base64
 import importlib.util
+import json
 import math
 import os
 import subprocess
@@ -19,6 +21,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location('owl', os.path.join(ROOT, 'art', 'owl', 'owl.py'))
 owl = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(owl)
+sys.path.insert(0, os.path.join(ROOT, 'art', 'owl'))
+import pictures  # noqa: E402
 
 # The owl's own centre in the 512 space: where it is scaled around.
 CX, CY = 256, 271
@@ -379,6 +383,11 @@ def check():
     for _, _, rel in png_outputs():
         if not os.path.exists(os.path.join(ROOT, rel)):
             problems.append(f'outputsAreCurrent: {rel} is missing')
+    manifest = {}
+    if os.path.exists(pictures.MANIFEST):
+        with open(pictures.MANIFEST, encoding='utf-8') as f:
+            manifest = json.load(f)
+    problems += pictures.problems(ROOT, pictures.PICTURES, manifest)
     for p in problems:
         print(p)
     if problems:
