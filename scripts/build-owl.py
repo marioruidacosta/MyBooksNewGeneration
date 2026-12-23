@@ -1,21 +1,18 @@
-"""Makes every picture of the owl from art/owl/owl.py.
+"""Makes the flat pictures of the owl from art/owl/owl.py.
 
-    python scripts/build-owl.py            writes the files (and the PNGs, through headless Edge)
+    python scripts/build-owl.py            writes the files
     python scripts/build-owl.py --check    checks the owl fits the icon safe zones and the written files are current,
                                            and the 3D owl's pictures too (scripts/draw-owl.py)
 
-Writes: the master SVGs (art/owl/), the Android icon layers and notification icon, the Compose ImageVectors
-(OwlArt.kt), the web module (web/src/brand/owl.ts), the web and store PNG icons, and the favicons.
+Writes: the master SVGs (art/owl/), Android's one-colour and notification icons, the Compose ImageVectors
+(OwlArt.kt), the web module (web/src/brand/owl.ts), and the favicons. The app icons are the 3D owl's, drawn by
+scripts/draw-owl.py.
 """
-import base64
 import importlib.util
 import json
 import math
 import os
-import subprocess
 import sys
-import tempfile
-import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 spec = importlib.util.spec_from_file_location('owl', os.path.join(ROOT, 'art', 'owl', 'owl.py'))
@@ -28,8 +25,6 @@ import pictures  # noqa: E402
 CX, CY = 256, 271
 # Android's adaptive icon: a 108 dp canvas whose centre 66 dp circle is never cut by any mask.
 ADAPTIVE, SAFE_RADIUS = 108, 33
-# A maskable web icon: the centre 80% circle is safe.
-MASKABLE_RADIUS = 0.4 * 512
 
 
 def moved_path(d, s, dx, dy):
@@ -118,7 +113,6 @@ def radius(shapes, cx, cy):
 # How big the owl may be so its farthest point stays inside [limit] around the centre.
 FACE_REACH = radius(owl.FACE, CX, CY)
 ADAPTIVE_SCALE = (SAFE_RADIUS - 1) / FACE_REACH
-MASKABLE_SCALE = (MASKABLE_RADIUS - 6) / FACE_REACH
 
 
 def colour(c):
@@ -165,14 +159,6 @@ def vector(paths, size, dp):
             f'    android:width="{dp}dp"\n    android:height="{dp}dp"\n'
             f'    android:viewportWidth="{size}"\n    android:viewportHeight="{size}">\n')
     return head + ''.join(paths) + '</vector>\n'
-
-
-def vpath(sh):
-    d = d_of(sh)
-    if sh.get('stroke'):
-        return (f'    <path\n        android:pathData="{d}"\n        android:strokeColor="{sh["stroke"]}"\n'
-                f'        android:strokeWidth="{n(sh["width"])}"\n        android:strokeLineCap="round" />\n')
-    return f'    <path\n        android:pathData="{d}"\n        android:fillColor="{sh["fill"]}" />\n'
 
 
 def mono_vector(s, centre, size, dp, colour_hex):
@@ -297,33 +283,6 @@ def typescript(face_svg, reading_svg, seasonal_svgs, reading_seasonal_svgs):
             f'export const svgUrl = (svg: string): string => `data:image/svg+xml;charset=utf-8,${{encodeURIComponent(svg)}}`\n')
 
 
-# ---------- PNG ----------
-
-EDGE = os.environ.get('EDGE', r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe')
-
-
-def png(svg_text, size, out):
-    """[svg_text] drawn at size x size by headless Edge: a fixed-size picture at the top left, so the shot is exact."""
-    data = base64.b64encode(svg_text.encode()).decode()
-    if os.path.exists(out):
-        os.remove(out)
-    # Edge keeps its profile locked a while after the shot, and its launcher can return before the file is written.
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        page = os.path.join(tmp, 'p.html')
-        with open(page, 'w', encoding='utf-8') as f:
-            f.write(f'<!DOCTYPE html><html><body style="margin:0;background:transparent">'
-                    f'<img src="data:image/svg+xml;base64,{data}" width="{size}" height="{size}" style="display:block"></body></html>')
-        subprocess.run([EDGE, '--headless=new', '--hide-scrollbars', '--disable-gpu', f'--user-data-dir={os.path.join(tmp, "profile")}',
-                        f'--window-size={size},{size}', '--default-background-color=00000000', f'--screenshot={out}',
-                        'file:///' + page.replace(os.sep, '/')], capture_output=True, timeout=120)
-        for _ in range(60):
-            if os.path.exists(out) and os.path.getsize(out) > 0:
-                break
-            time.sleep(0.5)
-    if not os.path.exists(out):
-        sys.exit(f'Edge wrote no {out}')
-
-
 # ---------- the files ----------
 
 def text_outputs():
@@ -334,7 +293,6 @@ def text_outputs():
     # The icon as people see it: the face, a little larger, on teal (as the chosen mockup).
     icon_shapes = [moved(sh, 1.04, -10, 20) for sh in owl.FACE]
     favicon = svg(icon_shapes, background=owl.TEAL, rounded=112)
-    fg = vector([vpath(sh) for sh in around(owl.FACE, ADAPTIVE_SCALE, 54, 54)], ADAPTIVE, ADAPTIVE)
     mono = mono_vector(ADAPTIVE_SCALE, 54, ADAPTIVE, ADAPTIVE, '#FF000000')
     notification = mono_vector(11.5 / FACE_REACH, 12, 24, 24, '#FFFFFFFF')
     seasonal = {occasion: svg(seasonal_shapes(occasion)) for occasion in owl.SEASONAL}
@@ -349,9 +307,6 @@ def text_outputs():
         'docs/favicon.svg': favicon,
         'docs/owl.svg': reading_t,
         'docs/owl-face.svg': face_t,
-        # Square: iOS rounds its icons itself. CI renders it to AppIcon-1024.png (rsvg-convert).
-        'iosApp/icon.svg': svg(icon_shapes, background=owl.TEAL),
-        'androidApp/src/main/res/drawable/ic_launcher_foreground.xml': fg,
         'androidApp/src/main/res/drawable/ic_launcher_monochrome.xml': mono,
         'androidApp/src/main/res/drawable/ic_notification.xml': notification,
         'shared/src/commonMain/kotlin/com/mcosta/mybooks/ui/components/OwlArt.kt': kotlin(owl.FACE, reading),
@@ -359,30 +314,15 @@ def text_outputs():
     }
 
 
-def png_outputs():
-    icon_shapes = [moved(sh, 1.04, -10, 20) for sh in owl.FACE]
-    icon = svg(icon_shapes, background=owl.TEAL)
-    maskable = svg(around(owl.FACE, MASKABLE_SCALE, 256, 256), background=owl.TEAL)
-    return [(icon, 512, 'web/public/icon-512.png'), (icon, 192, 'web/public/icon-192.png'),
-            (icon, 180, 'web/public/apple-touch-icon.png'), (maskable, 512, 'web/public/icon-maskable-512.png'),
-            (icon, 512, 'store-listing/icon-512.png')]
-
-
 def check():
     problems = []
     fg = around(owl.FACE, ADAPTIVE_SCALE, 54, 54)
     if radius(fg, 54, 54) > SAFE_RADIUS:
-        problems.append(f'owlFitsTheSafeZone: the icon reaches {radius(fg, 54, 54):.1f} dp from the centre (limit {SAFE_RADIUS})')
-    mk = around(owl.FACE, MASKABLE_SCALE, 256, 256)
-    if radius(mk, 256, 256) > MASKABLE_RADIUS:
-        problems.append(f'owlFitsTheSafeZone: the maskable icon reaches {radius(mk, 256, 256):.1f} px (limit {MASKABLE_RADIUS})')
+        problems.append(f'owlFitsTheSafeZone: the one-colour icon reaches {radius(fg, 54, 54):.1f} dp from the centre (limit {SAFE_RADIUS})')
     for rel, text in text_outputs().items():
         path = os.path.join(ROOT, rel)
         if not os.path.exists(path) or open(path, encoding='utf-8').read() != text:
             problems.append(f'outputsAreCurrent: {rel} is missing or out of date')
-    for _, _, rel in png_outputs():
-        if not os.path.exists(os.path.join(ROOT, rel)):
-            problems.append(f'outputsAreCurrent: {rel} is missing')
     manifest = {}
     if os.path.exists(pictures.MANIFEST):
         with open(pictures.MANIFEST, encoding='utf-8') as f:
@@ -402,8 +342,6 @@ def build():
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, 'w', encoding='utf-8', newline='\n') as f:
             f.write(text)
-    for svg_text, size, rel in png_outputs():
-        png(svg_text, size, os.path.join(ROOT, rel))
     print('built')
     return 0
 

@@ -24,7 +24,16 @@ OCCASIONS = ('christmas', 'three-kings', 'carnival', 'easter', 'winter', 'spring
 # a smaller owl), 'adaptive' (WebP, transparent, at Android's icon scale).
 Picture = namedtuple('Picture', 'path owl outfit size kind')
 
-PICTURES = []
+PICTURES = [
+    # The icons. Android's is at its sharpest size; the phone scales it down.
+    Picture('androidApp/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp', 'face', None, 432, 'adaptive'),
+    Picture('iosApp/icon.png', 'face', None, 1024, 'teal'),
+    Picture('web/public/icon-512.png', 'face', None, 512, 'teal'),
+    Picture('web/public/icon-192.png', 'face', None, 192, 'teal'),
+    Picture('web/public/apple-touch-icon.png', 'face', None, 180, 'teal'),
+    Picture('web/public/icon-maskable-512.png', 'face', None, 512, 'maskable'),
+    Picture('store-listing/icon-512.png', 'face', None, 512, 'teal'),
+]
 
 # How far the owl may reach from the icon's centre, as a share of its size: launchers may crop the rest.
 SAFE_REACH = {'adaptive': 33 / 108, 'maskable': 0.40}

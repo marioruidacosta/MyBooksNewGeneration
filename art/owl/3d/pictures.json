@@ -1,0 +1,40 @@
+{
+ "model": "b686846e3bd0a59c1e1b4f95f12207fcf4001e718717c040a48f0b02a4902b61",
+ "pictures": {
+  "androidApp/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp": {
+   "edge": 100,
+   "reach": 0.2966,
+   "sha256": "690e4f329595ed76857bbbc3bab438196a1defab9a9dee0424f9332fab4852e8"
+  },
+  "iosApp/icon.png": {
+   "edge": 133,
+   "reach": 0.4108,
+   "sha256": "6094e2e6ddf54f2cead70fbb5fb95f59da1562cf6dd0b77ccc73dc578dfa5f07"
+  },
+  "store-listing/icon-512.png": {
+   "edge": 66,
+   "reach": 0.411,
+   "sha256": "d07691935c68b6a7088eddd3513cc296db1ad94a08244165d4d40b2f05145ab5"
+  },
+  "web/public/apple-touch-icon.png": {
+   "edge": 23,
+   "reach": 0.4087,
+   "sha256": "de88486ed9737f7b5cae97a7381b6ff230b6b63fdef4f495fc11d02ea9695c81"
+  },
+  "web/public/icon-192.png": {
+   "edge": 24,
+   "reach": 0.4135,
+   "sha256": "df1e29364b93f607276c668c0dcc72f7f3da85f4706958518d9c65ab500eee57"
+  },
+  "web/public/icon-512.png": {
+   "edge": 66,
+   "reach": 0.411,
+   "sha256": "d07691935c68b6a7088eddd3513cc296db1ad94a08244165d4d40b2f05145ab5"
+  },
+  "web/public/icon-maskable-512.png": {
+   "edge": 77,
+   "reach": 0.3883,
+   "sha256": "815ee1df6795b26f8e3bed8a3c51e35127f182171e389cf5121d95e3b641ec8b"
+  }
+ }
+}

@@ -38,16 +38,14 @@ jobs:
       - name: Shared tests on the iOS simulator
         run: bash .github/scripts/annotate.sh ./gradlew :shared:iosSimulatorArm64Test --stacktrace
 
-      - name: Tools (XcodeGen, SVG renderer)
-        run: brew install xcodegen librsvg
+      - name: Tools (XcodeGen)
+        run: brew install xcodegen
 
       - name: App icon (1024 px, no alpha channel)
         run: |
           set -euo pipefail
           icon=iosApp/MyBooks/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png
-          rsvg-convert -w 1024 -h 1024 iosApp/icon.svg -o "$RUNNER_TEMP/icon.png"
-          sips -s format jpeg "$RUNNER_TEMP/icon.png" --out "$RUNNER_TEMP/icon.jpg"
-          sips -s format png "$RUNNER_TEMP/icon.jpg" --out "$icon"
+          cp iosApp/icon.png "$icon"
 
       - name: Secrets.xcconfig
         # In .xcconfig files "//" starts a comment, so the URL's "//" is written as "/$()/".

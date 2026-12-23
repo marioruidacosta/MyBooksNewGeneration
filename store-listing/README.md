@@ -15,9 +15,12 @@ The app itself is in English; the Portuguese listing says so.
 
 The screenshots show the sample library of the screen tests, not anyone's real books. To make them again after a
 change to the app: run the screen tests (`./gradlew :androidApp:testDebugUnitTest`), then open each page in
-`source/` in a browser at 1080 × 1920 (or 1024 × 500, 512 × 512) and save a screenshot, for example with headless
+`source/` in a browser at 1080 × 1920 (or 1024 × 500) and save a screenshot, for example with headless
 Edge or Chrome: `msedge --headless=new --hide-scrollbars --window-size=1080,1920 --screenshot=01-home.png source/01-home.html`.
 Give each Edge run its own `--user-data-dir`, or some runs write nothing.
+
+`icon-512.png` is the 3D owl, drawn by `python scripts/draw-owl.py`. When it changes, upload it to Play Console by
+hand: nothing sends it there.
 
 The reader's picture (`source/reader-phone.png`) can't come from the screen tests, which can't draw it. It is a
 capture of a phone (`adb exec-out screencap -p`) with a free public-domain book open from the app's Classics, here
