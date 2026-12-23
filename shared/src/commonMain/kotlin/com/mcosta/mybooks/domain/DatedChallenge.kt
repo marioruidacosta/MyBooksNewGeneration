@@ -15,6 +15,12 @@ const val MAX_CHALLENGE_NAME = 60
 /** A reading challenge between two days, both included: read [goal] books from [start] to [end]. */
 data class DatedChallenge(val id: String, val name: String, val goal: Int, val start: LocalDate, val end: LocalDate)
 
+/** Archived (out of the lists, under Archived) once its last day has passed; on the last day it still counts. */
+fun DatedChallenge.isArchived(today: LocalDate): Boolean = end < today
+
+/** A year's challenge is archived from 1 January of the next year. */
+fun isArchivedYear(year: Int, today: LocalDate): Boolean = year < today.year
+
 /** How a challenge is stored (one synced preference each, as on the website). */
 @Serializable
 private data class StoredChallenge(val name: String, val goal: Int, val start: String, val end: String)

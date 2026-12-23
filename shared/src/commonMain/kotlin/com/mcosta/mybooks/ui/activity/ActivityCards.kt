@@ -6,6 +6,7 @@ import com.mcosta.mybooks.domain.DatedChallenge
 import com.mcosta.mybooks.domain.pace
 import com.mcosta.mybooks.domain.readBetween
 import com.mcosta.mybooks.domain.readIn
+import com.mcosta.mybooks.domain.isArchived
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 
@@ -58,19 +59,17 @@ fun datedProgress(books: List<Book>, c: DatedChallenge, today: LocalDate, timeZo
 }
 
 /**
- * Every challenge, in the order Home shows them: this year's (or the invitation), future years, then the challenges
- * with dates — ongoing (soonest end first), not started yet (soonest start first), finished (latest end first) — then
- * past years, newest first.
+ * The current challenges, in the order Home shows them: this year's (or the invitation), future years, then the
+ * challenges with dates — ongoing (soonest end first), then not started yet (soonest start first). Archived ones (past
+ * years, challenges whose last day has passed) are left out; they are under Archived on the Challenges screen.
  */
 fun activityCards(today: LocalDate, current: YearChallenge?, others: List<YearChallenge>, dated: List<DatedProgress>): List<ActivityCard> {
     val year = today.year
-    val ongoing = dated.filter { it.challenge.start <= today && today <= it.challenge.end }.sortedBy { it.challenge.end }
+    val ongoing = dated.filter { it.challenge.start <= today && !it.challenge.isArchived(today) }.sortedBy { it.challenge.end }
     val upcoming = dated.filter { it.challenge.start > today }.sortedBy { it.challenge.start }
-    val finished = dated.filter { it.challenge.end < today }.sortedByDescending { it.challenge.end }
     return buildList {
         add(current?.let(ActivityCard::Year) ?: ActivityCard.Invite(year))
         others.filter { it.progress.year > year }.sortedBy { it.progress.year }.forEach { add(ActivityCard.Year(it)) }
-        (ongoing + upcoming + finished).forEach { add(ActivityCard.Dated(it)) }
-        others.filter { it.progress.year < year }.sortedByDescending { it.progress.year }.forEach { add(ActivityCard.Year(it)) }
+        (ongoing + upcoming).forEach { add(ActivityCard.Dated(it)) }
     }
 }
