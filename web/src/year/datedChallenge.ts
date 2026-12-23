@@ -38,6 +38,12 @@ export function dayOf(ms: number): string {
   return `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
+/** Finished: its last day was before [today] (YYYY-MM-DD); on the last day itself it is still current. */
+export const isArchived = (c: DatedChallenge, today: string): boolean => c.end < today
+
+/** A year's challenge is finished once that year is over. */
+export const isArchivedYear = (year: number, today: Date): boolean => year < today.getFullYear()
+
 /** The books finished from the challenge's first day to its last, most recent first. */
 export function readBetween(books: Book[], c: DatedChallenge): Book[] {
   return books

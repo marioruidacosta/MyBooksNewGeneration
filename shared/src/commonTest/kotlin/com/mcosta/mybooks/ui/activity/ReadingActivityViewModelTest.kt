@@ -53,10 +53,8 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         val s = vm.state.value
         assertEquals(YearChallenge(ChallengeProgress(2026, 30, 2), Pace.Behind(23)), s.current)
         assertEquals(listOf("Oct", "Jan"), s.readThisYear.map { it.title })
-        assertEquals(
-            listOf(YearChallenge(ChallengeProgress(2027, 40, 0), Pace.Upcoming), YearChallenge(ChallengeProgress(2025, 1, 1), Pace.Complete)),
-            s.others,
-        )
+        assertEquals(listOf(YearChallenge(ChallengeProgress(2027, 40, 0), Pace.Upcoming)), s.others)
+        assertEquals(listOf(ArchivedChallenge.Year(YearChallenge(ChallengeProgress(2025, 1, 1), Pace.Complete))), s.archived)
         assertEquals(1, s.withoutDate)
     }
 
@@ -185,7 +183,9 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         val s = vm.state.value
         assertEquals(DatedProgress(autumn, 1, Pace.Behind(1)), s.focusedDated)
         assertEquals(listOf("Oct"), s.readInChallenge.map { it.title })
-        assertEquals(listOf("Summer"), s.dated.map { it.challenge.name })
+        // Summer ended on 30 September: archived.
+        assertEquals(emptyList(), s.dated)
+        assertEquals(listOf("Summer"), s.archived.map { (it as ArchivedChallenge.Dated).progress.challenge.name })
         // Every year's challenge is another one here, this year's too; and no year statistics.
         assertEquals(setOf(2026, 2027), s.others.map { it.progress.year }.toSet())
         assertNull(s.stats)
@@ -193,5 +193,41 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         dated.remove("a")
         assertNull(vm.state.value.focusedDated)
         assertEquals(2026, vm.state.value.year)
+    }
+
+    private fun names(archived: List<ArchivedChallenge>) = archived.map {
+        when (it) {
+            is ArchivedChallenge.Year -> it.challenge.progress.year.toString()
+            is ArchivedChallenge.Dated -> it.progress.challenge.name
+        }
+    }
+
+    @Test
+    fun archivedHoldsPastYearsAndFinishedChallengesNewestFirst() = runTest {
+        val prefs = MemoryPreferences()
+        val dated = DatedChallenges(prefs, { prefs.values.keys }, {})
+        suspend fun save(name: String, start: String, end: String) = dated.save(DatedChallenge(name, name, 3, LocalDate.parse(start), LocalDate.parse(end)))
+        save("E", "2026-01-01", "2026-06-30")
+        save("F", "2025-10-01", "2025-12-31")
+        save("L", "2026-10-01", "2026-11-03")
+        for (y in listOf(2024, 2025, 2026, 2027)) challenges.setGoal(y, 10)
+        val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, dated = dated)
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        val s = vm.state.value
+        assertEquals(listOf(2027), s.others.map { it.progress.year })
+        assertEquals(listOf("L"), s.dated.map { it.challenge.name })
+        // F ends on 31 December 2025, like the 2025 challenge: the one with dates comes first.
+        assertEquals(listOf("E", "F", "2025", "2024"), names(s.archived))
+    }
+
+    @Test
+    fun openingAnArchivedYearShowsItOnTopAndThisYearInTheList() = runTest {
+        for (y in listOf(2025, 2026)) challenges.setGoal(y, 10)
+        val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, focus = ActivityFocus.Year(2025))
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        val s = vm.state.value
+        assertEquals(2025, s.current?.progress?.year)
+        assertEquals(listOf(2026), s.others.map { it.progress.year })
+        assertEquals(emptyList(), s.archived)
     }
 }

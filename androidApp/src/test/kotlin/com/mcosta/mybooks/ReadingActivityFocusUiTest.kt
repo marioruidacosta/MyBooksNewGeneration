@@ -1,6 +1,8 @@
 package com.mcosta.mybooks
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.performClick
 import android.content.Context
 import androidx.compose.runtime.CompositionLocalProvider
@@ -38,8 +40,10 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
 
 /** A challenge tapped on Home opens the reading activity on that challenge. */
@@ -131,8 +135,68 @@ class ReadingActivityFocusUiTest {
         compose.onNodeWithText("2026 · 0 of 10 books").performClick()
         list.performScrollToNode(hasText("2027 · 0 of 30 books"))
         compose.onNodeWithText("2027 · 0 of 30 books").performClick()
+        // Summer ended on 30 September: it is under Archived.
+        list.performScrollToNode(hasText("Archived (1)"))
+        compose.onNodeWithText("Archived (1)").performClick()
         list.performScrollToNode(hasText("Summer · 0 of 2 books"))
         compose.onNodeWithText("Summer · 0 of 2 books").performClick()
         assertEquals(listOf(ActivityFocus.Year(2026), ActivityFocus.Year(2027), ActivityFocus.Dated("s")), opened)
+    }
+
+    private fun withPastChallenges() = show(ActivityFocus.Year(2026)) { _, challenges, dated ->
+        dated.save(DatedChallenge("s", "Summer", 2, LocalDate.parse("2026-06-01"), LocalDate.parse("2026-09-30")))
+        challenges.setGoal(2025, 10)
+        challenges.setGoal(2026, 12)
+    }
+
+    @Test
+    fun archivedChallengesHideBehindTheirButton() {
+        withPastChallenges()
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("Archived (2)"))
+        compose.onNodeWithText("New challenge", substring = true).assertExists()
+        compose.onNodeWithText("2025 · 0 of 10 books").assertDoesNotExist()
+        compose.onNodeWithText("Summer · 0 of 2 books").assertDoesNotExist()
+        compose.onNodeWithText("Archived (2)").performClick()
+        list.performScrollToNode(hasText("2025 · 0 of 10 books"))
+        compose.onNodeWithText("Archived").assertExists()
+        compose.onNodeWithText("Summer · 0 of 2 books").assertExists()
+        compose.onNodeWithText("2025 · 0 of 10 books").assertExists()
+        list.performScrollToNode(hasText("Archived (2)"))
+        compose.onNodeWithText("Archived (2)").performClick()
+        compose.onNodeWithText("2025 · 0 of 10 books").assertDoesNotExist()
+    }
+
+    @Test
+    fun noArchivedButtonWithoutArchivedChallenges() {
+        show(ActivityFocus.Year(2026)) { _, challenges, _ -> challenges.setGoal(2026, 12) }
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("New challenge", substring = true))
+        compose.onNodeWithText("Archived", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun anArchivedRowOpensItsChallenge() {
+        withPastChallenges()
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("Archived (2)"))
+        compose.onNodeWithText("Archived (2)").performClick()
+        list.performScrollToNode(hasText("2025 · 0 of 10 books"))
+        compose.onNodeWithText("2025 · 0 of 10 books").performClick()
+        assertEquals(listOf<ActivityFocus>(ActivityFocus.Year(2025)), opened)
+    }
+
+    /** Large text on a narrow phone: the second button goes below the first instead of being squeezed. */
+    @Test
+    @Config(qualifiers = "w320dp-h640dp")
+    @GraphicsMode(GraphicsMode.Mode.NATIVE) // Real text widths.
+    fun theButtonsWrapWithLargeText() {
+        RuntimeEnvironment.setFontScale(1.5f)
+        withPastChallenges()
+        val list = compose.onAllNodes(hasScrollAction()).onFirst()
+        list.performScrollToNode(hasText("Archived (2)"))
+        val new = compose.onNodeWithText("New challenge", substring = true).getUnclippedBoundsInRoot()
+        val archived = compose.onNodeWithText("Archived (2)").getUnclippedBoundsInRoot()
+        assertTrue("archived $archived is not below new $new", archived.top >= new.bottom)
     }
 }

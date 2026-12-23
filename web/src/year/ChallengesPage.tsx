@@ -4,8 +4,8 @@ import { CoverImage } from '../covers/CoverImage'
 import type { LibraryStore } from '../sync/store'
 import { countText, goalProblem, pace, paceText, percent, readIn, readWithoutDate, type ChallengeProgress } from './challenge'
 import {
-  CHALLENGE_PREFIX, datedPace, datedPaceText, datedProblem, datesText, parseDatedChallenge, readBetween, storedDatedChallenge,
-  type DatedChallenge,
+  CHALLENGE_PREFIX, dayOf, datedPace, datedPaceText, datedProblem, datesText, isArchived, isArchivedYear, parseDatedChallenge,
+  readBetween, storedDatedChallenge, type DatedChallenge,
 } from './datedChallenge'
 import type { ChallengeFocus } from './activityCards'
 import { readingStats, statsYears } from './readingStats'
@@ -145,6 +145,40 @@ function GoalDialog({
   )
 }
 
+/** A year's challenge in a list: opens its page, or its goal to edit. */
+function YearRow({ c, date, onOpen, onEdit }: { c: ChallengeProgress; date: Date; onOpen: () => void; onEdit: () => void }) {
+  return (
+    <li>
+      <span className="challenge-list__text">
+        <button type="button" className="challenge-list__open" onClick={onOpen}>
+          {c.year} · {countText(c)}
+        </button>
+        <span className="challenge-list__pace">{paceText(pace(c, date))}</span>
+      </span>
+      <button type="button" className="quiet" aria-label={`Edit ${c.year} goal`} onClick={onEdit}>
+        Edit
+      </button>
+    </li>
+  )
+}
+
+/** A challenge with dates in a list: opens its page, or the challenge to edit. */
+function DatedRow({ c, read, date, onOpen, onEdit }: { c: DatedChallenge; read: number; date: Date; onOpen: () => void; onEdit: () => void }) {
+  return (
+    <li>
+      <span className="challenge-list__text">
+        <button type="button" className="challenge-list__open" onClick={onOpen}>
+          {c.name} · {countText({ year: 0, goal: c.goal, read })}
+        </button>
+        <span className="challenge-list__pace">{datesText(c)} · {datedPaceText(c, datedPace(c, read, date))}</span>
+      </span>
+      <button type="button" className="quiet" aria-label={`Edit ${c.name}`} onClick={onEdit}>
+        Edit
+      </button>
+    </li>
+  )
+}
+
 /** Yearly reading challenges and the books read toward them, as in the app's "Your reading activity". */
 export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenChallenge, onOpenReview, focus }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
@@ -179,8 +213,17 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
   const goalNow = goals.find((g) => g.year === shownYear)
   const current = goalNow ? progressOf(shownYear, goalNow.goal) : null
   // On a challenge with dates no year is the one shown: every year's challenge is another one.
-  const others = goals.filter((g) => focused !== null || g.year !== shownYear).sort((a, b) => b.year - a.year).map((g) => progressOf(g.year, g.goal))
-  const listed = dated.filter((c) => c !== focused)
+  const otherYears = goals.filter((g) => focused !== null || g.year !== shownYear).sort((a, b) => b.year - a.year).map((g) => progressOf(g.year, g.goal))
+  const otherDated = dated.filter((c) => c !== focused)
+  const now = dayOf(date.getTime())
+  const others = otherYears.filter((c) => !isArchivedYear(c.year, date))
+  const listed = otherDated.filter((c) => !isArchived(c, now))
+  // Finished ones, newest first by their last day (a year's is 31 December); on the same day the one with dates first.
+  const archived = [
+    ...otherDated.filter((c) => isArchived(c, now)).map((c) => ({ end: c.end, dated: c, year: null })),
+    ...otherYears.filter((c) => isArchivedYear(c.year, date)).map((c) => ({ end: `${String(c.year)}-12-31`, dated: null, year: c })),
+  ].sort((a, b) => b.end.localeCompare(a.end) || (a.dated ? 0 : 1) - (b.dated ? 0 : 1))
+  const [showArchived, setShowArchived] = useState(false)
   const readNow = focused ? readBetween(books, focused) : readIn(books, shownYear)
   const undated = readWithoutDate(books).length
   const focusedRead = focused ? { year: 0, goal: focused.goal, read: readNow.length } : null
@@ -197,6 +240,19 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
     store.setPref(CHALLENGE_PREFIX + id, storedDatedChallenge({ id, ...fields }))
     setEditingDates(undefined)
   }
+
+  const row = (c: DatedChallenge) => (
+    <DatedRow
+      key={c.id} c={c} read={readBetween(books, c).length} date={date}
+      onOpen={() => onOpenChallenge({ challenge: c.id })} onEdit={() => setEditingDates(c)}
+    />
+  )
+  const yearRow = (c: ChallengeProgress) => (
+    <YearRow
+      key={c.year} c={c} date={date}
+      onOpen={() => onOpenChallenge({ year: c.year })} onEdit={() => setEditing({ year: c.year, goal: c.goal, isNew: false })}
+    />
+  )
 
   return (
     <main className="challenges-page">
@@ -310,39 +366,27 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
         {others.length === 0 && listed.length === 0 ? (
           <p className="community-note">Your other years' challenges will be listed here.</p>
         ) : (
-          <ul className="challenge-list">
-            {listed.map((c) => {
-              const read = readBetween(books, c).length
-              return (
-                <li key={c.id}>
-                  <span className="challenge-list__text">
-                    <button type="button" className="challenge-list__open" onClick={() => onOpenChallenge({ challenge: c.id })}>
-                      {c.name} · {countText({ year: 0, goal: c.goal, read })}
-                    </button>
-                    <span className="challenge-list__pace">{datesText(c)} · {datedPaceText(c, datedPace(c, read, date))}</span>
-                  </span>
-                  <button type="button" className="quiet" aria-label={`Edit ${c.name}`} onClick={() => setEditingDates(c)}>
-                    Edit
-                  </button>
-                </li>
-              )
-            })}
-            {others.map((c) => (
-              <li key={c.year}>
-                <span className="challenge-list__text">
-                  <button type="button" className="challenge-list__open" onClick={() => onOpenChallenge({ year: c.year })}>
-                    {c.year} · {countText(c)}
-                  </button>
-                  <span className="challenge-list__pace">{paceText(pace(c, date))}</span>
-                </span>
-                <button type="button" className="quiet" aria-label={`Edit ${c.year} goal`} onClick={() => setEditing({ year: c.year, goal: c.goal, isNew: false })}>
-                  Edit
-                </button>
-              </li>
-            ))}
+          <ul className="challenge-list" aria-labelledby="challenge-others">
+            {listed.map((c) => row(c))}
+            {others.map((c) => yearRow(c))}
           </ul>
         )}
-        <button type="button" onClick={() => setEditing({ year: thisYear + 1, goal: null, isNew: true })}>New challenge</button>
+        <div className="challenge-actions">
+          <button type="button" onClick={() => setEditing({ year: thisYear + 1, goal: null, isNew: true })}>New challenge</button>
+          {archived.length > 0 && (
+            <button type="button" aria-expanded={showArchived} onClick={() => setShowArchived((shown) => !shown)}>
+              Archived ({archived.length})
+            </button>
+          )}
+        </div>
+        {showArchived && archived.length > 0 && (
+          <>
+            <h3 id="challenge-archived" className="challenge-archived">Archived</h3>
+            <ul className="challenge-list" aria-labelledby="challenge-archived">
+              {archived.map((a) => (a.dated ? row(a.dated) : a.year && yearRow(a.year)))}
+            </ul>
+          </>
+        )}
       </section>
 
       {editingDates !== undefined && (

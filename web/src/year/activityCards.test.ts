@@ -19,25 +19,29 @@ function read(id: string, when: Date): Book {
 
 describe('activityCards', () => {
   it('inviteFirstWhenNoGoalThisYear', () => {
-    expect(names(activityCards(today, [], [{ year: 2025, goal: 10 }], []))).toEqual(['invite 2026', '2025'])
+    expect(names(activityCards(today, [], [{ year: 2027, goal: 10 }], []))).toEqual(['invite 2026', '2027'])
   })
 
-  it('orderIsThisYearFutureOngoingUpcomingFinishedPast', () => {
+  it('orderIsThisYearFutureOngoingUpcoming', () => {
     const goals = [2024, 2027, 2026, 2025].map((year) => ({ year, goal: 10 }))
     const all = [
       dated('A', '2026-10-01', '2026-12-31'), dated('B', '2026-11-01', '2026-11-30'), dated('C', '2027-01-01', '2027-03-31'),
       dated('D', '2026-12-01', '2027-02-28'), dated('E', '2026-01-01', '2026-06-30'), dated('F', '2026-07-01', '2026-09-30'),
     ]
-    expect(names(activityCards(today, [], goals, all))).toEqual(['2026', '2027', 'B', 'A', 'D', 'C', 'F', 'E', '2025', '2024'])
+    expect(names(activityCards(today, [], goals, all))).toEqual(['2026', '2027', 'B', 'A', 'D', 'C'])
   })
 
   it('onlyTheInviteWhenNothingElse', () => {
     expect(activityCards(today, [], [], [])).toEqual([{ kind: 'invite', year: 2026 }])
   })
 
-  it('aChallengeEndingTodayIsStillOngoing', () => {
+  it('aChallengeEndingTodayIsStillOngoingAndOneEndedYesterdayIsArchived', () => {
     const cards = activityCards(today, [], [], [dated('Y', '2026-10-01', '2026-11-02'), dated('T', '2026-10-01', '2026-11-03')])
-    expect(names(cards)).toEqual(['invite 2026', 'T', 'Y'])
+    expect(names(cards)).toEqual(['invite 2026', 'T'])
+  })
+
+  it('onNewYearsDayLastYearsChallengeLeavesAndTheInviteLeads', () => {
+    expect(names(activityCards(new Date(2027, 0, 1), [], [{ year: 2026, goal: 10 }], []))).toEqual(['invite 2027'])
   })
 
   it('aGoalOfZeroIsNoGoal', () => {

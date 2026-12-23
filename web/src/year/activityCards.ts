@@ -10,9 +10,9 @@ export type ActivityCard =
   | { kind: 'dated'; challenge: DatedChallenge; read: number }
 
 /**
- * Every challenge, in the order the app's Home shows them: this year's (or the invitation), future years, then the
- * challenges with dates — ongoing (soonest end first), not started yet (soonest start first), finished (latest end
- * first) — then past years, newest first. A goal of 0 is no goal.
+ * The challenges still current, in the order the app's Home shows them: this year's (or the invitation), future years,
+ * then the challenges with dates — ongoing (soonest end first), then not started yet (soonest start first). Finished
+ * challenges and past years are archived and left out. A goal of 0 is no goal.
  */
 export function activityCards(
   today: Date, books: Book[], goals: { year: number; goal: number }[], dated: DatedChallenge[],
@@ -24,15 +24,12 @@ export function activityCards(
     .map((g): ActivityCard & { kind: 'year' } => ({ kind: 'year', progress: { ...g, read: readIn(books, g.year).length } }))
   const yearOf = (c: ActivityCard & { kind: 'year' }) => c.progress.year
   const card = (c: DatedChallenge): ActivityCard => ({ kind: 'dated', challenge: c, read: readBetween(books, c).length })
-  const by = (pick: (c: DatedChallenge) => string, desc = false) => (a: DatedChallenge, b: DatedChallenge) =>
-    (desc ? -1 : 1) * pick(a).localeCompare(pick(b))
+  const by = (pick: (c: DatedChallenge) => string) => (a: DatedChallenge, b: DatedChallenge) => pick(a).localeCompare(pick(b))
   return [
     years.find((c) => yearOf(c) === year) ?? { kind: 'invite', year },
     ...years.filter((c) => yearOf(c) > year).sort((a, b) => yearOf(a) - yearOf(b)),
     ...dated.filter((c) => c.start <= now && now <= c.end).sort(by((c) => c.end)).map(card),
     ...dated.filter((c) => c.start > now).sort(by((c) => c.start)).map(card),
-    ...dated.filter((c) => c.end < now).sort(by((c) => c.end, true)).map(card),
-    ...years.filter((c) => yearOf(c) < year).sort((a, b) => yearOf(b) - yearOf(a)),
   ]
 }
 

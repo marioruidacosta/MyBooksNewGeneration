@@ -15,12 +15,12 @@ class ActivityCardsTest {
 
     @Test
     fun inviteFirstWhenNoGoalThisYear() {
-        val past = year(2025)
-        assertEquals(listOf(ActivityCard.Invite(2026), ActivityCard.Year(past)), activityCards(today, null, listOf(past), emptyList()))
+        val next = year(2027)
+        assertEquals(listOf(ActivityCard.Invite(2026), ActivityCard.Year(next)), activityCards(today, null, listOf(next), emptyList()))
     }
 
     @Test
-    fun orderIsThisYearFutureOngoingUpcomingFinishedPast() {
+    fun orderIsThisYearFutureOngoingUpcoming() {
         val now = year(2026)
         val a = dated("A", "2026-10-01", "2026-12-31")
         val b = dated("B", "2026-11-01", "2026-11-30")
@@ -33,8 +33,6 @@ class ActivityCardsTest {
             listOf(
                 ActivityCard.Year(now), ActivityCard.Year(year(2027)),
                 ActivityCard.Dated(b), ActivityCard.Dated(a), ActivityCard.Dated(d), ActivityCard.Dated(c),
-                ActivityCard.Dated(f), ActivityCard.Dated(e),
-                ActivityCard.Year(year(2025)), ActivityCard.Year(year(2024)),
             ),
             cards,
         )
@@ -46,13 +44,26 @@ class ActivityCardsTest {
     }
 
     @Test
-    fun aChallengeEndingTodayIsStillOngoing() {
+    fun aChallengeEndingTodayIsStillOngoingAndOneEndedYesterdayIsArchived() {
         val endsToday = dated("T", "2026-10-01", "2026-11-03")
         val ended = dated("Y", "2026-10-01", "2026-11-02")
         assertEquals(
-            listOf(ActivityCard.Invite(2026), ActivityCard.Dated(endsToday), ActivityCard.Dated(ended)),
+            listOf(ActivityCard.Invite(2026), ActivityCard.Dated(endsToday)),
             activityCards(today, null, emptyList(), listOf(ended, endsToday)),
         )
+    }
+
+    @Test
+    fun aFinishedChallengeAndPastYearsLeaveTheCarousel() {
+        val finished = dated("E", "2026-01-01", "2026-06-30")
+        assertEquals(listOf(ActivityCard.Year(year(2026))), activityCards(today, year(2026), listOf(year(2025), year(2024)), listOf(finished)))
+    }
+
+    @Test
+    fun onNewYearsDayLastYearsChallengeLeavesAndTheInviteLeads() {
+        val newYear = LocalDate.parse("2027-01-01")
+        val lastDay = dated("D", "2026-12-01", "2026-12-31")
+        assertEquals(listOf(ActivityCard.Invite(2027)), activityCards(newYear, null, listOf(year(2026)), listOf(lastDay)))
     }
 
     @Test

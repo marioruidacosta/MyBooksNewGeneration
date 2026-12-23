@@ -44,7 +44,7 @@ data class HomeState(
     /** To read, To buy, Read, then All books. */
     val shelves: List<Shelf> = emptyList(),
     val year: Int = 0,
-    /** "Your reading activity": every challenge, in order (see [activityCards]). */
+    /** "Your reading activity": every current challenge, in order (see [activityCards]). */
     val cards: List<ActivityCard> = emptyList(),
     /** Tags pinned to the home screen, in the order pinned. */
     val tags: List<BookGroup> = emptyList(),

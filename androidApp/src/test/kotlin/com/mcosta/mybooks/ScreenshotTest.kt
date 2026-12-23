@@ -10,6 +10,10 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithText
@@ -395,6 +399,32 @@ class ScreenshotTest {
         }
     }
 
+    /** The Challenges page with its archive open: last year's goal and a finished summer challenge. */
+    private fun challengesArchive(dark: Boolean, look: Look) {
+        sampleLibrary()
+        val values = mutableMapOf<String, String>()
+        val prefs = object : com.mcosta.mybooks.data.Preferences {
+            override fun get(key: String) = values[key]
+            override fun set(key: String, value: String) { values[key] = value }
+        }
+        val dated = com.mcosta.mybooks.challenges.DatedChallenges(prefs, { values.keys }, {})
+        runBlocking {
+            dated.save(com.mcosta.mybooks.domain.DatedChallenge("s", "Summer", 6, LocalDate.parse("2026-06-01"), LocalDate.parse("2026-09-30")))
+            challenges.setGoal(2025, 20)
+        }
+        val vm = ReadingActivityViewModel(repo, challenges, today = { today }, dated = dated)
+        val name = "challenges-archive" + if (look == Look.PAPER) "" else "-look-" + look.name.lowercase().replace('_', '-')
+        shoot(name, dark, ready = { vm.state.value.loaded }, look = look, act = {
+            compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+            val list = compose.onAllNodes(hasScrollAction()).onFirst()
+            list.performScrollToNode(hasText("Archived (2)"))
+            compose.onNodeWithText("Archived (2)").performClick()
+            list.performScrollToNode(hasText("2025", substring = true))
+        }) {
+            ReadingActivityScreen(vm, onOpenBook = {}, onOpenYear = {})
+        }
+    }
+
     // Home and the book page are drawn tall, to show their lower sections.
 
     /** Search for "saramago": the library's two books, then New in Portugal and public sources, one already owned. */
@@ -739,6 +769,14 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun homeSepia() = home(dark = true, look = Look.SEPIA)
     @Config(qualifiers = TALL) @Test fun homeInk() = home(dark = true, look = Look.INK)
     @Config(qualifiers = TALL) @Test fun homeOcean() = home(dark = true, look = Look.OCEAN)
+    @Config(qualifiers = TALL) @Test fun challengesArchivePaper() = challengesArchive(dark = false, look = Look.PAPER)
+    @Config(qualifiers = TALL) @Test fun challengesArchivePaperDark() = challengesArchive(dark = true, look = Look.PAPER)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveNight() = challengesArchive(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveClassic() = challengesArchive(dark = false, look = Look.CLASSIC)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveClassicDark() = challengesArchive(dark = false, look = Look.CLASSIC_DARK)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveSepia() = challengesArchive(dark = true, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveInk() = challengesArchive(dark = true, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveOcean() = challengesArchive(dark = true, look = Look.OCEAN)
     @Test fun shelfLight() = shelf(dark = false)
     @Test fun shelfDark() = shelf(dark = true)
     @Config(qualifiers = TALL) @Test fun bookPageLight() = bookPage(dark = false)
