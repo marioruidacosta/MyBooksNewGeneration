@@ -67,7 +67,7 @@ The hop belongs to any completed challenge, for a year or with dates, archived o
 - With animations turned off on the device, every owl is a still picture.
 - Every clip starts and ends on the owl's still picture, so there is no jump when it begins or stops.
 - While a clip loads, or if it can't be loaded, the still picture shows. If an outfit can't be loaded, the plain owl
-  shows.
+  shows. On the website it also stands in for an outfit that takes more than a second, until that arrives.
 - Screen readers skip the owl, as today. "Challenge complete!" is still read as text.
 
 ### The seasonal outfits

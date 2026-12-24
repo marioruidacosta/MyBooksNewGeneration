@@ -1,7 +1,7 @@
-import { fireEvent, render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OCCASIONS } from './occasion'
 import { OwlPicture } from './OwlPicture'
 import { owlSrc } from './owl'
@@ -9,6 +9,11 @@ import { owlSrc } from './owl'
 const src = (c: HTMLElement) => c.querySelector('img')!.getAttribute('src')
 
 describe('OwlPicture', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
   it('showsTheOutfitOfTheDay', () => {
     const { container } = render(<OwlPicture kind="face" occasion="christmas" size={32} />)
     expect(owlSrc('face', 'christmas')).toBe('/MyBooksNewGeneration/app/owl/face-christmas.webp')
@@ -39,6 +44,29 @@ describe('OwlPicture', () => {
     fireEvent.error(container.querySelector('img')!)
     rerender(<OwlPicture kind="face" occasion="spring" />)
     expect(src(container)).toBe(owlSrc('face', 'spring'))
+  })
+
+  it('aSlowOutfitWaitsBehindThePlainOwl', () => {
+    vi.useFakeTimers()
+    const asked: { src?: string; onload?: (() => void) | null }[] = []
+    vi.stubGlobal('Image', class { constructor() { asked.push(this) } })
+    const { container } = render(<OwlPicture kind="face" occasion="winter" />)
+    act(() => vi.advanceTimersByTime(900))
+    expect(src(container)).toBe(owlSrc('face', 'winter'))
+    act(() => vi.advanceTimersByTime(200))
+    expect(src(container)).toBe(owlSrc('face'))
+    // Once it has arrived, the owl gets dressed.
+    expect(asked.map((i) => i.src)).toEqual([owlSrc('face', 'winter')])
+    act(() => asked[0].onload!())
+    expect(src(container)).toBe(owlSrc('face', 'winter'))
+  })
+
+  it('anOutfitThatArrivedInTimeStays', () => {
+    vi.useFakeTimers()
+    const { container } = render(<OwlPicture kind="face" occasion="winter" />)
+    Object.defineProperty(container.querySelector('img')!, 'complete', { value: true })
+    act(() => vi.advanceTimersByTime(5000))
+    expect(src(container)).toBe(owlSrc('face', 'winter'))
   })
 
   it('everyOwlHasItsPicture', () => {

@@ -82,6 +82,11 @@ jobs:
           bash .github/scripts/annotate.sh xcodebuild -project iosApp/MyBooks.xcodeproj -scheme MyBooks -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/MyBooks.xcarchive" \
             "${auth[@]}" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" DEVELOPMENT_TEAM="$APPLE_TEAM_ID" archive
+          # The same check as above, on the app that people get: it is built apart from the simulator's.
+          for owl in owl_face owl_title_winter owl_reading_christmas; do
+            find "$RUNNER_TEMP/MyBooks.xcarchive/Products/Applications" -path '*.app/compose-resources/*' -name "$owl.webp" | grep . \
+              || { echo "::error::$owl.webp is not in the archived app"; exit 1; }
+          done
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
