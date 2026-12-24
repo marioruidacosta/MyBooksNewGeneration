@@ -57,29 +57,34 @@ fun App(
         // show it again.
         // The intro, then a writer's quote; the intro counts as shown once the quote has gone.
         var opening by remember { mutableStateOf(showIntro && !LaunchIntroShown.value) }
-        CompositionLocalProvider(LocalReduceMotion provides reduceMotion, LocalOwlsHidden provides opening) {
-            // No account, no app: the sign-in screen alone. A screen to open waits behind it until signed in.
-            SignInGate(container) {
-                // A switch rebuilds every screen and view model against the new library; nothing of the old one stays.
-                key(space) {
-                    val shown = remember(space) { ShownLibrary(container.libraries, space) }
-                    // A switch got there first: the next composition shows the new library.
-                    if (shown.hold != null) {
-                        val spaceOwner = remember(space) { LibraryViewModels() }
-                        DisposableEffect(spaceOwner) { onDispose { spaceOwner.viewModelStore.clear() } }
-                        CompositionLocalProvider(
-                            LocalViewModelStoreOwner provides spaceOwner,
-                            LocalCoverStore provides space.coverStore,
-                            LocalPlatformServices provides services,
-                        ) {
-                            MyBooksNavHost(container, openRoute, onOpened = onOpened)
+        // Building the first screen can keep a phone from drawing for up to a second: that waits until the intro has
+        // gone, and happens behind the quote, which stands still.
+        var building by remember { mutableStateOf(!opening) }
+        if (building) {
+            CompositionLocalProvider(LocalReduceMotion provides reduceMotion, LocalOwlsHidden provides opening) {
+                // No account, no app: the sign-in screen alone. A screen to open waits behind it until signed in.
+                SignInGate(container) {
+                    // A switch rebuilds every screen and view model against the new library; nothing of the old one stays.
+                    key(space) {
+                        val shown = remember(space) { ShownLibrary(container.libraries, space) }
+                        // A switch got there first: the next composition shows the new library.
+                        if (shown.hold != null) {
+                            val spaceOwner = remember(space) { LibraryViewModels() }
+                            DisposableEffect(spaceOwner) { onDispose { spaceOwner.viewModelStore.clear() } }
+                            CompositionLocalProvider(
+                                LocalViewModelStoreOwner provides spaceOwner,
+                                LocalCoverStore provides space.coverStore,
+                                LocalPlatformServices provides services,
+                            ) {
+                                MyBooksNavHost(container, openRoute, onOpened = onOpened)
+                            }
                         }
                     }
                 }
             }
         }
         if (opening) {
-            Opening(show = true, container.startQuotes, reduceMotion, container.applicationScope) {
+            Opening(show = true, container.startQuotes, reduceMotion, container.applicationScope, onIntroGone = { building = true }) {
                 LaunchIntroShown.value = true
                 opening = false
             }
