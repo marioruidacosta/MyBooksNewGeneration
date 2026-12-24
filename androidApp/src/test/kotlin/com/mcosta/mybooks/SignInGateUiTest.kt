@@ -212,6 +212,30 @@ class SignInGateUiTest {
     }
 
     @Test
+    fun theAppIsBuiltOnceTheOpeningsAnimationIsOver() {
+        // Building the first screen takes a phone up to a second, in which nothing on the screen can move.
+        val shown = LaunchIntroShown.value
+        LaunchIntroShown.value = false
+        compose.mainClock.autoAdvance = false
+        try {
+            showSignIn(mutableListOf(), showIntro = true)
+            for (ms in 0 until 2_400 step 200) {
+                idle()
+                compose.mainClock.advanceTimeBy(200)
+                compose.onNodeWithTag(LAUNCH_INTRO_TAG).assertExists()
+                assertFalse("built after ${ms + 200} ms", signInShown())
+            }
+            // Behind the quote, which stands still: ready when it is tapped away.
+            compose.mainClock.autoAdvance = true
+            waitFor { signInShown() }
+            compose.onNodeWithTag(START_QUOTE_TAG).assertExists()
+            assertTrue(compose.onAllNodesWithTag(LAUNCH_INTRO_TAG).fetchSemanticsNodes().isEmpty())
+        } finally {
+            LaunchIntroShown.value = shown
+        }
+    }
+
+    @Test
     fun loadingShowsNeither() {
         social.session.value = SessionState.Loading
         val container = container()

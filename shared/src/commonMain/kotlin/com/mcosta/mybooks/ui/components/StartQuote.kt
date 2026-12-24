@@ -122,10 +122,18 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
 
 /**
  * Opening the app when [show]: the intro, then the quote, which waits under the intro so the intro's fade shows it.
+ * [onIntroGone] is called between the two, [onDone] at the end.
  * Once the quote is on screen its author's portrait is looked up on [scope] (the app's), for the next time.
  */
 @Composable
-fun Opening(show: Boolean, quotes: StartQuotes, reduceMotion: Boolean, scope: CoroutineScope, onDone: () -> Unit) {
+fun Opening(
+    show: Boolean,
+    quotes: StartQuotes,
+    reduceMotion: Boolean,
+    scope: CoroutineScope,
+    onIntroGone: () -> Unit = {},
+    onDone: () -> Unit,
+) {
     var intro by remember { mutableStateOf(show) }
     var quoting by remember { mutableStateOf(show) }
     if (quoting) {
@@ -137,5 +145,10 @@ fun Opening(show: Boolean, quotes: StartQuotes, reduceMotion: Boolean, scope: Co
             onDone()
         }
     }
-    if (intro) LaunchIntro(reduceMotion) { intro = false }
+    if (intro) {
+        LaunchIntro(reduceMotion) {
+            intro = false
+            onIntroGone()
+        }
+    }
 }
