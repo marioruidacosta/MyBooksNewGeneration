@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -83,7 +82,7 @@ internal fun introColors(): IntroColors {
 }
 
 /**
- * Opening the app, as on the website: the owl (dressed for [occasion]) appears, the name rises in beside it, a shelf
+ * Opening the app, as on the website: the owl (dressed for [occasion]) appears, looks around and blinks while the name rises in beside it, a shelf
  * line draws under them with the day's greeting, then it all fades into the app and [onDone] is called. A tap skips it; with animations off it all just shows briefly.
  * It says nothing to screen readers that the app doesn't.
  */
@@ -134,15 +133,16 @@ fun LaunchIntro(reduceMotion: Boolean, occasion: Occasion = currentOccasion(), o
     ) {
         Column(Modifier.width(IntrinsicSize.Max)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    owlPainter(Owl.FACE, occasion),
-                    contentDescription = null,
-                    modifier = Modifier.size(88.dp).graphicsLayer {
+                MovingOwl(
+                    OwlMove.TURN,
+                    Modifier.size(88.dp).graphicsLayer {
                         val p = owl.value
                         alpha = p
                         scaleX = 0.8f + 0.2f * p
                         scaleY = 0.8f + 0.2f * p
                     },
+                    occasion,
+                    reduceMotion,
                 )
                 Spacer(Modifier.width(2.dp))
                 Text(

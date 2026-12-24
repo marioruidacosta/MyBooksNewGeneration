@@ -71,10 +71,10 @@ def moved(folder):
     return [Clip(f'{folder}/{move}{f"-{o}" if o else ""}.webp', move, o) for move in MOVES for o in outfits[move]]
 
 
-CLIPS = []
+CLIPS = moved('shared/src/commonMain/composeResources/files/owl') + moved('web/public/owl')
 
 # The apps' players. Each has the steps written in it: the check compares them with the ones above.
-PLAYERS = []
+PLAYERS = ['shared/src/commonMain/kotlin/com/mcosta/mybooks/ui/components/OwlMotion.kt', 'web/src/brand/owlClips.ts']
 
 # How far the owl may reach from the icon's centre, as a share of its size: launchers may crop the rest.
 SAFE_REACH = {'adaptive': 33 / 108, 'maskable': 0.40}

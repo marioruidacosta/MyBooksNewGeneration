@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.components.DoneOwl
 import com.mcosta.mybooks.ui.components.animatedProgress
 
 /** Covers per row in the book grids. */
@@ -241,6 +242,7 @@ private fun CurrentChallenge(state: ReadingActivityState, onSet: () -> Unit, mod
                 val shown = animatedProgress(current.progress.percent / 100f)
                 LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().height(8.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (current.pace == Pace.Complete) DoneOwl(Modifier.padding(end = 8.dp).size(64.dp))
                     Text(current.pace.text(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                     Text("${current.progress.percent}%", style = MaterialTheme.typography.bodyMedium)
                 }
@@ -262,6 +264,7 @@ private fun DatedChallengeCard(progress: DatedProgress, onEdit: () -> Unit, modi
             val shown = animatedProgress(count.percent / 100f)
             LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
+                if (progress.pace == Pace.Complete) DoneOwl(Modifier.padding(end = 8.dp).size(64.dp))
                 Text(
                     "${c.datesText()} · ${if (progress.pace == Pace.Upcoming) "Starts on ${c.start.shortText()}" else progress.pace.text()}",
                     style = MaterialTheme.typography.bodyMedium,

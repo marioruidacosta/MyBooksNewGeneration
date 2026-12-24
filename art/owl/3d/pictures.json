@@ -1,5 +1,310 @@
 {
- "clips": {},
+ "clips": {
+  "shared/src/commonMain/composeResources/files/owl/hop.webp": {
+   "edge": 13,
+   "sha256": "08f9b1266943baebff793d6ef8c5dba27adb5fe49ee2a6fc5ab85c374373564c"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-all-saints.webp": {
+   "edge": 11,
+   "sha256": "d7911d69d344c8de21b392d83784f9d637de1ba4fb9e6ba2da4a1b4f83f8d163"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-assumption.webp": {
+   "edge": 15,
+   "sha256": "a8e4eb03605d4ddfadc5a29fc8be9df017bb2bccbcde9ca2f1f8f86ec64c8280"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-autumn.webp": {
+   "edge": 24,
+   "sha256": "42b9a6aa332807f44c24623bb89ddee07786abdda27ff43c65d2c540f60872eb"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-carnival.webp": {
+   "edge": 24,
+   "sha256": "2489189b0ac39b31463481679d1c845be1073f0e4e2c20d51a8b6a8011abd5d6"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-christmas.webp": {
+   "edge": 13,
+   "sha256": "e203ceaa9541aa3ef3f680e1c3463a8425126702318ce701a66210380d6f91cc"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-corpus-christi.webp": {
+   "edge": 8,
+   "sha256": "4a3d5094c1e25df43f8c266da343f66d9079df9a05d9c0ee1c5b7c1d78fcf84b"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-easter.webp": {
+   "edge": 21,
+   "sha256": "b4a0c400f1325fa08cecce60a24953f331c65e7c4f4de2ce073812a5679664ca"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-freedom-day.webp": {
+   "edge": 13,
+   "sha256": "155ff4148a4a14760a377f00df3b7ab10b535835483cb1e1db9aad7c07ec63c1"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-immaculate-conception.webp": {
+   "edge": 24,
+   "sha256": "6082bff41218580963c187f62a98ac5bdb518ad943103fa8433ad6a7e43050d9"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-new-year.webp": {
+   "edge": 11,
+   "sha256": "c42c3da1dbdb9478b6a3529e88c0db7a2c676a22afe05486189a2383820398c3"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-portugal-day.webp": {
+   "edge": 24,
+   "sha256": "18b6bb8fbcace54a236694070654a40e9cd4b29ff0a35a556ee3ef0b2e7f2b8b"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-republic-day.webp": {
+   "edge": 24,
+   "sha256": "5a2d83ea3b69d49e2f1bbbbfd999aacc5b51c8bf9318e4060bb1045fe9924861"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-restoration-day.webp": {
+   "edge": 16,
+   "sha256": "64b158b4f891047366f726b822d14a0d1691f95d7b002136e9e6cf2a8f541d3b"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-spring.webp": {
+   "edge": 16,
+   "sha256": "0c43a2ea39016aa3cf1fab74548af96adcb0d6cfa007b5f3ee6689568c9ec07b"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-summer.webp": {
+   "edge": 11,
+   "sha256": "9261ac44b161c0199b0856820f113cdcf35a5bdd701c4db4c45913842c672b2e"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-three-kings.webp": {
+   "edge": 24,
+   "sha256": "3f51586c42cfcd10e0be011a4e49cb6ffb72b68a81af72529f5062be9bcafed0"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-winter.webp": {
+   "edge": 20,
+   "sha256": "e2ae390b188cbb9f3d8b41132702b72c643e21221c39e7c83aea127a436b1571"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page-workers-day.webp": {
+   "edge": 11,
+   "sha256": "99e6e41f756341b16642bb15144feab8468cc1603949e8fa1e33a227cdb9bab8"
+  },
+  "shared/src/commonMain/composeResources/files/owl/page.webp": {
+   "edge": 24,
+   "sha256": "d48d89c4c612fb98d55ea7ee7947a662418af2329ab15f72688ae9febc6d235d"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-all-saints.webp": {
+   "edge": 8,
+   "sha256": "ec4bd1b3bbeb5e898090712a8cf7269dd7bb1b86cdfe11f58f58957f3c4ff184"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-assumption.webp": {
+   "edge": 9,
+   "sha256": "87921861bc46541f947d4568af1612279955c92f44ca509b08899e435a3b6652"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-autumn.webp": {
+   "edge": 22,
+   "sha256": "5300f8c930e8bee1aedec9ffd482fda0815dbdf6a7089ad2b924263babd30ad2"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-carnival.webp": {
+   "edge": 22,
+   "sha256": "c4fe422f0b76f1b3c6608b926a935f650ad3080119e687370dcd4cfd196227d6"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-christmas.webp": {
+   "edge": 6,
+   "sha256": "81d375e6d13dd291310ae82e8774aea130706c72f739f9a9ae70916c59c15d09"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-corpus-christi.webp": {
+   "edge": 6,
+   "sha256": "242524f868ff9ce44d98c216e7863588dcb31affc4ead99937fa647df5460ad7"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-easter.webp": {
+   "edge": 19,
+   "sha256": "d8cb0b9e5e1f7640c14da29b109f70d36036db91b9549afcfe2e4e80f15e692e"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-freedom-day.webp": {
+   "edge": 11,
+   "sha256": "d20cfa50baa44de5dfb3ceccaf44136d4855c860c2f8800e0dbb9443e8cc8f92"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-immaculate-conception.webp": {
+   "edge": 19,
+   "sha256": "b0c7bbb241919645c650154371ef57b821f5235fc7e6162a64dbeb10316ff1bd"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-new-year.webp": {
+   "edge": 7,
+   "sha256": "d15293fdb735b652af6d276a02e7a32178369f2a502293aed2d8b6d44dda0c47"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-portugal-day.webp": {
+   "edge": 36,
+   "sha256": "74b4d467ff3a624e252ee97ca02f4de92cc6a78270d529e9291f109ebb519a01"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-republic-day.webp": {
+   "edge": 36,
+   "sha256": "61b197cab9d55c273bbdfe7c43e4b92a914934652b0d29c05c0fa1ead816efc3"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-restoration-day.webp": {
+   "edge": 10,
+   "sha256": "f49692a91fbc809b33d526c7ab0ffa865bf1cba3dc86dbeac34a81151ee2f2b5"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-spring.webp": {
+   "edge": 14,
+   "sha256": "8c7a93103a8b8a3b7a3ac258703047532a2904844ad4ca729f7d23bbf7389baa"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-summer.webp": {
+   "edge": 8,
+   "sha256": "3bf7a8bfbc5e34aa9333585e695b7e7ab3fffdff84f78b4f778bc734932f9b46"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-three-kings.webp": {
+   "edge": 14,
+   "sha256": "f03b43ce705739ff62801e66e97af1375b898a776357e27f018515e0ff2d9973"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-winter.webp": {
+   "edge": 18,
+   "sha256": "1466c7e74b2ec1e48db30f930798fbe43ebdb149a3c5d26644dfb616063df416"
+  },
+  "shared/src/commonMain/composeResources/files/owl/turn-workers-day.webp": {
+   "edge": 8,
+   "sha256": "645ca4d4f0680edc1099c8d9bd942a0fb6fb965dbbde8773de1fc984bcb2e256"
+  },
+  "web/public/owl/hop.webp": {
+   "edge": 13,
+   "sha256": "08f9b1266943baebff793d6ef8c5dba27adb5fe49ee2a6fc5ab85c374373564c"
+  },
+  "web/public/owl/page-all-saints.webp": {
+   "edge": 11,
+   "sha256": "d7911d69d344c8de21b392d83784f9d637de1ba4fb9e6ba2da4a1b4f83f8d163"
+  },
+  "web/public/owl/page-assumption.webp": {
+   "edge": 15,
+   "sha256": "a8e4eb03605d4ddfadc5a29fc8be9df017bb2bccbcde9ca2f1f8f86ec64c8280"
+  },
+  "web/public/owl/page-autumn.webp": {
+   "edge": 24,
+   "sha256": "42b9a6aa332807f44c24623bb89ddee07786abdda27ff43c65d2c540f60872eb"
+  },
+  "web/public/owl/page-carnival.webp": {
+   "edge": 24,
+   "sha256": "2489189b0ac39b31463481679d1c845be1073f0e4e2c20d51a8b6a8011abd5d6"
+  },
+  "web/public/owl/page-christmas.webp": {
+   "edge": 13,
+   "sha256": "e203ceaa9541aa3ef3f680e1c3463a8425126702318ce701a66210380d6f91cc"
+  },
+  "web/public/owl/page-corpus-christi.webp": {
+   "edge": 8,
+   "sha256": "4a3d5094c1e25df43f8c266da343f66d9079df9a05d9c0ee1c5b7c1d78fcf84b"
+  },
+  "web/public/owl/page-easter.webp": {
+   "edge": 21,
+   "sha256": "b4a0c400f1325fa08cecce60a24953f331c65e7c4f4de2ce073812a5679664ca"
+  },
+  "web/public/owl/page-freedom-day.webp": {
+   "edge": 13,
+   "sha256": "155ff4148a4a14760a377f00df3b7ab10b535835483cb1e1db9aad7c07ec63c1"
+  },
+  "web/public/owl/page-immaculate-conception.webp": {
+   "edge": 24,
+   "sha256": "6082bff41218580963c187f62a98ac5bdb518ad943103fa8433ad6a7e43050d9"
+  },
+  "web/public/owl/page-new-year.webp": {
+   "edge": 11,
+   "sha256": "c42c3da1dbdb9478b6a3529e88c0db7a2c676a22afe05486189a2383820398c3"
+  },
+  "web/public/owl/page-portugal-day.webp": {
+   "edge": 24,
+   "sha256": "18b6bb8fbcace54a236694070654a40e9cd4b29ff0a35a556ee3ef0b2e7f2b8b"
+  },
+  "web/public/owl/page-republic-day.webp": {
+   "edge": 24,
+   "sha256": "5a2d83ea3b69d49e2f1bbbbfd999aacc5b51c8bf9318e4060bb1045fe9924861"
+  },
+  "web/public/owl/page-restoration-day.webp": {
+   "edge": 16,
+   "sha256": "64b158b4f891047366f726b822d14a0d1691f95d7b002136e9e6cf2a8f541d3b"
+  },
+  "web/public/owl/page-spring.webp": {
+   "edge": 16,
+   "sha256": "0c43a2ea39016aa3cf1fab74548af96adcb0d6cfa007b5f3ee6689568c9ec07b"
+  },
+  "web/public/owl/page-summer.webp": {
+   "edge": 11,
+   "sha256": "9261ac44b161c0199b0856820f113cdcf35a5bdd701c4db4c45913842c672b2e"
+  },
+  "web/public/owl/page-three-kings.webp": {
+   "edge": 24,
+   "sha256": "3f51586c42cfcd10e0be011a4e49cb6ffb72b68a81af72529f5062be9bcafed0"
+  },
+  "web/public/owl/page-winter.webp": {
+   "edge": 20,
+   "sha256": "e2ae390b188cbb9f3d8b41132702b72c643e21221c39e7c83aea127a436b1571"
+  },
+  "web/public/owl/page-workers-day.webp": {
+   "edge": 11,
+   "sha256": "99e6e41f756341b16642bb15144feab8468cc1603949e8fa1e33a227cdb9bab8"
+  },
+  "web/public/owl/page.webp": {
+   "edge": 24,
+   "sha256": "d48d89c4c612fb98d55ea7ee7947a662418af2329ab15f72688ae9febc6d235d"
+  },
+  "web/public/owl/turn-all-saints.webp": {
+   "edge": 8,
+   "sha256": "ec4bd1b3bbeb5e898090712a8cf7269dd7bb1b86cdfe11f58f58957f3c4ff184"
+  },
+  "web/public/owl/turn-assumption.webp": {
+   "edge": 9,
+   "sha256": "87921861bc46541f947d4568af1612279955c92f44ca509b08899e435a3b6652"
+  },
+  "web/public/owl/turn-autumn.webp": {
+   "edge": 22,
+   "sha256": "5300f8c930e8bee1aedec9ffd482fda0815dbdf6a7089ad2b924263babd30ad2"
+  },
+  "web/public/owl/turn-carnival.webp": {
+   "edge": 22,
+   "sha256": "c4fe422f0b76f1b3c6608b926a935f650ad3080119e687370dcd4cfd196227d6"
+  },
+  "web/public/owl/turn-christmas.webp": {
+   "edge": 6,
+   "sha256": "81d375e6d13dd291310ae82e8774aea130706c72f739f9a9ae70916c59c15d09"
+  },
+  "web/public/owl/turn-corpus-christi.webp": {
+   "edge": 6,
+   "sha256": "242524f868ff9ce44d98c216e7863588dcb31affc4ead99937fa647df5460ad7"
+  },
+  "web/public/owl/turn-easter.webp": {
+   "edge": 19,
+   "sha256": "d8cb0b9e5e1f7640c14da29b109f70d36036db91b9549afcfe2e4e80f15e692e"
+  },
+  "web/public/owl/turn-freedom-day.webp": {
+   "edge": 11,
+   "sha256": "d20cfa50baa44de5dfb3ceccaf44136d4855c860c2f8800e0dbb9443e8cc8f92"
+  },
+  "web/public/owl/turn-immaculate-conception.webp": {
+   "edge": 19,
+   "sha256": "b0c7bbb241919645c650154371ef57b821f5235fc7e6162a64dbeb10316ff1bd"
+  },
+  "web/public/owl/turn-new-year.webp": {
+   "edge": 7,
+   "sha256": "d15293fdb735b652af6d276a02e7a32178369f2a502293aed2d8b6d44dda0c47"
+  },
+  "web/public/owl/turn-portugal-day.webp": {
+   "edge": 36,
+   "sha256": "74b4d467ff3a624e252ee97ca02f4de92cc6a78270d529e9291f109ebb519a01"
+  },
+  "web/public/owl/turn-republic-day.webp": {
+   "edge": 36,
+   "sha256": "61b197cab9d55c273bbdfe7c43e4b92a914934652b0d29c05c0fa1ead816efc3"
+  },
+  "web/public/owl/turn-restoration-day.webp": {
+   "edge": 10,
+   "sha256": "f49692a91fbc809b33d526c7ab0ffa865bf1cba3dc86dbeac34a81151ee2f2b5"
+  },
+  "web/public/owl/turn-spring.webp": {
+   "edge": 14,
+   "sha256": "8c7a93103a8b8a3b7a3ac258703047532a2904844ad4ca729f7d23bbf7389baa"
+  },
+  "web/public/owl/turn-summer.webp": {
+   "edge": 8,
+   "sha256": "3bf7a8bfbc5e34aa9333585e695b7e7ab3fffdff84f78b4f778bc734932f9b46"
+  },
+  "web/public/owl/turn-three-kings.webp": {
+   "edge": 14,
+   "sha256": "f03b43ce705739ff62801e66e97af1375b898a776357e27f018515e0ff2d9973"
+  },
+  "web/public/owl/turn-winter.webp": {
+   "edge": 18,
+   "sha256": "1466c7e74b2ec1e48db30f930798fbe43ebdb149a3c5d26644dfb616063df416"
+  },
+  "web/public/owl/turn-workers-day.webp": {
+   "edge": 8,
+   "sha256": "645ca4d4f0680edc1099c8d9bd942a0fb6fb965dbbde8773de1fc984bcb2e256"
+  }
+ },
  "model": "6de181b52f726872ac2884b8877a849f165ef1ff7449f7df284758cf2726b565",
  "pictures": {
   "androidApp/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp": {

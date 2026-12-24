@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           for app in androidApp/build/outputs/apk/debug/*.apk androidApp/build/outputs/bundle/release/*.aab; do
             files=$(unzip -l "$app")
-            for owl in owl_face owl_title_winter owl_reading_christmas; do
+            for owl in owl_face owl_title_winter owl_reading_christmas turn-winter page; do
               grep -q "/$owl.webp" <<< "$files" || { echo "::error::$owl.webp is not in $app"; exit 1; }
             done
           done

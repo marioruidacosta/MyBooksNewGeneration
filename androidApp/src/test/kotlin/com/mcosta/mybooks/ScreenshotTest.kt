@@ -99,10 +99,14 @@ import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.domain.Occasion
 import com.mcosta.mybooks.ui.components.LAUNCH_INTRO_TAG
 import com.mcosta.mybooks.ui.components.LaunchIntro
+import com.mcosta.mybooks.ui.components.LocalOwlClips
+import com.mcosta.mybooks.ui.components.OWL_DONE_TAG
 import com.mcosta.mybooks.ui.components.OWL_MASCOT_TAG
+import com.mcosta.mybooks.ui.components.OwlMascot
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import com.mcosta.mybooks.ui.social.KeepLibraryCard
 import com.mcosta.mybooks.sync.SignOutCheck
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -204,7 +208,7 @@ class ScreenshotTest {
         context.deleteDatabase(dbName)
     }
 
-    private fun shoot(name: String, dark: Boolean, ready: () -> Boolean, act: () -> Unit = {}, look: Look = Look.PAPER, content: @Composable () -> Unit) {
+    private fun shoot(name: String, dark: Boolean, ready: () -> Boolean, act: () -> Unit = {}, look: Look = Look.PAPER, then: () -> Unit = {}, content: @Composable () -> Unit) {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         compose.setContent {
             CompositionLocalProvider(
@@ -218,8 +222,8 @@ class ScreenshotTest {
         // Robolectric's clock stands still while the test waits; move it on so delayed work on the main thread runs.
         compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); ready() }
         compose.waitForIdle()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(out, "$name-${if (dark) "dark" else "light"}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        then()
+        save("$name-${if (dark) "dark" else "light"}")
     }
 
     /** Home; in another [look] than Paper, named after it (home-look-night-light.png). */
@@ -408,6 +412,59 @@ class ScreenshotTest {
         shoot("reading-activity", dark, ready = { vm.state.value.loaded }) {
             ReadingActivityScreen(vm, onOpenBook = {}, onOpenYear = {})
         }
+    }
+
+    /** Loads a clip before going on, so that the picture taken is always the same frame. */
+    @Composable
+    private fun ClipsAtOnce(content: @Composable () -> Unit) {
+        val load = LocalOwlClips.current
+        CompositionLocalProvider(LocalOwlClips provides { path -> runBlocking { load(path) } }, content = content)
+    }
+
+    /** A completed challenge, for a year or with [dates]: the owl beside "Challenge complete!", still or in its hop. */
+    private fun challengeDone(dark: Boolean, look: Look = Look.PAPER, dates: Boolean = false, hopping: Boolean = false) {
+        sampleLibrary()
+        val values = mutableMapOf<String, String>()
+        val prefs = object : com.mcosta.mybooks.data.Preferences {
+            override fun get(key: String) = values[key]
+            override fun set(key: String, value: String) { values[key] = value }
+        }
+        val dated = com.mcosta.mybooks.challenges.DatedChallenges(prefs, { values.keys }, {})
+        runBlocking {
+            dated.save(com.mcosta.mybooks.domain.DatedChallenge("a", "Autumn", 1, LocalDate.parse("2026-10-01"), LocalDate.parse("2026-11-30")))
+            challenges.setGoal(2026, 5)
+        }
+        val focus = if (dates) com.mcosta.mybooks.ui.activity.ActivityFocus.Dated("a") else null
+        val vm = ReadingActivityViewModel(repo, challenges, today = { today }, dated = dated, focus = focus)
+        val name = "challenge-done" + (if (dates) "-dates" else "") + (if (hopping) "-hopping" else "") + if (look == Look.PAPER) "" else "-look-" + look.name.lowercase().replace('_', '-')
+        shoot(name, dark, ready = { compose.onAllNodesWithTag(OWL_DONE_TAG).fetchSemanticsNodes().isNotEmpty() }, look = look, then = {
+            compose.mainClock.autoAdvance = false
+            // The hop starts 400 ms after the owl appears; at 720 it is in the air.
+            compose.mainClock.advanceTimeBy(if (hopping) 720 else 2_000)
+        }) {
+            ClipsAtOnce { ReadingActivityScreen(vm, onOpenBook = {}, onOpenYear = {}) }
+        }
+    }
+
+    /** The empty shelf's owl turning its page. */
+    private fun pageTurning() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { ClipsAtOnce { MyBooksTheme(Look.PAPER) { Box(Modifier.background(MaterialTheme.colorScheme.background).padding(24.dp)) { OwlMascot() } } } }
+        compose.mainClock.advanceTimeBy(200)
+        save("owl-page-turning")
+    }
+
+    /** The opening on Christmas Day, a second in: the owl looks aside. */
+    private fun openingTurn() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent { ClipsAtOnce { MyBooksTheme(Look.PAPER) { LaunchIntro(reduceMotion = false, occasion = Occasion.CHRISTMAS) {} } } }
+        compose.mainClock.advanceTimeBy(1_000)
+        save("opening-turn")
+    }
+
+    private fun save(name: String) {
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(out, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** The Challenges page with its archive open: last year's goal and a finished summer challenge. */
@@ -822,6 +879,18 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun homeSepia() = home(dark = true, look = Look.SEPIA)
     @Config(qualifiers = TALL) @Test fun homeInk() = home(dark = true, look = Look.INK)
     @Config(qualifiers = TALL) @Test fun homeOcean() = home(dark = true, look = Look.OCEAN)
+    @Test fun challengeDonePaper() = challengeDone(dark = false)
+    @Test fun challengeDonePaperDark() = challengeDone(dark = true)
+    @Test fun challengeDoneNight() = challengeDone(dark = false, look = Look.NIGHT)
+    @Test fun challengeDoneClassic() = challengeDone(dark = false, look = Look.CLASSIC)
+    @Test fun challengeDoneClassicDark() = challengeDone(dark = false, look = Look.CLASSIC_DARK)
+    @Test fun challengeDoneSepia() = challengeDone(dark = false, look = Look.SEPIA)
+    @Test fun challengeDoneInk() = challengeDone(dark = false, look = Look.INK)
+    @Test fun challengeDoneOcean() = challengeDone(dark = false, look = Look.OCEAN)
+    @Test fun challengeDoneDates() = challengeDone(dark = false, dates = true)
+    @Test fun challengeDoneHopping() = challengeDone(dark = false, hopping = true)
+    @Test fun owlPageTurning() = pageTurning()
+    @Test fun owlOpeningTurn() = openingTurn()
     @Config(qualifiers = TALL) @Test fun challengesArchivePaper() = challengesArchive(dark = false, look = Look.PAPER)
     @Config(qualifiers = TALL) @Test fun challengesArchivePaperDark() = challengesArchive(dark = true, look = Look.PAPER)
     @Config(qualifiers = TALL) @Test fun challengesArchiveNight() = challengesArchive(dark = false, look = Look.NIGHT)

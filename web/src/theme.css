@@ -1585,7 +1585,9 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .challenge-card { margin-top: 1.25rem !important; padding: 1.25rem; background: var(--paper-low); border: 1px solid var(--rule); border-radius: 10px; }
 .challenge-card__count { margin: 0 0 0.5rem; font: 600 1.5rem/1.2 var(--serif); }
 .challenge-card__bar { width: 100%; max-width: none; margin-bottom: 0.375rem; }
-.challenge-card__pace { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.875rem; color: var(--ink-soft); }
+.challenge-card__pace { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin: 0 0 0.875rem; color: var(--ink-soft); }
+.challenge-card__pace > span:first-child { display: flex; align-items: center; gap: 0.5rem; }
+.challenge-card__owl { flex: none; }
 .challenge-list { list-style: none; margin: 0 0 1rem; padding: 0; }
 
 /* A year's statistics on its challenge, as the app's: chips, three boxes of one height, books per month, top names. */
