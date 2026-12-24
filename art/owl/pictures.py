@@ -35,6 +35,23 @@ PICTURES = [
     Picture('store-listing/icon-512.png', 'face', None, 512, 'teal'),
 ]
 
+
+def dressed(path, owl, size):
+    """The plain [owl] and all its outfits; {} in [path] stands for the outfit ('' for the plain owl)."""
+    return [Picture(path.format('' if o is None else f'-{o}'), owl, o, size, 'clear') for o in (None, *OCCASIONS)]
+
+
+# Android and iPhone: 96 dp on the sharpest phones; and a small face for the top bar, because Android shrinks a large
+# picture roughly. Compose wants _ in the names.
+for name, owl, size in (('owl_face', 'face', 384), ('owl_reading', 'reading', 384), ('owl_title', 'face', 128)):
+    PICTURES += [p._replace(path=p.path.replace('-', '_'))
+                 for p in dressed(f'shared/src/commonMain/composeResources/drawable/{name}{{}}.webp', owl, size)]
+
+# The website, and the public pages (shown there at 44 and 64 px).
+for owl in ('face', 'reading'):
+    PICTURES += dressed(f'web/public/owl/{owl}{{}}.webp', owl, 384)
+PICTURES += [*dressed('docs/owl-face{}.webp', 'face', 176), Picture('docs/owl.webp', 'reading', None, 256, 'clear')]
+
 # How far the owl may reach from the icon's centre, as a share of its size: launchers may crop the rest.
 SAFE_REACH = {'adaptive': 33 / 108, 'maskable': 0.40}
 MIN_EDGE = 2

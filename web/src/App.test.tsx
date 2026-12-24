@@ -24,8 +24,8 @@ vi.mock('./supabase', () => ({
 }))
 
 import { App } from './App'
-import { currentOccasion, seasonalOwlSvg } from './brand/occasion'
-import { svgUrl } from './brand/owl'
+import { currentOccasion } from './brand/occasion'
+import { owlSrc } from './brand/owl'
 import { rowKey, type SyncApi } from './sync/api'
 
 const api: SyncApi = {
@@ -51,7 +51,7 @@ describe('App', () => {
     // The owl's face, dressed for the day, sits left of the name in the bar every screen shares.
     const bar = screen.getByRole('banner')
     const owl = bar.querySelector('img')
-    expect(owl?.getAttribute('src')).toBe(svgUrl(seasonalOwlSvg(currentOccasion())))
+    expect(owl?.getAttribute('src')).toBe(owlSrc('face', currentOccasion()))
     expect(owl?.getAttribute('alt')).toBe('')
     expect(owl?.nextElementSibling?.textContent).toBe('Libravio')
     // The same size as the Android app's top bar.

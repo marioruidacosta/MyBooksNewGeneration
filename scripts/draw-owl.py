@@ -10,7 +10,6 @@ come from scripts/build-owl.py, whose --check also checks these pictures. Set ED
 import argparse
 import hashlib
 import http.server
-import importlib.util
 import json
 import os
 import shutil
@@ -159,15 +158,12 @@ figure { margin: 0; text-align: center; font-size: 13px; }
 </head>
 <body>
 <h1>The owls in 3D</h1>
-<p>Each owl large, then at its real size on the app's light, sepia and dark backgrounds: today's flat owl first, the new one after it.</p>
+<p>Each owl large, then at its real size on the app's light, sepia and dark backgrounds.</p>
 """
 
 
 def page(folder, names):
-    """A page with the owls [names] ('plain' or occasions) beside today's flat ones, and the icon, to look at."""
-    spec = importlib.util.spec_from_file_location('build_owl', os.path.join(ROOT, 'scripts', 'build-owl.py'))
-    flat = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(flat)
+    """A page with the owls [names] ('plain' or occasions) and the icon, to look at."""
     os.makedirs(folder, exist_ok=True)
 
     def save(name, data):
@@ -188,24 +184,19 @@ def page(folder, names):
         save(p.path, d['bytes'])
     html = [PAGE]
     for name in names:
-        shapes = (flat.owl.FACE, flat.reading_shapes()) if name == 'plain' else (flat.seasonal_shapes(name), flat.reading_seasonal_shapes(name))
-        for owl, sh in zip(('face', 'reading'), shapes):
-            save(f'flat-{owl}-{name}.svg', flat.svg(sh).encode())
         img = lambda file, size: f'<img src="{file}" width="{size}" height="{size}" alt="">'
         html.append(f'<h2>{name.replace("-", " ").capitalize()}</h2><div class="owl"><div class="big">{img(f"face-{name}.webp", 260)}{img(f"reading-{name}.webp", 260)}</div><div class="themes">')
         for theme in ('light', 'sepia', 'dark'):
             html.append(f'<div class="theme {theme}">' + ''.join(img(f, s) for f, s in (
-                (f'flat-face-{name}.svg', 32), (f'face-{name}.webp', 32), (f'flat-face-{name}.svg', 88), (f'face-{name}.webp', 88),
-                (f'flat-reading-{name}.svg', 96), (f'reading-{name}.webp', 96))) + '</div>')
+                (f'face-{name}.webp', 32), (f'face-{name}.webp', 88), (f'reading-{name}.webp', 96))) + '</div>')
         html.append('</div></div>')
-    shutil.copy(os.path.join(ROOT, 'web', 'public', 'icon-512.png'), os.path.join(folder, 'icon-today.png'))
     html.append('<h2>The app icon</h2><div class="icons">')
-    for file, words, style in (('icon-today.png', 'Today', 'border-radius:22%'), ('icon.png', 'New: iPhone, installed website', 'border-radius:22%'),
-                               ('icon.png', 'New: the store', ''), ('icon-maskable.png', 'New: website icon cut to a circle', 'border-radius:50%')):
+    for file, words, style in (('icon.png', 'iPhone, installed website', 'border-radius:22%'), ('icon.png', 'The store', ''),
+                               ('icon-maskable.png', 'Website icon cut to a circle', 'border-radius:50%')):
         html.append(f'<figure><img src="{file}" width="180" height="180" style="{style}" alt=""><figcaption>{words}</figcaption></figure>')
     for size in (48, 96):
         html.append(f'<figure><img src="icon.png" width="{size}" height="{size}" style="border-radius:22%" alt=""><figcaption>{size} px</figcaption></figure>')
-    html.append('<figure><span class="safe"><img src="icon-android.webp" alt=""></span><figcaption>New: Android; the circle is what every phone shows</figcaption></figure></div></body></html>')
+    html.append('<figure><span class="safe"><img src="icon-android.webp" alt=""></span><figcaption>Android; the circle is what every phone shows</figcaption></figure></div></body></html>')
     save('owls.html', '\n'.join(html).encode())
     print(f'wrote {os.path.join(folder, "owls.html")}')
 

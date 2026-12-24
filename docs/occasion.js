@@ -73,5 +73,9 @@
   try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { /* the north's seasons */ }
   var occasion = occasionOn(new Date(), isSouthernTimeZone(zone), isPortugueseTimeZone(zone));
   var owls = document.querySelectorAll('img[data-seasonal]');
-  for (var j = 0; j < owls.length; j++) owls[j].src = 'owl-face-' + occasion + '.svg';
+  for (var j = 0; j < owls.length; j++) {
+    // An outfit that can't be fetched gives way to the plain owl, once.
+    owls[j].onerror = function () { this.onerror = null; this.src = 'owl-face.webp'; };
+    owls[j].src = 'owl-face-' + occasion + '.webp';
+  }
 })();

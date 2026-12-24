@@ -1,12 +1,31 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as app from './occasion'
 
 /** The website's copy (docs/occasion.js), a plain script: it puts the same functions on globalThis. */
 // @ts-expect-error -- the website's plain script has no types; it is checked against the app's module below.
 await import('../../../docs/occasion.js')
 const site = (globalThis as unknown as { libravioOccasion: typeof app }).libravioOccasion
+
+describe('the public pages', () => {
+  afterEach(() => { document.body.innerHTML = '' })
+
+  it('thePublicPagesOwlFallsBackToThePlainOne', async () => {
+    document.body.innerHTML = '<img src="owl-face.webp" alt="" data-seasonal>'
+    const owl = document.querySelector('img')!
+    vi.resetModules()
+    // @ts-expect-error -- as above: a plain script, run again now that the page has an owl.
+    await import('../../../docs/occasion.js')
+    expect(owl.getAttribute('src')).toBe(`owl-face-${app.currentOccasion()}.webp`)
+    owl.dispatchEvent(new Event('error'))
+    expect(owl.getAttribute('src')).toBe('owl-face.webp')
+    // The plain one missing too: left alone, not asked for over and over.
+    owl.setAttribute('src', 'untouched')
+    owl.dispatchEvent(new Event('error'))
+    expect(owl.getAttribute('src')).toBe('untouched')
+  })
+})
 
 // The same table as the Android app's OccasionTest: the apps and the website dress the owl on the same days.
 describe.each([['webapp', app], ['website', site]])('the occasion (%s)', (_, o) => {

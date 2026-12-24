@@ -2,8 +2,7 @@ import { act, fireEvent, render } from '@testing-library/react'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { seasonalOwlSvg } from '../brand/occasion'
-import { svgUrl } from '../brand/owl'
+import { owlSrc } from '../brand/owl'
 import { LaunchIntro } from './LaunchIntro'
 
 beforeEach(() => vi.useFakeTimers())
@@ -31,8 +30,16 @@ describe('LaunchIntro', () => {
 
   it('theOwlDressesForTheDayAndGreets', () => {
     const { container } = render(<LaunchIntro reducedMotion={false} occasion="christmas" />)
-    expect(container.querySelector('img.launch-intro__owl')).toHaveAttribute('src', svgUrl(seasonalOwlSvg('christmas')))
+    expect(container.querySelector('img.launch-intro__owl')).toHaveAttribute('src', owlSrc('face', 'christmas'))
     expect(container.querySelector('.launch-intro__greeting')).toHaveTextContent('Merry Christmas, happy reading')
+  })
+
+  it('theOwlKeepsItsPlaceWhileItLoads', () => {
+    // The owl is a file now: on a slow connection the name must not jump when it arrives.
+    const css = readFileSync(resolve(process.cwd(), 'src/theme.css'), 'utf8')
+    const style = /\.launch-intro__owl \{([^}]*)\}/.exec(css)?.[1] ?? ''
+    expect(style).toMatch(/(^|[ ;])width: 2em;/)
+    expect(style).toMatch(/(^|[ ;])height: 2em;/)
   })
 
   it('aTapOrAKeySkipsIt', () => {

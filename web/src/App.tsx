@@ -60,8 +60,8 @@ import type { ChallengeFocus } from './year/activityCards'
 import { InstallHint } from './pwa/InstallHint'
 import { brainshelfPages, lazyScreens } from './brainshelf/routes'
 import { APP_NAME } from './appName'
-import { currentOccasion, seasonalOwlSvg } from './brand/occasion'
-import { svgUrl } from './brand/owl'
+import { currentOccasion } from './brand/occasion'
+import { OwlPicture } from './brand/OwlPicture'
 import { keepCovers } from './covers/keepCovers'
 
 // The import and tidy pages (with the ZIP reader and the import code) load when first opened.
@@ -187,7 +187,7 @@ function Shell() {
       {store && (
         <header className={phone ? 'app-bar' : 'app-bar app-bar--wide'}>
           <div className="brand">
-            <img src={svgUrl(seasonalOwlSvg(currentOccasion()))} alt="" width={32} height={32} />
+            <OwlPicture kind="face" occasion={currentOccasion()} size={32} />
             <span className="wordmark">{APP_NAME}</span>
           </div>
           {!phone && (

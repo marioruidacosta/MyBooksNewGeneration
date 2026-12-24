@@ -1,16 +1,14 @@
-import { OWL_FACE_SEASONAL_SVG, OWL_READING_SEASONAL_SVG } from './owl'
-
 /**
  * What the owl dresses for: special days first (Portugal's holidays only in Portugal), else the season. The same rule as the Android app's Occasion.kt and
  * the website's docs/occasion.js (their tests share one table of dates).
  */
-export type Occasion = keyof typeof OWL_FACE_SEASONAL_SVG
-
-export const OCCASIONS: readonly Occasion[] = [
+export const OCCASIONS = [
   'christmas', 'three-kings', 'carnival', 'easter', 'winter', 'spring', 'summer', 'autumn', 'new-year', 'freedom-day',
   'workers-day', 'corpus-christi', 'portugal-day', 'assumption', 'republic-day', 'all-saints', 'restoration-day',
   'immaculate-conception',
-]
+] as const
+
+export type Occasion = (typeof OCCASIONS)[number]
 
 /** The line under the launch intro. */
 export const GREETING: Record<Occasion, string> = {
@@ -106,9 +104,3 @@ export function currentOccasion(now: Date = new Date()): Occasion {
   }
   return occasionOn(now, isSouthernTimeZone(zone), isPortugueseTimeZone(zone))
 }
-
-/** The owl's face dressed for [occasion]. */
-export const seasonalOwlSvg = (occasion: Occasion): string => OWL_FACE_SEASONAL_SVG[occasion]
-
-/** The reading owl, with its book, dressed for [occasion]: sign-in. */
-export const seasonalReadingOwlSvg = (occasion: Occasion): string => OWL_READING_SEASONAL_SVG[occasion]

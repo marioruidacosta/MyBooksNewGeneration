@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { APP_NAME } from '../appName'
-import { currentOccasion, GREETING, seasonalOwlSvg, type Occasion } from '../brand/occasion'
-import { svgUrl } from '../brand/owl'
+import { currentOccasion, GREETING, type Occasion } from '../brand/occasion'
+import { OwlPicture } from '../brand/OwlPicture'
 import { prefersReducedMotion } from '../ui/motion'
 
 /** How long the owl, the name and the shelf line take before the intro fades, and the fade. */
@@ -48,7 +48,7 @@ export function LaunchIntro({ reducedMotion = prefersReducedMotion(), occasion =
     >
       <div className="launch-intro__inner">
         <span className="launch-intro__row">
-          <img className="launch-intro__owl" src={svgUrl(seasonalOwlSvg(occasion))} alt="" />
+          <OwlPicture kind="face" occasion={occasion} className="launch-intro__owl" />
           <span className="wordmark launch-intro__word">
             <span>{APP_NAME}</span>
           </span>

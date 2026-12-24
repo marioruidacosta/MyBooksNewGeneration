@@ -33,9 +33,10 @@ for (const f of a.filter((f) => b.includes(f))) if (!same(join(outs[0], f), join
 const sw = readFileSync(join(outs[0], 'sw.js'), 'utf8')
 const precached = [...sw.matchAll(/url:"([^"]+)"/g)].map((m) => m[1])
 // What must and must not be in the precache list (sw.js is the one place that says).
-for (const f of ['index.html', 'icon-192.png']) if (!precached.includes(f)) problems.push(`not precached: ${f}`)
+for (const f of ['index.html', 'icon-192.png', 'owl/face.webp', 'owl/reading.webp']) if (!precached.includes(f)) problems.push(`not precached: ${f}`)
 for (const url of precached) {
   if (/\.map$|\.json$|supabase\.co/.test(url)) problems.push(`should not be precached: ${url}`)
+  if (/^owl\/.*-/.test(url)) problems.push(`an outfit is fetched only on its day: ${url}`)
   if (/literata-(cyrillic|greek|vietnamese)/.test(url)) problems.push(`font subset not needed: ${url}`)
 }
 

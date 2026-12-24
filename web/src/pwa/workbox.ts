@@ -3,7 +3,7 @@ import type { GenerateSWOptions } from 'workbox-build'
 /**
  * What the service worker keeps (vite.config.ts hands this to vite-plugin-pwa, which has Workbox write sw.js).
  *
- * Kept: the built app shell, so the site opens with no connection, the public book-news files, and the public covers
+ * Kept: the built app shell, so the site opens with no connection, the day's owl, the public book-news files, and the public covers
  * of the three book databases (the library's, and a few of other books'; they hold nothing private, and the National Library's server forbids the browser's own
  * cache, so each one was downloaded again every time).
  * Never kept: anything from Supabase (rows, sign-in, Edge Functions, signed cover addresses), or any other
@@ -15,6 +15,9 @@ export const workboxOptions = {
   // Vietnamese are fetched by a page that needs them). No source maps, no json, nothing by default.
   globPatterns: [
     '**/*.{html,js,css,png,svg}',
+    // The plain owls: what shows when an outfit can't be fetched. The outfits are kept as they are shown (below).
+    'owl/face.webp',
+    'owl/reading.webp',
     '**/literata-latin-wght-*.woff2',
     '**/literata-latin-ext-wght-*.woff2',
   ],
@@ -66,6 +69,17 @@ export const workboxOptions = {
         cacheName: 'mybooks-public-covers',
         expiration: { maxEntries: 500, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true },
         cacheableResponse: { statuses: [0, 200] },
+      },
+    },
+    {
+      // The day's owl, once it has been shown: from the next visit it is there at once, and offline too.
+      urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
+        sameOrigin && /^\/MyBooksNewGeneration\/app\/owl\/[a-z-]+\.webp$/.test(url.pathname),
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'mybooks-owls',
+        expiration: { maxEntries: 8 },
+        cacheableResponse: { statuses: [200] },
       },
     },
   ],

@@ -63,6 +63,15 @@ jobs:
           bash .github/scripts/annotate.sh xcodebuild -project iosApp/MyBooks.xcodeproj -scheme MyBooks -configuration Debug \
             -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 
+      - name: The app holds the owl's pictures
+        # Compose crashes when a picture is missing from the app, and no test above would notice.
+        run: |
+          set -euo pipefail
+          for owl in owl_face owl_title_winter owl_reading_christmas; do
+            find ~/Library/Developer/Xcode/DerivedData -path '*.app/compose-resources/*' -name "$owl.webp" | grep . \
+              || { echo "::error::$owl.webp is not in the built app"; exit 1; }
+          done
+
       - name: Archive and upload to TestFlight
         if: env.ASC_KEY_ID != '' && github.event_name != 'pull_request'
         run: |
