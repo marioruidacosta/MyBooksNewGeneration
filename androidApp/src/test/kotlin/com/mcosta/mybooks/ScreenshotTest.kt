@@ -6,6 +6,9 @@ import android.os.Looper
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -14,8 +17,10 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
@@ -91,10 +96,16 @@ import com.mcosta.mybooks.ui.home.HomeViewModel
 import com.mcosta.mybooks.ui.library.LibraryScreen
 import com.mcosta.mybooks.ui.library.LibraryViewModel
 import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.domain.Occasion
+import com.mcosta.mybooks.ui.components.LAUNCH_INTRO_TAG
+import com.mcosta.mybooks.ui.components.LaunchIntro
+import com.mcosta.mybooks.ui.components.OWL_MASCOT_TAG
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import com.mcosta.mybooks.ui.social.KeepLibraryCard
 import com.mcosta.mybooks.sync.SignOutCheck
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import com.mcosta.mybooks.ui.social.SyncInfo
 import com.mcosta.mybooks.ui.social.SyncStatusSection
@@ -759,6 +770,48 @@ class ScreenshotTest {
         }
     }
 
+    /** The owls: the opening on Christmas Day, an empty shelf and no quotes, one above the other. */
+    private fun owls(dark: Boolean, look: Look) {
+        if (dark) RuntimeEnvironment.setQualifiers("+night")
+        val shelf = LibraryViewModel(repo, null, ReadingStatus.READ)
+        val quotes = com.mcosta.mybooks.ui.quotes.QuotesViewModel(QuoteRepository(db.quoteDao(), clock = { 0L }), repo)
+        val opening = mutableStateOf(false)
+        compose.setContent {
+            CompositionLocalProvider(LocalPlatformServices provides services) {
+                MyBooksTheme(look) {
+                    Column {
+                        Box(Modifier.weight(1f)) {
+                            if (opening.value) LaunchIntro(reduceMotion = false, occasion = Occasion.CHRISTMAS) {}
+                        }
+                        Box(Modifier.weight(1f)) { LibraryScreen(shelf, title = "Read", onOpenBook = {}) }
+                        Box(Modifier.weight(1f)) { com.mcosta.mybooks.ui.quotes.QuotesScreen(quotes, onOpenBook = {}) }
+                    }
+                }
+            }
+        }
+        compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            compose.onAllNodesWithTag(OWL_MASCOT_TAG).fetchSemanticsNodes().size == 2
+        }
+        // The opening fades by itself, so stop the clock while it shows.
+        compose.mainClock.autoAdvance = false
+        compose.runOnUiThread { opening.value = true }
+        // With the clock stopped, the change must be announced by hand.
+        Snapshot.sendApplyNotifications()
+        compose.mainClock.advanceTimeBy(1_800)
+        compose.onNodeWithTag(LAUNCH_INTRO_TAG).assertExists()
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(out, "owls-${look.name.lowercase()}-${if (dark) "dark" else "light"}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Config(qualifiers = TALL) @Test fun owlsPaper() = owls(dark = false, look = Look.PAPER)
+    @Config(qualifiers = TALL) @Test fun owlsPaperDark() = owls(dark = true, look = Look.PAPER)
+    @Config(qualifiers = TALL) @Test fun owlsNight() = owls(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun owlsClassic() = owls(dark = false, look = Look.CLASSIC)
+    @Config(qualifiers = TALL) @Test fun owlsClassicDark() = owls(dark = false, look = Look.CLASSIC_DARK)
+    @Config(qualifiers = TALL) @Test fun owlsSepia() = owls(dark = false, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun owlsInk() = owls(dark = false, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun owlsOcean() = owls(dark = false, look = Look.OCEAN)
     @Config(qualifiers = TALL) @Test fun signInLight() = signIn(dark = false)
     @Config(qualifiers = TALL) @Test fun signInDark() = signIn(dark = true)
     @Config(qualifiers = TALL) @Test fun homeLight() = home(dark = false)
