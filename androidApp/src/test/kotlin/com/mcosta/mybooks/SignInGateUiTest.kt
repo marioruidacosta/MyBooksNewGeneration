@@ -2,6 +2,8 @@ package com.mcosta.mybooks
 
 import android.content.Context
 import android.os.Looper
+import android.provider.Settings as PhoneSettings
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,7 +15,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.mcosta.mybooks.ui.components.LAUNCH_INTRO_TAG
+import com.mcosta.mybooks.ui.components.LaunchIntroShown
+import com.mcosta.mybooks.ui.components.LocalOwlClips
 import com.mcosta.mybooks.ui.components.OWL_MASCOT_TAG
+import com.mcosta.mybooks.ui.components.START_QUOTE_TAG
 import com.mcosta.mybooks.ui.social.SIGN_IN_SPINES_TAG
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
@@ -155,6 +161,54 @@ class SignInGateUiTest {
         waitFor { shown("We sent a new code") }
         compose.onNodeWithText("Use another email").performScrollTo().performClick()
         waitFor { shown("New here?") }
+    }
+
+    /** The app signed out, writing down in [asked] the owl's clips it asks for. */
+    private fun showSignIn(asked: MutableList<String>, showIntro: Boolean = false) {
+        val container = container()
+        compose.setContent {
+            CompositionLocalProvider(LocalOwlClips provides { asked += it; null }) { App(container, services, showIntro = showIntro) }
+        }
+    }
+
+    /** "turn" for files/owl/turn-winter.webp. */
+    private fun moves(asked: List<String>) = asked.map { it.substringAfterLast('/').substringBefore('.').substringBefore('-') }
+
+    @Test
+    fun withAnimationsOffTheOwlAtSignInStaysStill() {
+        val scale = PhoneSettings.Global.ANIMATOR_DURATION_SCALE
+        val asked = mutableListOf<String>()
+        PhoneSettings.Global.putFloat(context.contentResolver, scale, 0f)
+        try {
+            showSignIn(asked)
+            waitFor { signInShown() }
+            repeat(10) { idle() }
+            compose.waitForIdle()
+            assertEquals(emptyList<String>(), asked)
+        } finally {
+            PhoneSettings.Global.putFloat(context.contentResolver, scale, 1f)
+        }
+    }
+
+    @Test
+    fun theOwlAtSignInWaitsForTheOpeningToGo() {
+        val asked = mutableListOf<String>()
+        val shown = LaunchIntroShown.value
+        LaunchIntroShown.value = false
+        try {
+            showSignIn(asked, showIntro = true)
+            waitFor { signInShown() && asked.isNotEmpty() }
+            // The opening leaves by itself; the quote after it stays until a tap.
+            waitFor { compose.onAllNodesWithTag(LAUNCH_INTRO_TAG).fetchSemanticsNodes().isEmpty() }
+            // Only the opening's own owl has moved: behind the quote, nobody would see the other.
+            assertEquals(listOf("turn"), moves(asked))
+
+            compose.onNodeWithTag(START_QUOTE_TAG).performClick()
+            waitFor { asked.size > 1 }
+            assertEquals(listOf("turn", "page"), moves(asked))
+        } finally {
+            LaunchIntroShown.value = shown
+        }
     }
 
     @Test

@@ -33,12 +33,12 @@ fun owlPainter(owl: Owl, occasion: Occasion? = null): Painter =
     painterResource(Res.allDrawableResources.getValue(owlFile(owl, occasion?.id)))
 
 /**
- * The reading owl, Libravio's mascot, above an empty screen's words; dressed for [occasion] when given (sign-in).
- * Decoration only: screen readers skip it.
+ * The reading owl, Libravio's mascot, above an empty screen's words; dressed for [occasion] when given (sign-in). It
+ * turns a page and blinks, three times. Decoration only: screen readers skip it.
  */
 @Composable
 fun OwlMascot(modifier: Modifier = Modifier, occasion: Occasion? = null) {
-    Image(owlPainter(Owl.READING, occasion), contentDescription = null, modifier = modifier.size(96.dp).testTag(OWL_MASCOT_TAG))
+    MovingOwl(OwlMove.PAGE, modifier.size(96.dp).testTag(OWL_MASCOT_TAG), occasion)
 }
 
 /** The owl's face, dressed for the day, left of the app's name in the top bar. Decoration only: screen readers skip it. */

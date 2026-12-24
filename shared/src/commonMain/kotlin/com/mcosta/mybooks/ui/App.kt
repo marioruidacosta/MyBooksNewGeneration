@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import com.mcosta.mybooks.ui.components.Opening
 import com.mcosta.mybooks.ui.components.LaunchIntroShown
+import com.mcosta.mybooks.ui.components.LocalOwlsHidden
 import com.mcosta.mybooks.ui.components.LocalReduceMotion
 import com.mcosta.mybooks.ui.components.rememberReduceMotion
 import androidx.compose.runtime.DisposableEffect
@@ -51,32 +52,34 @@ fun App(
         if (container.sync != null) container.applicationScope.launch { container.syncNow() }
     }
     MyBooksTheme(look) {
-        // No account, no app: the sign-in screen alone. A screen to open waits behind it until signed in.
-        SignInGate(container) {
-            // A switch rebuilds every screen and view model against the new library; nothing of the old one stays.
-            key(space) {
-                val shown = remember(space) { ShownLibrary(container.libraries, space) }
-                // A switch got there first: the next composition shows the new library.
-                if (shown.hold != null) {
-                    val spaceOwner = remember(space) { LibraryViewModels() }
-                    DisposableEffect(spaceOwner) { onDispose { spaceOwner.viewModelStore.clear() } }
-                    CompositionLocalProvider(
-                        LocalViewModelStoreOwner provides spaceOwner,
-                        LocalCoverStore provides space.coverStore,
-                        LocalPlatformServices provides services,
-                        LocalReduceMotion provides rememberReduceMotion(),
-                    ) {
-                        MyBooksNavHost(container, openRoute, onOpened = onOpened)
-                    }
-                }
-            }
-        }
+        val reduceMotion = rememberReduceMotion()
         // Over everything, once per start of the app: turning the phone or coming back from the background doesn't
         // show it again.
         // The intro, then a writer's quote; the intro counts as shown once the quote has gone.
         var opening by remember { mutableStateOf(showIntro && !LaunchIntroShown.value) }
+        CompositionLocalProvider(LocalReduceMotion provides reduceMotion, LocalOwlsHidden provides opening) {
+            // No account, no app: the sign-in screen alone. A screen to open waits behind it until signed in.
+            SignInGate(container) {
+                // A switch rebuilds every screen and view model against the new library; nothing of the old one stays.
+                key(space) {
+                    val shown = remember(space) { ShownLibrary(container.libraries, space) }
+                    // A switch got there first: the next composition shows the new library.
+                    if (shown.hold != null) {
+                        val spaceOwner = remember(space) { LibraryViewModels() }
+                        DisposableEffect(spaceOwner) { onDispose { spaceOwner.viewModelStore.clear() } }
+                        CompositionLocalProvider(
+                            LocalViewModelStoreOwner provides spaceOwner,
+                            LocalCoverStore provides space.coverStore,
+                            LocalPlatformServices provides services,
+                        ) {
+                            MyBooksNavHost(container, openRoute, onOpened = onOpened)
+                        }
+                    }
+                }
+            }
+        }
         if (opening) {
-            Opening(show = true, container.startQuotes, rememberReduceMotion(), container.applicationScope) {
+            Opening(show = true, container.startQuotes, reduceMotion, container.applicationScope) {
                 LaunchIntroShown.value = true
                 opening = false
             }

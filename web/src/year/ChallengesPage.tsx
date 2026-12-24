@@ -1,5 +1,6 @@
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Dialog } from '../community/ui'
+import { OwlPicture } from '../brand/OwlPicture'
 import { CoverImage } from '../covers/CoverImage'
 import type { LibraryStore } from '../sync/store'
 import { countText, goalProblem, pace, paceText, percent, readIn, readWithoutDate, type ChallengeProgress } from './challenge'
@@ -28,6 +29,9 @@ type Props = {
 
 /** What the goal dialog is doing: a new challenge asks for the year too. */
 type Editing = { year: number; goal: number | null; isNew: boolean }
+
+/** The owl beside "Challenge complete!": it hops once when the page opens. */
+const DoneOwl = () => <OwlPicture kind="face" move="hop" size={64} className="challenge-card__owl" />
 
 /** A new challenge is for a year or between two dates. */
 function KindChoice({ dates, onChange }: { dates: boolean; onChange: (dates: boolean) => void }) {
@@ -273,7 +277,10 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
             <span style={{ width: `${percent(focusedRead)}%` }} />
           </div>
           <p className="challenge-card__pace">
-            <span>{datesText(focused)} · {datedPaceText(focused, datedPace(focused, focusedRead.read, date))}</span>
+            <span>
+              {datedPace(focused, focusedRead.read, date).kind === 'complete' && <DoneOwl key={focused.id} />}
+              <span>{datesText(focused)} · {datedPaceText(focused, datedPace(focused, focusedRead.read, date))}</span>
+            </span>
             <span>{percent(focusedRead)}%</span>
           </p>
           <button type="button" aria-label={`Edit ${focused.name}`} onClick={() => setEditingDates(focused)}>
@@ -297,7 +304,10 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
               <span style={{ width: `${percent(current)}%` }} />
             </div>
             <p className="challenge-card__pace">
-              <span>{paceText(pace(current, date))}</span>
+              <span>
+                {pace(current, date).kind === 'complete' && <DoneOwl key={shownYear} />}
+                <span>{paceText(pace(current, date))}</span>
+              </span>
               <span>{percent(current)}%</span>
             </p>
             <button type="button" aria-label={`Edit ${shownYear} goal`} onClick={() => setEditing({ year: shownYear, goal: current.goal, isNew: false })}>

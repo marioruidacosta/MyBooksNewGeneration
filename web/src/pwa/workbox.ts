@@ -72,13 +72,14 @@ export const workboxOptions = {
       },
     },
     {
-      // The day's owl, once it has been shown: from the next visit it is there at once, and offline too.
+      // The day's owl and its movements, once shown: from the next visit it is there at once, and offline too.
       urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
         sameOrigin && /^\/MyBooksNewGeneration\/app\/owl\/[a-z-]+\.webp$/.test(url.pathname),
       handler: 'StaleWhileRevalidate',
       options: {
         cacheName: 'mybooks-owls',
-        expiration: { maxEntries: 8 },
+        // The day's two owls and their clips, the plain ones and theirs, the hop, and a few of the day before.
+        expiration: { maxEntries: 12 },
         cacheableResponse: { statuses: [200] },
       },
     },

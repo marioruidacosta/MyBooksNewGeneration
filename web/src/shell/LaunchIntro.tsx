@@ -10,9 +10,9 @@ const BRIEF_MS = 500
 const FADE_MS = 350
 
 /**
- * Opening the app: the owl (dressed for the day) appears, the name rises in beside it, a shelf line draws under them
- * with the day's greeting, then it all fades into the app. A tap or a key skips it; with reduced motion it all just
- * shows briefly.
+ * Opening the app: the owl (dressed for the day) appears, looks around and blinks while the name rises in beside it, a
+ * shelf line draws under them with the day's greeting, then it all fades into the app. A tap or a key skips it; with
+ * reduced motion it all just shows briefly.
  */
 export function LaunchIntro({ reducedMotion = prefersReducedMotion(), occasion = currentOccasion(), onGone }: {
   reducedMotion?: boolean
@@ -48,7 +48,7 @@ export function LaunchIntro({ reducedMotion = prefersReducedMotion(), occasion =
     >
       <div className="launch-intro__inner">
         <span className="launch-intro__row">
-          <OwlPicture kind="face" occasion={occasion} className="launch-intro__owl" />
+          <OwlPicture kind="face" occasion={occasion} className="launch-intro__owl" move="turn" reducedMotion={reducedMotion} />
           <span className="wordmark launch-intro__word">
             <span>{APP_NAME}</span>
           </span>

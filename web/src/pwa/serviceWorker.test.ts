@@ -95,9 +95,11 @@ describe('the service worker', () => {
     expect(owls).toEqual(['owl/face.webp', 'owl/reading.webp'])
     expect(matches(`${ORIGIN}/MyBooksNewGeneration/app/owl/face-winter.webp`)).toBe(true)
     expect(matches('https://example.com/MyBooksNewGeneration/app/owl/face-winter.webp')).toBe(false)
+    // Its movements too: two pictures and two clips dressed for the day, the plain ones and the hop, and a few to spare.
+    expect(matches(`${ORIGIN}/MyBooksNewGeneration/app/owl/turn-winter.webp`)).toBe(true)
     const rule = workboxOptions.runtimeCaching[3]
     expect(rule.handler).toBe('StaleWhileRevalidate')
-    expect(rule.options.expiration.maxEntries).toBe(8)
+    expect(rule.options.expiration.maxEntries).toBe(12)
     expect(rule.options.cacheableResponse.statuses).toEqual([200])
   })
 

@@ -1,7 +1,9 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { clipSrc } from '../brand/owlClips'
+import { stubClips } from '../brand/stubClips'
 import type { SyncApi } from '../sync/api'
 import { rowKey } from '../sync/api'
 import type { Book } from '../sync/model'
@@ -51,6 +53,43 @@ describe('reading challenges', () => {
     expect(screen.getByText('27 of 30 books')).toBeInTheDocument()
     expect(screen.getByText('2 books ahead of schedule')).toBeInTheDocument()
     expect(screen.getByRole('progressbar', { name: '2026 challenge progress' })).toHaveAttribute('aria-valuenow', '90')
+  })
+
+  const owl = () => document.querySelector('img.challenge-card__owl')
+
+  it('aCompletedChallengeShowsTheOwl', () => {
+    store.create(book('a', { dateRead: day(2026, 10, 20) }))
+    store.create(book('b', { dateRead: day(2025, 6, 1) }))
+    store.edit('challenges', '2026', { goal: 1 })
+    store.edit('challenges', '2025', { goal: 1 })
+    store.setPref(`${CHALLENGE_PREFIX}x`, JSON.stringify({ name: 'Autumn', goal: 1, start: '2026-10-01', end: '2026-11-30' }))
+    // This year's, one with dates, and an archived one.
+    for (const focus of [undefined, { challenge: 'x' }, { year: 2025 }]) {
+      show(vi.fn(), vi.fn(), focus)
+      expect(owl(), JSON.stringify(focus)).toHaveAttribute('alt', '')
+      expect(owl()!.closest('p')).toHaveTextContent('Challenge complete!')
+      cleanup()
+    }
+  })
+
+  it('theOwlComesAndGoesWithTheGoal', () => {
+    const asked = stubClips()
+    try {
+      store.create(book('a', { dateRead: day(2026, 10, 20) }))
+      store.edit('challenges', '2026', { goal: 2 })
+      show()
+      expect(owl()).toBeNull()
+      expect(asked).toEqual([])
+      // The goal is changed while the page is open: reached, it hops; raised again, it goes.
+      act(() => store.edit('challenges', '2026', { goal: 1 }))
+      expect(owl()).not.toBeNull()
+      expect(asked.map((i) => i.src)).toEqual([clipSrc('hop')])
+      act(() => store.edit('challenges', '2026', { goal: 2 }))
+      expect(owl()).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
   })
 
   it('withoutAGoalItOffersToSetOne', async () => {

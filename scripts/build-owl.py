@@ -209,6 +209,7 @@ def check():
         with open(pictures.MANIFEST, encoding='utf-8') as f:
             manifest = json.load(f)
     problems += pictures.problems(ROOT, pictures.PICTURES, manifest)
+    problems += pictures.clip_problems(ROOT, pictures.CLIPS, pictures.PLAYERS, manifest)
     for p in problems:
         print(p)
     if problems:
