@@ -1,5 +1,6 @@
 {
- "model": "b686846e3bd0a59c1e1b4f95f12207fcf4001e718717c040a48f0b02a4902b61",
+ "clips": {},
+ "model": "6de181b52f726872ac2884b8877a849f165ef1ff7449f7df284758cf2726b565",
  "pictures": {
   "androidApp/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp": {
    "edge": 100,

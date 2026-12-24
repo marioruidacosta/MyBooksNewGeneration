@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { OUTFITS } from './outfits.js'
 
-// The owl, Libravio's mascot, in 3D. scripts/draw-owl.py makes every picture from it; nothing here ships in an app.
+// The owl, Libravio's mascot, in 3D. scripts/draw-owl.py makes every picture from it, and clips.js its movements; nothing here ships in an app.
 // Same shapes and colours as the flat drawing, art/owl/owl.py: 100 drawing units = 1, centre (256, 280), y up.
 export const C = { brown: '#8B5A44', dark: '#7A5C2E', cream: '#F4E3C8', eye: '#FFFAF0', ink: '#1E1B16', gold: '#C99A2E', paper: '#FBF7F0', teal: '#1F5F5B' }
 export const X = (x) => (x - 256) / 100
@@ -11,7 +11,8 @@ export const R = { x: 1.6, y: 1.7, z: 1.38 } // the body
 /** How far forward the body reaches at (x, y). */
 export const bodyZ = (x, y) => R.z * Math.sqrt(Math.max(0, 1 - (x / R.x) ** 2 - (y / R.y) ** 2))
 export const mat = (color, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.45, ...o })
-const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
+/** 0 up to [a], 1 from [b] on, and an even curve in between. */
+export const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t) }
 
 export function mesh(geo, m, parent) {
   const o = new THREE.Mesh(geo, m)
@@ -112,6 +113,43 @@ export function pose(owl, { yaw = 0, tilt = 0, nod = 0, lift = 0, squash = 1, sh
   }
 }
 
+// The book's right-hand page seen from its foot, from the spine to the outer edge; the left one mirrors it.
+const PAGE = [[0, 0.1], [0.14, 0.34], [0.6, 0.3], [1.27, 0.17]]
+const PAGE_LONG = 0.94
+
+/** The page that turns: a sheet as large as the book's own, hidden until [turnPage]. */
+function loosePage(g) {
+  const sheet = mesh(new THREE.PlaneGeometry(1, PAGE_LONG, 32, 1), mat(C.paper, { roughness: 0.85, clearcoat: 0, side: THREE.DoubleSide }), g)
+  sheet.geometry.rotateX(-Math.PI / 2)
+  sheet.visible = false
+  return sheet
+}
+
+/** Turns a page of the reading owl's book: [t] from 0, flat on the right, to 1, flat on the left; null hides it. */
+export function turnPage(root, t) {
+  const sheet = root.userData.page
+  sheet.visible = t !== null
+  if (t === null) return
+  const p = sheet.geometry.attributes.position
+  const n = sheet.geometry.parameters.widthSegments
+  const flat = new THREE.CubicBezierCurve(...PAGE.map(([x, y]) => new THREE.Vector2(x, y))).getSpacedPoints(n)
+  let x = 0, y = PAGE[0][1] + 0.02
+  for (let i = 0; i <= n; i++) {
+    if (i > 0) {
+      const step = flat[i].clone().sub(flat[i - 1])
+      const right = Math.atan2(step.y, step.x)
+      // The outer edge is behind the spine, most of all halfway: that bends the page.
+      const s = Math.min(1, Math.max(0, t + 0.2 * Math.sin(Math.PI * t) * (1 - 2 * i / n)))
+      const angle = right + (Math.PI - 2 * right) * s
+      x += step.length() * Math.cos(angle)
+      y += step.length() * Math.sin(angle)
+    }
+    for (const row of [0, n + 1]) p.setXY(row + i, x, y)
+  }
+  p.needsUpdate = true
+  sheet.geometry.computeVertexNormals()
+}
+
 /** The open book the reading owl holds: covers, and two blocks of curved pages, tilted to face the reader. */
 function book(parent) {
   const g = new THREE.Group()
@@ -124,11 +162,11 @@ function book(parent) {
     // Seen from the page's foot: the pages rise from the spine, then fall to the outer edge.
     const pages = new THREE.Shape()
     pages.moveTo(0, 0)
-    pages.lineTo(0, 0.1)
-    pages.bezierCurveTo(side * 0.14, 0.34, side * 0.6, 0.3, side * 1.27, 0.17)
+    pages.lineTo(...PAGE[0])
+    pages.bezierCurveTo(...PAGE.slice(1).flatMap(([x, y]) => [side * x, y]))
     pages.lineTo(side * 1.29, 0.04)
     pages.lineTo(0, 0)
-    along(pages, 0.94, mat(side < 0 ? C.paper : '#F1EBE1', { roughness: 0.85, clearcoat: 0 }), 0.012)
+    along(pages, PAGE_LONG, mat(side < 0 ? C.paper : '#F1EBE1', { roughness: 0.85, clearcoat: 0 }), 0.012)
     const cover = new THREE.Shape()
     cover.moveTo(0, -0.07)
     cover.lineTo(side * 1.38, -0.02)
@@ -140,6 +178,7 @@ function book(parent) {
   g.rotation.x = rad(44)
   g.scale.setScalar(0.95)
   parent.add(g)
+  return loosePage(g)
 }
 
 /** A wing, from the shoulder down to the book's edge. */
@@ -177,12 +216,13 @@ export function makeOwl({ reading = false, outfit = null } = {}) {
   const beak = mesh(new THREE.LatheGeometry(pts, 40), mat(C.gold, { roughness: 0.35, clearcoat: 0.6 }), head)
   beak.position.set(0, Y(287), bodyZ(0, Y(287)))
   beak.rotation.x = Math.PI * 0.76
+  owl.userData.beak = beak
   if (reading) {
     // As READING_OWL in owl.py: at 0.9 of its size, its centre at y 262.
     place.scale.setScalar(0.9)
     place.position.y = Y(262)
     wing(owl, -1); wing(owl, 1)
-    book(root)
+    root.userData.page = book(root)
   }
   if (outfit) {
     const wears = OUTFITS[outfit]
@@ -239,7 +279,7 @@ function stage(size) {
 const VIEW = { y: 0.24, dist: 13.9 }
 
 /** Where the owl is in a drawn picture, in shares of its size: its centre, its reach from there, its gap to the border in px. */
-function measure(g, size, cx = 0.5, cy = 0.5) {
+export function measure(g, size, cx = 0.5, cy = 0.5) {
   const { data } = g.getImageData(0, 0, size, size)
   let left = size, right = -1, top = size, bottom = -1, reach = 0
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
@@ -256,8 +296,8 @@ function measure(g, size, cx = 0.5, cy = 0.5) {
 // How far the owl reaches from the icon's centre: a little inside what launchers may crop (pictures.py, SAFE_REACH).
 const ICON_REACH = { adaptive: 32 / 108, maskable: 0.388 }
 
-/** One picture (pictures.py says what each field means): its bytes, and where the owl is in it. */
-export async function picture({ owl, outfit, size, kind }) {
+/** An owl on its stage: [draw] draws it as it is now on the canvas behind [g], [size] px wide. [close] when done. */
+export function show({ owl, outfit, size }) {
   const { scene, camera, key } = stage(size * 2)
   const model = makeOwl({ reading: owl === 'reading', outfit })
   scene.add(model)
@@ -270,6 +310,19 @@ export async function picture({ owl, outfit, size, kind }) {
     g.clearRect(0, 0, size, size)
     g.drawImage(renderer.domElement, 0, 0, size, size)
   }
+  const close = () => {
+    model.traverse((o) => { if (o.geometry !== bodyShape) o.geometry?.dispose(); o.material?.dispose() })
+    key.shadow.map?.dispose()
+  }
+  return { model, camera, g, draw, close }
+}
+
+/** The canvas behind [g] as a WebP file. */
+export const webp = (g, quality) => new Promise((done) => g.canvas.toBlob(done, 'image/webp', quality))
+
+/** One picture (pictures.py says what each field means): its bytes, and where the owl is in it. */
+export async function picture({ owl, outfit, size, kind }) {
+  const { camera, g, draw, close } = show({ owl, outfit, size })
   draw()
   let at = measure(g, size)
   if (kind !== 'clear') {
@@ -282,10 +335,9 @@ export async function picture({ owl, outfit, size, kind }) {
     draw()
     at = measure(g, size)
   }
-  model.traverse((o) => { if (o.geometry !== bodyShape) o.geometry?.dispose(); o.material?.dispose() })
-  key.shadow.map?.dispose()
+  close()
   const where = { reach: at.reach, edge: at.edge }
-  if (kind === 'clear' || kind === 'adaptive') return { blob: await new Promise((done) => out.toBlob(done, 'image/webp', 0.92)), ...where }
+  if (kind === 'clear' || kind === 'adaptive') return { blob: await webp(g, 0.92), ...where }
   g.globalCompositeOperation = 'destination-over'
   g.fillStyle = C.teal
   g.fillRect(0, 0, size, size)
