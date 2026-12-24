@@ -70,6 +70,16 @@ jobs:
           SUPABASE_URL: ${{ steps.key.outputs.file && secrets.SUPABASE_URL || '' }}
           SUPABASE_ANON_KEY: ${{ steps.key.outputs.file && secrets.SUPABASE_ANON_KEY || '' }}
         run: ./gradlew :androidApp:bundleRelease
+      - name: The app holds the owl's pictures
+        # Compose crashes when a picture is missing from the app, and the tests read the pictures from elsewhere.
+        run: |
+          set -euo pipefail
+          for app in androidApp/build/outputs/apk/debug/*.apk androidApp/build/outputs/bundle/release/*.aab; do
+            files=$(unzip -l "$app")
+            for owl in owl_face owl_title_winter owl_reading_christmas; do
+              grep -q "/$owl.webp" <<< "$files" || { echo "::error::$owl.webp is not in $app"; exit 1; }
+            done
+          done
       - name: Keep the signed bundle
         if: steps.key.outputs.file != ''
         uses: actions/upload-artifact@v4

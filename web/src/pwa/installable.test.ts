@@ -41,8 +41,8 @@ describe('installing on a phone', () => {
       const [w] = icon!.sizes.split('x').map(Number)
       expect(png(icon!.src)).toMatchObject({ width: w, height: w })
     }
-    // Sensible sizes: a handful of KB, not the 1024 px original.
-    expect(png(find('512x512')!.src).bytes).toBeLessThan(60_000)
+    // Sensible sizes: the shaded owl takes about 90 KB; the 1024 px original (250 KB) has no place here.
+    expect(png(find('512x512')!.src).bytes).toBeLessThan(100_000)
   })
 
   it('thePageLinksTheIconsAndManifest', () => {

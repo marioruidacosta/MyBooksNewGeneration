@@ -1,0 +1,6 @@
+{
+  "name": "libravio-owl-3d",
+  "private": true,
+  "description": "Draws the owl's pictures (scripts/draw-owl.py). Never part of an app.",
+  "dependencies": { "three": "0.170.0" }
+}

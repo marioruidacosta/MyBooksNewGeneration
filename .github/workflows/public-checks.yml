@@ -2,7 +2,8 @@ name: Public pages and icon
 
 # Two quick checks that no app test covers: the public pages and the Play texts carry no old name or address
 # (scripts/check-public-pages.py), and the owl's generated files match art/owl/owl.py and fit the icon masks
-# (scripts/build-owl.py --check). Python's standard library only; no browser needed.
+# (scripts/build-owl.py --check): the flat icons, and the pictures of the 3D owl (art/owl/pictures.py). Python's
+# standard library only; no browser needed.
 on:
   pull_request:
   push:
@@ -16,4 +17,6 @@ jobs:
       - name: Public pages
         run: python3 scripts/check-public-pages.py
       - name: The owl's files
-        run: python3 scripts/build-owl.py --check
+        run: |
+          python3 -m unittest discover -s art/owl
+          python3 scripts/build-owl.py --check

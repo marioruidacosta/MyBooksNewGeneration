@@ -35,7 +35,7 @@ describe('the service worker', () => {
     const precache = [...workboxOptions.globPatterns].join(' ')
     expect(precache).not.toMatch(/supabase|json/i)
     // And no catch-all route is left behind by a default.
-    expect(workboxOptions.runtimeCaching as unknown[]).toHaveLength(3)
+    expect(workboxOptions.runtimeCaching as unknown[]).toHaveLength(4)
   })
 
   it('onlyThePublicNewsFilesAreKeptForOffline', () => {
@@ -87,6 +87,18 @@ describe('the service worker', () => {
     expect(matches('http://covers.openlibrary.org/b/id/123-L.jpg')).toBe(false)
     expect(matches('https://covers.openlibrary.org.example.com/b/id/123-L.jpg')).toBe(false)
     expect(matches('https://example.com/books.google.com/x.jpg')).toBe(false)
+  })
+
+  it('keepsThePlainOwlsAndTheDaysOwl', () => {
+    // The plain owls are always there; of the outfits, only the ones shown are fetched, and then kept.
+    const owls = workboxOptions.globPatterns.filter((p) => /owl|webp/.test(p))
+    expect(owls).toEqual(['owl/face.webp', 'owl/reading.webp'])
+    expect(matches(`${ORIGIN}/MyBooksNewGeneration/app/owl/face-winter.webp`)).toBe(true)
+    expect(matches('https://example.com/MyBooksNewGeneration/app/owl/face-winter.webp')).toBe(false)
+    const rule = workboxOptions.runtimeCaching[3]
+    expect(rule.handler).toBe('StaleWhileRevalidate')
+    expect(rule.options.expiration.maxEntries).toBe(8)
+    expect(rule.options.cacheableResponse.statuses).toEqual([200])
   })
 
   it('theAppShellIsPrecachedAndDeepLinksOpenOffline', () => {

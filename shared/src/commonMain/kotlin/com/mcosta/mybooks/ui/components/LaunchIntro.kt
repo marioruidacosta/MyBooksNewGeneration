@@ -135,7 +135,7 @@ fun LaunchIntro(reduceMotion: Boolean, occasion: Occasion = currentOccasion(), o
         Column(Modifier.width(IntrinsicSize.Max)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Image(
-                    occasion.owlFace,
+                    owlPainter(Owl.FACE, occasion),
                     contentDescription = null,
                     modifier = Modifier.size(88.dp).graphicsLayer {
                         val p = owl.value

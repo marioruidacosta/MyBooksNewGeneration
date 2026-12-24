@@ -44,6 +44,8 @@ kotlin {
         namespace = "com.mcosta.mybooks.shared"
         compileSdk = 37
         minSdk = 26
+        // Packs composeResources (the owl's pictures) into the app: without it, showing one crashes.
+        androidResources.enable = true
         withHostTest {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
@@ -72,6 +74,7 @@ kotlin {
             implementation(libs.jb.compose.runtime)
             implementation(libs.jb.compose.foundation)
             implementation(libs.jb.compose.ui)
+            implementation(libs.jb.compose.resources)
             implementation(libs.jb.compose.material3)
             implementation(libs.jb.compose.material.icons)
             implementation(libs.kotlinx.datetime)
@@ -123,6 +126,10 @@ dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)
     add("kspIosSimulatorArm64", libs.room.compiler)
+}
+
+compose.resources {
+    packageOfResClass = "com.mcosta.mybooks.resources"
 }
 
 room {
