@@ -3,10 +3,16 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { owlSrc } from '../brand/owl'
+import { clipSrc } from '../brand/owlClips'
+import { stubClips } from '../brand/stubClips'
 import { LaunchIntro } from './LaunchIntro'
 
 beforeEach(() => vi.useFakeTimers())
-afterEach(() => vi.useRealTimers())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 const after = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
@@ -32,6 +38,15 @@ describe('LaunchIntro', () => {
     const { container } = render(<LaunchIntro reducedMotion={false} occasion="christmas" />)
     expect(container.querySelector('img.launch-intro__owl')).toHaveAttribute('src', owlSrc('face', 'christmas'))
     expect(container.querySelector('.launch-intro__greeting')).toHaveTextContent('Merry Christmas, happy reading')
+  })
+
+  it('theOwlLooksAroundUnlessAnimationsAreOff', () => {
+    const asked = stubClips()
+    render(<LaunchIntro reducedMotion={false} occasion="christmas" />)
+    expect(asked.map((i) => i.src)).toEqual([clipSrc('turn', 'christmas')])
+    asked.length = 0
+    render(<LaunchIntro reducedMotion occasion="christmas" />)
+    expect(asked).toEqual([])
   })
 
   it('theOwlKeepsItsPlaceWhileItLoads', () => {

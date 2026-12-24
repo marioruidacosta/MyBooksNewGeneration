@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { OwlsHidden } from '../brand/owlsHidden'
 import { cachedPortrait, missPortrait, portraitUrl, type PortraitFetch } from '../quotes/daily'
 import type { BookQuote } from '../quotes/quotes'
 import { pickStartQuote } from '../quotes/startQuote'
@@ -87,8 +88,11 @@ export function StartQuote({ quote, reducedMotion = prefersReducedMotion(), fetc
   )
 }
 
-/** Opening the app: the intro, then the quote, which waits under the intro so the intro's fade shows it. */
-export function Opening({ reducedMotion, fetchImpl }: { reducedMotion?: boolean; fetchImpl?: PortraitFetch }) {
+/**
+ * Opening the app ([children]): the intro, then the quote, which waits under the intro so the intro's fade shows it. The
+ * app's owls move once both have gone.
+ */
+export function Opening({ reducedMotion, fetchImpl, children }: { reducedMotion?: boolean; fetchImpl?: PortraitFetch; children?: ReactNode }) {
   const [introGone, setIntroGone] = useState(false)
   const [quoteGone, setQuoteGone] = useState(false)
   // Kept the same across renders: both are timer effects' dependencies, and a new one would restart the timer.
@@ -96,6 +100,7 @@ export function Opening({ reducedMotion, fetchImpl }: { reducedMotion?: boolean;
   const onIntroGone = useCallback(() => setIntroGone(true), [])
   return (
     <>
+      <OwlsHidden.Provider value={!quoteGone}>{children}</OwlsHidden.Provider>
       {!quoteGone && <StartQuote reducedMotion={reducedMotion} fetchImpl={fetchImpl} held={!introGone} onDone={onQuoteDone} />}
       {!introGone && <LaunchIntro reducedMotion={reducedMotion} onGone={onIntroGone} />}
     </>

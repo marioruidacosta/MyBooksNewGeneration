@@ -3,9 +3,12 @@ import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OCCASIONS } from './occasion'
+import { Mascot } from './Mascot'
 import { OwlPicture } from './OwlPicture'
 import { owlSrc } from './owl'
 import { clipSrc } from './owlClips'
+import { OwlsHidden } from './owlsHidden'
+import { type Asked, stubClips } from './stubClips'
 
 const src = (c: HTMLElement) => c.querySelector('img')!.getAttribute('src')
 
@@ -79,13 +82,11 @@ describe('OwlPicture', () => {
 })
 
 describe('the owl that moves', () => {
-  type Asked = { src: string; onload?: (() => void) | null; onerror?: (() => void) | null }
   let asked: Asked[] = []
 
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
-    asked = []
-    vi.stubGlobal('Image', class { src = ''; constructor() { asked.push(this) } })
+    asked = stubClips()
   })
   afterEach(() => {
     vi.useRealTimers()
@@ -94,15 +95,15 @@ describe('the owl that moves', () => {
   })
 
   const after = (ms: number) => act(() => vi.advanceTimersByTime(ms))
-  const arrives = () => act(() => asked.find((i) => /(turn|page|hop)/.test(i.src))!.onload!())
+  const theClip = () => asked.find((i) => /(turn|page|hop)/.test(i.src))!
   const clip = (c: HTMLElement) => c.querySelector('img')!.style.backgroundImage
   const playing = (address: string) => `url("${address}")`
 
-  it('theOwlMovesThenRests', () => {
+  it('theOwlMovesThenRests', async () => {
     const { container } = render(<OwlPicture kind="reading" move="page" />)
     expect(asked.map((i) => i.src)).toEqual([clipSrc('page')])
     expect(clip(container)).toBe('')
-    arrives()
+    await theClip().arrive()
     after(100)
     const img = container.querySelector('img')!
     expect(clip(container)).toBe(playing(clipSrc('page')))
@@ -123,6 +124,14 @@ describe('the owl that moves', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 
+  it('aBrowserThatCannotDecodeFirstPlaysItToo', async () => {
+    asked = stubClips({ decode: false })
+    const { container } = render(<OwlPicture kind="reading" move="page" />)
+    await theClip().arrive()
+    after(100)
+    expect(clip(container)).toBe(playing(clipSrc('page')))
+  })
+
   it('withAnimationsOffNoClipIsAskedFor', () => {
     const { container } = render(<OwlPicture kind="reading" move="page" reducedMotion />)
     after(3000)
@@ -130,36 +139,37 @@ describe('the owl that moves', () => {
     expect(clip(container)).toBe('')
   })
 
-  it('aClipThatFailsLeavesTheStillOwl', () => {
+  it('aClipThatFailsLeavesTheStillOwl', async () => {
     const { container } = render(<OwlPicture kind="face" move="hop" />)
-    act(() => asked[0].onerror?.())
-    after(3000)
+    await theClip().fail()
+    after(500)
     expect(clip(container)).toBe('')
     expect(src(container)).toBe(owlSrc('face'))
+    expect(vi.getTimerCount()).toBe(0)
   })
 
-  it('aClipThatComesTooLateDoesNotStartTheTurn', () => {
+  it('aClipThatComesTooLateDoesNotStartTheTurn', async () => {
     const { container } = render(<OwlPicture kind="face" occasion="winter" move="turn" />)
     after(1300)
-    arrives()
+    await theClip().arrive()
     for (let i = 0; i < 30; i++) {
       after(100)
       expect(clip(container)).toBe('')
     }
   })
 
-  it('aClipThatComesInTimeStillStartsTheTurn', () => {
+  it('aClipThatComesInTimeStillStartsTheTurn', async () => {
     const { container } = render(<OwlPicture kind="face" occasion="winter" move="turn" />)
     after(900)
-    arrives()
+    await theClip().arrive()
     after(80)
     expect(clip(container)).toBe(playing(clipSrc('turn', 'winter')))
   })
 
-  it('noDressedClipOverThePlainOwl', () => {
+  it('noDressedClipOverThePlainOwl', async () => {
     const { container } = render(<OwlPicture kind="reading" occasion="winter" move="page" />)
     fireEvent.error(container.querySelector('img')!)
-    arrives()
+    await theClip().arrive()
     after(100)
     expect(src(container)).toBe(owlSrc('reading'))
     expect(clip(container)).toBe('')
@@ -176,16 +186,43 @@ describe('the owl that moves', () => {
     expect(asked.map((i) => i.src)).toEqual([clipSrc('page')])
   })
 
-  it('leavingStopsTheOwl', () => {
+  it('theClipWaitsForTheStillOwl', () => {
+    // Otherwise the owl would move first, and then leave its place empty in the steps that show the still picture.
+    const arrived = vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false)
+    const { container } = render(<OwlPicture kind="reading" move="page" />)
+    after(500)
+    expect(asked).toEqual([])
+    arrived.mockReturnValue(true)
+    fireEvent.load(container.querySelector('img')!)
+    expect(asked.map((i) => i.src)).toEqual([clipSrc('page')])
+  })
+
+  it('anOwlBehindTheOpeningWaits', async () => {
+    const owl = <OwlPicture kind="reading" move="page" />
+    const { container, rerender } = render(<OwlsHidden.Provider value>{owl}</OwlsHidden.Provider>)
+    after(20_000)
+    expect(asked).toEqual([])
+    rerender(<OwlsHidden.Provider value={false}>{owl}</OwlsHidden.Provider>)
+    await theClip().arrive()
+    after(100)
+    expect(clip(container)).toBe(playing(clipSrc('page')))
+  })
+
+  it('theReadingOwlTurnsAPage', () => {
+    render(<Mascot occasion="winter" />)
+    expect(asked.map((i) => i.src)).toEqual([clipSrc('page', 'winter')])
+  })
+
+  it('leavingStopsTheOwl', async () => {
     const playing = render(<OwlPicture kind="reading" move="page" />)
-    arrives()
+    await theClip().arrive()
     after(100)
     playing.unmount()
     expect(vi.getTimerCount()).toBe(0)
     // And when the clip arrives only after leaving.
-    asked = []
+    asked.length = 0
     render(<OwlPicture kind="reading" move="page" />).unmount()
-    arrives()
+    await theClip().arrive()
     expect(vi.getTimerCount()).toBe(0)
   })
 })

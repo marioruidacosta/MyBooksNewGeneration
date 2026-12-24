@@ -2,6 +2,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { Mascot } from '../brand/Mascot'
+import { stubClips } from '../brand/stubClips'
 import { cachedPortrait, type PortraitFetch } from '../quotes/daily'
 import type { BookQuote } from '../quotes/quotes'
 import { Opening, StartQuote } from './StartQuote'
@@ -103,6 +105,24 @@ describe('Opening', () => {
     expect(screenOf(container)).toHaveClass('start-quote--leaving')
     after(350)
     expect(container).toBeEmptyDOMElement()
+  })
+
+  it('theOwlsOfTheAppWaitForTheQuoteToGo', () => {
+    const asked = stubClips()
+    const clips = (move: string) => asked.filter((i) => i.src.includes(`/${move}`)).length
+    try {
+      const { container } = render(<Opening reducedMotion={false} fetchImpl={noPortrait()}><Mascot /></Opening>)
+      // The opening's own owl moves; the one behind it would do so unseen.
+      expect([clips('turn'), clips('page')]).toEqual([1, 0])
+      for (let i = 0; i < 20; i++) after(500)
+      expect(clips('page')).toBe(0)
+      fireEvent.click(screenOf(container)!)
+      after(350)
+      expect(clips('page')).toBe(1)
+    } finally {
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
   })
 
   it('aRerenderDoesNotRestartTheIntro', () => {

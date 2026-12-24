@@ -13,8 +13,9 @@ applyTheme(loadTheme())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
-    <Opening />
+    <Opening>
+      <App />
+    </Opening>
   </StrictMode>,
 )
 

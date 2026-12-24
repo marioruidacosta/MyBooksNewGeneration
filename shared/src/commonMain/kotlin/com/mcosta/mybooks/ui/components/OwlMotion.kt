@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +89,9 @@ fun owlClipFile(move: OwlMove, occasion: Occasion?): String = "files/owl/${move.
 /** Loads a clip, or gives null when it can't: then the owl stays still. */
 val LocalOwlClips: ProvidableCompositionLocal<suspend (String) -> ImageBitmap?> = staticCompositionLocalOf { ::loadClip }
 
+/** True while the opening covers the app: an owl behind it waits, so that its movement isn't over before it is seen. */
+val LocalOwlsHidden: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
+
 private suspend fun loadClip(path: String): ImageBitmap? = withContext(Dispatchers.Default) {
     try {
         Res.readBytes(path).decodeToImageBitmap()
@@ -101,8 +105,8 @@ private suspend fun loadClip(path: String): ImageBitmap? = withContext(Dispatche
 
 /**
  * The owl of [move], dressed for [occasion] or plain. It shows its still picture, and in its place the clip's frames
- * while it moves; with animations off it stays still and loads nothing. [onMove] is called when it starts to move.
- * Decoration only: screen readers skip it.
+ * while it moves; with animations off it stays still and loads nothing, and behind the opening it waits. [onMove] is
+ * called when it starts to move. Decoration only: screen readers skip it.
  */
 @Composable
 fun MovingOwl(
@@ -113,11 +117,12 @@ fun MovingOwl(
     onMove: () -> Unit = {},
 ) {
     val load = LocalOwlClips.current
+    val hidden = LocalOwlsHidden.current
     val moving by rememberUpdatedState(onMove)
     var clip by remember { mutableStateOf<ImageBitmap?>(null) }
     var frame by remember { mutableIntStateOf(0) }
-    LaunchedEffect(move, occasion, reduceMotion) {
-        if (reduceMotion) return@LaunchedEffect
+    LaunchedEffect(move, occasion, reduceMotion, hidden) {
+        if (reduceMotion || hidden) return@LaunchedEffect
         val appeared = withFrameMillis { it }
         val loaded = load(owlClipFile(move, occasion)) ?: return@LaunchedEffect
         val arrived = withFrameMillis { it }

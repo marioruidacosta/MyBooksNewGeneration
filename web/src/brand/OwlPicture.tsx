@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { type RefObject, useContext, useEffect, useRef, useState } from 'react'
 import type { Occasion } from './occasion'
 import { type OwlKind, owlSrc } from './owl'
 import { clipSrc, frameAt, frameStyle, MOVES, type OwlMove, restAt } from './owlClips'
+import { OwlsHidden } from './owlsHidden'
 import { prefersReducedMotion } from '../ui/motion'
 
 /** How long an outfit may keep its place empty before the plain owl stands in for it. */
@@ -12,12 +13,14 @@ const AWAY = '-9999px 0px'
 
 /**
  * Plays [move], and gives the frame to show now: 0 for the still owl, null when it isn't moving at all. The clip is
- * asked for once the page has loaded; if it can't be fetched, the owl stays still.
+ * asked for once the page and the still owl ([img]) have loaded; if it can't be fetched, the owl stays still. Behind the
+ * opening it waits.
  */
-function useMove(move: OwlMove | undefined, occasion: Occasion | undefined, reducedMotion: boolean): number | null {
+function useMove(img: RefObject<HTMLImageElement | null>, move: OwlMove | undefined, occasion: Occasion | undefined, reducedMotion: boolean): number | null {
   const [frame, setFrame] = useState<number | null>(null)
+  const hidden = useContext(OwlsHidden)
   useEffect(() => {
-    if (!move || reducedMotion) return
+    if (!move || reducedMotion || hidden) return
     const { startMs, latestMs = Infinity } = MOVES[move]
     const appeared = performance.now()
     let gone = false
@@ -34,7 +37,9 @@ function useMove(move: OwlMove | undefined, occasion: Occasion | undefined, redu
       }
       timer = setTimeout(step, start - arrived)
     }
+    const still = img.current
     const ask = () => {
+      if (still && !still.complete) return still.addEventListener('load', ask, { once: true })
       const clip = new Image()
       clip.src = clipSrc(move, occasion)
       // Decoded first where the browser can: the first frame then shows without a gap.
@@ -47,9 +52,10 @@ function useMove(move: OwlMove | undefined, occasion: Occasion | undefined, redu
       gone = true
       clearTimeout(timer)
       window.removeEventListener('load', ask)
+      still?.removeEventListener('load', ask)
       setFrame(null)
     }
-  }, [move, occasion, reducedMotion])
+  }, [img, move, occasion, reducedMotion, hidden])
   return frame
 }
 
@@ -88,7 +94,7 @@ export function OwlPicture({ kind, occasion, size, className, move, reducedMotio
     }
   }, [occasion, dressed])
 
-  const frame = useMove(move, occasion, reducedMotion)
+  const frame = useMove(img, move, occasion, reducedMotion)
   // While the plain owl stands in for its outfit, a dressed clip would not fit it. The still picture leaves after the
   // first frame, which looks almost the same: behind it, the browser has time to put the clip on the screen.
   const style = move && frame !== null && src === dressed
