@@ -3,7 +3,10 @@ import { browserPageReader, type PageReader } from '../quotes/pageReader'
 import type { PageWord } from '../quotes/pageText'
 import { PhotoQuote } from '../quotes/PhotoQuote'
 import { MAX_QUOTE_TEXT, tooLongMessage } from '../sync/limits'
+import type { Quote } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
+import { problemText } from '../ui/problemText'
+import { useToast } from '../ui/toastContext'
 import { Field } from './Field'
 import { parseWhole } from './parse'
 
@@ -22,6 +25,7 @@ type Props = {
  */
 export function QuoteList({ store, bookId, currentPage = null, pageReader = browserPageReader }: Props) {
   const quotes = useSyncExternalStore(store.subscribe, () => store.quotes(bookId))
+  const toast = useToast()
   const [text, setText] = useState('')
   const [page, setPage] = useState('')
   const [tooLong, setTooLong] = useState(false)
@@ -59,7 +63,7 @@ export function QuoteList({ store, bookId, currentPage = null, pageReader = brow
       if (read.words.length === 0) setPhotoProblem('No text found in the photo')
       else setShot({ photo, ...read })
     } catch (e) {
-      setPhotoProblem(`Couldn't read the page (${e instanceof Error ? e.message : String(e)})`)
+      setPhotoProblem(problemText(e, "Couldn't read the page. Check your connection and try again, or type the quote."))
     } finally {
       setReading(false)
     }
@@ -83,6 +87,13 @@ export function QuoteList({ store, bookId, currentPage = null, pageReader = brow
     })
     setText('')
     setPage('')
+  }
+
+  /** Gone at once, with Undo, as in the app. */
+  const remove = (quote: Quote) => {
+    const times = store.quoteTimes(quote.id)
+    store.remove('quotes', quote.id)
+    toast.show('Quote deleted', { label: 'Undo', run: () => store.restoreQuote(quote, times) }, { focus: true })
   }
 
   return (
@@ -114,7 +125,7 @@ export function QuoteList({ store, bookId, currentPage = null, pageReader = brow
                 return true
               }}
             />
-            <button type="button" className="danger" onClick={() => store.remove('quotes', q.id)}>
+            <button type="button" className="danger" onClick={() => remove(q)}>
               {`Delete quote ${i + 1}`}
             </button>
           </li>

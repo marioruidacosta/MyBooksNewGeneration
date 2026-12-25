@@ -184,7 +184,7 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
 
   return (
     <main className="releases-page">
-      <h1 ref={heading} tabIndex={-1}>New in Portugal</h1>
+      <h1 ref={heading} tabIndex={-1}>New books in Portugal</h1>
       <p className="hint">Books added to Portugal&apos;s National Bibliography (legal deposit) that month.</p>
       {ready && (
         <>
@@ -232,8 +232,8 @@ export function ReleasesPage({ store, client = releasesClient(), lookup = defaul
         {count !== '' && <span>{count}</span>}
         {ready && at >= 0 && <span>{`Loading ${String(at + 1)} of ${String(others.length)} months…`}</span>}
       </p>
-      {monthsFailed && <p className="error" role="alert">{`${offline}New in Portugal couldn't be loaded.`}</p>}
-      {months?.length === 0 && !monthsFailed && <p>New in Portugal&apos;s lists aren&apos;t available yet.</p>}
+      {monthsFailed && <p className="error" role="alert">{`${offline}New books in Portugal couldn't be loaded.`}</p>}
+      {months?.length === 0 && !monthsFailed && <p>The lists of new books in Portugal aren&apos;t available yet.</p>}
       {missing.map((m) => (
         <p key={m.month} className="error" role="alert">{`${offline}${monthLabel(m)} couldn't be loaded.`}</p>
       ))}

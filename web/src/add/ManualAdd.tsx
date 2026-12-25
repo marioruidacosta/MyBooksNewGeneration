@@ -1,7 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRouter } from '@tanstack/react-router'
 import type { CoverStorage } from '../covers/storage'
 import type { LibraryStore } from '../sync/store'
 import { AddBookForm } from './AddBookForm'
+import { LeaveDialog, LeaveGuard } from './LeaveDialog'
 import { defaultLookup, type Lookup } from './lookup'
 
 type Props = {
@@ -21,34 +23,66 @@ type Props = {
 }
 
 /**
- * "Enter ISBN manually", wherever it's offered: a screen of its own with the book's details form, as the app's
- * Enter manually. From the Add page it is a page; over a scan it covers the whole screen and Back returns to the scan.
+ * "Enter manually", wherever it's offered: a screen of its own with the book's details form, as the app's. From the Add
+ * page it is a page; over a scan it covers the whole screen and Back returns to the scan. Leaving it with something
+ * typed asks first.
  */
 export function ManualAdd({ store, lookup = defaultLookup, initialIsbn, shelfId, onBack, onAdded, over = false, storage, shrink }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | null
+  const changed = useRef(false)
+  const onChanged = useCallback((now: boolean) => {
+    changed.current = now
+  }, [])
+  const blocks = useCallback(() => changed.current, [])
+  const [asking, setAsking] = useState(false)
+  const leave = useCallback(() => {
+    // Answered: the guard doesn't ask again.
+    changed.current = false
+    onBack()
+  }, [onBack])
+  const back = useCallback(() => {
+    if (changed.current) setAsking(true)
+    else onBack()
+  }, [onBack])
   useEffect(() => {
     if (!over) return
     // Over a page, it starts at its top and takes the focus, as a new screen would.
     ref.current?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onBack()
+      // A dialog on top (the keypad, the question) takes its own Escape.
+      if (e.key === 'Escape' && !document.querySelector('.dialog')) back()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [over, onBack])
+  }, [over, back])
   const content = (
     <>
       <header className="manual-add__bar">
-        <button type="button" className="quiet" onClick={onBack}>
+        <button type="button" className="quiet" onClick={back}>
           ← Back
         </button>
-        <h1>Enter ISBN manually</h1>
+        <h1>Enter manually</h1>
       </header>
-      <AddBookForm store={store} lookup={lookup} onOpen={onAdded} initialIsbn={initialIsbn} shelfId={shelfId} storage={storage} shrink={shrink} />
+      <AddBookForm
+        store={store}
+        lookup={lookup}
+        onOpen={(id) => {
+          changed.current = false
+          onAdded(id)
+        }}
+        onChanged={onChanged}
+        initialIsbn={initialIsbn}
+        shelfId={shelfId}
+        storage={storage}
+        shrink={shrink}
+      />
+      {router && <LeaveGuard blocks={blocks} onLeave={over ? leave : undefined} />}
+      {asking && <LeaveDialog onLeave={leave} onStay={() => setAsking(false)} />}
     </>
   )
   return over ? (
-    <div ref={ref} className="manual-add manual-add--over" role="dialog" aria-modal="true" aria-label="Enter ISBN manually" tabIndex={-1}>
+    <div ref={ref} className="manual-add manual-add--over" role="dialog" aria-modal="true" aria-label="Enter manually" tabIndex={-1}>
       {content}
     </div>
   ) : (

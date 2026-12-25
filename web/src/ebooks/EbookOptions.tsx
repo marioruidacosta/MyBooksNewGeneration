@@ -4,6 +4,7 @@ import { fileSize } from './ebookFiles'
 import { EPUB_PROBLEMS, inspectEpub } from './epubFile'
 import { keepStorage, type EbookInfo, type EbookShelf } from './shelf'
 import { APP_NAME } from '../appName'
+import { problemText, ReaderError } from '../ui/problemText'
 
 type Props = {
   store: LibraryStore
@@ -36,7 +37,7 @@ export function EbookOptions({ store, bookId, installed, shelf, here, onHere, on
     setBusy(true)
     try {
       const s = await shelf
-      if (!s) throw new Error('This device can’t keep ebooks.')
+      if (!s) throw new ReaderError('This device can’t keep ebooks.')
       const inspected = await inspectEpub(file)
       if (inspected.kind !== 'epub') {
         setProblem(EPUB_PROBLEMS[inspected.kind])
@@ -49,7 +50,7 @@ export function EbookOptions({ store, bookId, installed, shelf, here, onHere, on
       if (first) await keepStorage()
       onHere(await s.info(bookId))
     } catch (e) {
-      setProblem(`Couldn't keep the ebook (${e instanceof Error ? e.message : String(e)}).`)
+      setProblem(problemText(e, "Couldn't keep the ebook. Free some space on this device, then try again."))
     } finally {
       setBusy(false)
     }
@@ -64,7 +65,7 @@ export function EbookOptions({ store, bookId, installed, shelf, here, onHere, on
       await (await shelf)?.remove(bookId)
       onHere(null)
     } catch (e) {
-      setProblem(`Couldn't remove the ebook (${e instanceof Error ? e.message : String(e)}).`)
+      setProblem(problemText(e, "Couldn't remove the ebook. Try again."))
     } finally {
       setBusy(false)
     }
@@ -78,7 +79,7 @@ export function EbookOptions({ store, bookId, installed, shelf, here, onHere, on
           <div className="ebook__actions">
             {here ? (
               <>
-                <button type="button" className="primary" onClick={onRead}>Read</button>
+                <button type="button" className="primary" onClick={onRead}>Read now</button>
                 <button type="button" disabled={busy} onClick={() => input.current?.click()}>Replace</button>
                 <button type="button" className="danger" disabled={busy} onClick={() => void remove()}>Remove</button>
               </>
@@ -106,7 +107,7 @@ export function EbookOptions({ store, bookId, installed, shelf, here, onHere, on
         <>
           {phoneLine && <p>{`On a phone: ${phoneLine}`}</p>}
           <div className="ebook__actions">
-            <button type="button" disabled>Read</button>
+            <button type="button" disabled>Read now</button>
           </div>
           <p className="hint">Read it in the {APP_NAME} app on your phone</p>
         </>

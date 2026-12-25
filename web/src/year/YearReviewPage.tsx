@@ -4,6 +4,7 @@ import { CoverImage } from '../covers/CoverImage'
 import { communityMessage } from '../community/api'
 import type { LibraryStore } from '../sync/store'
 import { prefersReducedMotion } from '../ui/motion'
+import { problemText } from '../ui/problemText'
 import { groupedNumber, scoreText, yearReview } from './readingStats'
 import { PICTURE_MOSAIC, cardData, forFriends, pictureFacts, type CardBook, type ReviewCardData, type ReviewFact } from './reviewCard'
 import { cardPicture } from './reviewPicture'
@@ -310,7 +311,7 @@ export function YearReviewPage({ store, year, onOpen, publish, photoCopy }: Prop
       }
     } catch (e) {
       // Closing the share sheet is no failure.
-      if (!(e instanceof DOMException && e.name === 'AbortError')) setProblem(`Couldn't share: ${e instanceof Error ? e.message : 'unknown error'}`)
+      if (!(e instanceof DOMException && e.name === 'AbortError')) setProblem(problemText(e, "Couldn't share the picture. Try again."))
     } finally {
       setSharing(false)
     }

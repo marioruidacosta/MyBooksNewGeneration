@@ -70,6 +70,8 @@ class QuotesUiTest {
     private var shared: ImageBitmap? = null
     private var opened: Long? = null
 
+    private var shareFails = false
+
     private fun services(withSharer: Boolean) = PlatformServices(
         scanner = object : IsbnScanner { override suspend fun scan() = ScanOutcome.Cancelled },
         camera = object : CoverCamera { override suspend fun takePhoto(): ByteArray? = null },
@@ -79,7 +81,7 @@ class QuotesUiTest {
             override suspend fun open(mimeTypes: List<String>): ByteArray? = null
         },
         imageSharer = if (!withSharer) null else object : ImageSharer {
-            override suspend fun share(image: ImageBitmap, name: String) { shared = image }
+            override suspend fun share(image: ImageBitmap, name: String) { if (shareFails) throw IllegalStateException("EACCES") else shared = image }
         },
     )
 
@@ -179,5 +181,19 @@ class QuotesUiTest {
         show(withSharer = false)
         idleUntil { shows("Quotes · 2") }
         assertEquals(0, compose.onAllNodesWithText("Share").fetchSemanticsNodes().size)
+    }
+
+    /** The sheet closes, so the message under it is seen; the cause stays out of it. */
+    @Test
+    fun aPictureThatCannotBeSentSaysToTryAgain() {
+        shareFails = true
+        library()
+        show()
+        compose.onAllNodesWithText("Share").onFirst().performClick()
+        idleUntil { shows("Share quote") }
+        idleUntil { compose.onAllNodesWithText("Send").fetchSemanticsNodes().any { n -> n.config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled).not() } }
+        compose.onNodeWithText("Send").performClick()
+        idleUntil { shows("Couldn't share the picture. Try again.") }
+        idleUntil { !shows("Share quote") }
     }
 }

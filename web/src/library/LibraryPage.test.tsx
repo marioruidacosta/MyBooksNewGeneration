@@ -1191,4 +1191,57 @@ describe('LibraryPage', () => {
     expect(order()).toEqual(['Bravo', 'Alpha', 'Charlie'])
   }, T)
 
+
+  it('onAPhoneTheFiltersFoldBehindAButtonThatCountsThem', async () => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READ', tags: ['x'] }), book('b', { title: 'Bravo' })])
+    const user = userEvent.setup({ delay: null })
+    setPhone(true)
+    show(store)
+    const filters = screen.getByRole('button', { name: 'Filters' })
+    expect(filters).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByLabelText('Filter by status')).not.toBeInTheDocument()
+    // No "/" key to press on a phone.
+    expect(screen.getByRole('searchbox', { name: 'Search' })).toHaveAttribute('placeholder', 'Search title, author or ISBN')
+    // Add is in the phone's bottom bar.
+    expect(screen.queryByRole('button', { name: 'Add a book' })).not.toBeInTheDocument()
+    await user.click(filters)
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'READ')
+    await user.selectOptions(screen.getByLabelText('Filter by tag'), 'x')
+    const counted = screen.getByRole('button', { name: 'Filters (2)' })
+    expect(counted).toHaveAttribute('aria-expanded', 'true')
+    // Folded again, the filters stay on and the button still says so.
+    await user.click(counted)
+    expect(screen.queryByLabelText('Filter by status')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Filters (2)' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Bravo/ })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Filters (2)' }))
+    await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+    expect(screen.getByRole('button', { name: 'Filters' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Bravo/ })).toBeInTheDocument()
+  }, T)
+
+  it('aWideScreenShowsTheFiltersAndNoFiltersButton', async () => {
+    const store = await open([book('a', { title: 'Alpha' })])
+    setPhone(false)
+    show(store)
+    expect(screen.queryByRole('button', { name: /^Filters/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Filter by status')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a book' })).toBeInTheDocument()
+  }, T)
+
+  it('unratedStarsInTheTableAreOutlines', async () => {
+    const store = await open([book('a', { title: 'Alpha' }), book('b', { title: 'Bravo', rating: 3 })])
+    show(store)
+    const stars = (title: string) => screen.getByRole('button', { name: new RegExp(`^5 stars for .*${title}`) }).parentElement?.textContent
+    expect(stars('Alpha')).toBe('☆☆☆☆☆')
+    expect(stars('Bravo')).toBe('★★★☆☆')
+  }, T)
+
+  it('thePercentageOnTheReadingShelfHasAPencil', async () => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READING', progressPercent: 26 })])
+    show(store)
+    const button = screen.getByRole('button', { name: 'Update progress for Alpha' })
+    expect(button).toHaveTextContent('26%')
+    expect(button.querySelector('svg')).not.toBeNull()
+  }, T)
 })

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import androidx.compose.ui.graphics.luminance
 import com.mcosta.mybooks.social.model.BrainshelfDayCard
 import com.mcosta.mybooks.ui.brainshelf.today.AppShareLabels
 import com.mcosta.mybooks.ui.activity.ReviewCard
@@ -65,8 +66,10 @@ import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
 
-/** The stars' colour (gold), readable on light and dark backgrounds. */
-internal val StarColor = Color(0xFFF4B400)
+/** The stars' colour on [surface]: gold on a dark look, a dark gold that can be read on a light one (as the website's). */
+internal fun starColorOn(surface: Color): Color = if (surface.luminance() > 0.5f) Color(0xFF7A5A00) else Color(0xFFF4B400)
+
+internal val starColor: Color @Composable get() = starColorOn(MaterialTheme.colorScheme.surface)
 
 /**
  * One feed entry: who did what and when, the stars and review, then the book in its own panel (cover, pages,
@@ -110,7 +113,7 @@ fun FeedEntryCard(
         if (entry.kind == ActivityKind.RATED || entry.kind == ActivityKind.REVIEWED) {
             starsText(entry.rating)?.let { stars ->
                 val described = starsDescription(entry.rating).orEmpty()
-                Text(stars, color = StarColor, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = described })
+                Text(stars, color = starColor, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { contentDescription = described })
             }
         }
         val review = entry.review
@@ -220,7 +223,7 @@ private fun BookPanel(
                 else -> Button(onClick = onWantToRead, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Want to read")
+                    Text("To read")
                 }
             }
         }

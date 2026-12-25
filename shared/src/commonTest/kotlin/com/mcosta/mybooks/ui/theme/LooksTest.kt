@@ -188,4 +188,16 @@ class LooksTest {
         assertEquals(Look.WALLPAPER, shownLook(Look.WALLPAPER, supportsWallpaper = true))
         assertEquals(Look.NIGHT, shownLook(Look.NIGHT, supportsWallpaper = false))
     }
+
+    /** Friends' stars, on the page (the feed) and on a book page's card. */
+    @Test
+    fun starsAreReadableOnEveryLook() {
+        for (look in Look.entries) for (systemDark in listOf(false, true)) {
+            val s = lookColors(look, systemDark)
+            val stars = com.mcosta.mybooks.ui.social.starColorOn(s.surface)
+            for (page in listOf(s.surface, s.background, s.surfaceContainerLow)) {
+                assertTrue(contrast(stars, page) >= 4.5, "$look stars: ${contrast(stars, page)}")
+            }
+        }
+    }
 }

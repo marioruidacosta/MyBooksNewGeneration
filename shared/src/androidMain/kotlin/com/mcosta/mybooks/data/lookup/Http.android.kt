@@ -6,6 +6,6 @@ import java.net.UnknownHostException
 
 internal actual fun platformNetworkReason(cause: Throwable): String? = when (cause) {
     is UnknownHostException -> "no internet connection"
-    is SocketTimeoutException, is InterruptedIOException -> "request timed out"
+    is SocketTimeoutException, is InterruptedIOException -> "no answer in time"
     else -> null
 }

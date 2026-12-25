@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.ui.edit
 
+import androidx.compose.ui.backhandler.BackHandler
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,7 +61,7 @@ import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.components.StatusSelector
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
 fun EditBookScreen(
     viewModel: EditBookViewModel,
@@ -82,6 +85,11 @@ fun EditBookScreen(
         onError = { scope.launch { snackbar.showSnackbar(it) } },
     )
 
+    // Cancel, the back gesture and the back button ask first when something typed would be lost.
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = state.changed && !leaving) { leaving = true }
+    if (leaving) LeaveQuestion(onLeave = { leaving = false; onBack() }, onStay = { leaving = false })
+
     LaunchedEffect(state.savedId) { state.savedId?.let(onSaved) }
 
     Scaffold(
@@ -90,7 +98,7 @@ fun EditBookScreen(
             TopAppBar(
                 title = { Text(if (isNew) "Add book" else "Edit book") },
                 navigationIcon = {
-                    TextButton(onClick = onBack) { Text("Cancel") }
+                    TextButton(onClick = { if (state.changed) leaving = true else onBack() }) { Text("Cancel") }
                 },
                 actions = {
                     // A new book is added with one of the choices at the bottom instead.
@@ -217,4 +225,15 @@ private fun CoverPhotoButton(label: String, onClick: () -> Unit) {
             Text(label)
         }
     }
+}
+
+@Composable
+private fun LeaveQuestion(onLeave: () -> Unit, onStay: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onStay,
+        title = { Text("Leave without saving?") },
+        text = { Text("What was typed will be lost.") },
+        confirmButton = { TextButton(onClick = onStay) { Text("Keep editing") } },
+        dismissButton = { TextButton(onClick = onLeave) { Text("Leave") } },
+    )
 }

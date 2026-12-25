@@ -117,7 +117,7 @@ fun BatchScanScreen(
                 ScanOutcome.NotAnIsbn -> tell("That barcode isn't a book's ISBN")
                 ScanOutcome.Cancelled -> scanning = false
                 is ScanOutcome.Failed -> {
-                    tell("Couldn't open the scanner: ${outcome.message}")
+                    tell("Couldn't open the scanner. Try again, or type the ISBN.")
                     scanning = false
                 }
             }

@@ -85,6 +85,9 @@ export function ReadingShelf({
                   onClick={() => setEditing(b.id)}
                 >
                   {progress !== null ? `${progress}%` : 'Just started'}
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+                    <path d="m4 20 1-4.5L16.5 4 20 7.5 8.5 19 4 20Z" />
+                  </svg>
                 </button>
               )}
             </li>

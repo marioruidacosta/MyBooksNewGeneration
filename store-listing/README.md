@@ -74,7 +74,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 >
 > DISCOVER
 > • Suggestions based on your shelves
-> • New in Portugal: each month's new books, by genre, author or publisher, with a monthly notification when your
+> • New books in Portugal: every month, by genre, author or publisher, with a monthly notification when your
 >   authors have something new
 > • Where to buy, in Portuguese bookshops
 >
@@ -89,7 +89,7 @@ Pessoa's *O Banqueiro Anarquista*, and nothing of the library on screen.
 
 > First public release: shelves, reading progress and challenges, barcode scanning (one book or many), an ebook
 > reader with highlights and read aloud, all your quotes shared as pictures, your physical library, statistics, year
-> in review, a home-screen widget, New in Portugal, and your account to sync with the website and an iPhone.
+> in review, a home-screen widget, new books in Portugal, and your account to sync with the website and an iPhone.
 
 ## Português (pt-PT)
 

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.quotes
 
+import com.mcosta.mybooks.ui.components.plainError
 import com.mcosta.mybooks.ui.components.OwlMascot
 import com.mcosta.mybooks.APP_FILE_PREFIX
 import androidx.compose.foundation.BorderStroke
@@ -135,8 +136,8 @@ fun QuotesScreen(viewModel: QuotesViewModel, onOpenBook: (Long) -> Unit) {
 
     val item = sharing
     if (item != null && sharer != null) {
-        QuoteShareSheet(item, sharer, onClose = { sharing = null }, onFailed = { message ->
-            scope.launch { snackbar.showSnackbar("Couldn't share: $message") }
+        QuoteShareSheet(item, sharer, onClose = { sharing = null }, onFailed = { cause ->
+            scope.launch { snackbar.showSnackbar(plainError(cause, "Couldn't share the picture. Try again.")) }
         })
     }
 }
@@ -188,7 +189,7 @@ private fun QuoteCard(item: QuoteItem, onOpenBook: (Long) -> Unit, onShare: (() 
 /** The picture a friend will get, made before Send, then handed to the share sheet. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () -> Unit, onFailed: (String) -> Unit) {
+private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () -> Unit, onFailed: (Throwable) -> Unit) {
     val layer = rememberGraphicsLayer()
     val fonts = LocalFontFamilyResolver.current
     val context = LocalPlatformContext.current
@@ -208,7 +209,7 @@ private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () ->
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            onFailed(e.message ?: "unknown error")
+            onFailed(e)
             onClose()
         }
     }
@@ -236,7 +237,8 @@ private fun QuoteShareSheet(item: QuoteItem, sharer: ImageSharer, onClose: () ->
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                onFailed(e.message ?: "unknown error")
+                                onFailed(e)
+                                onClose()    // the message shows under the sheet
                             } finally {
                                 sending = false
                             }

@@ -54,7 +54,7 @@ describe('useLibraryStore', () => {
     s.load.mockRejectedValue(new Error('no database'))
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { result } = renderHook(() => useLibraryStore('u1', () => s as unknown as LibraryStore))
-    await waitFor(() => expect(result.current.error).toBe('no database'))
+    await waitFor(() => expect(result.current.error).toBe("Your library couldn't be opened. Close Libravio's other tabs, then reload this page."))
     expect(result.current.store).toBeNull()
     expect(s.close).toHaveBeenCalled()
   })

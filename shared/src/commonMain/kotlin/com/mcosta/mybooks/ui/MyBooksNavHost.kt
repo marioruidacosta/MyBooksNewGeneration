@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui
 
+import com.mcosta.mybooks.ui.components.plainError
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -318,7 +319,7 @@ fun MyBooksNavHost(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    snackbar.showSnackbar("Couldn't open the file: ${e.message ?: "unknown error"}")
+                    snackbar.showSnackbar(plainError(e, "Couldn't open the file. Choose it again."))
                 }
             }
         }

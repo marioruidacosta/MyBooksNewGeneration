@@ -1,6 +1,6 @@
-# Setting up "New in Portugal" (monthly new releases)
+# Setting up "New books in Portugal" (monthly new releases)
 
-The app's **New in Portugal** section reads monthly lists of new books published in Portugal, by genre. A nightly
+The app's **New books in Portugal** section reads monthly lists of new books published in Portugal, by genre. A nightly
 GitHub Actions job (`.github/workflows/releases.yml`, code in `releases/`) builds them from the National Library's
 National Bibliography (legal deposit, harvested through its OAI-PMH service) and publishes them on GitHub Pages:
 

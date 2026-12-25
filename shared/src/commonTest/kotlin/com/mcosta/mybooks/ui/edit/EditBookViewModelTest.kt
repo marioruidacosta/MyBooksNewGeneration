@@ -56,7 +56,7 @@ class EditBookViewModelTest : MainDispatcherTest() {
         lookupResult = LookupResult.Error(HttpStatusException(503))
         val vm = EditBookViewModel(repo, bookId = null, isbn = "9780306406157")
         assertEquals(
-            "Couldn't reach the book databases (server error (HTTP 503)) — enter the details manually",
+            "Couldn't reach the book databases (the service isn't working right now) — enter the details manually",
             vm.state.value.message,
         )
     }
@@ -66,7 +66,7 @@ class EditBookViewModelTest : MainDispatcherTest() {
         lookupResult = LookupResult.NotFoundWithErrors(HttpStatusException(429))
         val vm = EditBookViewModel(repo, bookId = null, isbn = "9780306406157")
         assertEquals(
-            "Book not found, and one book database couldn't be checked (daily request limit reached) " +
+            "Book not found, and one book database couldn't be checked (the limit for today is used up) " +
                 "— enter the details manually",
             vm.state.value.message,
         )
@@ -267,5 +267,49 @@ class EditBookViewModelTest : MainDispatcherTest() {
         val saved = repo.getBook(vm.state.value.savedId!!)!!
         assertEquals("1ª ed", saved.edition)
         assertEquals("Mine", saved.translator)
+    }
+
+    /** Leaving asks first only when something would be lost. */
+    @Test
+    fun typingChangesANewBookAndTakingItBackUndoesIt() = runTest {
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        assertFalse(vm.state.value.changed)
+        vm.update { it.copy(title = "Dune") }
+        assertTrue(vm.state.value.changed)
+        vm.update { it.copy(title = "") }
+        assertFalse(vm.state.value.changed)
+    }
+
+    @Test
+    fun whatALookupFilledInIsNotAChange() = runTest {
+        lookupResult = LookupResult.Found(Book(isbn = "9780441013593", title = "Dune"))
+        val found = EditBookViewModel(repo, bookId = null, isbn = "9780441013593")
+        assertEquals("Dune", found.state.value.form.title)
+        assertFalse(found.state.value.changed)
+        found.update { it.copy(notes = "From Ana") }
+        assertTrue(found.state.value.changed)
+
+        lookupResult = LookupResult.NotFound
+        assertFalse(EditBookViewModel(repo, bookId = null, isbn = "9780306406157").state.value.changed)
+    }
+
+    @Test
+    fun anIsbnTypedInTheFormIsAChange() = runTest {
+        lookupResult = LookupResult.Found(Book(isbn = "9780441013593", title = "Dune"))
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        vm.useIsbn("9780441013593")
+        assertTrue(vm.state.value.changed)
+    }
+
+    @Test
+    fun anExistingBookChangesOnlyWhenEditedAndNotOnceSaved() = runTest {
+        val id = (repo.save(Book(title = "Emma", rating = 4)) as SaveResult.Saved).id
+        val vm = EditBookViewModel(repo, bookId = id, isbn = null)
+        assertFalse(vm.state.value.changed)
+        vm.update { it.copy(rating = 5) }
+        assertTrue(vm.state.value.changed)
+        vm.save()
+        assertEquals(id, vm.state.value.savedId)
+        assertFalse(vm.state.value.changed)
     }
 }

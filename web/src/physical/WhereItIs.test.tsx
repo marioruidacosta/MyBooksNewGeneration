@@ -110,7 +110,7 @@ describe('where it is: paper or ebook', () => {
     await open({ shelfId: 's1', shelfPosition: 1 }, [], true)
     await shelf.put('b1', epub())
     show()
-    expect(await screen.findByRole('button', { name: 'Read' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Read now' })).toBeInTheDocument()
     expect(radio('Ebook')).toBeChecked()
     expect(screen.queryByRole('button', { name: A1 })).not.toBeInTheDocument()
     // Chosen Paper, the file here has no say.
@@ -125,8 +125,8 @@ describe('where it is: paper or ebook', () => {
     expect(screen.queryByRole('button', { name: 'Put on a shelf' })).not.toBeInTheDocument()
     await userEvent.upload(screen.getByLabelText('Add ebook'), epub())
     expect(await screen.findByText('Ensaio.epub · 1 KB')).toBeInTheDocument()
-    for (const name of ['Read', 'Replace', 'Remove']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Read' }))
+    for (const name of ['Read now', 'Replace', 'Remove']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Read now' }))
     expect(onRead).toHaveBeenCalledTimes(1)
   })
 
@@ -190,7 +190,7 @@ describe('where it is: paper or ebook', () => {
     await shelf.put('b1', epub())
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     show()
-    await screen.findByRole('button', { name: 'Read' })
+    await screen.findByRole('button', { name: 'Read now' })
     await userEvent.click(radio('Paper'))
     await waitFor(() => expect(store.book('b1')?.medium).toBe('PAPER'))
     expect(await shelf.info('b1')).toBeNull()
@@ -205,13 +205,13 @@ describe('where it is: paper or ebook', () => {
     await open({ medium: 'EBOOK' })
     await shelf.put('b1', epub())
     show()
-    await screen.findByRole('button', { name: 'Read' })
+    await screen.findByRole('button', { name: 'Read now' })
     // Paper chosen on another device, and its file let go of here by the pruning.
     act(() => store.edit('books', 'b1', { medium: 'PAPER' }))
     await shelf.remove('b1')
     await userEvent.click(radio('Ebook'))
     expect(await screen.findByRole('button', { name: 'Add ebook' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Read now' })).not.toBeInTheDocument()
   })
 
   it('aFileThatCantBeRemovedKeepsItAnEbook', async () => {
@@ -220,9 +220,9 @@ describe('where it is: paper or ebook', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     vi.spyOn(shelf, 'remove').mockRejectedValue(new Error('no room'))
     show()
-    await screen.findByRole('button', { name: 'Read' })
+    await screen.findByRole('button', { name: 'Read now' })
     await userEvent.click(radio('Paper'))
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't remove the ebook (no room).")
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't remove the ebook. Try again.")
     expect(store.book('b1')?.medium).toBe('EBOOK')
     expect(radio('Ebook')).toBeChecked()
   })
@@ -242,7 +242,7 @@ describe('where it is: paper or ebook', () => {
   it('inABrowserTabAnEbookIsReadOnThePhone', async () => {
     await open({ medium: 'EBOOK' }, [phoneEbook])
     show(false)
-    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Read now' })).toBeDisabled()
     expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
     expect(screen.getByText('Read it in the Libravio app on your phone')).toBeInTheDocument()
     for (const name of ['Add ebook', 'Replace', 'Remove']) expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
@@ -251,7 +251,7 @@ describe('where it is: paper or ebook', () => {
   it('inABrowserTabAnEbookNoPhoneToldOfHasNoPhoneLine', async () => {
     await open({ medium: 'EBOOK' })
     show(false)
-    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Read now' })).toBeDisabled()
     expect(screen.queryByText(/On a phone/)).not.toBeInTheDocument()
   })
 
@@ -263,7 +263,7 @@ describe('where it is: paper or ebook', () => {
     unmount()
     await shelf.put('b1', epub())
     show()
-    expect(await screen.findByRole('button', { name: 'Read' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Read now' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Where it is' })).toBeInTheDocument()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
   })

@@ -10,7 +10,7 @@ type Props = {
   store: LibraryStore
   lookup?: Lookup
   onOpen: (id: string) => void
-  /** Opens Enter ISBN manually, a screen of its own. */
+  /** Opens Enter manually, a screen of its own. */
   onManual: () => void
   /** Opens the camera scanner; left out, there is no Scan button. */
   onScan?: () => void
@@ -24,7 +24,7 @@ type Props = {
 
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
-/** Add books: scan with the camera, Enter ISBN manually (a screen of its own), an ebook file, a list of pasted ISBNs. */
+/** Add books: scan with the camera, Enter manually (a screen of its own), an ebook file, a list of pasted ISBNs. */
 export function AddPage({ store, lookup = defaultLookup, onOpen, onManual, onScan, installed = isInstalled(), shelf, onRead = () => {} }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   return (
@@ -39,9 +39,9 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, onManual, onSca
             <p className="hint">One book or a whole pile: barcodes, printed ISBNs or covers.</p>
           </section>
         )}
-        <section className="add-way" aria-label="Enter ISBN manually">
+        <section className="add-way" aria-label="Enter manually">
           <button type="button" onClick={onManual}>
-            Enter ISBN manually
+            Enter manually
           </button>
           <p className="hint">Type the ISBN, or the book's details yourself.</p>
         </section>

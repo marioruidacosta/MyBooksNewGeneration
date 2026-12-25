@@ -181,7 +181,7 @@ describe('the phone layout', () => {
     for (const phone of [true, false]) {
       setPhone(phone)
       const { unmount } = render(<App createApi={() => api} />)
-      const search = await screen.findByRole('button', { name: /Jump to a book/ })
+      const search = await screen.findByRole('button', { name: /Search your books/ })
       const tools = search.closest('.app-bar__tools')
       expect(tools).not.toBeNull()
       // Jump, then the bell, then the picture; all is well, so no "Saved" between them.
@@ -199,7 +199,7 @@ describe('the phone layout', () => {
   it('theJumpBoxStaysReachableWithASearchIconInsteadOfTheKeyHint', async () => {
     setPhone(true)
     render(<App createApi={() => api} />)
-    expect(await screen.findByRole('button', { name: 'Jump to a book' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Search your books' })).toBeInTheDocument()
     expect(screen.queryByText(/Ctrl K|⌘ K/)).not.toBeInTheDocument()
   })
 
@@ -207,7 +207,7 @@ describe('the phone layout', () => {
     setPhone(false)
     render(<App createApi={() => api} />)
     const pages = await screen.findByRole('navigation', { name: 'Pages' })
-    expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual(['Library', 'Add a book', 'New in Portugal', 'Community'])
+    expect(within(pages).getAllByRole('link').map((a) => a.textContent)).toEqual(['Library', 'Add a book', 'New books', 'Community'])
     expect(within(pages).getByRole('button', { name: 'More' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('navigation', { name: 'Main' })).not.toBeInTheDocument()
     expect(screen.getByText(/Ctrl K|⌘ K/)).toBeInTheDocument()

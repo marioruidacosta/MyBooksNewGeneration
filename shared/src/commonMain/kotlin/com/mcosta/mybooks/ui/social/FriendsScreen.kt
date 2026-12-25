@@ -113,7 +113,7 @@ fun FriendsScreen(
             when (tab) {
                 0 -> PeopleList(
                     people = state.friends,
-                    empty = "No friends yet. Find people in the third tab.",
+                    empty = "No friends yet. Tap Find people.",
                     onOpen = onOpenPerson,
                 ) { }
                 1 -> LazyColumn(Modifier.fillMaxSize()) {

@@ -50,7 +50,7 @@ fun MoreScreen(
             MoreRow(Icons.Filled.FormatQuote, "Quotes", "Every quote you've saved", onOpenQuotes)
             HorizontalDivider()
             if (onOpenBrainshelf != null) {
-                MoreRow(Icons.Filled.Extension, "Brainshelf", "Five daily puzzles and the board", onOpenBrainshelf)
+                MoreRow(Icons.Filled.Extension, "Brainshelf", "Six daily puzzles and the board", onOpenBrainshelf)
                 HorizontalDivider()
             }
             MoreRow(Icons.Filled.Settings, "Settings", "Account, appearance, notifications and backup", onOpenSettings)

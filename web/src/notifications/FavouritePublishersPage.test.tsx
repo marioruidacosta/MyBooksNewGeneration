@@ -44,7 +44,7 @@ describe('FavouritePublishersPage', () => {
     const user = userEvent.setup()
     render(<FavouritePublishersPage store={store} client={lists()} />)
     expect(screen.getByRole('heading', { name: 'Favourite publishers' })).toBeTruthy()
-    expect(screen.getByText("The bell tells you when New in Portugal has new books from one of them that aren't in your library.")).toBeTruthy()
+    expect(screen.getByText("The bell tells you when one of them has a new book in Portugal that isn't in your library.")).toBeTruthy()
     expect(screen.getByText('No favourite publishers yet. Type a name above.')).toBeTruthy()
 
     await user.type(screen.getByLabelText('Publisher'), 'antig')

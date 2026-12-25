@@ -143,7 +143,7 @@ describe('adding an ebook', () => {
     show()
     await pick(epub())
     await userEvent.click(await screen.findByRole('button', { name: 'Add to To read' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't keep the ebook (no room).")
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't keep the ebook. Free some space on this device, then try again.")
     expect(store.books()).toEqual([])
     await userEvent.click(button('Add to To read'))
     expect(await screen.findByText(/Added Os Maias\./)).toBeInTheDocument()
@@ -155,7 +155,7 @@ describe('adding an ebook', () => {
     show()
     await pick(epub())
     await userEvent.click(await screen.findByRole('button', { name: 'Add to To read' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't keep the ebook (This device can’t keep ebooks.).")
+    expect(await screen.findByRole('alert')).toHaveTextContent("This device can’t keep ebooks.")
     expect(store.books()).toEqual([])
   })
 
@@ -228,7 +228,7 @@ describe('adding an ebook', () => {
     await waitFor(() => expect(shelf.keep).toHaveBeenCalledTimes(2))
     second.unmount()
     finish()
-    await waitFor(() => expect(toast.show).toHaveBeenLastCalledWith("Couldn't keep the ebook (no room)."))
+    await waitFor(() => expect(toast.show).toHaveBeenLastCalledWith("Couldn't keep the ebook. Free some space on this device, then try again."))
   })
 
   it('whatHappensIsAnnouncedAndFocusGoesOn', async () => {
@@ -248,7 +248,7 @@ describe('adding an ebook', () => {
     })
     show()
     await pick(epub())
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't keep the ebook (Could not read the file.).")
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't read that file. Choose it again.")
   })
 
   it('theFileHereIsNotReadToAskAboutIt', async () => {

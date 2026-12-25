@@ -779,7 +779,7 @@ class PhysicalLibraryUiTest {
         where(ebook = false)
         compose.onNodeWithText("Paper").assertIsSelected()
         compose.onNodeWithText("Put on a shelf").assertExists()
-        none("Add ebook", "Read", "Replace", "Remove")
+        none("Add ebook", "Read now", "Replace", "Remove")
         compose.onNodeWithText("Ebook").performClick()
         assertEquals(listOf("ebook"), done)
     }
@@ -788,7 +788,7 @@ class PhysicalLibraryUiTest {
     fun anEbookOffersItsFileAndNoShelf() {
         where(ebook = true)
         compose.onNodeWithText("Ebook").assertIsSelected()
-        none("Put on a shelf", "Read", "Replace", "Remove")
+        none("Put on a shelf", "Read now", "Replace", "Remove")
         compose.onNodeWithText("Add ebook").performClick()
         assertEquals(listOf("add"), done)
     }
@@ -797,7 +797,7 @@ class PhysicalLibraryUiTest {
     fun anEbookOnThePhoneIsReadReplacedAndRemoved() {
         where(ebook = true, state = file(onPhone = true))
         compose.onNodeWithText("EPUB · 1.2 MB", substring = true).assertExists()
-        compose.onNodeWithText("Read").performClick()
+        compose.onNodeWithText("Read now").performClick()
         compose.onNodeWithText("Replace").performClick()
         compose.onNodeWithText("Remove").performClick()
         compose.onNodeWithText("Remove the ebook file?").assertExists()
@@ -859,7 +859,7 @@ class PhysicalLibraryUiTest {
     @Test
     fun aToBuyBookShowsOnlyAnEbookFileItHas() {
         where(ebook = true, state = file(onPhone = true), status = ReadingStatus.WISHLIST)
-        compose.onNodeWithText("Read").assertExists()
+        compose.onNodeWithText("Read now").assertExists()
         none("Paper")
     }
 

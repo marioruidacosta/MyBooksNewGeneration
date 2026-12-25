@@ -35,7 +35,18 @@ describe('theme', () => {
     for (const t of [light, dark, night]) {
       for (const bg of ['--paper', '--paper-low', '--paper-deep']) {
         expect(contrast(t['--star-empty'], t[bg])).toBeGreaterThanOrEqual(3)
+        expect(contrast(t['--star-on'] ?? t['--gold'], t[bg])).toBeGreaterThanOrEqual(4.5)
       }
+    }
+  })
+})
+
+describe('tick boxes and radio buttons', () => {
+  it('sitBesideTheirLabelsNotAboveThem', () => {
+    // `label` is a column (a field under its name) unless a rule says otherwise.
+    for (const rule of ['.report-reasons label, .account-choice label', '.switch-row']) {
+      const start = css.indexOf(`\n${rule} {`)
+      expect(css.slice(start, css.indexOf('}', start)), rule).toMatch(/flex-direction: row;/)
     }
   })
 })
@@ -119,15 +130,15 @@ describe('phone layout rules', () => {
   })
 
   it('onAPhoneTheLibraryToolbarIsTwoEqualColumns', () => {
-    // Search on its own row; Status | Tags; Lent or not | Recently added; Table/Covers | Add a book.
+    // Search on its own row; Filters | Table/Covers; opened, the filters two by two, Clear filters on its own row.
     const block = css.slice(css.lastIndexOf('@media (max-width: 52rem) {'))
     const rule = (selector: string) => block.slice(block.indexOf(`${selector} {`), block.indexOf('}', block.indexOf(`${selector} {`)))
     expect(rule('.toolbar')).toMatch(/grid-template-columns: repeat\(2, minmax\(0, 1fr\)\)/)
     expect(rule('.toolbar > *')).toMatch(/width: 100%/)
     expect(rule('.toolbar > *')).toMatch(/min-height: 2\.75rem/)
     expect(rule(".toolbar input[type='search']")).toMatch(/grid-column: 1 \/ -1/)
-    expect(rule('.toolbar .view-switch, .toolbar button.primary')).toMatch(/order: 2/)
-    expect(rule('.toolbar .toolbar__clear')).toMatch(/order: 1; grid-column: 1 \/ -1/)
+    expect(rule('.toolbar__filters')).toMatch(/grid-column: 1 \/ -1; display: grid; grid-template-columns: inherit/)
+    expect(rule('.toolbar .toolbar__clear')).toMatch(/grid-column: 1 \/ -1/)
   })
 
   it('onAPhoneTheBookHeaderStacksAsInTheApp', () => {
@@ -205,6 +216,10 @@ describe('the looks', () => {
         expect(contrast(t['--ink'], t[bg]), `${name} ink on ${bg}`).toBeGreaterThanOrEqual(7)
         expect(contrast(t['--ink-soft'], t[bg]), `${name} soft ink on ${bg}`).toBeGreaterThanOrEqual(4.5)
         expect(contrast(t['--star-empty'], t[bg]), `${name} empty star on ${bg}`).toBeGreaterThanOrEqual(3)
+      }
+      // Full stars; a theme with none of its own takes its gold.
+      for (const bg of ['--paper', '--paper-low']) {
+        expect(contrast(t['--star-on'] ?? t['--gold'], t[bg]), `${name} star on ${bg}`).toBeGreaterThanOrEqual(4.5)
       }
       expect(contrast(t['--rule-strong'], t['--paper']), `${name} field border`).toBeGreaterThanOrEqual(3)
       expect(contrast(t['--on-teal'], t['--teal']), `${name} button text`).toBeGreaterThanOrEqual(4.5)

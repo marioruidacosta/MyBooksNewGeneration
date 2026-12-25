@@ -7,6 +7,7 @@ import { rowKey, type SyncApi } from '../sync/api'
 import { LibraryStore } from '../sync/store'
 import type { PageWord } from '../quotes/pageText'
 import type { PageReader } from '../quotes/pageReader'
+import { ToastProvider } from '../ui/Toast'
 import { QuoteList } from './QuoteList'
 
 const api: SyncApi = {
@@ -84,11 +85,11 @@ describe('a quote from a photo', () => {
     expect(row).toContainElement(screen.getByRole('button', { name: 'From a photo' }))
   })
 
-  it('aFailingReaderSaysWhy', async () => {
+  it('aFailingReaderSaysWhatToDo', async () => {
     const user = userEvent.setup()
     render(<QuoteList store={store} bookId="b1" pageReader={readerOf(async () => Promise.reject(new Error('offline')))} />)
     await user.upload(screen.getByLabelText('From a photo'), photo)
-    expect(await screen.findByText("Couldn't read the page (offline)")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't read the page. Check your connection and try again, or type the quote.")).toBeInTheDocument()
   })
 
   it('retakeOpensTheCameraAgainAndKeepsThePhotoUntilANewOne', async () => {
@@ -114,7 +115,7 @@ describe('a quote from a photo', () => {
     const pageReader = vi.fn(readerOf(read))
     render(<QuoteList store={store} bookId="b1" pageReader={pageReader} />)
     await user.upload(screen.getByLabelText('From a photo'), photo)
-    expect(await screen.findByText("Couldn't read the page (not a picture)")).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't read the page. Check your connection and try again, or type the quote.")).toBeInTheDocument()
     await user.upload(screen.getByLabelText('From a photo'), photo)
     expect(await screen.findByRole('button', { name: 'Use this' })).toBeInTheDocument()
     // One reader (and its memory) for both photos: a failed read doesn't start another.
@@ -126,5 +127,18 @@ describe('a quote from a photo', () => {
     const input = screen.getByLabelText('From a photo')
     expect(input).toHaveAttribute('accept', 'image/*')
     expect(input).toHaveAttribute('capture', 'environment')
+  })
+
+  it('aDeletedQuoteComesBackWithUndo', async () => {
+    const user = userEvent.setup({ delay: null })
+    store.createQuote({ id: 'q1', bookId: 'b1', text: 'First', page: 3, dateAdded: 1, position: null, deleted: false })
+    store.createQuote({ id: 'q2', bookId: 'b1', text: 'Second', page: null, dateAdded: 2, position: null, deleted: false })
+    const before = store.quotes('b1')
+    render(<ToastProvider><QuoteList store={store} bookId="b1" /></ToastProvider>)
+    await user.click(screen.getByRole('button', { name: 'Delete quote 1' }))
+    expect(store.quotes('b1').map((q) => q.id)).toEqual(['q2'])
+    expect(screen.getByText('Quote deleted')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.quotes('b1')).toEqual(before)
   })
 })

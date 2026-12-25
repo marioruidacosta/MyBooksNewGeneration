@@ -26,7 +26,7 @@ export function CoverGrid({ books, onOpen }: { books: Book[]; onOpen: (id: strin
           {b.rating !== null && (
             <span className="score" role="img" aria-label={`${b.rating} of 5`}>
               {'★'.repeat(b.rating)}
-              <span className="score__rest">{'★'.repeat(5 - b.rating)}</span>
+              <span className="score__rest">{'☆'.repeat(5 - b.rating)}</span>
             </span>
           )}
         </li>

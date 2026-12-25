@@ -85,7 +85,7 @@ class RoundFourAndroidTest {
         ReleaseAlertWorker.notify(context, alert)
         val manager = context.getSystemService(NotificationManager::class.java)
         val posted = shadowOf(manager).allNotifications.single()
-        assertEquals("New in Portugal · October 2026", shadowOf(posted).contentTitle.toString())
+        assertEquals("New books in Portugal · October 2026", shadowOf(posted).contentTitle.toString())
         assertEquals("1 by Ursula K. Le Guin", shadowOf(posted).contentText.toString())
         val opens = shadowOf(posted.contentIntent).savedIntent
         assertEquals(Routes.RELEASES, opens.getStringExtra(MainActivity.OPEN_ROUTE))

@@ -12,6 +12,7 @@ import { FoundDialog } from './FoundDialog'
 import { findIsbn, isBookBarcode } from './isbnFinder'
 import { ScanChoices } from './ScanChoices'
 import { ScanSession, type CoverUpload, type ScanItem } from './session'
+import { problemText } from '../ui/problemText'
 
 /** How often the frame is tried for a barcode. */
 const BARCODE_EVERY_MS = 160
@@ -56,7 +57,7 @@ type Props = {
 /**
  * Scan books with the camera (as the app's Scan books): a wide frame; a book read (barcode or printed ISBN) that isn't
  * in the library waits on its row for To read, To buy or Skip (onto a shelf: Add or Skip), and opens its details from
- * there; or Enter ISBN manually. The camera stays on while the page is open and visible.
+ * there; or Enter manually. The camera stays on while the page is open and visible.
  */
 
 export function ScanPage({ store, lookup = defaultLookup, shelfId, title, devices = browserDevices, upload, onOpenBook, onDone }: Props) {
@@ -69,7 +70,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
   const items = useSyncExternalStore((fn) => session.subscribe(fn), () => session.items())
   useSyncExternalStore(store.subscribe, () => store.books())
   const [cameraError, setCameraError] = useState<string | null>(null)
-  // Enter ISBN manually: its screen over this one, so the books scanned so far stay listed.
+  // Enter manually: its screen over this one, so the books scanned so far stay listed.
   const [manual, setManual] = useState(false)
   const video = useRef<HTMLVideoElement>(null)
   const closeManual = useCallback(() => setManual(false), [])
@@ -153,7 +154,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       try {
         stream = await devices.start(video.current)
       } catch (e) {
-        setCameraError(`The camera isn't available (${e instanceof Error ? e.message : String(e)}). Enter the ISBN with the keypad instead.`)
+        setCameraError(problemText(e, "The camera isn't available. Allow this site to use it in the browser's settings, or use Enter manually."))
         return
       } finally {
         starting = false
@@ -197,7 +198,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       const [lines, photo] = await Promise.all([(await coverReader.current).read(canvas), devices.photo(canvas)])
       setReview({ photo, ...guessTitleAuthor(lines) })
     } catch (e) {
-      setCameraError(`Couldn't read the cover (${e instanceof Error ? e.message : String(e)}).`)
+      setCameraError(problemText(e, "Couldn't read the cover. Take the photo again in good light, or use Enter manually."))
     } finally {
       setShooting(false)
     }
@@ -262,7 +263,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
       )}
       {cameraError && <p className="error" role="alert">{cameraError}</p>}
       <div className="scan-actions">
-        <button type="button" onClick={() => setManual(true)}>Enter ISBN manually</button>
+        <button type="button" onClick={() => setManual(true)}>Enter manually</button>
         <button type="button" className="primary" onClick={onDone}>Done</button>
       </div>
       {manual && (

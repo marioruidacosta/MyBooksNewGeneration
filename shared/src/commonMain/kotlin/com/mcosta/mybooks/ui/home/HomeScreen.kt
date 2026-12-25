@@ -1,5 +1,10 @@
 package com.mcosta.mybooks.ui.home
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -315,7 +320,7 @@ private fun SectionTitle(text: String, onClick: (() -> Unit)? = null) {
 /** A book being read: a large cover, its title and progress. */
 @Composable
 private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
-    // A tap opens the book; a long press updates its progress.
+    // A tap opens the book; the pencil, or a long press, updates its progress.
     Column(
         Modifier.width(112.dp).combinedClickable(onClick = onClick, onLongClick = onUpdate, onLongClickLabel = "Update progress"),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -328,7 +333,15 @@ private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
         if (progress != null) {
             val shown = animatedProgress(progress / 100f)
             LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-            Text("$progress%", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(
+            Modifier.widthIn(min = 48.dp).heightIn(min = 40.dp).clickable(role = Role.Button, onClickLabel = "Update progress", onClick = onUpdate),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+            Text(if (progress != null) "$progress%" else "Just started", style = MaterialTheme.typography.labelSmall, color = quiet)
+            Icon(Icons.Outlined.Edit, contentDescription = null, tint = quiet, modifier = Modifier.size(14.dp))
         }
         Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

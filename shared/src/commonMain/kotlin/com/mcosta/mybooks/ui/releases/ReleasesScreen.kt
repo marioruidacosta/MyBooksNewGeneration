@@ -1,5 +1,10 @@
 package com.mcosta.mybooks.ui.releases
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -57,7 +62,15 @@ fun ReleasesScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("New in Portugal") },
+                title = {
+                    // Long for a top bar: on a narrow phone, or with large text, it shrinks rather than wrap or be cut.
+                    BasicText(
+                        "New books in Portugal",
+                        style = LocalTextStyle.current.copy(color = LocalContentColor.current),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.titleLarge.fontSize, stepSize = 0.5.sp),
+                    )
+                },
                 actions = {
                     IconButton(onClick = onSearch) { Icon(Icons.Filled.Search, "Search all months") }
                     LocalMeButton.current?.invoke()

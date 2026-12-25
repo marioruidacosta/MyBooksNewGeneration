@@ -15,12 +15,14 @@ import {
   redirect,
   useNavigate,
   useRouter,
+  useLocation,
 } from '@tanstack/react-router'
 import { SignIn } from './auth/SignIn'
 import { signOut } from './auth/signOut'
 import { useSession } from './auth/useSession'
 import { AccountEmailContext } from './shell/account'
 import { MeButton } from './shell/MeButton'
+import { pageTitle } from './shell/pageTitle'
 import { AddPage } from './add/AddPage'
 import { ManualAdd } from './add/ManualAdd'
 import { BookPage } from './book/BookPage'
@@ -172,8 +174,20 @@ function WithCommunity({ children }: { children: ReactNode }) {
   return api ? <CommunityProvider key={owner} api={api} nav={nav}>{children}</CommunityProvider> : <>{children}</>
 }
 
+/** The browser tab says which page it is: "Stoner · Libravio". */
+function usePageTitle(store: Store | null) {
+  const pathname = useLocation({ select: (l) => l.pathname })
+  const read = () => pageTitle(pathname, (id) => store?.book(id)?.title)
+  const title = useSyncExternalStore(store?.subscribe ?? never, read)
+  useEffect(() => {
+    document.title = title
+  }, [title])
+}
+const never = () => () => {}
+
 function Shell() {
   const store = useOptionalStore()
+  usePageTitle(store)
   const phone = usePhone()
   useCommitOnHide()
   // In the installed app, the ebooks of books gone (here or on another device) go too.
@@ -197,7 +211,7 @@ function Shell() {
                 Library
               </Link>
               <Link to="/add">Add a book</Link>
-              <Link to="/releases">New in Portugal</Link>
+              <Link to="/releases">New books</Link>
               <Link to="/community">Community<SuggestionBadge /></Link>
               <TopMore />
             </nav>
@@ -944,7 +958,7 @@ export function App({ createApi = (owner) => createSupabaseSyncApi(supabase, own
     return error ? (
       <main>
         <p className="error" role="alert">
-          Your library could not be opened: {error}
+          {error}
         </p>
         <button type="button" onClick={() => void signOut()}>
           Sign out

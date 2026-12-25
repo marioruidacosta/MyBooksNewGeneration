@@ -6,7 +6,7 @@ import { FavouriteNamesPage, type FavouriteWords } from './FavouriteNamesPage'
 
 const WORDS: FavouriteWords = {
   title: 'Favourite authors',
-  intro: "The bell tells you when New in Portugal has a new book by one of them that isn't in your library.",
+  intro: "The bell tells you when one of them has a new book in Portugal that isn't in your library.",
   field: 'Author',
   none: 'No favourite authors yet. Type a name above.',
 }

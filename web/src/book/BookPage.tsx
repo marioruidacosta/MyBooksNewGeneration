@@ -9,6 +9,7 @@ import { applySuggestion, type CoverSources } from '../covers/coverSuggestion'
 import { defaultCoverSources } from '../covers/defaultCoverSources'
 import { SuggestedCover } from '../covers/SuggestedCover'
 import { CoverContext, type CoverStorage } from '../covers/storage'
+import { deleteBooks } from '../library/deleteBooks'
 import { allTags, STATUS_LABELS } from '../library/filters'
 import { supabase } from '../supabase'
 import { BookFriends, BookReviews, SuggestToFriend } from '../community/BookCommunity'
@@ -19,6 +20,8 @@ import { STATUSES, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { BOOK_LIMITS, tooLongMessage } from '../sync/limits'
 import { formatDay } from '../text/dates'
+import { problemText } from '../ui/problemText'
+import { useToast } from '../ui/toastContext'
 import { usePhone } from '../ui/usePhone'
 import { AtAGlance } from './AtAGlance'
 import { CoverSlider } from './CoverSlider'
@@ -88,6 +91,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const phone = usePhone()
+  const toast = useToast()
   const [coverLink, setCoverLink] = useState('')
   const [coverError, setCoverError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -190,10 +194,22 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
     try {
       await uploadCover(owner, id, await shrink(file), store, storage)
     } catch (e) {
-      setCoverError(e instanceof Error ? e.message : 'The cover could not be uploaded.')
+      setCoverError(problemText(e, "The cover couldn't be saved. Check your connection and try again."))
     } finally {
       setBusy(false)
     }
+  }
+
+  const removeBook = () => {
+    // Bookmarks and an e-book on the phone go with the book and Undo can't bring them back: that one asks first.
+    if (
+      store.hasPhoneData(id) &&
+      !window.confirm("This book has bookmarks or an e-book on your phone. Those won't come back with Undo. Delete anyway?")
+    ) {
+      return
+    }
+    onBack?.()
+    deleteBooks(store, [book], toast, `Deleted “${book.title}”`)
   }
 
   const useLink = () => {
@@ -278,7 +294,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                         aria-pressed={book.rating === n}
                         onClick={() => edit({ rating: book.rating === n ? null : n })}
                       >
-                        ★
+                        {book.rating !== null && n <= book.rating ? '★' : '☆'}
                       </button>
                     ))}
                   </span>
@@ -440,6 +456,11 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
 
           <p className="hint added">Added {formatDay(book.dateAdded)}</p>
           <BookFriends book={book} />
+          <p className="book-delete">
+            <button type="button" className="danger" onClick={removeBook}>
+              Delete book
+            </button>
+          </p>
           </div>
         </div>
         {finishing && (

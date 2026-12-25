@@ -33,7 +33,7 @@ describe('JumpBox', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
     // The hint in the app bar opens it too.
-    await user.click(screen.getByRole('button', { name: /Jump to a book/ }))
+    await user.click(screen.getByRole('button', { name: /Search your books/ }))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
   })
 
@@ -126,23 +126,30 @@ describe('JumpBox', () => {
     render(<JumpBox books={books} onOpen={vi.fn()} onAddIsbn={vi.fn()} compact />)
 
     // A touch screen sends a click for a tap (it may send no mouse-down first); there is no Escape key to fall back on.
-    await user.click(screen.getByRole('button', { name: 'Jump to a book' }))
+    await user.click(screen.getByRole('button', { name: 'Search your books' }))
     fireEvent.click(document.querySelector('.jump-backdrop') as HTMLElement)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Jump to a book' }))
+    await user.click(screen.getByRole('button', { name: 'Search your books' }))
     await user.type(screen.getByRole('combobox', { name: 'Jump to a book' }), 'Emma')
     await user.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     // The label it had stays for the next time.
-    await user.click(screen.getByRole('button', { name: 'Jump to a book' }))
+    await user.click(screen.getByRole('button', { name: 'Search your books' }))
     expect(screen.getByRole('combobox', { name: 'Jump to a book' })).toHaveValue('')
   })
 
   it('theDesktopBoxHasNoCloseButton', async () => {
     const user = userEvent.setup({ delay: null })
     render(<JumpBox books={books} onOpen={vi.fn()} onAddIsbn={vi.fn()} />)
-    await user.click(screen.getByRole('button', { name: 'Jump to a book' }))
+    await user.click(screen.getByRole('button', { name: 'Search your books' }))
     expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+  })
+
+  it('onAComputerTheButtonSaysSearch', () => {
+    render(<JumpBox books={books} onOpen={vi.fn()} onAddIsbn={vi.fn()} />)
+    const button = screen.getByRole('button', { name: 'Search your books' })
+    expect(button).toHaveTextContent(/^Search(Ctrl|⌘) K$/)
+    expect(button.querySelector('svg')).not.toBeNull()
   })
 })

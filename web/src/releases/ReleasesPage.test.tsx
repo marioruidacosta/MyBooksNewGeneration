@@ -93,7 +93,7 @@ describe('New in Portugal', () => {
     const client = fakeClient()
     render(page(client))
     await ready()
-    expect(screen.getByRole('heading', { name: 'New in Portugal' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'New books in Portugal' })).toBeInTheDocument()
     expect(screen.getByText("Books added to Portugal's National Bibliography (legal deposit) that month.")).toBeInTheDocument()
     expect(within(screen.getByLabelText('Month')).getAllByRole('option').map((o) => o.textContent)).toEqual(['November 2026', 'October 2026', 'September 2026'])
     expect(titles()).toEqual(['Amor', 'Mar', 'Zebra'])
@@ -240,10 +240,10 @@ describe('New in Portugal', () => {
         return MONTHS
       },
     })))
-    expect(await screen.findByRole('alert')).toHaveTextContent("You're offline. New in Portugal couldn't be loaded.")
+    expect(await screen.findByRole('alert')).toHaveTextContent("You're offline. New books in Portugal couldn't be loaded.")
     online.mockReturnValue(true)
     await user.click(screen.getByRole('button', { name: 'Retry' }))
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/^New in Portugal couldn't be loaded\.$/))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/^New books in Portugal couldn't be loaded\.$/))
     fails = false
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     await ready()
@@ -341,7 +341,7 @@ describe('New in Portugal', () => {
 
   it('aListWithNoMonthsSaysSo', async () => {
     render(page(fakeClient({ months: async () => [] })))
-    expect(await screen.findByText("New in Portugal's lists aren't available yet.")).toBeInTheDocument()
+    expect(await screen.findByText("The lists of new books in Portugal aren't available yet.")).toBeInTheDocument()
   }, T)
 
   it('theLastMonthChosenIsTheOneShown', async () => {

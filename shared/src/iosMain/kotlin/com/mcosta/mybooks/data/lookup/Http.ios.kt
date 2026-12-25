@@ -9,7 +9,7 @@ internal actual fun platformNetworkReason(cause: Throwable): String? {
     val code = (cause as? DarwinHttpRequestException)?.origin?.code ?: return null
     return when (code) {
         NSURLErrorNotConnectedToInternet, NSURLErrorCannotFindHost -> "no internet connection"
-        NSURLErrorTimedOut -> "request timed out"
+        NSURLErrorTimedOut -> "no answer in time"
         else -> null
     }
 }

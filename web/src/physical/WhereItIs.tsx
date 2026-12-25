@@ -13,6 +13,7 @@ import { findShelf, onShelf, ordinal } from './model'
 import { ShelfPicker } from './PickBooksDialog'
 import { placeAll, setPlace } from './places'
 import { useBookcases } from './useBookcases'
+import { problemText } from '../ui/problemText'
 
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
@@ -59,7 +60,7 @@ export function WhereItIs({
       // The file first: one that can't be removed leaves the book an ebook, its file still in reach.
       await (await shelf)?.remove(book.id)
     } catch (e) {
-      setProblem(`Couldn't remove the ebook (${e instanceof Error ? e.message : String(e)}).`)
+      setProblem(problemText(e, "Couldn't remove the ebook. Try again."))
       return
     }
     setHere(null)

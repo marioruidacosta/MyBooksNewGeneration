@@ -86,7 +86,7 @@ object Zip {
             val data = when (method) {
                 STORED -> raw
                 DEFLATED -> RawDeflate.inflate(raw, size)
-                else -> throw BackupFormatException("Unsupported compression in backup file")
+                else -> throw BackupFormatException("Damaged backup file")
             }
             if (data.size != size || crc32(data) != crc) throw BackupFormatException("Damaged backup file")
             name to data

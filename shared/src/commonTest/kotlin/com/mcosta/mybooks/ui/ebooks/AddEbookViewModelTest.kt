@@ -158,4 +158,12 @@ class AddEbookViewModelTest : MainDispatcherTest() {
     fun anEbookDoesNotAsk() = runTest {
         assertFalse(readyFor(Book(title = "Os Maias", authors = "Eça de Queirós", medium = BookMedium.EBOOK, shelfId = "s1")).paper)
     }
+
+    @Test
+    fun aFileThatCannotBeKeptSaysWhatToDo() = runTest {
+        val vm = vm(Inspection.Readable(EbookFormat.EPUB, maias))
+        fs.delete(incoming.path.toPath())
+        vm.addToRead()
+        assertEquals("Couldn't add the book. Free some space on this device, then try again.", assertIs<AddEbookState.Failed>(vm.state.value).message)
+    }
 }

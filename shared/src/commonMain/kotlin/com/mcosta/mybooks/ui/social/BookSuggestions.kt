@@ -152,7 +152,7 @@ private fun SuggestionCard(
                 Text("“${suggestion.note}”", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 2.dp))
             }
             FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onAccept(suggestion, ReadingStatus.TO_READ) }) { Text("Want to read") }
+                Button(onClick = { onAccept(suggestion, ReadingStatus.TO_READ) }) { Text("To read") }
                 OutlinedButton(onClick = { onAccept(suggestion, ReadingStatus.WISHLIST) }) { Text("To buy") }
                 TextButton(onClick = { onDismiss(suggestion) }) { Text("Dismiss") }
             }
