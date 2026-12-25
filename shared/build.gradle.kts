@@ -74,6 +74,7 @@ kotlin {
             implementation(libs.jb.compose.runtime)
             implementation(libs.jb.compose.foundation)
             implementation(libs.jb.compose.ui)
+            implementation(libs.jb.compose.ui.backhandler)
             implementation(libs.jb.compose.resources)
             implementation(libs.jb.compose.material3)
             implementation(libs.jb.compose.material.icons)

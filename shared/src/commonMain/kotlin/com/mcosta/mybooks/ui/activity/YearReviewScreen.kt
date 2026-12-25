@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.activity
 
+import com.mcosta.mybooks.ui.components.plainError
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.size
@@ -105,7 +106,7 @@ fun YearReviewScreen(viewModel: YearReviewViewModel, onOpenBook: (Long) -> Unit)
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    snackbar.showSnackbar("Couldn't share: ${e.message ?: "unknown error"}")
+                                    snackbar.showSnackbar(plainError(e, "Couldn't share the picture. Try again."))
                                 } finally {
                                     sharing = false
                                 }

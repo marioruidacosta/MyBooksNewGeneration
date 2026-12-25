@@ -28,11 +28,13 @@ class SettingsViewModelTest : MainDispatcherTest() {
         var toOpen: ByteArray? = null,
         val failOpen: Boolean = false,
         val acceptSave: Boolean = true,
+        val failSave: Boolean = false,
     ) : DocumentPicker {
         var savedName: String? = null
         var savedMime: String? = null
         var saved: ByteArray? = null
         override suspend fun save(suggestedName: String, mime: String, bytes: ByteArray): Boolean {
+            if (failSave) throw IOException("ENOSPC")
             if (!acceptSave) return false
             savedName = suggestedName; savedMime = mime; saved = bytes
             return true
@@ -84,14 +86,14 @@ class SettingsViewModelTest : MainDispatcherTest() {
     fun importBadFileReportsError() = runTest {
         val vm = SettingsViewModel(repo, FakeDocuments(toOpen = "garbage".encodeToByteArray()))
         vm.import()
-        assertEquals("Import failed: Not a Libravio backup file", vm.message.value)
+        assertEquals("Not a Libravio backup file. Choose another file.", vm.message.value)
     }
 
     @Test
     fun importUnreadableFileReportsError() = runTest {
         val vm = SettingsViewModel(repo, FakeDocuments(failOpen = true))
         vm.import()
-        assertEquals("Import failed: gone", vm.message.value)
+        assertEquals("Couldn't open the file. Choose it again.", vm.message.value)
     }
 
     @Test
@@ -127,7 +129,7 @@ class SettingsViewModelTest : MainDispatcherTest() {
     fun goodreadsImportOfAnotherFileExplains() = runTest {
         val vm = SettingsViewModel(repo, FakeDocuments(toOpen = "{}".encodeToByteArray()))
         vm.importGoodreads()
-        assertEquals("Import failed: Not a Goodreads library export", vm.message.value)
+        assertEquals("Not a Goodreads library export. Choose another file.", vm.message.value)
     }
 
     @Test
@@ -142,5 +144,19 @@ class SettingsViewModelTest : MainDispatcherTest() {
         vm.setBrainshelfLook(BrainshelfLook.THEME)
         assertEquals(BrainshelfLook.THEME, vm.brainshelfLook.value)
         assertEquals("THEME", stored["brainshelf_look"])
+    }
+
+    @Test
+    fun anExportThatFailsSaysWhatToDo() = runTest {
+        val vm = SettingsViewModel(repo, FakeDocuments(failSave = true), today = { "2026-10-31" })
+        vm.export()
+        assertEquals("Couldn't save the file. Free some space on this device, then try again.", vm.message.value)
+    }
+
+    @Test
+    fun aBackupFromANewerAppSaysToUpdate() = runTest {
+        val vm = SettingsViewModel(repo, FakeDocuments(toOpen = """{"version":99,"books":[]}""".encodeToByteArray()))
+        vm.import()
+        assertEquals("This backup was made by a newer version of Libravio. Update the app, then try again.", vm.message.value)
     }
 }

@@ -5,6 +5,7 @@ import type { EbookShelf } from '../ebooks/shelf'
 import { STATUS_LABELS } from '../library/filters'
 import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
+import { problemText, ReaderError } from '../ui/problemText'
 import { useToast } from '../ui/toastContext'
 import type { Found } from './lookup'
 import { APP_NAME } from '../appName'
@@ -46,7 +47,7 @@ export function AddEbook({ store, installed, shelf, onOpen, onRead }: Props) {
   // The button pressed is gone: on to what there is to do next.
   useEffect(() => openIt.current?.focus(), [added])
 
-  const failure = (e: unknown) => `Couldn't keep the ebook (${e instanceof Error ? e.message : String(e)}).`
+  const failure = (e: unknown) => problemText(e, "Couldn't keep the ebook. Free some space on this device, then try again.")
 
   const pick = async (file: File) => {
     const mine = ++picks.current
@@ -61,7 +62,7 @@ export function AddEbook({ store, installed, shelf, onOpen, onRead }: Props) {
       if (inspected.kind === 'epub') setPicked({ file, found: inspected.found })
       else setProblem(EPUB_PROBLEMS[inspected.kind])
     } catch (e) {
-      if (mine === picks.current) setProblem(failure(e))
+      if (mine === picks.current) setProblem(problemText(e, "Couldn't read that file. Choose it again."))
     } finally {
       if (mine === picks.current) setChecking(false)
     }
@@ -76,7 +77,7 @@ export function AddEbook({ store, installed, shelf, onOpen, onRead }: Props) {
     setProblem('')
     try {
       const s = await shelf
-      if (!s) throw new Error('This device can’t keep ebooks.')
+      if (!s) throw new ReaderError('This device can’t keep ebooks.')
       if (existing) {
         const question = isPaperForSure(existing, store.ebookIds())
           ? 'This is a paper book. Adding the file makes it an ebook and takes it off its shelf.'

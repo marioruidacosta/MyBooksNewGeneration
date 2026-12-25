@@ -329,7 +329,7 @@ describe('the feed', () => {
   it('wantToReadAddsTheBookAndThenSaysItIsThere', async () => {
     const user = userEvent.setup()
     show(fakeApi({ feed: vi.fn(async () => ({ entries: [entry()], next: null })) }), <CommunityPage />)
-    await user.click(await screen.findByRole('button', { name: 'Want to read' }))
+    await user.click(await screen.findByRole('button', { name: 'To read' }))
     const added = store.books()
     expect(added).toHaveLength(1)
     expect(added[0]).toMatchObject({ title: 'Dune', status: 'TO_READ', isbn: '9780441172719' })
@@ -348,7 +348,7 @@ describe('the feed', () => {
     store.create(book('mine', { title: 'Dune: Deluxe', authors: 'Frank Herbert', status: 'READ' }))
     show(fakeApi({ feed: vi.fn(async () => ({ entries: [entry()], next: null })) }), <CommunityPage />)
     expect(await screen.findByRole('button', { name: /In your library · Read/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Want to read' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'To read' })).not.toBeInTheDocument()
   })
 
   it('reportingSendsTheReasonAndTheEntry', async () => {
@@ -812,7 +812,7 @@ describe('book suggestions', () => {
     const user = userEvent.setup()
     const api = withSuggestions(suggestion(1))
     show(api, <CommunityPage />)
-    await user.click(await screen.findByRole('button', { name: 'Want to read Stoner' }))
+    await user.click(await screen.findByRole('button', { name: 'To read Stoner' }))
     await waitFor(() => expect(api.closeSuggestion).toHaveBeenCalledWith(1))
     const added = store.books().find((b) => b.title === 'Stoner')
     expect(added?.status).toBe('TO_READ')
@@ -838,7 +838,7 @@ describe('book suggestions', () => {
     const bad = suggestion(1)
     const api = withSuggestions({ ...bad, book: { ...bad.book, isbn: '9781' } })
     show(api, <CommunityPage />)
-    await user.click(await screen.findByRole('button', { name: 'Want to read Stoner' }))
+    await user.click(await screen.findByRole('button', { name: 'To read Stoner' }))
     await waitFor(() => expect(api.closeSuggestion).toHaveBeenCalledWith(1))
     expect(store.books().find((b) => b.title === 'Stoner')?.isbn).toBeNull()
   })

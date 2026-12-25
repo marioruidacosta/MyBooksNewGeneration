@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.ebooks
 
+import com.mcosta.mybooks.ui.components.plainError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
@@ -100,7 +101,7 @@ class AddEbookViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                AddEbookState.Failed("Couldn't add the book: ${e.message ?: "unknown error"}")
+                AddEbookState.Failed(plainError(e, "Couldn't add the book. Free some space on this device, then try again."))
             } finally {
                 cleanUp()
             }

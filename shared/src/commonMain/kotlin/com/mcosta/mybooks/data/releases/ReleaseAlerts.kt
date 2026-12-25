@@ -19,7 +19,7 @@ data class ReleaseAlert(
 ) {
     val count: Int get() = byAuthors.size + byPublishers.size
 
-    val title: String get() = "New in Portugal · ${monthLabel(month, complete = true)}"
+    val title: String get() = "New books in Portugal · ${monthLabel(month, complete = true)}"
 
     /** "3 by José Saramago, Afonso Cruz and 1 more · 1 from Antígona". */
     val text: String

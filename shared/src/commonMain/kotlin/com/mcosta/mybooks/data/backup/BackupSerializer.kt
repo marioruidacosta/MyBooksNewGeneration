@@ -13,7 +13,7 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-class BackupFormatException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class BackupFormatException(message: String, cause: Throwable? = null, val advice: String = "Choose another file.") : Exception(message, cause)
 
 /** A book's community sharing id and "Don't share this book" setting, kept in backups. */
 data class BackupShare(val shareId: String, val excluded: Boolean)
@@ -87,7 +87,9 @@ object BackupSerializer {
         } catch (e: IllegalArgumentException) {
             throw BackupFormatException("Not a $APP_NAME backup file", e)
         }
-        if (file.version != VERSION) throw BackupFormatException("Unsupported backup version ${file.version}")
+        if (file.version != VERSION) throw BackupFormatException(
+            "This backup was made by a newer version of $APP_NAME", advice = "Update the app, then try again.",
+        )
         return file
     }
 

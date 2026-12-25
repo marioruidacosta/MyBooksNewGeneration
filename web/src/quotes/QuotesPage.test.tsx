@@ -134,7 +134,7 @@ describe('QuotesPage', () => {
     show({ makePicture: vi.fn(async () => Promise.reject(new Error('boom'))) })
     await userEvent.click(screen.getAllByRole('button', { name: 'Share' })[0])
     const dialog = screen.getByRole('dialog', { name: 'Share quote' })
-    expect(await within(dialog).findByText("Couldn't share: boom")).toBeInTheDocument()
+    expect(await within(dialog).findByText("Couldn't share the picture. Try again.")).toBeInTheDocument()
     expect(within(dialog).getByRole('button', { name: 'Send' })).toBeDisabled()
   }, T)
 

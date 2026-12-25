@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 /** Where suggestions come from, in the order they're shown. */
 enum class SuggestionSource(val title: String) {
     AUTHORS("From authors you love"),
-    NEW_IN_PORTUGAL("New in Portugal for you"),
+    NEW_IN_PORTUGAL("New books in Portugal for you"),
     COMMUNITY("Readers like you loved"),
     SUBJECTS("Like your favourites"),
 }

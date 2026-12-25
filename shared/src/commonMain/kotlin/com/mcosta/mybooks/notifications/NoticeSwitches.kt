@@ -11,9 +11,9 @@ class NoticeSwitches(private val prefs: Preferences?) {
             setOf(NoticeKind.FRIEND_REQUEST, NoticeKind.REQUEST_ACCEPTED, NoticeKind.LIKE),
         ),
         STALLED("notify.stalled", "Reading reminders", "When a book you're reading has had no progress for two weeks.", setOf(NoticeKind.STALLED)),
-        AUTHORS("notify.authors", "Favourite authors", "New books by your favourite authors in New in Portugal.", setOf(NoticeKind.FAVOURITE_AUTHOR)),
-        EDITIONS("notify.editions", "New editions", "When New in Portugal has a new edition of a book in your library.", setOf(NoticeKind.EDITION)),
-        PUBLISHERS("notify.publishers", "Favourite publishers", "New books from your favourite publishers in New in Portugal.", setOf(NoticeKind.FAVOURITE_PUBLISHER)),
+        AUTHORS("notify.authors", "Favourite authors", "New books in Portugal by your favourite authors.", setOf(NoticeKind.FAVOURITE_AUTHOR)),
+        EDITIONS("notify.editions", "New editions", "When a book in your library has a new edition in Portugal.", setOf(NoticeKind.EDITION)),
+        PUBLISHERS("notify.publishers", "Favourite publishers", "New books in Portugal from your favourite publishers.", setOf(NoticeKind.FAVOURITE_PUBLISHER)),
     }
 
     fun isOn(switch: Switch): Boolean = prefs?.get(switch.key) != "false"

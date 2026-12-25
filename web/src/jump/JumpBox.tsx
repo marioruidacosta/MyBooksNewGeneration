@@ -13,13 +13,13 @@ type Props = {
   onOpen: (id: string) => void
   /** A valid ISBN no book has: go to the Add page and look it up. */
   onAddIsbn: (isbn: string) => void
-  /** On a phone: a search icon in place of the "Ctrl K" hint (there is no such key there). */
+  /** On a phone: the icon alone (there is no Ctrl K there). */
   compact?: boolean
 }
 
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
-/** The "Ctrl K" hint in the app bar and the box it opens: type a title, an author or an ISBN, Enter goes there. */
+/** The Search button in the app bar (with its Ctrl K) and the box it opens: type a title, an author or an ISBN, Enter goes there. */
 export function JumpBox({ books, onOpen, onAddIsbn, compact = false }: Props) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -109,14 +109,16 @@ export function JumpBox({ books, onOpen, onAddIsbn, compact = false }: Props) {
 
   return (
     <>
-      <button type="button" className={compact ? 'jump-hint jump-hint--icon quiet' : 'jump-hint quiet'} aria-label="Jump to a book" onClick={() => setOpen(true)}>
-        {compact ? (
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true" focusable="false">
-            <circle cx="10.5" cy="10.5" r="6" />
-            <path d="m15 15 5 5" />
-          </svg>
-        ) : (
-          <kbd>{hint}</kbd>
+      <button type="button" className={compact ? 'jump-hint jump-hint--icon quiet' : 'jump-hint quiet'} aria-label="Search your books" onClick={() => setOpen(true)}>
+        <svg viewBox="0 0 24 24" width={compact ? 22 : 18} height={compact ? 22 : 18} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true" focusable="false">
+          <circle cx="10.5" cy="10.5" r="6" />
+          <path d="m15 15 5 5" />
+        </svg>
+        {!compact && (
+          <>
+            <span>Search</span>
+            <kbd>{hint}</kbd>
+          </>
         )}
       </button>
       {open && (

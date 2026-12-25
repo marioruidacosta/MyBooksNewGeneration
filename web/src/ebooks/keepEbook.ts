@@ -6,6 +6,7 @@ import { statusChange } from '../book/status'
 import { blobBytes } from '../io/blobBytes'
 import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
+import { ReaderError } from '../ui/problemText'
 import { keepStorage, type EbookShelf } from './shelf'
 
 /** Whether adding a file would change a book: a paper one by choice, or on a shelf and not an ebook (the app's rule). */
@@ -37,7 +38,7 @@ async function keepNew(store: LibraryStore, shelf: EbookShelf, file: File, bytes
 
 async function keepFor(store: LibraryStore, shelf: EbookShelf, file: File, bytes: Uint8Array, existing: Book, read: boolean): Promise<string> {
   const book = store.book(existing.id)
-  if (!book) throw new Error('the book is no longer in your library')
+  if (!book) throw new ReaderError('The book is no longer in your library.')
   const id = book.id
   // An ebook before its file is here: a file of a paper book would be let go.
   const undo = isEbook(book, store.ebookIds()) ? chosenAgain(store, book) : chooseEbook(store, book)
@@ -51,7 +52,7 @@ async function keepFor(store: LibraryStore, shelf: EbookShelf, file: File, bytes
   const now = store.book(id)
   if (!now || now.medium === 'PAPER') {
     await shelf.remove(id)
-    throw new Error(now ? 'it was made a paper book meanwhile' : 'the book is no longer in your library')
+    throw new ReaderError(now ? 'This is a paper book now, so its ebook was not kept.' : 'The book is no longer in your library.')
   }
   if (read && (now.status === 'TO_READ' || now.status === 'WISHLIST')) store.edit('books', id, statusChange(now, 'READING', Date.now()))
   return id

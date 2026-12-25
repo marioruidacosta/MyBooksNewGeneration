@@ -151,7 +151,7 @@ fun SettingsScreen(
                     Column(Modifier.weight(1f)) {
                         Text("New books from your authors", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            "Once a month, when New in Portugal has books by authors you have, or from publishers you read most.",
+                            "Once a month, when there are new books in Portugal by authors you have, or from publishers you read most.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

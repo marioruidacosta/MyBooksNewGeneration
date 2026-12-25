@@ -22,13 +22,14 @@ import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.model.FriendWithBook
 import com.mcosta.mybooks.ui.social.PersonAvatar
-import com.mcosta.mybooks.ui.social.StarColor
+import com.mcosta.mybooks.ui.social.starColor
 import com.mcosta.mybooks.ui.social.friendWithBookText
 import com.mcosta.mybooks.ui.social.starsText
 
 /** "Friends who have this book": each friend with their shelf, stars and the start of their review; tap for their profile. */
 @Composable
 fun FriendsWithBookSection(friends: List<FriendWithBook>, onPerson: (String) -> Unit) {
+    val stars = starColor
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         friends.forEach { f ->
             Row(Modifier.fillMaxWidth().clickable { onPerson(f.person.id) }, verticalAlignment = Alignment.CenterVertically) {
@@ -40,9 +41,9 @@ fun FriendsWithBookSection(friends: List<FriendWithBook>, onPerson: (String) -> 
                             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(f.person.displayName) }
                             append(" ")
                             append(friendWithBookText(f))
-                            if (f.status == ReadingStatus.READ) starsText(f.rating)?.let { stars ->
+                            if (f.status == ReadingStatus.READ) starsText(f.rating)?.let { rating ->
                                 append(" · ")
-                                withStyle(SpanStyle(color = StarColor)) { append(stars) }
+                                withStyle(SpanStyle(color = stars)) { append(rating) }
                             }
                         },
                         style = MaterialTheme.typography.bodyMedium,

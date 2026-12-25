@@ -261,8 +261,9 @@ class ScreenshotTest {
         shoot("book", dark, ready = { vm.book.value != null && vm.quotes.value.size == 2 && vm.ebook.value != null && vm.isEbook.value == true }) {
             BookDetailScreen(vm, onBack = {}, onEdit = {}, onRead = {}, onAddEbookFile = {})
         }
-        // The status Read, and the ebook's own: no other Read button, and no Ebook card.
-        assertEquals(2, compose.onAllNodesWithText("Read").fetchSemanticsNodes().size)
+        // The status Read, and the ebook's own Read now: no other, and no Ebook card.
+        assertEquals(1, compose.onAllNodesWithText("Read").fetchSemanticsNodes().size)
+        assertEquals(1, compose.onAllNodesWithText("Read now").fetchSemanticsNodes().size)
         assertEquals(1, compose.onAllNodesWithText("Ebook").fetchSemanticsNodes().size)
         assertEquals(1, compose.onAllNodesWithText("Replace").fetchSemanticsNodes().size)
     }
@@ -290,6 +291,17 @@ class ScreenshotTest {
         shoot("edit-form", dark, ready = { vm.state.value.form.title.isNotEmpty() }) {
             EditBookScreen(vm, isNew = false, onBack = {}, onSaved = {})
         }
+    }
+
+    /** Cancel on a form with a change in it: the question over the form. */
+    private fun leaveQuestion(dark: Boolean, look: Look) {
+        val vm = EditBookViewModel(repo, null, null)
+        vm.update { it.copy(title = "Stoner", authors = "John Williams") }
+        shoot(
+            "leave-${look.name.lowercase()}", dark, look = look,
+            ready = { compose.onAllNodesWithText("Leave without saving?").fetchSemanticsNodes().isNotEmpty() },
+            act = { compose.onNodeWithText("Cancel").performClick() },
+        ) { EditBookScreen(vm, isNew = true, onBack = {}, onSaved = {}) }
     }
 
     /** The home-screen widget at its default 4×3 size: five books being read (three covers and "+2") and the challenge. */
@@ -554,7 +566,7 @@ class ScreenshotTest {
         ) {
             LibraryScreen(vm, title = "Search", onOpenBook = {}, outside = outside)
         }
-        for (text in listOf("In your library (2)", "New in Portugal", "Public sources", "✓ In your library")) compose.onNodeWithText(text).assertExists()
+        for (text in listOf("In your library (2)", "New books in Portugal", "Public sources", "✓ In your library")) compose.onNodeWithText(text).assertExists()
     }
 
     /** Swipes the book header (the horizontal pager) [times] panels to the left, once it is on screen. */
@@ -602,7 +614,7 @@ class ScreenshotTest {
     }
 
     /** Community: friends reading, a progress card with pages, a review of a book already read, a group of five. */
-    private fun community(dark: Boolean) {
+    private fun community(dark: Boolean, look: Look = Look.PAPER) {
         val ana = Person("a", "ana", "Ana Silva", null)
         val rui = Person("r", "rui", "Rui Costa", null)
         val marta = Person("m", "marta", "Marta Lopes", null)
@@ -628,10 +640,11 @@ class ScreenshotTest {
             ),
             shelves = mapOf("s2" to ReadingStatus.READ),
         )
-        shoot("community", dark, ready = { true }) { androidx.compose.material3.Surface { CommunityFeed(state, FeedCallbacks()) } }
-        for (text in listOf("Friends are reading", "Want to read", "✓ In your library · Read", "added 5 books to To read")) {
+        shoot(if (look == Look.PAPER) "community" else "community-${look.name.lowercase()}", dark, ready = { true }, look = look) { androidx.compose.material3.Surface { CommunityFeed(state, FeedCallbacks()) } }
+        for (text in listOf("Friends are reading", "✓ In your library · Read", "added 5 books to To read")) {
             compose.onNodeWithText(text, substring = true).assertExists()
         }
+        compose.onNodeWithText("To read").assertExists()
         compose.onNodeWithText("is on page 182 of 344", substring = true).assertExists()
         compose.onNodeWithContentDescription("More for this book").assertExists()
         compose.onNodeWithContentDescription("Rated 4 out of 5").assertExists()
@@ -784,7 +797,7 @@ class ScreenshotTest {
     }
 
     /** New in Portugal: a month's genres (for the store listing). */
-    private fun releasesMonth(dark: Boolean) {
+    private fun releasesMonth(dark: Boolean, name: String = "releases-month") {
         val index = """{"months":[{"month":"2026-11","complete":true,"total":1184,"genres":{"novel":312,"crime":64,"fantasy":41,"poetry":96,"children":148,"history":87,"biography":52,"essays":73,"scifi":19,"science":66}}]}"""
         val month = """{"version":1,"month":"2026-11","books":[{"id":"7","isbn":"9789722116959","title":"Ensaio sobre a Lucidez","authors":["José Saramago"],"translators":[],"publisher":"Porto Editora","place":"Porto","year":2026,"genre":"novel"}]}"""
         val http = io.ktor.client.HttpClient(io.ktor.client.engine.mock.MockEngine { request ->
@@ -800,8 +813,13 @@ class ScreenshotTest {
         val dir = context.filesDir.toOkioPath() / "releases-month-shot"
         val releases = com.mcosta.mybooks.data.releases.ReleasesRepository(com.mcosta.mybooks.data.releases.ReleasesClient(http), FileSystem.SYSTEM, dir)
         val vm = com.mcosta.mybooks.ui.releases.ReleasesViewModel(releases)
-        shoot("releases-month", dark, ready = { compose.onAllNodesWithText("Novel", substring = true).fetchSemanticsNodes().isNotEmpty() }) {
-            com.mcosta.mybooks.ui.releases.ReleasesScreen(vm, onOpenGenre = { _, _ -> }, onOpenName = { _, _, _ -> }, onSearch = {})
+        shoot(name, dark, ready = { compose.onAllNodesWithText("Novel", substring = true).fetchSemanticsNodes().isNotEmpty() }) {
+            val me: @Composable () -> Unit = {
+                androidx.compose.material3.IconButton(onClick = {}) { com.mcosta.mybooks.ui.social.PersonAvatar(null, size = 32.dp) }
+            }
+            CompositionLocalProvider(com.mcosta.mybooks.ui.social.LocalMeButton provides me) {
+                com.mcosta.mybooks.ui.releases.ReleasesScreen(vm, onOpenGenre = { _, _ -> }, onOpenName = { _, _, _ -> }, onSearch = {})
+            }
         }
     }
 
@@ -968,5 +986,20 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun catalogBookDetailsLight() = catalogBookDetails(dark = false)
     @Config(qualifiers = TALL) @Test fun communityLight() = community(dark = false)
     @Config(qualifiers = TALL) @Test fun communityDark() = community(dark = true)
+    @Config(qualifiers = TALL) @Test fun communityNight() = community(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun communityClassic() = community(dark = false, look = Look.CLASSIC)
+    @Config(qualifiers = TALL) @Test fun communityClassicDark() = community(dark = false, look = Look.CLASSIC_DARK)
+    @Config(qualifiers = TALL) @Test fun communitySepia() = community(dark = false, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun communityInk() = community(dark = false, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun communityOcean() = community(dark = false, look = Look.OCEAN)
+    @Test fun leaveQuestionPaper() = leaveQuestion(dark = false, look = Look.PAPER)
+    @Test fun leaveQuestionPaperDark() = leaveQuestion(dark = true, look = Look.PAPER)
+    @Test fun leaveQuestionNight() = leaveQuestion(dark = false, look = Look.NIGHT)
+    @Test fun leaveQuestionClassic() = leaveQuestion(dark = false, look = Look.CLASSIC)
+    @Test fun leaveQuestionClassicDark() = leaveQuestion(dark = false, look = Look.CLASSIC_DARK)
+    @Test fun leaveQuestionSepia() = leaveQuestion(dark = false, look = Look.SEPIA)
+    @Test fun leaveQuestionInk() = leaveQuestion(dark = false, look = Look.INK)
+    @Test fun leaveQuestionOcean() = leaveQuestion(dark = false, look = Look.OCEAN)
+    @Config(qualifiers = "w320dp-h640dp-xxhdpi") @Test fun releasesMonthNarrow() = releasesMonth(dark = false, name = "releases-month-narrow")
     @Test fun friendsWithBookLight() = friendsWithBook(dark = false)
 }

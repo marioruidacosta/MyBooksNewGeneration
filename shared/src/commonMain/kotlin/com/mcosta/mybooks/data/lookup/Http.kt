@@ -42,15 +42,16 @@ internal inline fun lookupCatching(block: () -> LookupResult): LookupResult =
         LookupResult.Error(e)
     }
 
+private const val NOT_WORKING = "the service isn't working right now"
+
 /** Short, user-facing reason for a lookup failure. */
 fun failureReason(cause: Throwable): String = when (cause) {
     is HttpStatusException -> when (cause.code) {
-        429 -> "daily request limit reached"
-        400, 401, 403 -> "API key rejected"
-        else -> "server error (HTTP ${cause.code})"
+        429 -> "the limit for today is used up"
+        else -> NOT_WORKING
     }
-    is HttpRequestTimeoutException -> "request timed out"
-    else -> platformNetworkReason(cause) ?: if (cause is IOException) "network error" else "unexpected response"
+    is HttpRequestTimeoutException -> "no answer in time"
+    else -> platformNetworkReason(cause) ?: if (cause is IOException) "the connection failed" else NOT_WORKING
 }
 
 /** Platform-specific network failures (offline, timeouts) as a user-facing reason, or null. */

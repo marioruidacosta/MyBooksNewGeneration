@@ -3,6 +3,7 @@ import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
 import { GeneratedCover } from '../covers/generated'
 import type { CoverStorage } from '../covers/storage'
 import { STATUS_LABELS } from '../library/filters'
+import { problemText } from '../ui/problemText'
 import { placeAtEnd } from '../physical/places'
 import { IsbnKeypad } from '../scan/IsbnKeypad'
 import { supabase } from '../supabase'
@@ -63,6 +64,8 @@ type Props = {
   store: LibraryStore
   lookup: Lookup
   onOpen: (id: string) => void
+  /** Whether there is something here that leaving would lose. */
+  onChanged?: (changed: boolean) => void
   /** An ISBN to look up as the form opens (from the jump box). */
   initialIsbn?: string
   /** Onto a physical shelf: the book goes at the end of it, and To buy isn't offered (as the app's). */
@@ -76,8 +79,10 @@ type Props = {
  * A new book, as the app's Add book: a complete ISBN (typed, or from the keypad) is looked up and what's found fills
  * only the fields still empty; then To read, To buy or Read adds it and opens it.
  */
-export function AddBookForm({ store, lookup, onOpen, initialIsbn, shelfId, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
+export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, shelfId, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
   const [form, setForm] = useState<Form>(EMPTY)
+  // The form as it opened, with what the jump box's ISBN filled in: nothing a person typed.
+  const [start, setStart] = useState<Form>(EMPTY)
   const [looking, setLooking] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -91,6 +96,9 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, shelfId, stora
   useEffect(() => () => {
     if (photo) URL.revokeObjectURL(photo.url)
   }, [photo])
+
+  const changed = photo !== null || (Object.keys(form) as (keyof Form)[]).some((k) => form[k] !== start[k])
+  useEffect(() => onChanged?.(changed), [changed, onChanged])
 
   const update = (change: Partial<Form>) => {
     setForm((f) => ({ ...f, ...change }))
@@ -110,14 +118,17 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, shelfId, stora
     if (isbn && !looking) lookUpBlanks(isbn)
   }
 
-  const lookUpBlanks = (isbn: string) => {
+  const lookUpBlanks = (isbn: string, opening = false) => {
     filledFrom.current = isbn
     setMessage('')
     setLooking(true)
     lookup.lookupIsbn(isbn).then(
       (found) => {
-        if (found) setForm((f) => fillBlanks(f, found, authorsText(found, store.books())))
-        else setMessage(NOT_FOUND)
+        if (found) {
+          const authors = authorsText(found, store.books())
+          setForm((f) => fillBlanks(f, found, authors))
+          if (opening) setStart((s) => fillBlanks(s, found, authors))
+        } else setMessage(NOT_FOUND)
       },
       (e: unknown) => setMessage(
         e instanceof NotFoundWithErrors
@@ -132,8 +143,12 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, shelfId, stora
   useEffect(() => {
     if (!initialIsbn || started.current) return
     started.current = true
-    if (normalizeIsbn(initialIsbn)) isbnChanged(initialIsbn)
-    else setError("That ISBN isn't valid. Check the digits.")
+    const isbn = normalizeIsbn(initialIsbn)
+    if (isbn) {
+      setForm((f) => ({ ...f, isbn: initialIsbn }))
+      setStart((s) => ({ ...s, isbn: initialIsbn }))
+      lookUpBlanks(isbn, true)
+    } else setError("That ISBN isn't valid. Check the digits.")
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialIsbn])
 
@@ -148,7 +163,7 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, shelfId, stora
       setPhoto({ blob, url: URL.createObjectURL(blob) })
       setError('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'That picture could not be used.')
+      setError(problemText(e, "That picture can't be used. Choose another one."))
     }
   }
 
@@ -243,7 +258,7 @@ export function AddBookForm({ store, lookup, onOpen, initialIsbn, shelfId, stora
             aria-pressed={form.rating === n}
             onClick={() => update({ rating: form.rating === n ? null : n })}
           >
-            ★
+            {form.rating !== null && n <= form.rating ? '★' : '☆'}
           </button>
         ))}
       </span>

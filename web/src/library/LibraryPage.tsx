@@ -1,6 +1,6 @@
-import { isPhone } from '../ui/usePhone'
+import { isPhone, usePhone } from '../ui/usePhone'
 import { Mascot } from '../brand/Mascot'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import {
   flexRender, getCoreRowModel, getFilteredRowModel, getSortedRowModel, useReactTable,
   type RowSelectionState, type SortingState, type VisibilityState,
@@ -14,6 +14,7 @@ import type { LibraryStore } from '../sync/store'
 import { useToast } from '../ui/toastContext'
 import { BulkBar, type BulkActions } from './BulkBar'
 import { CoverGrid } from './CoverGrid'
+import { deleteBooks } from './deleteBooks'
 import { ReadingActivity } from './ReadingActivity'
 import { ReadingShelf } from './ReadingShelf'
 import {
@@ -142,6 +143,10 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
   // The book whose progress just reached its end: "Finished?".
   const [finishing, setFinishing] = useState<string | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+  // On a phone the filters and the sort fold behind one button, so the books start higher.
+  const phone = usePhone()
+  const [showFilters, setShowFilters] = useState(false)
+  const filtersId = useId()
 
   const table = useReactTable({
     data,
@@ -181,25 +186,8 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
     ) {
       return
     }
-    // What undo needs, taken before the books go: every field of each book (the book itself) and its quotes.
-    const gone = selected.map((b) => ({
-      book: b,
-      times: store.bookTimes(b.id),
-      quotes: store.quotes(b.id).map((q) => ({ quote: q, times: store.quoteTimes(q.id) })),
-    }))
-    for (const b of selected) store.remove('books', b.id)
+    deleteBooks(store, selected, toast, `Deleted ${plural(selected.length, 'book')}.`)
     setRowSelection({})
-    toast.show(`Deleted ${plural(gone.length, 'book')}.`, {
-      label: 'Undo',
-      // Only `deleted: false` is written, for the books and for the quotes this delete took: a field changed on the
-      // phone meanwhile keeps its newer value. It is a normal stamped edit, so it syncs.
-      run: () => {
-        for (const { book, times, quotes } of gone) {
-          store.restoreBook(book, times)
-          for (const q of quotes) store.restoreQuote(q.quote, q.times)
-        }
-      },
-    }, { focus: true })
   }, [selected, store, toast])
 
   useEffect(() => {
@@ -269,7 +257,95 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
       ? 'added'
       : (Object.keys(COVER_SORTS).find((k) => sorting.length === 1 && COVER_SORTS[k][0].id === sorting[0].id && COVER_SORTS[k][0].desc === sorting[0].desc) ?? '')
   const filtered = filters.query !== '' || filters.status !== '' || filters.tag !== '' || filters.lent !== ''
+  const filtersOn = [filters.status, filters.tag, filters.lent].filter((f) => f !== '').length
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => setFilters((f) => ({ ...f, [key]: value }))
+
+  const filterControls = (
+    <>
+      <select
+        aria-label="Filter by status"
+        value={filters.status}
+        onChange={(e) => setFilter('status', STATUSES.find((s) => s === e.target.value) ?? '')}
+      >
+        <option value="">All statuses</option>
+        {STATUSES.map((s) => (
+          <option key={s} value={s}>
+            {STATUS_LABELS[s]}
+          </option>
+        ))}
+      </select>
+      <select aria-label="Filter by tag" value={filters.tag} onChange={(e) => setFilter('tag', e.target.value)}>
+        <option value="">All tags</option>
+        {tags.map((t) => (
+          <option key={t} value={t}>
+            {t}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Filter by lending"
+        value={filters.lent}
+        onChange={(e) => setFilter('lent', (e.target.value === 'out' || e.target.value === 'in' ? e.target.value : '') as LentFilter)}
+      >
+        <option value="">Lent or not</option>
+        <option value="out">Lent out</option>
+        <option value="in">Not lent</option>
+      </select>
+      {filtered && (
+        <button type="button" className="toolbar__clear" onClick={() => setFilters(NO_FILTERS)}>
+          Clear filters
+        </button>
+      )}
+    </>
+  )
+  const viewSwitch = (
+    <div className="view-switch" role="group" aria-label="View">
+      {(['table', 'covers'] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={view === v}
+          onClick={() => {
+            setView(v)
+            saveView(v)
+            // Choosing books is for the table: nothing stays selected out of sight.
+            if (v === 'covers') setRowSelection({})
+          }}
+        >
+          {v === 'table' ? 'Table' : 'Covers'}
+        </button>
+      ))}
+    </div>
+  )
+  const sortControls = (
+    <>
+      {view === 'covers' && (
+        <select aria-label="Sort covers" value={coverSort} onChange={(e) => setSorting(COVER_SORTS[e.target.value] ?? [])}>
+          {coverSort === '' && <option value="">Table order</option>}
+          <option value="title">Title</option>
+          <option value="authors">Author</option>
+          <option value="added">Recently added</option>
+          <option value="read">Recently read</option>
+        </select>
+      )}
+      {view === 'table' && (
+      <details className="columns">
+        <summary>Columns</summary>
+        <div className="columns-list">
+          {table
+            .getAllLeafColumns()
+            .filter((c) => c.getCanHide())
+            .map((c) => (
+              <label key={c.id} className="check">
+                <input type="checkbox" checked={c.getIsVisible()} onChange={c.getToggleVisibilityHandler()} />
+                {COLUMN_LABELS[c.id as ColumnId]}
+              </label>
+            ))}
+        </div>
+      </details>
+      )}
+    </>
+  )
 
   return (
     <main className="library-page">
@@ -304,89 +380,30 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
           ref={searchRef}
           type="search"
           aria-label="Search"
-          placeholder="Search title, author or ISBN  ( / )"
+          placeholder={phone ? 'Search title, author or ISBN' : 'Search title, author or ISBN  ( / )'}
           value={filters.query}
           onChange={(e) => setFilter('query', e.target.value)}
         />
-        <select
-          aria-label="Filter by status"
-          value={filters.status}
-          onChange={(e) => setFilter('status', STATUSES.find((s) => s === e.target.value) ?? '')}
-        >
-          <option value="">All statuses</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
-        <select aria-label="Filter by tag" value={filters.tag} onChange={(e) => setFilter('tag', e.target.value)}>
-          <option value="">All tags</option>
-          {tags.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Filter by lending"
-          value={filters.lent}
-          onChange={(e) => setFilter('lent', (e.target.value === 'out' || e.target.value === 'in' ? e.target.value : '') as LentFilter)}
-        >
-          <option value="">Lent or not</option>
-          <option value="out">Lent out</option>
-          <option value="in">Not lent</option>
-        </select>
-        {filtered && (
-          <button type="button" className="toolbar__clear" onClick={() => setFilters(NO_FILTERS)}>
-            Clear filters
+        {phone && (
+          <button
+            type="button"
+            aria-expanded={showFilters}
+            aria-controls={showFilters ? filtersId : undefined}
+            onClick={() => setShowFilters((on) => !on)}
+          >
+            {filtersOn > 0 ? `Filters (${String(filtersOn)})` : 'Filters'}
           </button>
         )}
-        <div className="view-switch" role="group" aria-label="View">
-          {(['table', 'covers'] as const).map((v) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => {
-                setView(v)
-                saveView(v)
-                // Choosing books is for the table: nothing stays selected out of sight.
-                if (v === 'covers') setRowSelection({})
-              }}
-            >
-              {v === 'table' ? 'Table' : 'Covers'}
-            </button>
-          ))}
-        </div>
-        {view === 'covers' && (
-          <select aria-label="Sort covers" value={coverSort} onChange={(e) => setSorting(COVER_SORTS[e.target.value] ?? [])}>
-            {coverSort === '' && <option value="">Table order</option>}
-            <option value="title">Title</option>
-            <option value="authors">Author</option>
-            <option value="added">Recently added</option>
-            <option value="read">Recently read</option>
-          </select>
+        {phone && viewSwitch}
+        {phone ? showFilters && <div id={filtersId} className="toolbar__filters">{filterControls}{sortControls}</div> : filterControls}
+        {!phone && viewSwitch}
+        {!phone && sortControls}
+        {/* On a phone, Add is in the bottom bar. */}
+        {!phone && (
+          <button type="button" className="primary" onClick={onAdd}>
+            Add a book
+          </button>
         )}
-        {view === 'table' && (
-        <details className="columns">
-          <summary>Columns</summary>
-          <div className="columns-list">
-            {table
-              .getAllLeafColumns()
-              .filter((c) => c.getCanHide())
-              .map((c) => (
-                <label key={c.id} className="check">
-                  <input type="checkbox" checked={c.getIsVisible()} onChange={c.getToggleVisibilityHandler()} />
-                  {COLUMN_LABELS[c.id as ColumnId]}
-                </label>
-              ))}
-          </div>
-        </details>
-        )}
-        <button type="button" className="primary" onClick={onAdd}>
-          Add a book
-        </button>
       </div>
 
       {view === 'table' && selected.length > 0 && <BulkBar count={selected.length} tags={tags} actions={bulk} />}

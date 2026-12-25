@@ -96,7 +96,7 @@ class BatchScanUiTest {
         context.deleteDatabase(dbName)
     }
 
-    private fun show(shelf: String? = null) {
+    private fun show(shelf: String? = null, services: PlatformServices = this.services) {
         val vm = BatchScanViewModel(repo, shelf)
         compose.setContent {
             CompositionLocalProvider(
@@ -156,5 +156,17 @@ class BatchScanUiTest {
         inSheet("Skip").performClick()
         waitForSheetGone()
         compose.onNodeWithText("Not added").assertIsDisplayed()
+    }
+
+    /** The scanner's own error text is for a developer: the page says what to do instead. */
+    @Test
+    fun aScannerThatCannotOpenSaysWhatToDo() {
+        show(
+            services = PlatformServices(
+                scanner = object : IsbnScanner { override suspend fun scan() = ScanOutcome.Failed("MlKitException: 13") },
+                camera = services.camera, shrinker = services.shrinker, documents = services.documents,
+            ),
+        )
+        waitFor("Couldn't open the scanner. Try again, or type the ISBN.")
     }
 }

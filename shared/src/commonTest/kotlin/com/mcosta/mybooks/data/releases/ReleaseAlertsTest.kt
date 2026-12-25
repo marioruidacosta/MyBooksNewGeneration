@@ -43,7 +43,7 @@ class ReleaseAlertsTest {
         assertEquals(listOf("O ickabog", "Os túmulos de Atuan"), alert.byAuthors.map { it.title })
         assertEquals(listOf("A mais breve história do Japão"), alert.byPublishers.map { it.title })
         assertEquals(listOf("J.K. Rowling", "Ursula K. Le Guin"), alert.authors)
-        assertEquals("New in Portugal · October 2026", alert.title)
+        assertEquals("New books in Portugal · October 2026", alert.title)
         assertEquals("2 by J.K. Rowling and Ursula K. Le Guin · 1 from Presença", alert.text)
         assertEquals(3, alert.count)
     }

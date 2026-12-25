@@ -30,7 +30,7 @@ export function useLibraryStore(
       },
       (e: unknown) => {
         console.error('LibraryStore: could not open', e)
-        if (live) setOpened({ userId, store: null, error: e instanceof Error ? e.message : String(e) })
+        if (live) setOpened({ userId, store: null, error: "Your library couldn't be opened. Close Libravio's other tabs, then reload this page." })
         void store.close()
       },
     )

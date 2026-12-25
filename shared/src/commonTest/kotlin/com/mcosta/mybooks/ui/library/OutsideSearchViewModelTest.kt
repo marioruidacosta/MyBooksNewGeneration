@@ -225,7 +225,7 @@ class OutsideSearchViewModelTest : MainDispatcherTest() {
         assertEquals(2, monthsCalls)                                 // the complete load is kept
     }
 
-    /** No month could be loaded: a failure with Retry, not "Nothing in New in Portugal". */
+    /** No month could be loaded: a failure with Retry, not "No new books in Portugal found". */
     @Test
     fun noMonthsLoadedIsAFailure() = runTest {
         monthsLoaded = { AllMonths(emptyList(), listOf("2026-11", "2026-10"), null) }

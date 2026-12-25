@@ -40,7 +40,7 @@ function BookAction({ book }: { book: FeedBook }) {
   }
   return (
     <span className="feed-book__add">
-      <button type="button" className="primary" onClick={() => add('TO_READ')}>Want to read</button>
+      <button type="button" className="primary" onClick={() => add('TO_READ')}>To read</button>
       <button type="button" onClick={() => add('WISHLIST')}>To buy</button>
     </span>
   )

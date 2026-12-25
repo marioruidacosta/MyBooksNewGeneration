@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.ui.components.plainError
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -101,7 +102,7 @@ internal fun QuotesSection(
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
-                                onMessage("Couldn't read the page: ${e.message ?: "unknown error"}")
+                                onMessage(plainError(e, "Couldn't read the page. Check your connection and try again, or type the quote."))
                             } finally {
                                 reading = false
                             }

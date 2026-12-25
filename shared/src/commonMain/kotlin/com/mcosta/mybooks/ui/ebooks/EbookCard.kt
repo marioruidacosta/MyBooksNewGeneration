@@ -71,7 +71,7 @@ fun EbookOptions(state: EbookState?, onRead: (() -> Unit)?, onAdd: () -> Unit, o
                 if (onRead != null) {
                     Button(onClick = onRead) {
                         Icon(Icons.AutoMirrored.Filled.MenuBook, null, Modifier.size(18.dp))
-                        Text("Read", Modifier.padding(start = 8.dp))
+                        Text("Read now", Modifier.padding(start = 8.dp))
                     }
                 }
                 OutlinedButton(onClick = onAdd) { Text("Replace") }

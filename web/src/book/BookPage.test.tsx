@@ -13,6 +13,7 @@ import { Publisher } from '../share/publisher'
 import { SharingContext } from '../share/SharingContext'
 import { AtAGlance } from './AtAGlance'
 import { BookPage } from './BookPage'
+import { ToastProvider } from '../ui/Toast'
 import { PHONE_QUERY } from '../ui/usePhone'
 
 const T = 15_000
@@ -377,7 +378,7 @@ describe('BookPage', () => {
     upload.mockResolvedValueOnce({ error: { message: 'bucket says no' } })
     const user = userEvent.setup({ delay: null })
     await user.upload(screen.getByLabelText('Upload cover'), new File(['x'], 'b.png', { type: 'image/png' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('bucket says no')
+    expect(await screen.findByRole('alert')).toHaveTextContent("The cover couldn't be saved. Check your connection and try again.")
     expect(store.book('1')!.coverUrl).toBeNull()
   }, T)
 
@@ -421,14 +422,14 @@ describe('BookPage', () => {
     // No section of its own, and no second line in the summary.
     expect(screen.queryByRole('heading', { name: 'Ebook' })).not.toBeInTheDocument()
     expect(screen.queryByText(/^Ebook:/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Read now' })).toBeDisabled()
   }, T)
 
   it('aPaperBookHasNoEbookOptions', async () => {
     const store = await open()
     show(store)
     expect(screen.queryByText(/On a phone/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Read' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Read now' })).not.toBeInTheDocument()
   }, T)
 
   it('aMissingBookSaysSo', async () => {
@@ -889,5 +890,42 @@ describe('BookPage', () => {
     await waitFor(() => expect(store.book('1')?.publisher).toBe('Caminho'))
     expect(lookupIsbn).toHaveBeenCalledWith('9789720047144')
     expect(store.book('1')).toMatchObject({ title: 'Blindness', authors: 'José Saramago' })
+  }, T)
+
+  it('aBookIsDeletedFromItsPageAndUndoBringsItBackWithItsQuotes', async () => {
+    const store = await open()
+    store.createQuote({ id: 'q1', bookId: '1', text: 'First', page: 3, dateAdded: 1, position: null, deleted: false })
+    const quotes = store.quotes('1')
+    const confirm = vi.spyOn(window, 'confirm')
+    const onBack = vi.fn()
+    const user = userEvent.setup({ delay: null })
+    render(<ToastProvider><BookPage store={store} owner="u1" id="1" storage={fakeStorage().storage} onBack={onBack} coverSources={noCovers} /></ToastProvider>)
+    await user.click(screen.getByRole('button', { name: 'Delete book' }))
+    expect(confirm).not.toHaveBeenCalled()
+    expect(store.books()).toEqual([])
+    expect(onBack).toHaveBeenCalledTimes(1)
+    expect(screen.getByText('Deleted “Blindness”')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.book('1')).toEqual(book())
+    expect(store.quotes('1')).toEqual(quotes)
+  }, T)
+
+  it('aBookWithAnEbookOnThePhoneAsksBeforeItIsDeleted', async () => {
+    const store = await open()
+    vi.spyOn(store, 'hasPhoneData').mockReturnValue(true)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const onBack = vi.fn()
+    const user = userEvent.setup({ delay: null })
+    render(<ToastProvider><BookPage store={store} owner="u1" id="1" storage={fakeStorage().storage} onBack={onBack} coverSources={noCovers} /></ToastProvider>)
+    await user.click(screen.getByRole('button', { name: 'Delete book' }))
+    expect(confirm).toHaveBeenCalledWith("This book has bookmarks or an e-book on your phone. Those won't come back with Undo. Delete anyway?")
+    expect(store.book('1')).toBeDefined()
+    expect(onBack).not.toHaveBeenCalled()
+  }, T)
+
+  it('unratedStarsAreOutlinesAndRatedOnesAreFull', async () => {
+    const store = await open(book({ rating: 2 }))
+    show(store)
+    expect(screen.getByRole('group', { name: 'Score' })).toHaveTextContent('★★☆☆☆')
   }, T)
 })

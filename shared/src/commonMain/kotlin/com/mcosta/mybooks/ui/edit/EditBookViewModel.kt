@@ -45,9 +45,14 @@ data class EditState(
     val error: String? = null,
     val saving: Boolean = false,
     val savedId: Long? = null,
+    /** The form as it was opened or looked up: what differs was typed or chosen here. */
+    val start: BookForm = BookForm(),
 ) {
     /** Look up is offered once the ISBN field holds a complete, valid ISBN, and not while one is being looked up. */
     val canLookUp: Boolean get() = !loading && Isbn.normalize(form.isbn) != null
+
+    /** Something was typed or chosen that leaving now would lose. */
+    val changed: Boolean get() = savedId == null && !saving && form != start
 }
 
 /** Add a new book ([bookId] null, optionally pre-filled by looking up [isbn]) or edit an existing one. */
@@ -69,19 +74,22 @@ class EditBookViewModel(
             bookId != null -> viewModelScope.launch {
                 val book = repo.getBook(bookId)
                 original = book
-                if (book != null) _state.update { it.copy(form = book.toForm()) }
+                if (book != null) _state.update { it.copy(form = book.toForm(), start = book.toForm()) }
             }
             isbn != null -> lookup(isbn)
         }
     }
 
     private fun lookup(isbn: String) {
-        _state.update { it.copy(form = it.form.copy(isbn = isbn), loading = true) }
+        _state.update { it.copy(form = it.form.copy(isbn = isbn), start = it.start.copy(isbn = isbn), loading = true) }
         viewModelScope.launch {
             val result = repo.lookup(isbn)
             _state.update { s ->
                 when (result) {
-                    is LookupResult.Found -> s.copy(loading = false, form = result.book.toForm().copy(isbn = isbn))
+                    is LookupResult.Found -> {
+                        val found = result.book.toForm().copy(isbn = isbn)
+                        s.copy(loading = false, form = found, start = found)
+                    }
                     LookupResult.NotFound -> s.copy(loading = false, message = "Book not found — enter the details manually")
                     is LookupResult.NotFoundWithErrors -> s.copy(
                         loading = false,

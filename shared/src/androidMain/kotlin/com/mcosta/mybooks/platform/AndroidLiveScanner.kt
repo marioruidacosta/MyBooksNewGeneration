@@ -144,7 +144,8 @@ class AndroidLiveScanner : LiveScanner {
                         provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, camera, analysis)
                     }
                 } catch (e: Exception) {
-                    unavailable(e.message ?: "The camera couldn't be opened")
+                    e.printStackTrace()
+                    unavailable("The camera couldn't be opened")
                 }
             }, main)
             onDispose {

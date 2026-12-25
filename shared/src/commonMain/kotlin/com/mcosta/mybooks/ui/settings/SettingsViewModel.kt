@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.ui.settings
 
+import com.mcosta.mybooks.data.goodreads.GoodreadsFormatException
+import com.mcosta.mybooks.data.backup.BackupFormatException
+import com.mcosta.mybooks.ui.components.plainError
 import com.mcosta.mybooks.APP_FILE_PREFIX
 import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.data.Look
@@ -118,27 +121,27 @@ class SettingsViewModel(
     private val _message = MutableStateFlow<String?>(null)
     val message: StateFlow<String?> = _message.asStateFlow()
 
-    fun export() = run("Export failed") {
+    fun export() = run(EXPORT_FAILED) {
         val backup = repo.exportBackup()
         if (!documents.save("$APP_FILE_PREFIX-backup-${today()}.zip", "application/zip", backup)) return@run null
         val count = repo.bookCount()
         "Library exported ($count ${if (count == 1) "book" else "books"})"
     }
 
-    fun import() = run("Import failed") {
+    fun import() = run(IMPORT_FAILED) {
         val bytes = documents.open(listOf("application/zip", "application/json", "text/plain")) ?: return@run null
         val s = repo.importBackup(bytes)
         "Imported: ${s.added} added, ${s.updated} updated, ${s.failed} failed"
     }
 
-    fun exportGoodreads() = run("Export failed") {
+    fun exportGoodreads() = run(EXPORT_FAILED) {
         val csv = repo.exportGoodreads()
         if (!documents.save("goodreads-${today()}.csv", "text/csv", csv.encodeToByteArray())) return@run null
         val count = repo.bookCount()
         "Exported $count ${if (count == 1) "book" else "books"} for Goodreads. Upload it on goodreads.com: My Books, Import and export."
     }
 
-    fun importGoodreads() = run("Import failed") {
+    fun importGoodreads() = run(IMPORT_FAILED) {
         // Android file managers often label .csv files as Excel.
         val bytes = documents.open(listOf("text/csv", "text/comma-separated-values", "application/vnd.ms-excel", "text/plain")) ?: return@run null
         val s = repo.importGoodreads(bytes.decodeToString())
@@ -157,17 +160,26 @@ class SettingsViewModel(
         _message.value = null
     }
 
-    /** Runs [action]; its message (null = cancelled, say nothing) or the failure is shown. */
-    private fun run(failurePrefix: String, action: suspend () -> String?) {
+    /** Runs [action]; its message (null = cancelled, say nothing) or, when it fails, [failure] or what is wrong with the file is shown. */
+    private fun run(failure: String, action: suspend () -> String?) {
         viewModelScope.launch {
             val message = try {
                 action()
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: BackupFormatException) {
+                "${e.message}. ${e.advice}"
+            } catch (e: GoodreadsFormatException) {
+                "${e.message}. Choose another file."
             } catch (e: Exception) {
-                "$failurePrefix: ${e.message ?: e::class.simpleName}"
+                plainError(e, failure)
             }
             if (message != null) _message.value = message
         }
+    }
+
+    private companion object {
+        const val EXPORT_FAILED = "Couldn't save the file. Free some space on this device, then try again."
+        const val IMPORT_FAILED = "Couldn't open the file. Choose it again."
     }
 }

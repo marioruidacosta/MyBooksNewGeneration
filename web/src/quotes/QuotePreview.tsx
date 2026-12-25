@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Dialog } from '../community/ui'
 import type { CoverSource } from '../covers/storage'
+import { problemText } from '../ui/problemText'
 import type { QuoteItem } from './allQuotes'
 import { pictureFileName, type Sent } from './sendPicture'
 
@@ -16,7 +17,7 @@ type Props = {
   onClose: () => void
 }
 
-const failure = (e: unknown) => `Couldn't share: ${e instanceof Error ? e.message : String(e)}`
+const failure = (e: unknown) => problemText(e, "Couldn't share the picture. Try again.")
 
 /**
  * The picture a friend will get, made before Send: the iPhone only opens its share sheet straight from a tap, so nothing

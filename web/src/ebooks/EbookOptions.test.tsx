@@ -69,7 +69,7 @@ describe('an ebook’s options', () => {
     render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.upload(await screen.findByLabelText('Add ebook'), epub())
     expect(await screen.findByText('Ensaio.epub · 1 KB')).toBeInTheDocument()
-    for (const name of ['Read', 'Replace', 'Remove']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    for (const name of ['Read now', 'Replace', 'Remove']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
     expect(await shelf.info('b1')).toMatchObject({ name: 'Ensaio.epub' })
   })
 
@@ -79,7 +79,7 @@ describe('an ebook’s options', () => {
     const onRead = vi.fn()
     const user = userEvent.setup()
     render(<Options store={store} bookId="b1" installed shelf={kept} onRead={onRead} />)
-    await user.click(await screen.findByRole('button', { name: 'Read' }))
+    await user.click(await screen.findByRole('button', { name: 'Read now' }))
     expect(onRead).toHaveBeenCalledTimes(1)
   })
 
@@ -102,7 +102,7 @@ describe('an ebook’s options', () => {
     const user = userEvent.setup()
     render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
-    expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Read now' })).toBeInTheDocument()
     expect(await shelf.info('b1')).not.toBeNull()
   })
 
@@ -114,8 +114,8 @@ describe('an ebook’s options', () => {
     const user = userEvent.setup()
     render(<Options store={store} bookId="b1" installed shelf={kept} onRead={vi.fn()} />)
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't remove the ebook (no room).")
-    expect(screen.getByRole('button', { name: 'Read' })).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent("Couldn't remove the ebook. Try again.")
+    expect(screen.getByRole('button', { name: 'Read now' })).toBeInTheDocument()
   })
 
   it('aBrokenFileIsRefusedAndNothingIsKept', async () => {
@@ -162,7 +162,7 @@ describe('an ebook’s options', () => {
     store = await open([phoneEbook])
     render(<Options store={store} bookId="b1" installed={false} shelf={NONE} onRead={vi.fn()} />)
     expect(screen.getByText(/On a phone: blindness\.epub/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Read' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Read now' })).toBeDisabled()
     expect(screen.getByText('Read it in the Libravio app on your phone')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add ebook' })).not.toBeInTheDocument()
   })

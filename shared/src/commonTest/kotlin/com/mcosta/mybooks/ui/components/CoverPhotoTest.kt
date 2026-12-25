@@ -44,6 +44,6 @@ class CoverPhotoTest {
     @Test
     fun unreadablePhotoGivesTheMessage() = runTest {
         val result = storeCoverPhoto({ throw IllegalStateException("bad image") }, shrinker, store)
-        assertEquals(CoverPhotoResult.Failed("Couldn't use the photo: bad image"), result)
+        assertEquals(CoverPhotoResult.Failed("Couldn't use that photo. Try another one."), result)
     }
 }

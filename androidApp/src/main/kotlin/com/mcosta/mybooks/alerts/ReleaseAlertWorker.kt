@@ -66,7 +66,7 @@ class ReleaseAlertWorker(context: Context, params: WorkerParameters) : Coroutine
             if (!allowed) return
             val manager = context.getSystemService(NotificationManager::class.java)
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL, "New in Portugal", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                NotificationChannel(CHANNEL, "New books in Portugal", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Once a month: new books by your authors and publishers"
                 },
             )

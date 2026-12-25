@@ -168,11 +168,11 @@ class ShelfPhotoViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun aPhotoThatCannotBeReadSaysWhy() = runTest {
-        val vm = vm(reader = { throw IllegalStateException("Couldn't read the photo") })
+    fun aPhotoThatCannotBeReadSaysWhatToDo() = runTest {
+        val vm = vm(reader = { throw IllegalStateException("MlKitException: 13") })
         vm.photo(byteArrayOf(1))
         advanceUntilIdle()
-        assertEquals("Couldn't read the photo", assertIs<ShelfPhotoStage.Failed>(vm.state.value.stage).message)
+        assertEquals("Couldn't read the photo. Take another one.", assertIs<ShelfPhotoStage.Failed>(vm.state.value.stage).message)
     }
 
     @Test

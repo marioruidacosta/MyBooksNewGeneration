@@ -143,7 +143,7 @@ private fun ClassicRow(
         }
         when {
             downloading -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            bookId != null && onRead != null -> TextButton(onClick = { onRead(bookId) }) { Text("Read") }
+            bookId != null && onRead != null -> TextButton(onClick = { onRead(bookId) }) { Text("Read now") }
             bookId != null -> TextButton(onClick = { onOpenBook(bookId) }) { Text("Open") }
             else -> TextButton(onClick = onDownload) { Text("Download") }
         }

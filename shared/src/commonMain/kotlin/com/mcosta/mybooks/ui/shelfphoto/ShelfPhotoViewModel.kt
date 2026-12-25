@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.shelfphoto
 
+import com.mcosta.mybooks.ui.components.plainError
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
@@ -88,7 +89,7 @@ class ShelfPhotoViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(stage = ShelfPhotoStage.Failed(e.message ?: "Couldn't read the photo.")) }
+                _state.update { it.copy(stage = ShelfPhotoStage.Failed(plainError(e, "Couldn't read the photo. Take another one."))) }
                 return@launch
             }
             val places = placesOf(spines).map { place -> place.mapNotNull { s -> spineQuery(s.text)?.let { q -> s.text to q } } }.filter { it.isNotEmpty() }

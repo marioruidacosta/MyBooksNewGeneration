@@ -175,7 +175,7 @@ export function makeColumns(onOpen: (id: string) => void, actions: CellActions):
                 aria-pressed={b.rating === n}
                 onClick={() => actions.setRating(b, b.rating === n ? null : n)}
               >
-                ★
+                {b.rating !== null && n <= b.rating ? '★' : '☆'}
               </button>
             ))}
           </span>

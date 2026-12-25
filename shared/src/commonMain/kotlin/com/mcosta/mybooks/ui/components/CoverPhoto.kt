@@ -32,7 +32,7 @@ internal suspend fun storeCoverPhoto(photo: suspend () -> ByteArray?, shrinker: 
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        CoverPhotoResult.Failed("Couldn't use the photo: ${e.message ?: "unknown error"}")
+        CoverPhotoResult.Failed(plainError(e, "Couldn't use that photo. Try another one."))
     }
 
 /**

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.components.plainError
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -142,7 +143,7 @@ fun AccountScreen(
                                 } catch (e: CancellationException) {
                                     throw e
                                 } catch (e: Exception) {
-                                    snackbar.showSnackbar("Couldn't take the photo: ${e.message ?: "unknown error"}")
+                                    snackbar.showSnackbar(plainError(e, "Couldn't take the photo. Try again."))
                                 }
                             }
                         }) { Text("Change photo") }

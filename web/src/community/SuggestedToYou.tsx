@@ -57,8 +57,8 @@ function SuggestionCard({ suggestion, onReport }: { suggestion: BookSuggestion; 
           {details && <p className="feed-book__details">{details}</p>}
           {book.blurb && <p className="feed-book__blurb">{book.blurb}</p>}
           <span className="feed-book__add">
-            <button type="button" className="primary" disabled={busy} aria-label={`Want to read ${book.title}`} onClick={() => void accept('TO_READ')}>
-              Want to read
+            <button type="button" className="primary" disabled={busy} aria-label={`To read ${book.title}`} onClick={() => void accept('TO_READ')}>
+              To read
             </button>
             <button type="button" disabled={busy} aria-label={`To buy ${book.title}`} onClick={() => void accept('WISHLIST')}>
               To buy

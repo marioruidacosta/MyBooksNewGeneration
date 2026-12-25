@@ -2,7 +2,7 @@
 
 (Repository *MyBooksNewGeneration*; the app was called MyBooks NG until December 2026.)
 
-The new generation of [MyBooks](https://github.com/marioruidacosta/MyBooks): the same app with a reworked look and reading flow, installed side by side with MyBooks (app id `com.mcosta.mybooks.ng`). "New in Portugal" reads the lists published by the MyBooks repository.
+The new generation of [MyBooks](https://github.com/marioruidacosta/MyBooks): the same app with a reworked look and reading flow, installed side by side with MyBooks (app id `com.mcosta.mybooks.ng`). "New books in Portugal" reads the lists published by the MyBooks repository.
 
 
 A personal book library for Android and iPhone. Scan a book's barcode to add it, give it a 1–5 star score,
@@ -40,7 +40,7 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   on a shelf, optionally in left-to-right order. Pick books from your library on all three; on Android
   you can also scan their barcodes. A book's page shows where it is. Bookcases and places sync between
   your devices and are never shared.
-- **New in Portugal**: each month's new books published in Portugal (from the National Library's legal
+- **New books in Portugal**: what was published each month (from the National Library's legal
   deposit records), by genre, for the current month and the six before it. Add a book to your library, or
   open it at Bertrand, Almedina, Wook or Fnac. Built nightly by a GitHub Actions job; see
   [docs/releases-setup.md](docs/releases-setup.md).
@@ -107,7 +107,7 @@ Then:
 
 `web/` is a React site that works as another synced device for the Libravio app: sign in with the same email code and
 you see the same library, and edits on either side reach the other within seconds. It also does the add-a-book
-search, import/export, tidy-up, the community (feed, friends, profiles, reviews), reading challenges, New in Portugal
+search, import/export, tidy-up, the community (feed, friends, profiles, reviews), reading challenges, New books in Portugal
 (the same published lists as the apps) and Quotes.
 
 It lives at https://marioruidacosta.github.io/MyBooksNewGeneration/app/ (the pages in `docs/` stay at the site root).

@@ -1,4 +1,5 @@
 import type { LibraryStore } from '../sync/store'
+import { ReaderError } from '../ui/problemText'
 import { BUCKET, forgetSignedUrl, photoPath, type CoverStorage } from './storage'
 
 export const MAX_SIDE = 1000
@@ -50,7 +51,7 @@ export async function shrinkToJpeg(
 ): Promise<Blob> {
   const image = await decode(file)
   try {
-    if (!(image.width > 0 && image.height > 0)) throw new Error('That picture is empty.')
+    if (!(image.width > 0 && image.height > 0)) throw new ReaderError('That picture is empty.')
     let scale = Math.min(1, maxSide / Math.max(image.width, image.height))
     for (;;) {
       const width = Math.max(1, Math.round(image.width * scale))
@@ -59,7 +60,7 @@ export async function shrinkToJpeg(
         const out = await image.encode(width, height, quality)
         if (out.size <= maxBytes) return out
       }
-      if (width === 1 && height === 1) throw new Error('That picture is too large to use as a cover.')
+      if (width === 1 && height === 1) throw new ReaderError('That picture is too large to use as a cover.')
       scale *= 0.8
     }
   } finally {

@@ -72,7 +72,8 @@ class MainActivity : ComponentActivity() {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Toast.makeText(this@MainActivity, "Couldn't open the file: ${e.message ?: "unknown error"}", Toast.LENGTH_LONG).show()
+                e.printStackTrace()
+                Toast.makeText(this@MainActivity, "Couldn't open the file. Choose it again.", Toast.LENGTH_LONG).show()
             }
         }
     }

@@ -98,6 +98,7 @@ jb-compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version
 jb-compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "composeMultiplatform" }
 jb-compose-resources = { module = "org.jetbrains.compose.components:components-resources", version.ref = "composeMultiplatform" }
 jb-compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "composeMultiplatform" }
+jb-compose-ui-backhandler = { module = "org.jetbrains.compose.ui:ui-backhandler", version.ref = "composeMultiplatform" }
 jb-compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "jbMaterial3" }
 jb-compose-material-icons = { module = "org.jetbrains.compose.material:material-icons-extended", version.ref = "jbMaterialIcons" }
 kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDatetime" }

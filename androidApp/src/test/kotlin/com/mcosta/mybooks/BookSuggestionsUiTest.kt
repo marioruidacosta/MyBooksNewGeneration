@@ -136,7 +136,7 @@ class BookSuggestionsUiTest {
         }
         compose.onNodeWithText("“You'd love this”").assertExists()
         compose.onNodeWithText("Rui suggested").performClick()
-        compose.onNodeWithText("Want to read").performClick()
+        compose.onNodeWithText("To read").performClick()
         compose.onNodeWithText("To buy").performClick()
         compose.onNodeWithText("Dismiss").performClick()
         compose.onNodeWithContentDescription("More about this suggestion").performClick()

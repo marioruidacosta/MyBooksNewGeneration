@@ -183,7 +183,7 @@ describe('keeping an ebook', () => {
     store.create(book())
     const gone = store.book('b1')
     store.remove('books', 'b1')
-    await expect(keep(gone)).rejects.toThrow('the book is no longer in your library')
+    await expect(keep(gone)).rejects.toThrow('The book is no longer in your library.')
     expect(await shelf.ids()).toEqual([])
   })
 })

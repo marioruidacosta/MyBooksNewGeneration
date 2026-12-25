@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.shelfphoto
 
+import com.mcosta.mybooks.ui.components.plainError
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ fun ShelfPhotoScreen(viewModel: ShelfPhotoViewModel, onBack: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                snackbar.showSnackbar(e.message ?: "Couldn't get the photo")
+                snackbar.showSnackbar(plainError(e, "Couldn't get the photo. Try again."))
             }
         }
     }

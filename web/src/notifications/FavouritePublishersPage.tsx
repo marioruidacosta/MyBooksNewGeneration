@@ -8,7 +8,7 @@ import { latestFinished } from './noticeCenter'
 
 const WORDS: FavouriteWords = {
   title: 'Favourite publishers',
-  intro: "The bell tells you when New in Portugal has new books from one of them that aren't in your library.",
+  intro: "The bell tells you when one of them has a new book in Portugal that isn't in your library.",
   field: 'Publisher',
   none: 'No favourite publishers yet. Type a name above.',
 }

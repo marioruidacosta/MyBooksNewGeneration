@@ -104,6 +104,7 @@ class HomeAndMoreUiTest {
                 }
             }
         }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
         compose.waitForIdle()
 
         val owl = compose.onNodeWithTag(OWL_TITLE_TAG).getUnclippedBoundsInRoot()
@@ -263,7 +264,7 @@ class HomeAndMoreUiTest {
         val rows = listOf("Notifications", "Physical library", "Book news", "Quotes", "Brainshelf", "Settings")
         val tops = rows.map { compose.onNodeWithText(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.sorted(), tops)
-        compose.onNodeWithText("Five daily puzzles and the board").assertExists()
+        compose.onNodeWithText("Six daily puzzles and the board").assertExists()
     }
 
     @Test
@@ -323,5 +324,33 @@ class HomeAndMoreUiTest {
         assertTrue(words.contains("ocean"))
         val common = lines("common-words.txt")
         assertTrue("common-words.txt has ${common.size} lines", common.size > 10_000)
+    }
+
+    /** The pencil beside the percentage says progress can be updated; before, only a long press did it. */
+    @Test
+    fun tappingTheProgressOpensItsUpdate() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        runBlocking {
+            repo.save(Book(title = "Stoner", authors = "John Williams", status = ReadingStatus.READING, progressPercent = 26))
+            repo.save(Book(title = "Emma", authors = "Jane Austen", status = ReadingStatus.READING))
+        }
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        val opened = mutableListOf<Long>()
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = { opened += it }, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+                }
+            }
+        }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+        compose.waitForIdle()
+        compose.onNodeWithText("Just started").assertExists()
+        compose.onNodeWithText("26%").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Pages").assertExists()
+        assertEquals(emptyList<Long>(), opened)
     }
 }

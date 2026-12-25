@@ -76,9 +76,9 @@ fun OutsideResults(
         }
         if (state.shown) {
             section(
-                "New in Portugal", OutsideSection.RELEASES, state.releases,
+                "New books in Portugal", OutsideSection.RELEASES, state.releases,
                 searching = if (state.monthsTotal > 0) "Searching… ${state.monthsLoaded} of ${state.monthsTotal} months" else "Searching…",
-                empty = "Nothing in New in Portugal", failed = "Couldn't search New in Portugal",
+                empty = "No new books in Portugal found", failed = "Couldn't search the new books in Portugal",
                 onRetry = { onRetry(OutsideSection.RELEASES) },
                 key = { "release:${it.book.id}" },
             ) { hit ->
@@ -174,7 +174,7 @@ private fun ResultRow(cover: String?, title: String, authors: String, detail: St
     }
 }
 
-/** A group's title: In your library, New in Portugal, Public sources. */
+/** A group's title: In your library, New books in Portugal, Public sources. */
 @Composable
 private fun Header(title: String) = Text(
     title,

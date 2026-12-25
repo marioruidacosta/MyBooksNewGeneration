@@ -21,6 +21,8 @@
   --teal-soft: #f6ddd5;
   --on-teal-soft: #7e2e1c;
   --gold: #9a7400;
+  /* Full stars and scores: 4.5:1 or more on the theme's paper. */
+  --star-on: #866400;
   --error: #b3261e;
   --on-cloth: #f7f1e6;
   /* The top and bottom bars: the paper, except where a look gives them their own (Classic's warm grey). */
@@ -60,6 +62,7 @@
     --teal-soft: #4a2a21;
     --on-teal-soft: #fad3c7;
     --gold: #d7c68c;
+    --star-on: var(--gold);
     --error: #f2b8b5;
     --status-reading: #6fb3a0;
     --status-to-read: #c9a46a;
@@ -169,7 +172,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 /* A computer: one short row now, so the name and the owl can be larger; the @username gives way on narrow windows. */
 .app-bar--wide .wordmark { font-size: 1.625rem; }
 .app-bar--wide .brand img { width: 36px; height: 36px; }
-@media (max-width: 62.5rem) { .app-bar--wide .me__handle { display: none; } }
+@media (max-width: 62.5rem) { .app-bar--wide .me__handle, .app-bar--wide .jump-hint kbd { display: none; } }
 .me__theme { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.25rem 0 0.5rem calc(0.9rem + 1px); font-size: 0.875rem; color: var(--ink-soft); }
 
 /* Opening the app: the owl appears, the name rises in beside it, then a shelf line draws under them. Their resting
@@ -314,10 +317,10 @@ main.library-page { max-width: 90rem; }
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .shelf-meta { font-size: 0.75rem; color: var(--ink-soft); }
-/* The text under the bar is a button that opens the progress editor; it keeps looking like text. */
+/* The text under the bar is a button that opens the progress editor: a pencil beside it says so. */
 button.shelf-meta {
   align-self: flex-start; padding: 0.125rem 0.25rem; margin-left: -0.25rem; border-color: transparent;
-  font-weight: 400; text-decoration: underline dotted; text-underline-offset: 3px;
+  display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 400;
 }
 button.shelf-meta:hover:not(:disabled) { background: var(--paper-deep); color: var(--ink); }
 .shelf-progress--edit { cursor: pointer; }
@@ -440,7 +443,7 @@ button.sort:hover:not(:disabled) { background: none; color: var(--ink); }
 .status--to_read::before { background: var(--status-to-read); }
 .status--read::before { background: var(--status-read); }
 .status--wishlist::before { background: var(--status-wishlist); }
-.score { color: var(--gold); letter-spacing: 0.08em; white-space: nowrap; }
+.score { color: var(--star-on); letter-spacing: 0.08em; white-space: nowrap; }
 .score__rest { color: var(--rule); }
 
 /* In the table the status and the score are edited in place: the cloth tab and the stars stay, the controls sit quietly. */
@@ -455,7 +458,7 @@ button.star-btn {
   color: var(--star-empty); transition: color 120ms ease, transform 120ms ease;
 }
 button.star-btn:hover:not(:disabled) { background: none; transform: scale(1.15); }
-button.star-btn.star-btn--on { color: var(--gold); }
+button.star-btn.star-btn--on { color: var(--star-on); }
 .chips { display: inline-flex; flex-wrap: wrap; gap: 0.25rem; }
 button.chip {
   padding: 0.0625rem 0.625rem; border: 1px solid var(--rule); border-radius: 999px; background: var(--paper-low);
@@ -581,7 +584,7 @@ main.book-page { max-width: none; padding: 0; --cloth: #3e4a5c; }
 .stars { display: inline-flex; gap: 0.125rem; }
 button.star {
   padding: 0 0.125rem; border: 0; background: none; font-size: 1.75rem; line-height: 1;
-  color: rgb(247 241 230 / 0.3); transition: color 120ms ease, transform 120ms ease;
+  color: rgb(247 241 230 / 0.75); transition: color 120ms ease, transform 120ms ease;
 }
 button.star:hover:not(:disabled) { background: none; transform: scale(1.12); }
 button.star.star--on { color: #f0d27a; }
@@ -829,6 +832,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --teal-soft: #3b2f15;
   --on-teal-soft: #f3dca6;
   --gold: #e8c06a;
+  --star-on: var(--gold);
   --error: #f2a39b;
   --status-reading: #7fc4a8;
   --status-to-read: #d9a54a;
@@ -926,7 +930,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --paper: #f3e9d2; --paper-low: #ede1c6; --paper-deep: #e8dabd; --paper-deeper: #dfcfae; --field: #fbf5e6;
   --ink: #3a2a1c; --ink-soft: #6b5843; --rule: #cdbb98; --rule-strong: #8a7558; --star-empty: #8a7558;
   --teal: #8b2e2a; --on-teal: #fff7ec; --teal-soft: #e9d3a6; --on-teal-soft: #3a2612;
-  --gold: #a07c1c; --error: #a3241c;
+  --gold: #a07c1c; --star-on: #7a5a0c; --error: #a3241c;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(58 42 28 / 0.25), 3px 8px 18px -8px rgb(58 42 28 / 0.6);
 }
@@ -943,7 +947,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --paper: #ffffff; --paper-low: #f7f7f7; --paper-deep: #f2f2f2; --paper-deeper: #e6e6e6; --field: #ffffff;
   --ink: #000000; --ink-soft: #3d3d3d; --rule: #cccccc; --rule-strong: #767676; --star-empty: #767676;
   --teal: #c62828; --on-teal: #ffffff; --teal-soft: #f6d4d4; --on-teal-soft: #5c0e0e;
-  --gold: #8c6d00; --error: #b00020;
+  --gold: #8c6d00; --star-on: #846600; --error: #b00020;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.22), 3px 8px 18px -8px rgb(0 0 0 / 0.5);
 }
@@ -953,7 +957,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --paper: #eef6f8; --paper-low: #e6f1f4; --paper-deep: #dcebef; --paper-deeper: #cfe2e8; --field: #f8fcfd;
   --ink: #0d2a3a; --ink-soft: #3f5a68; --rule: #b9d0d8; --rule-strong: #6a8794; --star-empty: #6a8794;
   --teal: #00695c; --on-teal: #ffffff; --teal-soft: #c3e5e0; --on-teal-soft: #004d43;
-  --gold: #8c6d00; --error: #b3261e;
+  --gold: #8c6d00; --star-on: #846600; --error: #b3261e;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(13 42 58 / 0.22), 3px 8px 18px -8px rgb(13 42 58 / 0.5);
 }
@@ -965,7 +969,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --paper: #ffffff; --paper-low: #f3f1eb; --paper-deep: #ebebeb; --paper-deeper: #d5d0c5; --field: #ffffff;
   --ink: #333333; --ink-soft: #4f4f4d; --rule: #e9e9e9; --rule-strong: #707070; --star-empty: #707070;
   --teal: #29615d; --on-teal: #ffffff; --teal-soft: #e3edec; --on-teal-soft: #29615d;
-  --gold: #edab41; --error: #b3261e;
+  --gold: #edab41; --star-on: #8a6200; --error: #b3261e;
   --bar: #f3f1eb; --strong-ink: #1d1915; --tab-ink: #707070;
   --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(29 25 21 / 0.2), 3px 8px 18px -8px rgb(29 25 21 / 0.45);
@@ -975,7 +979,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --paper: #1d1915; --paper-low: #424242; --paper-deep: #33362e; --paper-deeper: #4f4f4d; --field: #33362e;
   --ink: #f2f2f2; --ink-soft: #c3c7cb; --rule: #4f4f4d; --rule-strong: #ceccc9; --star-empty: #ceccc9;
   --teal: #8ab0ad; --on-teal: #1d1915; --teal-soft: #2e4644; --on-teal-soft: #d3e4e2;
-  --gold: #edab41; --error: #f2b8b5;
+  --gold: #edab41; --star-on: var(--gold); --error: #f2b8b5;
   --bar: #33362e; --strong-ink: #f2f2f2; --tab-ink: #c3c7cb;
   --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
@@ -986,7 +990,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --paper: #1d1915; --paper-low: #424242; --paper-deep: #33362e; --paper-deeper: #4f4f4d; --field: #33362e;
   --ink: #f2f2f2; --ink-soft: #c3c7cb; --rule: #4f4f4d; --rule-strong: #ceccc9; --star-empty: #ceccc9;
   --teal: #8ab0ad; --on-teal: #1d1915; --teal-soft: #2e4644; --on-teal-soft: #d3e4e2;
-  --gold: #edab41; --error: #f2b8b5;
+  --gold: #edab41; --star-on: var(--gold); --error: #f2b8b5;
   --bar: #33362e; --strong-ink: #f2f2f2; --tab-ink: #c3c7cb;
   --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
@@ -1084,7 +1088,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
   clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-.jump-hint { padding: 0.25rem 0.375rem; border-color: var(--rule); }
+button.jump-hint { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.25rem 0.625rem; border-color: var(--rule-strong); font-size: 0.875rem; white-space: nowrap; }
 .jump-hint kbd { font: 500 0.75rem/1 var(--sans); color: var(--ink-soft); white-space: nowrap; }
 .jump-backdrop {
   position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-start; justify-content: center;
@@ -1119,6 +1123,8 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 
 /* ---------- New in Portugal ---------- */
 
+/* The title stays on one line on a phone. */
+@media (max-width: 52rem) { .releases-page h1 { font-size: clamp(1.5rem, 8.2vw, 2.25rem); } }
 .releases-toolbar { margin-top: 1rem; }
 .releases-all { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
 .releases-status { display: flex; flex-wrap: wrap; gap: 0 1rem; min-height: 1.5em; }
@@ -1246,13 +1252,14 @@ button.chip[aria-pressed='true'], [data-theme='night'] button.chip[aria-pressed=
   .book-main { margin-top: 0; }
   .quote { grid-template-columns: 1fr; }
   .cover-grid { grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr)); gap: 1.5rem 1rem; }
-  /* Two equal columns: search alone, then the filters, then the view and Add a book; Clear filters on its own row. */
+  /* Two equal columns: search alone, then the Filters button and the view; opened, the filters have their own rows. */
   .toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toolbar > * { width: 100%; min-width: 0; min-height: 2.75rem; }
   .toolbar input[type='search'] { grid-column: 1 / -1; min-width: 0; }
-  .toolbar .view-switch, .toolbar button.primary { order: 2; }
+  .toolbar__filters { grid-column: 1 / -1; display: grid; grid-template-columns: inherit; gap: inherit; }
+  .toolbar__filters > * { width: 100%; min-width: 0; min-height: 2.75rem; }
   .toolbar button.primary { margin-left: 0; }
-  .toolbar .toolbar__clear { order: 1; grid-column: 1 / -1; }
+  .toolbar .toolbar__clear { grid-column: 1 / -1; }
   .toolbar .view-switch { display: flex; }
   .toolbar .view-switch button { flex: 1 1 0; }
   .toolbar .columns summary { display: flex; align-items: center; justify-content: center; min-height: 2.75rem; box-sizing: border-box; }
@@ -1298,7 +1305,7 @@ html, body { overscroll-behavior-y: none; }
   main { padding-bottom: 2rem; }
   .app-bar { gap: 0.75rem; flex-wrap: nowrap; justify-content: space-between; }
   .app-bar .brand { flex: 1; }
-  .jump-hint--icon { padding: 0.5rem; display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; color: var(--ink-soft); }
+  button.jump-hint--icon { border-color: transparent; padding: 0.5rem; display: inline-flex; align-items: center; justify-content: center; min-width: 2.75rem; min-height: 2.75rem; color: var(--ink-soft); }
   html { background: var(--paper); -webkit-text-size-adjust: 100%; }
   .toast, .update-notice { -webkit-user-select: none; user-select: none; }
   .toast-region { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 0.75rem); }
@@ -1429,7 +1436,7 @@ h2.person-activity { margin-top: 2rem; }
 .feed-card__head { display: flex; align-items: center; gap: 0.75rem; }
 .feed-card__line { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .feed-card__time { display: block; color: var(--ink-soft); font-size: 0.8125rem; }
-.feed-stars { margin: 0.625rem 0 0; color: var(--gold); letter-spacing: 0.08em; }
+.feed-stars { margin: 0.625rem 0 0; color: var(--star-on); letter-spacing: 0.08em; }
 .feed-review { margin: 0.75rem 0 0; padding-left: 0.875rem; border-left: 2px solid var(--rule-strong); font-family: var(--serif); }
 .feed-review p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .feed-day__marks { font-size: 1.4rem; line-height: 1.4; letter-spacing: 0.05em; }
@@ -1444,7 +1451,7 @@ h2.person-activity { margin-top: 2rem; }
 .feed-book__add { display: flex; flex-wrap: wrap; gap: 0.375rem; margin-top: 0.625rem; }
 button.feed-book__mine { margin-top: 0.625rem; max-width: 100%; }
 .feed-progress { display: block; height: 4px; margin-top: 0.5rem; background: var(--rule); border-radius: 2px; overflow: hidden; }
-.feed-progress > span { display: block; height: 100%; background: var(--gold); }
+.feed-progress > span { display: block; height: 100%; background: var(--star-on); }
 .feed-card__actions { display: flex; align-items: center; gap: 0.25rem; margin-top: 0.5rem; }
 button.feed-like { border-color: transparent; background: none; font-size: 1.25rem; line-height: 1; padding: 0.25rem 0.5rem; color: var(--ink-soft); }
 button.feed-like--on { color: var(--error); }
@@ -1558,17 +1565,18 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; margin-top: 1rem; }
 .report-reasons { border: 0; margin: 0 0 0.75rem; padding: 0; display: grid; gap: 0.25rem; }
 .report-reasons legend { padding: 0; margin-bottom: 0.25rem; font-size: 1rem; }
-.report-reasons label, .account-choice label { display: flex; align-items: center; gap: 0.5rem; min-height: 2.25rem; }
+.report-reasons label, .account-choice label { display: flex; flex-direction: row; align-items: center; gap: 0.5rem; min-height: 2.25rem; }
 
 .account-photo { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
 .account-row { display: flex; gap: 0.5rem; }
 .account-row input { flex: 1; min-width: 0; }
 .account-choice { border: 0; margin: 0; padding: 0; }
 .account-choice legend { padding: 0; margin-bottom: 0.375rem; font: 600 1.25rem/1.3 var(--serif); color: var(--ink); }
-.switch-row { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; font-weight: 500; }
+.switch-row { display: flex; flex-direction: row; align-items: center; gap: 0.625rem; min-height: 2.75rem; font-weight: 500; }
 .share-switch { font-size: 0.875rem; font-weight: 400; min-height: 2.25rem; }
 .account-danger { padding-top: 1rem; border-top: 1px solid var(--rule); }
 
+.book-delete { margin: 2rem 0 0; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
 .book-community { margin-top: 2rem; }
 .book-community:empty { display: none; }
 .reading-done { margin-top: 0.875rem; }
@@ -1576,16 +1584,16 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .book-community h3 { font-size: 1.1875rem; margin: 0 0 0.625rem; }
 .book-community__quote { display: block; font-family: var(--serif); margin-top: 0.125rem; }
 .score { margin-bottom: 1rem; }
-.score__average { margin: 0 0 0.5rem; color: var(--gold); }
+.score__average { margin: 0 0 0.5rem; color: var(--star-on); }
 .score__average strong { font: 600 1.5rem var(--serif); color: var(--ink); }
 .score__count { color: var(--ink-soft); font-size: 0.875rem; }
 .score__bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.1875rem; max-width: 20rem; }
 .score__bars li { display: grid; grid-template-columns: 2rem 1fr 2rem; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--ink-soft); }
 .score__bar { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
-.score__bar > span { display: block; height: 100%; background: var(--gold); }
+.score__bar > span { display: block; height: 100%; background: var(--star-on); }
 .book-reviews { list-style: none; margin: 0 0 0.75rem; padding: 0; }
 .book-reviews li { padding: 0.75rem 0; border-top: 1px solid var(--rule); }
-.book-reviews__who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; color: var(--gold); }
+.book-reviews__who { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; color: var(--star-on); }
 .book-reviews__who .feed-card__time { display: inline; }
 .book-reviews p { margin: 0.375rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--serif); }
 
@@ -1653,7 +1661,7 @@ button.review-favourite:hover:not(:disabled) { background: none; }
 .review-favourite__cover { width: 100%; height: 140px; object-fit: cover; border-radius: 6px; }
 .review-favourite__title { font-size: 0.875rem; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .review-favourite__stars { font-size: 14px; line-height: 1; color: var(--star-empty); }
-.review-star--on { color: var(--gold); }
+.review-star--on { color: var(--star-on); }
 .review-facts { display: grid; gap: 10px; }
 .review-fact { display: flex; flex-direction: column; }
 .review-fact__value { font-size: 1rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

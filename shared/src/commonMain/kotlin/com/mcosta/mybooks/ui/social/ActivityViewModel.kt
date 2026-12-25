@@ -105,7 +105,7 @@ class ActivityViewModel(
         }
     }
 
-    /** "Want to read" / "To buy" on a card: adds the book unless the library has it (one add at a time). */
+    /** "To read" / "To buy" on a card: adds the book unless the library has it (one add at a time). */
     fun wantToRead(book: FeedBook) = add(book, ReadingStatus.TO_READ)
 
     fun wantToBuy(book: FeedBook) = add(book, ReadingStatus.WISHLIST)
@@ -127,7 +127,7 @@ class ActivityViewModel(
         viewModelScope.launch { inbox?.refresh() }
     }
 
-    /** "Want to read" or "To buy" on a suggestion: the book joins the library and the suggestion is done. */
+    /** "To read" or "To buy" on a suggestion: the book joins the library and the suggestion is done. */
     fun acceptSuggestion(suggestion: BookSuggestion, status: ReadingStatus) {
         viewModelScope.launch {
             // The ISBN came from another person's device: one the library can't store mustn't block adding the book.
