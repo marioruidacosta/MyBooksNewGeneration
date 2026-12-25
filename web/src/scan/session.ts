@@ -9,7 +9,7 @@ import type { LibraryStore } from '../sync/store'
 
 /** What became of one ISBN, as in the app's batch scan (`ScanResult`). */
 export type ScanResultKind =
-  | 'looking' | 'added' | 'have' | 'notFound' | 'failed' | 'undone' | 'placed' | 'onShelf' | 'printed'
+  | 'looking' | 'added' | 'have' | 'notFound' | 'failed' | 'undone' | 'placed' | 'onShelf'
   /** An ebook of the library, scanned onto a shelf: left as it is (shelves hold paper books). */
   | 'ebook'
   /** Found in a catalogue and not in the library: waits for Add or Skip (a scan never adds a book by itself). */
@@ -38,8 +38,7 @@ export type ScanItem = {
  * Scanning books in a row, on the website: a book not in the library is shown and waits for [confirm] (Add) or [skip]
  * (the reader chooses; nothing is added by itself), then goes to the chosen status (or, scanning onto a shelf, at its
  * end); one already in the library isn't added again (onto a shelf it moves there at once, a To buy one becoming To
- * read; Undo puts it back); a printed ISBN not in the library waits for [confirm] before it is even looked up.
- * Newest first.
+ * read; Undo puts it back). Newest first.
  */
 export class ScanSession {
   private list: ScanItem[] = []
@@ -81,44 +80,25 @@ export class ScanSession {
   async scanned(isbn: string): Promise<boolean> {
     if (this.has(isbn)) return false
     this.push(isbn)
-    await this.resolve(isbn, this.status)
+    await this.resolve(isbn)
     return true
   }
 
-  /** A printed ISBN: one in the library is handled at once; any other waits for [confirm] (a misread adds nothing). */
-  async printed(isbn: string): Promise<boolean> {
-    if (this.has(isbn)) return false
-    this.push(isbn)
-    if (this.owned(isbn)) await this.resolve(isbn, this.status)
-    else this.set(isbn, { result: 'printed' })
-    return true
-  }
-
-  /**
-   * Add, to [status] (the reader's choice on the book's row; onto a shelf, To read): the book shown (looked up
-   * already), or a printed ISBN (looked up now, then added).
-   */
-  async confirm(isbn: string, status: Status = this.status): Promise<void> {
+  /** Add the book found, to [status] (the reader's choice for it; onto a shelf, To read). */
+  confirm(isbn: string, status: Status = this.status): void {
     const item = this.item(isbn)
-    if (item?.result === 'found' && item.found) {
-      this.addFound(isbn, item.found, this.opts.shelfId === undefined ? status : 'TO_READ')
-      return
-    }
-    if (item?.result !== 'printed') return
-    this.set(isbn, { result: 'looking' })
-    await this.resolve(isbn, status, false)
+    if (item?.result === 'found' && item.found) this.addFound(isbn, item.found, this.opts.shelfId === undefined ? status : 'TO_READ')
   }
 
-  /** Skip: the book shown, or a printed ISBN, is left out. */
+  /** Skip: the book found is left out. */
   skip(isbn: string): void {
-    const result = this.item(isbn)?.result
-    if (result === 'found' || result === 'printed') this.set(isbn, { result: 'skipped', found: undefined })
+    if (this.item(isbn)?.result === 'found') this.set(isbn, { result: 'skipped', found: undefined })
   }
 
   async retry(isbn: string): Promise<void> {
     if (this.item(isbn)?.result !== 'failed') return
     this.set(isbn, { result: 'looking' })
-    await this.resolve(isbn, this.status)
+    await this.resolve(isbn)
   }
 
   /**
@@ -238,16 +218,16 @@ export class ScanSession {
   }
 
   /** Onto a shelf the books are placed one at a time, in scan order: a slow lookup mustn't swap two books. */
-  private resolve(isbn: string, status: Status, ask = true): Promise<void> {
+  private resolve(isbn: string): Promise<void> {
     const shelf = this.opts.shelfId
-    if (shelf === undefined) return this.add(isbn, status, undefined, ask)
-    const next = this.chain.then(() => this.add(isbn, 'TO_READ', shelf, ask))
+    if (shelf === undefined) return this.find(isbn)
+    const next = this.chain.then(() => this.find(isbn, shelf))
     this.chain = next.catch(() => {})
     return next
   }
 
-  /** [ask]: a book not in the library waits for Add; false when the reader already chose Add (a printed ISBN). */
-  private async add(isbn: string, status: Status, shelf?: string, ask = true): Promise<void> {
+  /** The library's copy (this edition or another), or the book looked up, waiting for Add or Skip. */
+  private async find(isbn: string, shelf?: string): Promise<void> {
     const mine = this.owned(isbn)
     if (mine) {
       this.set(isbn, shelf === undefined ? { result: 'have', bookId: mine.id } : this.moveOnto(mine, shelf))
@@ -270,8 +250,7 @@ export class ScanSession {
       this.set(isbn, shelf === undefined ? { result: 'have', bookId: theirs.id } : this.moveOnto(theirs, shelf))
       return
     }
-    if (ask) this.set(isbn, { result: 'found', found: book })
-    else this.addFound(isbn, book, status)
+    this.set(isbn, { result: 'found', found: book })
   }
 
   private addFound(isbn: string, found: Found, status: Status): void {

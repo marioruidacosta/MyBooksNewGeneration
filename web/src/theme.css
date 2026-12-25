@@ -1487,8 +1487,15 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .scan-list { list-style: none; margin: 0; padding: 0; }
 .scan-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
 .scan-list__book { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; text-align: left; }
-/* A book not in the library yet has no page to open, but its row reads normally. */
+/* A row with nothing to open (not found, left out) reads normally. */
 .scan-list__book:disabled { opacity: 1; }
+.scan-list__open { flex: none; color: var(--ink-soft, inherit); font-size: 1.25rem; }
+/* A long description scrolls behind the choices, which stay in view at the foot of the dialog. */
+.scan-details__foot {
+  position: sticky; bottom: -1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
+  margin: 1rem -1.25rem -1.25rem; padding: 0.75rem 1.25rem 1.25rem; background: var(--paper); border-top: 1px solid var(--rule);
+}
+.scan-details__foot .scan-choice { flex-basis: auto; }
 .physical-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .scan-mode { display: inline-flex; margin: 0.5rem 0; }
 .scan-mode button[aria-pressed='true'] { background: var(--teal-soft); color: var(--on-teal-soft); border-color: var(--teal); }

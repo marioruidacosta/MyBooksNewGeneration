@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -71,8 +72,9 @@ import kotlinx.coroutines.launch
 
 /**
  * Scan books in a row with the live camera and its wide frame: a book read (barcode or printed ISBN) that isn't in the
- * library waits on its row for To read, To buy or Skip (onto a shelf: Add or Skip). Where the camera isn't available (none, or not allowed), Google's scanner opens again after each book until
- * it is closed (Back). The list shows what happened to each book, with Undo.
+ * library waits on its row for the reader's choice, and opens its details from there. Where the camera isn't available
+ * (none, or not allowed), Google's scanner opens again after each book until it is closed (Back). The list shows what
+ * happened to each book, with Undo.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -92,6 +94,9 @@ fun BatchScanScreen(
     val recent = remember { RecentReads() }
     val readings = remember { TwoReadings() }
     var typing by rememberSaveable { mutableStateOf(false) }
+    // The new book whose details are open; nothing is read behind them.
+    var details by rememberSaveable { mutableStateOf<String?>(null) }
+    fun shown() = state.items.firstOrNull { it.isbn == details }?.result as? ScanResult.Found
     // Cover mode: one photo of the front cover, for books with no barcode and no printed ISBN.
     var coverMode by rememberSaveable { mutableStateOf(false) }
     var handle by remember { mutableStateOf<CameraHandle?>(null) }
@@ -126,6 +131,16 @@ fun BatchScanScreen(
         )
     }
 
+    shown()?.let { found ->
+        FoundBookSheet(
+            found.book,
+            onShelf = viewModel.scanningOntoShelf,
+            onAdd = { status -> details?.let { viewModel.confirm(it, status) }; details = null },
+            onSkip = { details?.let(viewModel::skip); details = null },
+            onDismiss = { details = null },
+        )
+    }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
@@ -155,10 +170,10 @@ fun BatchScanScreen(
                     if (coverMode) ScanFrame.Cover else ScanFrame.Isbn,
                     onReady = { handle = it },
                     onRead = { read ->
-                        if (!coverMode) when (read) {
+                        if (!coverMode && shown() == null) when (read) {
                             // Price codes and other barcodes are ignored without a word; a book in view is read once.
                             is CameraRead.Barcode -> if (isBookBarcode(read.raw) && recent.fresh(read.raw)) viewModel.scanned(read.raw)
-                            is CameraRead.Text -> findIsbn(read.text)?.let(Isbn::normalize)?.let { if (readings.agreed(it) && recent.fresh(it)) viewModel.printed(it) }
+                            is CameraRead.Text -> findIsbn(read.text)?.let(Isbn::normalize)?.let { if (readings.agreed(it) && recent.fresh(it)) viewModel.scanned(it) }
                         }
                     },
                     onUnavailable = { why ->
@@ -243,6 +258,7 @@ fun BatchScanScreen(
                     onSkip = { viewModel.skip(item.isbn) },
                     onAddManually = { onAddManually(item.isbn) },
                     onOpenBook = onOpenBook,
+                    onOpenDetails = { details = item.isbn },
                     onUseDetails = { viewModel.useDetails(item.isbn) },
                 )
                 HorizontalDivider()
@@ -288,6 +304,7 @@ private fun ScanRow(
     onRetry: () -> Unit,
     onAddManually: () -> Unit,
     onOpenBook: (Long) -> Unit,
+    onOpenDetails: () -> Unit,
     onShelf: Boolean = false,
     onConfirm: (ReadingStatus) -> Unit = {},
     onSkip: () -> Unit = {},
@@ -307,7 +324,7 @@ private fun ScanRow(
     }
     Row(
         Modifier.fillMaxWidth()
-            .clickable(enabled = result is ScanResult.Added || result is ScanResult.CoverAdded || result is ScanResult.AlreadyHave || result is ScanResult.Placed || result is ScanResult.AlreadyOnShelf || result is ScanResult.IsEbook) { book?.let { onOpenBook(it.id) } }
+            .clickable(enabled = book != null && result !is ScanResult.Undone) { if (result is ScanResult.Found) onOpenDetails() else book?.let { onOpenBook(it.id) } }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -330,7 +347,6 @@ private fun ScanRow(
                     is ScanResult.Placed -> "On this shelf"
                     is ScanResult.AlreadyOnShelf -> "Already on this shelf"
                     is ScanResult.IsEbook -> IS_EBOOK
-                    ScanResult.Printed -> "Read from the printed ISBN"
                     is ScanResult.Found -> "Not in your library"
                     ScanResult.Skipped -> "Not added"
                 },
@@ -353,7 +369,7 @@ private fun ScanRow(
                 }
             }
             // A book waiting for the reader: its choices on a line of their own, under the book.
-            if (result is ScanResult.Found || result == ScanResult.Printed) {
+            if (result is ScanResult.Found) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AddToChoices(onShelf, onAdd = onConfirm)
                     TextButton(onClick = onSkip) { Text("Skip") }
@@ -365,6 +381,8 @@ private fun ScanRow(
             is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
             ScanResult.NotFound -> TextButton(onClick = onAddManually) { Text("Add by hand") }
             is ScanResult.Failed -> TextButton(onClick = onRetry) { Text("Retry") }
+            is ScanResult.Found, is ScanResult.AlreadyHave, is ScanResult.AlreadyOnShelf, is ScanResult.IsEbook ->
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> Unit
         }
     }

@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
@@ -385,6 +387,40 @@ class ScreenshotTest {
         shoot("scan-several", dark, ready = { vm.state.value.items.none { it.result == ScanResult.Looking } }) {
             BatchScanScreen(vm, onAddManually = {}, onOpenBook = {})
         }
+    }
+
+    /** The details of a new book a scan found, opened from its row, with the choices under them. */
+    private fun scanDetails(dark: Boolean, look: Look = Look.PAPER) {
+        sampleLibrary()
+        val finder = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.Found(
+                Book(
+                    title = "A Cidade e as Serras", authors = "Eça de Queirós", publisher = "Porto Editora", publishedYear = 2015, pageCount = 256, edition = "3.ª ed.",
+                    description = "Jacinto, rico e aborrecido em Paris entre máquinas e bibliotecas, volta às serras de Tormes e encontra aí a vida simples que lhe faltava.",
+                ),
+            )
+        })
+        val vm = BatchScanViewModel(finder)
+        vm.scanned("9789722036504")
+        if (dark) RuntimeEnvironment.setQualifiers("+night")
+        compose.setContent {
+            CompositionLocalProvider(
+                LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers"),
+                LocalPlatformServices provides services,
+            ) { MyBooksTheme(look) { BatchScanScreen(vm, onAddManually = {}, onOpenBook = {}) } }
+        }
+        fun waitFor(text: String) = compose.waitUntil(10_000) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+            compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+        waitFor("A Cidade e as Serras")
+        // On its title: the middle of the row is one of its buttons.
+        compose.onNodeWithText("A Cidade e as Serras").performTouchInput { click(topCenter + Offset(0f, 40f)) }
+        waitFor("Porto Editora")
+        compose.waitForIdle()
+        val bitmap = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()
+        val name = "scan-details-look-" + look.name.lowercase().replace('_', '-') + if (dark) "-dark" else ""
+        File(out, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /** A book in a series, with the series card. */
@@ -905,6 +941,15 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun bookPageDark() = bookPage(dark = true)
     @Config(qualifiers = TALL) @Test fun seriesBookLight() = seriesBook(dark = false)
     @Test fun tagLight() = tag(dark = false)
+    @Test fun scanDetailsPaper() = scanDetails(dark = false)
+    @Test fun scanDetailsPaperDark() = scanDetails(dark = true)
+    @Test fun scanDetailsNight() = scanDetails(dark = false, look = Look.NIGHT)
+    @Test fun scanDetailsClassic() = scanDetails(dark = false, look = Look.CLASSIC)
+    @Test fun scanDetailsClassicDark() = scanDetails(dark = false, look = Look.CLASSIC_DARK)
+    @Test fun scanDetailsSepia() = scanDetails(dark = false, look = Look.SEPIA)
+    @Test fun scanDetailsInk() = scanDetails(dark = false, look = Look.INK)
+    @Test fun scanDetailsOcean() = scanDetails(dark = false, look = Look.OCEAN)
+
     @Test fun scanSeveralLight() = batchScan(dark = false)
     @Config(qualifiers = TALL) @Test fun yearReviewLight() = yearReview(dark = false)
     @Config(qualifiers = TALL) @Test fun yearReviewDark() = yearReview(dark = true)

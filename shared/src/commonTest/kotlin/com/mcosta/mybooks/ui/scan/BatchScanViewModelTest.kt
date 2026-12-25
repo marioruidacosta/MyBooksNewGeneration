@@ -19,6 +19,7 @@ import kotlin.test.assertTrue
 
 class BatchScanViewModelTest : MainDispatcherTest() {
     private val dune = "9780441013593"
+    private val duneAgain = "9780450011849"
     private val emma = "9780141439587"
     private val unknown = "9789720000000"
     private val offline = "9789720046857"
@@ -26,6 +27,7 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     private val repo = BookRepository(FakeBookDao(), object : BookLookupService {
         override suspend fun lookup(isbn: String): LookupResult = when (isbn) {
             dune -> LookupResult.Found(Book(title = "Dune", authors = "Frank Herbert", coverUrl = "https://c/dune.jpg"))
+            duneAgain -> LookupResult.Found(Book(title = "Dune", authors = "Frank Herbert"))
             emma -> LookupResult.Found(Book(title = "Emma", authors = "Jane Austen"))
             offline -> if (online) LookupResult.Found(Book(title = "Solaris", authors = "Stanisław Lem")) else LookupResult.Error(RuntimeException("offline"))
             else -> LookupResult.NotFound
@@ -52,7 +54,7 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         vm.scanned(dune)
         vm.confirm(dune, ReadingStatus.WISHLIST)
         assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(dune)!!.status)
-        vm.printed(emma)
+        vm.scanned(emma)
         vm.confirm(emma, ReadingStatus.WISHLIST)
         assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(emma)!!.status)
     }
@@ -65,7 +67,7 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         assertEquals(ScanResult.Skipped, result(vm, dune))
         vm.confirm(dune)
         assertNull(repo.findByIsbn(dune))
-        vm.printed(emma)
+        vm.scanned(emma)
         vm.skip(emma)
         assertEquals(ScanResult.Skipped, result(vm, emma))
         assertNull(repo.findByIsbn(emma))
@@ -129,24 +131,33 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun aPrintedIsbnWaitsForAddThenResolves() = runTest {
+    fun anotherEditionOfABookYouOwnSaysSo() = runTest {
+        // Another ISBN, a subtitle and other case: the same title by the same first author.
+        repo.save(Book(title = "DUNE: a novel", authors = "Frank Herbert, A Translator", isbn = "9780340960196", status = ReadingStatus.READ))
         val vm = BatchScanViewModel(repo)
-        assertEquals(true, vm.printed(dune))
-        assertEquals(ScanResult.Printed, result(vm, dune))
-        assertNull(repo.findByIsbn(dune))
-        vm.confirm(dune)
-        assertIs<ScanResult.Added>(result(vm, dune))
-        assertEquals("Dune", repo.findByIsbn(dune)!!.title)
-        // The same ISBN read again isn't listed twice.
-        assertEquals(false, vm.printed(dune))
+        vm.scanned(dune)
+        assertEquals("9780340960196", assertIs<ScanResult.AlreadyHave>(result(vm, dune)).book.isbn)
+        assertEquals(1, repo.observeBooks(null, "").first().size)
     }
 
     @Test
-    fun aPrintedIsbnOfABookYouOwnSaysSo() = runTest {
-        repo.save(Book(title = "Dune", isbn = dune, status = ReadingStatus.READ))
+    fun theSameTitleByAnotherAuthorIsNotYourBook() = runTest {
+        repo.save(Book(title = "Dune", authors = "Someone Else"))
         val vm = BatchScanViewModel(repo)
-        vm.printed(dune)
-        assertIs<ScanResult.AlreadyHave>(result(vm, dune))
+        vm.scanned(dune)
+        assertIs<ScanResult.Found>(result(vm, dune))
+    }
+
+    @Test
+    fun ofTwoEditionsWaitingOnlyTheFirstChosenIsAdded() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.scanned(dune)
+        vm.scanned(duneAgain)
+        vm.confirm(dune)
+        vm.confirm(duneAgain)
+        assertIs<ScanResult.Added>(result(vm, dune))
+        assertEquals(dune, assertIs<ScanResult.AlreadyHave>(result(vm, duneAgain)).book.isbn)
+        assertEquals(1, repo.observeBooks(null, "").first().size)
     }
 
     private val photo = byteArrayOf(1, 2, 3)

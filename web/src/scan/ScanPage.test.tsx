@@ -116,13 +116,77 @@ describe('the scan page', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
-  it('aPrintedIsbnShowsAddFirst', async () => {
+  it('aPrintedIsbnShowsTheBookAndWaitsForTheReader', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3', 'ISBN 978-0-441-01359-3'] }))
-    const row = await screen.findByText('Read from the printed ISBN')
+    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    expect(within(row).getByText('Not in your library')).toBeInTheDocument()
     expect(store.books()).toHaveLength(0)
-    await user.click(within(row.closest('li') as HTMLElement).getByRole('button', { name: 'To read' }))
+    await user.click(within(row).getByRole('button', { name: 'To read' }))
     expect(await screen.findByText('Added to To read')).toBeInTheDocument()
+  })
+
+  const full: Found = {
+    ...dune, publisher: 'Ace', year: 2005, pages: 592, edition: '2nd', translator: 'Ana Silva', description: 'A desert planet. <b>Spice</b>.',
+  }
+  const openDetails = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: /^Dune/ }))
+    return screen.getByRole('dialog', { name: 'Dune' })
+  }
+
+  it('aFoundBookOpensItsDetailsAndIsAddedFromThem', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(lookup, 'lookupIsbn').mockResolvedValueOnce(full)
+    show(fakeDevices({ codes: [DUNE] }))
+    const details = await openDetails(user)
+    expect(within(details).getByText('Frank Herbert', { selector: '.release__text > span' })).toBeInTheDocument()
+    const facts = [...details.querySelectorAll('dl > div')].map((d) => [...d.children].map((c) => c.textContent))
+    expect(facts).toEqual([['Publisher', 'Ace'], ['Edition', '2nd'], ['Translated by', 'Ana Silva'], ['Published', '2005'], ['Pages', '592'], ['ISBN', DUNE]])
+    // A source's text is shown as text.
+    expect(within(details).getByText('A desert planet. <b>Spice</b>.')).toBeInTheDocument()
+    expect(store.books()).toHaveLength(0)
+    await user.click(within(details).getByRole('button', { name: 'To buy' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(await screen.findByText('Added to To buy')).toBeInTheDocument()
+    expect(store.books()[0]).toMatchObject({ status: 'WISHLIST', publisher: 'Ace', pageCount: 592 })
+  })
+
+  it('closingTheDetailsDecidesNothing', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ codes: [DUNE] }))
+    const details = await openDetails(user)
+    // Only what is known is listed.
+    expect([...details.querySelectorAll('dt')].map((d) => d.textContent)).toEqual(['ISBN'])
+    await user.click(within(details).getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Not in your library')).toBeInTheDocument()
+    expect(within(await openDetails(user)).getByRole('button', { name: 'Skip' })).toBeInTheDocument()
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Skip' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByText('Not added')).toBeInTheDocument()
+    expect(store.books()).toHaveLength(0)
+  })
+
+  it('nothingIsReadBehindTheDetails', async () => {
+    const user = userEvent.setup()
+    const codes: (string | null)[] = [DUNE]
+    const devices = { ...fakeDevices(), barcode: async () => ({ read: () => codes.shift() ?? null }) }
+    show(devices)
+    const details = await openDetails(user)
+    codes.push('9780141439587')
+    await act(() => new Promise((r) => setTimeout(r, 500)))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    await user.click(within(details).getByRole('button', { name: 'Close' }))
+    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
+  })
+
+  it('onAShelfTheDetailsOfferAddAndSkip', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ codes: [DUNE] }), { shelfId: 's1', title: 'Shelf A1' })
+    const details = await openDetails(user)
+    expect(within(details).getAllByRole('button').map((b) => b.textContent)).toEqual(['Add', 'Skip', 'Close'])
+    await user.click(within(details).getByRole('button', { name: 'Add' }))
+    await waitFor(() => expect(store.books().find((b) => b.isbn === DUNE)?.shelfId).toBe('s1'))
   })
 
   it('aPrintedIsbnReadOnceIsNotListed', async () => {

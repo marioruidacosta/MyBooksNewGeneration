@@ -107,6 +107,22 @@ class ShelfScanTest : MainDispatcherTest() {
     }
 
     @Test
+    fun anotherEditionMovesTheCopyYouOwn() = runTest {
+        val id = saved(Book(isbn = "9780199535521", title = "Title $emma", authors = "Author", status = ReadingStatus.WISHLIST, shelfId = "other", shelfPosition = 7.0))
+        val vm = BatchScanViewModel(repo, "s1")
+        vm.scanned(emma)
+        advanceUntilIdle()
+        assertIs<ScanResult.Placed>(result(vm, emma))
+        assertEquals("s1", repo.getBook(id)?.shelfId)
+        assertEquals(ReadingStatus.TO_READ, repo.getBook(id)?.status)
+        assertEquals(1, all().size)
+        vm.undo(emma)
+        advanceUntilIdle()
+        assertEquals("other", repo.getBook(id)?.shelfId)
+        assertEquals(ReadingStatus.WISHLIST, repo.getBook(id)?.status)
+    }
+
+    @Test
     fun alreadyOnThisShelfStaysPut() = runTest {
         val id = saved(Book(isbn = emma, title = "Emma", shelfId = "s1", shelfPosition = 2.0))
         saved(Book(isbn = stoner, title = "Stoner", shelfId = "s1", shelfPosition = 5.0))
