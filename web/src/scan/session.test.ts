@@ -79,7 +79,7 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     expect(result(s, DUNE)).toBe('skipped')
     await s.confirm(DUNE)
     expect(byIsbn(DUNE)).toBeUndefined()
-    await s.printed(EMMA)
+    await s.scanned(EMMA)
     s.skip(EMMA)
     expect(result(s, EMMA)).toBe('skipped')
   })
@@ -106,21 +106,12 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     expect(store.books()).toHaveLength(1)
   })
 
-  it('aPrintedIsbnWaitsForConfirm', async () => {
+  it('anotherEditionOfABookYouOwnSaysSo', async () => {
+    store.create(book('d', { isbn: '9780340960196', title: 'DUNE: a novel', authors: 'Frank Herbert, A Translator' }))
     const s = new ScanSession(store, lookup)
-    await s.printed(DUNE)
-    expect(result(s, DUNE)).toBe('printed')
-    expect(byIsbn(DUNE)).toBeUndefined()
-    await s.confirm(DUNE)
-    expect(result(s, DUNE)).toBe('added')
-    expect(byIsbn(DUNE)?.title).toBe('Dune')
-  })
-
-  it('aPrintedIsbnOfABookYouOwnSaysSoAtOnce', async () => {
-    store.create(book('d', { isbn: DUNE, title: 'Dune' }))
-    const s = new ScanSession(store, lookup)
-    await s.printed(DUNE)
-    expect(result(s, DUNE)).toBe('have')
+    await s.scanned(DUNE)
+    expect(s.items()[0]).toMatchObject({ result: 'have', bookId: 'd' })
+    expect(store.books()).toHaveLength(1)
   })
 
   it('ontoAShelfNewBooksGoAtItsEndInScanOrder', async () => {
@@ -206,7 +197,7 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     await s.scanned(DUNE)
     await s.confirm(DUNE, 'WISHLIST')
     expect(byIsbn(DUNE)?.status).toBe('WISHLIST')
-    await s.printed(EMMA)
+    await s.scanned(EMMA)
     await s.confirm(EMMA, 'WISHLIST')
     expect(byIsbn(EMMA)?.status).toBe('WISHLIST')
   })

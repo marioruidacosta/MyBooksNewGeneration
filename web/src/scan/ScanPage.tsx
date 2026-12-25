@@ -8,7 +8,9 @@ import type { Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { browserDevices, COVER_FRAME, ISBN_FRAME, type CoverReader, type ScanDevices, type TextReader } from './camera'
 import { guessTitleAuthor } from './coverGuess'
+import { FoundDialog } from './FoundDialog'
 import { findIsbn, isBookBarcode } from './isbnFinder'
+import { ScanChoices } from './ScanChoices'
 import { ScanSession, type CoverUpload, type ScanItem } from './session'
 
 /** How often the frame is tried for a barcode. */
@@ -16,7 +18,8 @@ const BARCODE_EVERY_MS = 160
 /** A book held in view is listed once: the same ISBN is ignored for this long after it was last read. */
 const SEEN_FOR_MS = 4_000
 
-const STATUSES: Status[] = ['TO_READ', 'WISHLIST']
+/** Rows that open something and have no button of their own beside them. */
+const OPENS = new Set<ScanItem['result']>(['found', 'have', 'onShelf', 'ebook'])
 
 function says(item: ScanItem, status: Status | undefined): string {
   switch (item.result) {
@@ -29,7 +32,6 @@ function says(item: ScanItem, status: Status | undefined): string {
     case 'placed': return 'On this shelf'
     case 'onShelf': return 'Already on this shelf'
     case 'ebook': return 'This is an ebook. Change it to Paper on its page first.'
-    case 'printed': return 'Read from the printed ISBN'
     case 'found': return 'Not in your library'
     case 'skipped': return 'Not added'
     case 'coverAdded': return `Added to ${status ? STATUS_LABELS[status] : 'your library'}, with the cover photo`
@@ -53,8 +55,8 @@ type Props = {
 
 /**
  * Scan books with the camera (as the app's Scan books): a wide frame; a book read (barcode or printed ISBN) that isn't
- * in the library waits on its row for To read, To buy or Skip (onto a shelf: Add or Skip); or Enter ISBN manually. The
- * camera stays on while the page is open and visible.
+ * in the library waits on its row for To read, To buy or Skip (onto a shelf: Add or Skip), and opens its details from
+ * there; or Enter ISBN manually. The camera stays on while the page is open and visible.
  */
 
 export function ScanPage({ store, lookup = defaultLookup, shelfId, title, devices = browserDevices, upload, onOpenBook, onDone }: Props) {
@@ -74,7 +76,10 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
   // Cover mode: one photo of the front cover, for books with no barcode and no printed ISBN.
   const [coverMode, setCoverMode] = useState(false)
   const reading = useRef(true)
-  reading.current = !coverMode && !manual
+  // The new book whose details are open.
+  const [details, setDetails] = useState<string | null>(null)
+  const shown = items.find((i) => i.isbn === details && i.result === 'found')?.found
+  reading.current = !coverMode && !manual && !shown
   const coverReader = useRef<Promise<CoverReader> | null>(null)
   const [shooting, setShooting] = useState(false)
   const [review, setReview] = useState<{ photo: Blob; title: string; authors: string } | null>(null)
@@ -136,7 +141,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
         const isbn13 = canvas ? normalizeIsbn(findIsbn(await textReader.read(canvas)) ?? '') : null
         if (isbn13 && agreed(isbn13) && fresh(isbn13)) {
           setReads((n) => n + 1)
-          void session.printed(isbn13)
+          void session.scanned(isbn13)
         }
         // A short pause between readings keeps the page responsive (a reading itself takes about 0.15 s on an iPhone).
         await new Promise((r) => setTimeout(r, canvas ? 50 : BARCODE_EVERY_MS))
@@ -273,12 +278,27 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
           }}
         />
       )}
+      {shown && details !== null && (
+        <FoundDialog
+          book={shown}
+          onShelf={shelfId !== undefined}
+          onAdd={(status) => session.confirm(details, status)}
+          onSkip={() => session.skip(details)}
+          onClose={() => setDetails(null)}
+        />
+      )}
       <ul className="scan-list" aria-label="Scanned books">
         {items.map((item) => {
           const book = item.bookId ? store.book(item.bookId) : undefined
           return (
             <li key={item.isbn}>
-              <button type="button" className="quiet scan-list__book" disabled={!book} onClick={() => book && onOpenBook(book.id)}>
+              <button
+                type="button"
+                className="quiet scan-list__book"
+                disabled={!book && !item.found}
+                aria-haspopup={item.found ? 'dialog' : undefined}
+                onClick={() => (book ? onOpenBook(book.id) : setDetails(item.isbn))}
+              >
                 <strong>{book?.title ?? item.found?.title ?? (item.isbn.startsWith('cover-') ? 'From the cover' : `ISBN ${item.isbn}`)}</strong>
                 {(book || item.found) && <span className="hint">{book?.authors ?? item.found?.authors.join(', ')}</span>}
                 <span className={item.result === 'notFound' || item.result === 'failed' ? 'error' : 'hint'}>{says(item, book?.status)}</span>
@@ -292,19 +312,9 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
               {(item.result === 'added' || item.result === 'coverAdded' || item.result === 'placed') && (
                 <button type="button" className="quiet" onClick={() => session.undo(item.isbn)}>Undo</button>
               )}
-              {(item.result === 'printed' || item.result === 'found') && (
-                <span className="scan-choice" role="group" aria-label="Add to">
-                  {shelfId ? (
-                    <button type="button" className="primary" onClick={() => void session.confirm(item.isbn)}>Add</button>
-                  ) : (
-                    STATUSES.map((s, i) => (
-                      <button key={s} type="button" className={i === 0 ? 'primary' : undefined} onClick={() => void session.confirm(item.isbn, s)}>
-                        {STATUS_LABELS[s]}
-                      </button>
-                    ))
-                  )}
-                  <button type="button" className="quiet" onClick={() => session.skip(item.isbn)}>Skip</button>
-                </span>
+              {OPENS.has(item.result) && <span className="scan-list__open" aria-hidden="true">›</span>}
+              {item.result === 'found' && (
+                <ScanChoices onShelf={shelfId !== undefined} onAdd={(status) => session.confirm(item.isbn, status)} onSkip={() => session.skip(item.isbn)} />
               )}
               {item.result === 'failed' && <button type="button" onClick={() => void session.retry(item.isbn)}>Retry</button>}
               {item.result === 'notFound' && (

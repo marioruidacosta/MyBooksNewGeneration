@@ -6,6 +6,7 @@ import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.data.authors.catalogTitleKey
+import com.mcosta.mybooks.data.authors.sameTitleInLibrary
 import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.lookup.failureReason
 import com.mcosta.mybooks.domain.Book
@@ -34,14 +35,12 @@ sealed interface ScanResult {
     data class Found(val book: Book) : ScanResult
     /** Left out with Skip. */
     data object Skipped : ScanResult
-    /** Already in the library: nothing was added. */
+    /** Already in the library, this edition or another: nothing was added. */
     data class AlreadyHave(val book: Book) : ScanResult
     /** No book database knows it: it can be added by hand. */
     data object NotFound : ScanResult
     /** The book databases couldn't be reached. */
     data class Failed(val reason: String) : ScanResult
-    /** Read from a printed ISBN and not in the library: waits for Add, so a misread never adds a book. */
-    data object Printed : ScanResult
     /** Added, then taken back out with Undo. */
     data class Undone(val book: Book) : ScanResult
     /** Already in the library, now on the shelf being scanned; Undo puts it back as it was. */
@@ -117,60 +116,31 @@ class BatchScanViewModel(
     /** A scanned ISBN; one already scanned this time is not looked up again (returns false). */
     fun scanned(isbn: String): Boolean {
         if (_state.value.items.any { it.isbn == isbn }) return false
-        val status = _state.value.status
         _state.update { it.copy(items = listOf(ScanItem(isbn, ScanResult.Looking)) + it.items) }
-        viewModelScope.launch { resolve(isbn, status) }
+        viewModelScope.launch { resolve(isbn) }
         return true
     }
 
-    /**
-     * An ISBN read from printed text. A book already in the library is handled as scanned; any other waits for Add
-     * ([confirm]): a misread must never add a book. One already listed this time returns false.
-     */
-    fun printed(isbn: String): Boolean {
-        if (_state.value.items.any { it.isbn == isbn }) return false
-        val status = _state.value.status
-        _state.update { it.copy(items = listOf(ScanItem(isbn, ScanResult.Looking)) + it.items) }
-        viewModelScope.launch {
-            if (repo.findByIsbn(isbn) != null) resolve(isbn, status) else set(isbn, ScanResult.Printed)
-        }
-        return true
-    }
-
-    /**
-     * Add, to [status] (the reader's choice on the book's row; onto a shelf, To read): the book shown (looked up
-     * already), or a printed ISBN (looked up now, then added), onto a shelf at its end.
-     */
+    /** Add the book found, to [status] (the reader's choice for it), onto a shelf at its end. */
     fun confirm(isbn: String, status: ReadingStatus = _state.value.status) {
-        val item = _state.value.items.firstOrNull { it.isbn == isbn } ?: return
-        when (val result = item.result) {
-            is ScanResult.Found -> {
-                set(isbn, ScanResult.Looking)
-                viewModelScope.launch {
-                    val shelf = shelfId
-                    if (shelf == null) set(isbn, save(isbn, result.book.copy(status = status)))
-                    else inOrder.withLock { set(isbn, onShelf(save(isbn, result.book.copy(status = status.inHand())), shelf)) }
-                }
-            }
-            ScanResult.Printed -> {
-                set(isbn, ScanResult.Looking)
-                viewModelScope.launch { resolve(isbn, status, ask = false) }
-            }
-            else -> Unit
+        val found = _state.value.items.firstOrNull { it.isbn == isbn }?.result as? ScanResult.Found ?: return
+        set(isbn, ScanResult.Looking)
+        viewModelScope.launch {
+            val shelf = shelfId
+            if (shelf == null) set(isbn, save(isbn, found.book.copy(status = status)))
+            else inOrder.withLock { set(isbn, onShelf(save(isbn, found.book.copy(status = status.inHand())), shelf)) }
         }
     }
 
-    /** Skip: the book shown, or a printed ISBN, is left out. */
+    /** Skip: the book found is left out. */
     fun skip(isbn: String) {
-        val result = _state.value.items.firstOrNull { it.isbn == isbn }?.result
-        if (result is ScanResult.Found || result == ScanResult.Printed) set(isbn, ScanResult.Skipped)
+        if (_state.value.items.firstOrNull { it.isbn == isbn }?.result is ScanResult.Found) set(isbn, ScanResult.Skipped)
     }
 
-    /** [ask]: a book not in the library waits for Add; false when the reader already chose Add (a printed ISBN). */
-    private suspend fun resolve(isbn: String, status: ReadingStatus, ask: Boolean = true) {
+    private suspend fun resolve(isbn: String) {
         val shelf = shelfId
-        if (shelf == null) set(isbn, add(isbn, status, ask))
-        else inOrder.withLock { set(isbn, onShelf(add(isbn, status.inHand(), ask), shelf)) }
+        if (shelf == null) set(isbn, find(isbn))
+        else inOrder.withLock { set(isbn, onShelf(find(isbn), shelf)) }
     }
 
     /** What was found, put at the end of [shelf]. A To buy book in your hands is now yours: it becomes To read. */
@@ -198,10 +168,12 @@ class BatchScanViewModel(
         else -> found
     }
 
-    private suspend fun add(isbn: String, status: ReadingStatus, ask: Boolean): ScanResult {
+    /** The library's copy (this edition or another), or the book looked up, waiting for Add or Skip. */
+    private suspend fun find(isbn: String): ScanResult {
         repo.findByIsbn(isbn)?.let { return ScanResult.AlreadyHave(it) }
         return when (val found = repo.lookup(isbn)) {
-            is LookupResult.Found -> found.book.copy(id = 0, isbn = isbn, status = status).let { if (ask) ScanResult.Found(it) else save(isbn, it) }
+            is LookupResult.Found ->
+                owned(found.book)?.let { ScanResult.AlreadyHave(it) } ?: ScanResult.Found(found.book.copy(id = 0, isbn = isbn))
             LookupResult.NotFound, is LookupResult.NotFoundWithErrors -> ScanResult.NotFound
             is LookupResult.Error -> ScanResult.Failed(failureReason(found.cause))
         }
@@ -210,11 +182,18 @@ class BatchScanViewModel(
     /** A book onto a shelf is in your hands: To buy becomes To read. */
     private fun ReadingStatus.inHand() = if (this == ReadingStatus.WISHLIST) ReadingStatus.TO_READ else this
 
+    /** The library's book with this title and first author: the same book, or another edition of it. */
+    private suspend fun owned(book: Book): Book? = sameTitleInLibrary(book.title, book.authors, repo.observeBooks(null, "").first())
+
     // Added as Read: no read date (see BookRepository.save).
-    private suspend fun save(isbn: String, book: Book): ScanResult = when (val saved = repo.save(book, readUndated = true)) {
-        is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.Added(it) } ?: ScanResult.NotFound
-        SaveResult.DuplicateIsbn -> repo.findByIsbn(isbn)?.let { ScanResult.AlreadyHave(it) } ?: ScanResult.NotFound
-        else -> ScanResult.NotFound
+    private suspend fun save(isbn: String, book: Book): ScanResult {
+        // Another edition may have been added while this one waited.
+        owned(book)?.let { return ScanResult.AlreadyHave(it) }
+        return when (val saved = repo.save(book, readUndated = true)) {
+            is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.Added(it) } ?: ScanResult.NotFound
+            SaveResult.DuplicateIsbn -> repo.findByIsbn(isbn)?.let { ScanResult.AlreadyHave(it) } ?: ScanResult.NotFound
+            else -> ScanResult.NotFound
+        }
     }
 
     private var covers = 0
@@ -272,11 +251,7 @@ class BatchScanViewModel(
     }
 
     private suspend fun fromCover(title: String, authors: String, photo: ByteArray, status: ReadingStatus): ScanResult {
-        val titleKey = catalogTitleKey(title)
-        val author = authorKey(authors.substringBefore(',').trim())
-        repo.observeBooks(null, "").first()
-            .firstOrNull { catalogTitleKey(it.title) == titleKey && authorKey(it.authors.substringBefore(',').trim()) == author }
-            ?.let { return ScanResult.AlreadyHave(it) }
+        owned(Book(title = title, authors = authors))?.let { return ScanResult.AlreadyHave(it) }
         val cover = savePhoto?.invoke(photo)
         return when (val saved = repo.save(Book(title = title, authors = authors, coverUrl = cover, status = status), readUndated = true)) {
             is SaveResult.Saved -> repo.getBook(saved.id)?.let { ScanResult.CoverAdded(it) } ?: ScanResult.NotFound
@@ -310,9 +285,8 @@ class BatchScanViewModel(
     fun retry(isbn: String) {
         val item = _state.value.items.firstOrNull { it.isbn == isbn } ?: return
         if (item.result !is ScanResult.Failed) return
-        val status = _state.value.status
         set(isbn, ScanResult.Looking)
-        viewModelScope.launch { resolve(isbn, status) }
+        viewModelScope.launch { resolve(isbn) }
     }
 
     private fun set(isbn: String, result: ScanResult) {
