@@ -2,24 +2,30 @@ import type { FeedBook, Person } from '../community/model'
 
 const KINDS = ['unopened', 'hidden', 'not_started', 'reading', 'finished', 'stopped'] as const
 
-/** How far a member is in the club's book. The percentage is null when it isn't known. */
+/** How far a member is in one of the club's books. The percentage is null when it isn't known. */
 export type ClubProgress = { kind: (typeof KINDS)[number]; percent: number | null }
 
-/** One of my clubs in the list; no title without a current book. */
-export type ClubSummary = { id: number; name: string; members: number; title: string | null; mine: ClubProgress | null }
+/** What a cover needs. */
+export type CoverBook = Pick<FeedBook, 'title' | 'authors' | 'coverUrl'>
 
-export type ClubInvitation = { id: number; name: string; members: number; inviter: string | null }
+/** One of my clubs in the list: the books it is reading, and its first members. */
+export type ClubSummary = { id: number; name: string; members: number; books: CoverBook[]; people: Person[] }
+
+export type ClubInvitation = { id: number; name: string; members: number; inviter: string | null; by: Person | null }
 
 export type MyClubs = { clubs: ClubSummary[]; invitations: ClubInvitation[] }
 
 /** Someone in the club, or (seen by the organiser only) invited to it. */
-export type ClubMember = { person: Person; joined: boolean; organiser: boolean; progress: ClubProgress | null }
+export type ClubMember = { person: Person; joined: boolean; organiser: boolean }
 
-export type CurrentBook = {
+/** A book the club is reading now. */
+export type Reading = {
   id: number
   book: FeedBook
   /** A day as "2027-01-31", never a moment: it is the same day everywhere. */
   finishBy: string | null
+  /** The moment it started, as the server gives it. */
+  startedAt: string
   /** I have opened the club during this reading. */
   opened: boolean
   /** My library's copy; null when none is linked or it is gone. */
@@ -28,7 +34,8 @@ export type CurrentBook = {
   excluded: boolean
   /** ...and chose to show its progress here all the same. */
   shown: boolean
-  mine: ClubProgress
+  /** How far each member is, by their id. */
+  progress: Record<string, ClubProgress>
 }
 
 export type ClubSuggestion = { id: number; book: FeedBook; by: Person | null }
@@ -40,14 +47,16 @@ export type Club = {
   organiser: boolean
   /** In the order they joined, then the open invitations. */
   members: ClubMember[]
-  current: CurrentBook | null
+  /** In the order they started. */
+  readings: Reading[]
   suggestions: ClubSuggestion[]
-  earlier: { id: number; book: FeedBook }[]
+  earlier: { id: number; book: FeedBook; endedAt: string }[]
 }
 
 /** The limits the server keeps, for the apps to say before asking. */
 export const MAX_CLUB_NAME = 60
 export const MAX_CLUB_PEOPLE = 15
+export const MAX_CLUB_READINGS = 5
 
 /** Progress as the server sends it. A kind this version doesn't know shows nothing about the reader. */
 export function progressOfClub(raw: { kind: string; percent: number | null }): ClubProgress {

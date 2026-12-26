@@ -83,8 +83,11 @@ export function CommunityCover({
 
 const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)'
 
-/** A small dialog: takes focus, keeps Tab inside, closes on Escape or a tap outside, and gives focus back. */
-export function Dialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+/**
+ * A small dialog: takes focus, keeps Tab inside, closes on Escape or a tap outside, and gives focus back. As a [sheet],
+ * it stands at the bottom of a phone's screen.
+ */
+export function Dialog({ title, onClose, sheet = false, children }: { title: string; onClose: () => void; sheet?: boolean; children: ReactNode }) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const close = useRef(onClose)
@@ -121,10 +124,10 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 
   // On body: a parent with backdrop-filter or transform (the app bar) would otherwise be the box `position: fixed` fills.
   return createPortal(
-    <div className="dialog-backdrop" onClick={onClose}>
+    <div className={sheet ? 'dialog-backdrop dialog-backdrop--sheet' : 'dialog-backdrop'} onClick={onClose}>
       <div
         ref={panel}
-        className="dialog"
+        className={sheet ? 'dialog dialog--sheet' : 'dialog'}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -140,12 +143,13 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
 
 /** A question with a confirm button; the action's failure shows here and leaves it open. */
 export function ConfirmDialog({
-  title, body, confirm, danger = false, onConfirm, onClose,
+  title, body, confirm, danger = false, sheet, onConfirm, onClose,
 }: {
   title: string
   body: ReactNode
   confirm: string
   danger?: boolean
+  sheet?: boolean
   onConfirm: () => Promise<void>
   onClose: () => void
 }) {
@@ -163,7 +167,7 @@ export function ConfirmDialog({
     }
   }
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} onClose={onClose} sheet={sheet}>
       <p>{body}</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="dialog__actions">

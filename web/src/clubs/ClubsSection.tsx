@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { LoadError } from '../community/ui'
+import { useState, type CSSProperties } from 'react'
+import { CommunityCover, LoadError } from '../community/ui'
 import { useCommunity } from '../community/useCommunity'
 import { useLoaded } from '../community/useLoaded'
 import type { ClubsApi } from './api'
-import type { ClubInvitation } from './model'
+import { Face, Faces } from './ClubUi'
+import type { ClubInvitation, CoverBook } from './model'
 import { StartClub } from './StartClub'
-import { clubMessage, INVITATION_NOTE, invitationText, membersText, NO_CLUBS, rowText } from './text'
+import { booksText, clubMessage, invitationNote, invitationText, membersText, NO_CLUBS } from './text'
 
 function Invitation({ clubs, invitation, onAnswered }: { clubs: ClubsApi; invitation: ClubInvitation; onAnswered: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -22,15 +23,31 @@ function Invitation({ clubs, invitation, onAnswered }: { clubs: ClubsApi; invita
     }
   }
   return (
-    <li className="club-invitation">
-      <p className="club-invitation__who">{invitationText(invitation)}</p>
-      <p className="club-invitation__note">{INVITATION_NOTE}</p>
-      {error && <p className="error" role="alert">{error}</p>}
-      <span className="club-invitation__actions">
-        <button type="button" className="primary" disabled={busy} aria-label={`Join ${invitation.name}`} onClick={() => void answer(true)}>Join</button>
-        <button type="button" className="quiet" disabled={busy} aria-label={`No thanks to ${invitation.name}`} onClick={() => void answer(false)}>No thanks</button>
-      </span>
+    <li className="club-row club-row--invitation">
+      {invitation.by && <Face person={invitation.by} size={40} />}
+      <div className="club-row__text">
+        <p className="club-row__who">{invitationText(invitation)}</p>
+        <p className="club-soft">{invitationNote(invitation)}</p>
+        {error && <p className="error" role="alert">{error}</p>}
+        <span className="club-pair">
+          <button type="button" className="primary" disabled={busy} aria-label={`Join ${invitation.name}`} onClick={() => void answer(true)}>Join</button>
+          <button type="button" disabled={busy} aria-label={`No thanks to ${invitation.name}`} onClick={() => void answer(false)}>No thanks</button>
+        </span>
+      </div>
     </li>
+  )
+}
+
+const MAX_FANNED = 3
+
+/** The covers of the books a club is reading, the first in front; a question mark when there is none. */
+function Fan({ books }: { books: CoverBook[] }) {
+  if (books.length === 0) return <span className="club-fan club-fan--none" aria-hidden="true">?</span>
+  const fanned = books.slice(0, MAX_FANNED)
+  return (
+    <span className="club-fan" style={{ '--books': fanned.length } as CSSProperties} aria-hidden="true">
+      {fanned.map((b, i) => <CommunityCover key={`${b.title}:${i}`} title={b.title} authors={b.authors} url={b.coverUrl} className={`club-cover club-cover--small club-fan__${i}`} />)}
+    </span>
   )
 }
 
@@ -58,9 +75,12 @@ function Clubs({ clubs }: { clubs: ClubsApi }) {
           {data.clubs.map((c) => (
             <li key={c.id}>
               <button type="button" className="club-row" onClick={() => nav.openClub(c.id)}>
-                <span className="club-row__name">{c.name}</span>
-                <span className="club-row__book">{rowText(c)}</span>
-                <span className="club-row__members">{membersText(c.members)}</span>
+                <Fan books={c.books} />
+                <span className="club-row__text">
+                  <span className="club-row__name">{c.name}</span>
+                  <span className={c.books.length === 0 ? 'club-row__books club-soft' : 'club-row__books'}>{booksText(c.books.map((b) => b.title))}</span>
+                  <span className="club-people"><Faces people={c.people} />{membersText(c.members)}</span>
+                </span>
               </button>
             </li>
           ))}

@@ -20,12 +20,21 @@ const anaRead = { id: 'a', username: 'ana', displayName: 'Ana', avatarUrl: 'http
 describe('the club calls', () => {
   it('reads my clubs and invitations', async () => {
     const { api, rpc } = server({
-      clubs: [{ id: 1, name: 'Tuesday', members: 3, title: 'Stoner', mine: { kind: 'reading', percent: 47 } }, { id: 2, name: 'New', members: 1, title: null, mine: null }],
-      invitations: [{ id: 3, name: 'Night', members: 2, inviter: null }],
+      clubs: [
+        {
+          id: 1, name: 'Tuesday', members: 3, title: 'Emma', mine: { kind: 'reading', percent: 47 },
+          books: [{ title: 'Stoner', authors: 'John Williams', cover_url: 'https://covers/1.jpg' }, { title: 'Emma', authors: '', cover_url: null }], people: [ana],
+        },
+        { id: 2, name: 'New', members: 1, title: null, mine: null, books: [], people: [ana] },
+      ],
+      invitations: [{ id: 3, name: 'Night', members: 2, inviter: 'Ana', by: ana }, { id: 4, name: 'Day', members: 2, inviter: null, by: null }],
     })
     expect(await api.mine()).toEqual({
-      clubs: [{ id: 1, name: 'Tuesday', members: 3, title: 'Stoner', mine: { kind: 'reading', percent: 47 } }, { id: 2, name: 'New', members: 1, title: null, mine: null }],
-      invitations: [{ id: 3, name: 'Night', members: 2, inviter: null }],
+      clubs: [
+        { id: 1, name: 'Tuesday', members: 3, books: [{ title: 'Stoner', authors: 'John Williams', coverUrl: 'https://covers/1.jpg' }, { title: 'Emma', authors: '', coverUrl: null }], people: [anaRead] },
+        { id: 2, name: 'New', members: 1, books: [], people: [anaRead] },
+      ],
+      invitations: [{ id: 3, name: 'Night', members: 2, inviter: 'Ana', by: anaRead }, { id: 4, name: 'Day', members: 2, inviter: null, by: null }],
     })
     expect(rpc).toHaveBeenCalledWith('my_clubs')
   })
@@ -35,30 +44,28 @@ describe('the club calls', () => {
       id: 1, name: 'Tuesday', organiser: true,
       members: [
         { person: ana, state: 'joined', organiser: true, progress: { kind: 'finished', percent: 100 } },
-        { person: { ...ana, id: 'b', avatar_path: null }, state: 'joined', organiser: false, progress: { kind: 'something new', percent: 12 } },
+        { person: { ...ana, id: 'b', avatar_path: null }, state: 'joined', organiser: false, progress: null },
         { person: { ...ana, id: 'c' }, state: 'invited', organiser: false, progress: null },
       ],
-      current: { id: 5, book: stoner, finish_by: '2027-01-31', opened: true, copy: 'mine', excluded: true, shown: false, mine: { kind: 'finished', percent: 100 } },
+      readings: [{
+        id: 5, book: stoner, finish_by: '2027-01-31', started_at: '2026-12-01T10:00:00Z', opened: true, copy: 'mine', excluded: true, shown: false,
+        mine: { kind: 'finished', percent: 100 }, progress: { a: { kind: 'finished', percent: 100 }, b: { kind: 'something new', percent: 12 } },
+      }],
+      current: null,
       suggestions: [{ id: 6, book: stoner, by: ana }, { id: 7, book: stoner, by: null }],
       earlier: [{ id: 8, book: stoner, ended_at: '2026-12-01T00:00:00Z' }],
     })
     const club = await api.page(1)
     expect(rpc).toHaveBeenCalledWith('club_page', { p_club: 1 })
-    expect(club.members.map((m) => [m.person.id, m.joined, m.organiser, m.progress])).toEqual([
-      ['a', true, true, { kind: 'finished', percent: 100 }],
-      // A kind this version doesn't know must not say more than the server meant.
-      ['b', true, false, { kind: 'hidden', percent: null }],
-      ['c', false, false, null],
-    ])
+    expect(club.members.map((m) => [m.person.id, m.joined, m.organiser])).toEqual([['a', true, true], ['b', true, false], ['c', false, false]])
     expect(club.members[0].person).toEqual(anaRead)
-    expect(club.current).toEqual({ id: 5, book: feedBook, finishBy: '2027-01-31', opened: true, copy: 'mine', excluded: true, shown: false, mine: { kind: 'finished', percent: 100 } })
+    expect(club.readings).toEqual([{
+      id: 5, book: feedBook, finishBy: '2027-01-31', startedAt: '2026-12-01T10:00:00Z', opened: true, copy: 'mine', excluded: true, shown: false,
+      // A kind this version doesn't know must not say more than the server meant.
+      progress: { a: { kind: 'finished', percent: 100 }, b: { kind: 'hidden', percent: null } },
+    }])
     expect(club.suggestions).toEqual([{ id: 6, book: feedBook, by: anaRead }, { id: 7, book: feedBook, by: null }])
-    expect(club.earlier).toEqual([{ id: 8, book: feedBook }])
-  })
-
-  it('reads a club without a book', async () => {
-    const { api } = server({ id: 1, name: 'Tuesday', organiser: false, members: [], current: null, suggestions: [], earlier: [] })
-    expect((await api.page(1)).current).toBeNull()
+    expect(club.earlier).toEqual([{ id: 8, book: feedBook, endedAt: '2026-12-01T00:00:00Z' }])
   })
 
   it('suggests a book without its private cover photo', async () => {
@@ -92,6 +99,8 @@ describe('the club calls', () => {
     expect(rpc).toHaveBeenLastCalledWith('start_club_book', { p_club: 1, p_suggestion: null, p_book: stoner, p_finish: null })
     await api.finishBook(5)
     expect(rpc).toHaveBeenLastCalledWith('finish_club_book', { p_book: 5 })
+    await api.readLater(5)
+    expect(rpc).toHaveBeenLastCalledWith('read_club_book_later', { p_book: 5 })
     await api.setFinish(5, null)
     expect(rpc).toHaveBeenLastCalledWith('set_club_finish_date', { p_book: 5, p_finish: null })
     await api.openBook(5, null)

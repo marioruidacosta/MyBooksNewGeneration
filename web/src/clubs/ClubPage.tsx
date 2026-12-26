@@ -1,45 +1,31 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { defaultLookup, type Lookup } from '../add/lookup'
 import { CommunityError } from '../community/api'
 import { NeedsProfile } from '../community/CommunityPage'
 import type { FeedBook, Person } from '../community/model'
-import { Avatar, CommunityCover, ConfirmDialog, LoadError, PersonRow } from '../community/ui'
+import { currentOccasion } from '../brand/occasion'
+import { OwlPicture } from '../brand/OwlPicture'
+import { CommunityCover, ConfirmDialog, LoadError, PersonLink } from '../community/ui'
 import { useCommunity } from '../community/useCommunity'
 import { useLoaded } from '../community/useLoaded'
 import { useStore } from '../sync/StoreContext'
 import { useToast } from '../ui/toastContext'
 import type { ClubsApi } from './api'
-import { ChooseMine, FinishDate, InviteFriends, RenameClub, StartReading, SuggestBook } from './ClubDialogs'
-import type { Club, ClubMember } from './model'
+import { ChooseMine, EditReading, InviteFriends, RenameClub, StartReading, SuggestBook } from './ClubDialogs'
+import { Face, Faces, Icon, MoreMenu, Section, type MenuItem } from './ClubUi'
+import { MAX_CLUB_READINGS, type Club, type Reading } from './model'
 import { addForClub, linkCopy, openClub } from './openClub'
+import { ReadingCard } from './ReadingCard'
 import {
-  CLOSE_CLUB, CLUB_CHANGED, clubMessage, copyText, finishBookText, finishText, invitedText, leaveText, membersText, NO_BOOK, NO_COPY, noBookText, PRIVATE_BOOK,
-  PROGRESS_SEEN, progressText, removeText,
+  CLOSE_CLUB, CLUB_CHANGED, clubMessage, FINISH_READING, firstBookText, FIVE_BOOKS, invitedText, leaveText, membersText, monthText, PROGRESS_SEEN, READ_LATER, removeText,
 } from './text'
 
 type Start = { suggestion: number } | { book: FeedBook }
 type Open =
-  | { name: 'suggest' | 'choose-start' | 'choose-copy' | 'date' | 'finish' | 'invite' | 'rename' | 'leave' | 'close' }
-  | { name: 'start'; title: string; what: Start }
+  | { name: 'suggest' | 'choose-start' | 'invite' | 'rename' | 'leave' | 'close' }
+  | { name: 'choose-copy' | 'edit' | 'finish' | 'later'; reading: Reading }
+  | { name: 'start'; book: FeedBook; what: Start }
   | { name: 'remove'; person: Person }
-
-/** A member's line in the current reading: "You" for me, and a bar where the percentage is known. */
-function Reader({ member, me }: { member: ClubMember; me: string }) {
-  const { person, progress } = member
-  const name = person.id === me ? 'You' : person.displayName
-  return (
-    <li className="club-reader">
-      <Avatar person={person} size={32} />
-      <span className="club-reader__name">{name}</span>
-      {progress && <span className="club-reader__text">{progressText(progress)}</span>}
-      {progress && progress.percent !== null && (
-        <span className="feed-progress club-reader__bar" role="progressbar" aria-label={name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
-          <span style={{ width: `${progress.percent}%` }} />
-        </span>
-      )}
-    </li>
-  )
-}
 
 function View({ club, clubs, lookup, reload, onChanged, busy }: {
   club: Club
@@ -55,12 +41,13 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
   const toast = useToast()
   const [open, setOpen] = useState<Open | null>(null)
   const [acting, setActing] = useState(false)
-  const [copyProblem, setCopyProblem] = useState<string | null>(null)
-  const { current, organiser } = club
+  const [copyProblem, setCopyProblem] = useState<{ reading: number; text: string } | null>(null)
+  const { readings, organiser } = club
   const joined = club.members.filter((m) => m.joined)
   const close = () => setOpen(null)
   const waiting = busy || acting
-  const myCopy = current && copyText(current.book.title, store.books().find((b) => b.id === current.copy)?.title)
+  const full = readings.length >= MAX_CLUB_READINGS
+  const [question, answer] = firstBookText(club)
 
   /** Runs an action and shows the club after it. False when what it was about is gone; other failures are thrown. */
   const act = async (run: () => Promise<unknown>): Promise<boolean> => {
@@ -89,9 +76,9 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
     }
     setActing(false)
   }
-  const link = (run: () => Promise<void>) => {
+  const link = (reading: Reading, run: () => Promise<void>) => {
     setCopyProblem(null)
-    void tap(run, (e) => setCopyProblem(clubMessage(e, 'link')))
+    void tap(run, (e) => setCopyProblem({ reading: reading.id, text: clubMessage(e, 'link') }))
   }
   /** Leaving or closing: there is no club to show after it. */
   const goAway = async (run: () => Promise<void>) => {
@@ -105,143 +92,115 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
     nav.openFeed()
   }
 
+  const menu: MenuItem[] = [
+    ...(organiser ? [{ label: 'Rename club', onClick: () => setOpen({ name: 'rename' }) }] : []),
+    { label: 'Leave club', onClick: () => setOpen({ name: 'leave' }) },
+    ...(organiser ? [{ label: 'Close club', danger: true, onClick: () => setOpen({ name: 'close' }) }] : []),
+  ]
+
   return (
     <>
+      <TopBar><MoreMenu label="Club options" items={menu} disabled={waiting} /></TopBar>
       <div className="club-head">
         <h1>{club.name}</h1>
-        <p className="community-note">{membersText(joined.length)}</p>
+        <p className="club-people"><Faces people={joined.map((m) => m.person)} />{membersText(joined.length)}</p>
       </div>
 
-      {current ? (
-        <section className="club-current" aria-label="Being read now">
-          <div className="club-current__book">
-            <CommunityCover title={current.book.title} authors={current.book.authors} url={current.book.coverUrl} className="club-current__cover" />
-            <div className="club-current__text">
-              <h2>{current.book.title}</h2>
-              {current.book.authors && <p className="club-current__authors">{current.book.authors}</p>}
-              {current.finishBy && <p>{finishText(current.finishBy, new Date())}</p>}
-              {current.excluded && !current.shown ? <p>{PRIVATE_BOOK}</p> : <p>{PROGRESS_SEEN}</p>}
-              {current.excluded && (
-                <button type="button" disabled={waiting} onClick={() => void tap(() => clubs.showProgress(current.id, !current.shown))}>
-                  {current.shown ? 'Hide my progress' : 'Show my progress'}
-                </button>
-              )}
-            </div>
+      {readings.length > 0 ? (
+        <Section name="readings" title="Reading now">
+          <p className="club-soft">{PROGRESS_SEEN}</p>
+          {readings.map((r) => (
+            <ReadingCard
+              key={r.id} reading={r} members={joined} me={api.me} alone={readings.length === 1} waiting={waiting}
+              copyTitle={store.books().find((b) => b.id === r.copy)?.title}
+              problem={copyProblem?.reading === r.id ? copyProblem.text : null}
+              onEdit={organiser ? () => setOpen({ name: 'edit', reading: r }) : null}
+              onAdd={() => link(r, () => addForClub(clubs, store, r))}
+              onChooseCopy={() => setOpen({ name: 'choose-copy', reading: r })}
+              onShow={(show) => void tap(() => clubs.showProgress(r.id, show))}
+            />
+          ))}
+          <div className={organiser ? 'club-pair club-next' : 'club-next'}>
+            {organiser && <button type="button" disabled={waiting || full} onClick={() => setOpen({ name: 'choose-start' })}><Icon name="book" />Start another book</button>}
+            <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'suggest' })}><Icon name="plus" />Suggest a book</button>
           </div>
-          <div className="club-copy">
-            {current.copy === null && <p>{NO_COPY}</p>}
-            {myCopy && <p>{myCopy}</p>}
-            {copyProblem && <p className="error" role="alert">{copyProblem}</p>}
-            <span className="club-actions">
-              {current.copy === null && (
-                <button type="button" className="primary" disabled={waiting} onClick={() => link(() => addForClub(clubs, store, current))}>Add to my library</button>
-              )}
-              <button type="button" className={current.copy === null ? undefined : 'quiet'} disabled={waiting} onClick={() => setOpen({ name: 'choose-copy' })}>
-                {current.copy === null ? 'Choose my copy' : 'Use another copy'}
-              </button>
-            </span>
-          </div>
-          <ul className="club-readers">{joined.map((m) => <Reader key={m.person.id} member={m} me={api.me} />)}</ul>
-        </section>
+          {organiser && full && <p className="club-soft club-next__full">{FIVE_BOOKS}</p>}
+        </Section>
       ) : (
-        <section className="club-current" aria-label="Being read now">
-          <h2>{NO_BOOK}</h2>
-          <p className="community-note">{noBookText(club)}</p>
+        <section className="club-card club-empty">
+          <OwlPicture kind="reading" occasion={currentOccasion()} size={112} />
+          <h2>{question}</h2>
+          <p className="club-soft">{answer}</p>
+          {organiser && <button type="button" className="primary" disabled={waiting} onClick={() => setOpen({ name: 'choose-start' })}>Start a book</button>}
+          <button type="button" className={organiser ? undefined : 'primary'} disabled={waiting} onClick={() => setOpen({ name: 'suggest' })}>Suggest a book</button>
         </section>
-      )}
-      {organiser && (
-        <div className="club-actions">
-          {current && (
-            <>
-              <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'date' })}>
-                {current.finishBy === null ? 'Set a finish date' : 'Change finish date'}
-              </button>
-              <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'finish' })}>Finish reading</button>
-            </>
-          )}
-          <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'choose-start' })}>{current ? 'Start another book' : 'Start a book'}</button>
-        </div>
       )}
 
-      <section aria-labelledby="club-suggestions">
-        <div className="clubs__head">
-          <h2 id="club-suggestions">Suggested books</h2>
-          <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'suggest' })}>Suggest a book</button>
-        </div>
-        {club.suggestions.length === 0 && <p className="community-note">No suggestions yet.</p>}
-        <ul className="club-list">
-          {club.suggestions.map(({ id, book, by }) => (
-            <li key={id} className="club-book">
-              <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} />
-              <span className="club-book__text">
-                <span className="club-book__title">{book.title}</span>
-                {book.authors && <span className="club-book__detail">{book.authors}</span>}
-                {by && <span className="club-book__detail">suggested by {by.id === api.me ? 'you' : by.displayName}</span>}
-                <span className="club-actions">
+      {club.suggestions.length > 0 && (
+        <Section name="suggestions" title="Suggested books">
+          <ul className="club-list">
+            {club.suggestions.map(({ id, book, by }) => (
+              <li key={id} className="club-suggestion">
+                <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--small" />
+                <div className="club-suggestion__text">
+                  <h3>{book.title}</h3>
+                  {book.authors && <p className="club-soft">{book.authors}</p>}
+                  {by && <p className="club-soft club-suggestion__by"><Face person={by} size={20} /><span>Suggested by {by.id === api.me ? 'you' : by.displayName}</span></p>}
                   {organiser && (
                     <button
-                      type="button" disabled={waiting} aria-label={`Start reading ${book.title}`}
-                      onClick={() => setOpen({ name: 'start', title: book.title, what: { suggestion: id } })}
+                      type="button" disabled={waiting || full} aria-label={`Start reading ${book.title}`}
+                      onClick={() => setOpen({ name: 'start', book, what: { suggestion: id } })}
                     >
                       Start reading
                     </button>
                   )}
-                  {(organiser || by?.id === api.me) && (
-                    <button type="button" className="quiet" disabled={waiting} aria-label={`Remove ${book.title}`} onClick={() => void tap(() => clubs.removeSuggestion(id))}>
-                      Remove
-                    </button>
-                  )}
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      {club.earlier.length > 0 && (
-        <section aria-labelledby="club-earlier">
-          <h2 id="club-earlier">Earlier books</h2>
-          <ul className="club-list">
-            {club.earlier.map(({ id, book }) => (
-              <li key={id} className="club-book">
-                <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} />
-                <span className="club-book__text">
-                  <span className="club-book__title">{book.title}</span>
-                  {book.authors && <span className="club-book__detail">{book.authors}</span>}
-                </span>
+                </div>
+                {(organiser || by?.id === api.me) && (
+                  <button type="button" className="club-icon-button" disabled={waiting} aria-label={`Remove ${book.title}`} onClick={() => void tap(() => clubs.removeSuggestion(id))}>
+                    <Icon name="close" />
+                  </button>
+                )}
               </li>
             ))}
           </ul>
-        </section>
+        </Section>
       )}
 
-      <section aria-labelledby="club-members">
-        <h2 id="club-members">Members</h2>
-        <ul className="person-list">
+      {club.earlier.length > 0 && (
+        <Section name="earlier" title="Read together">
+          <ul className="club-shelf">
+            {club.earlier.map(({ id, book, endedAt }) => (
+              <li key={id}>
+                <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--shelf" />
+                <span className="club-soft">{monthText(endedAt)}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <Section name="members" title="Members">
+        <ul className="club-members">
           {club.members.map((m) => (
-            <PersonRow key={m.person.id} person={m.person} detail={!m.joined ? 'Invited' : m.organiser ? 'Organiser' : undefined}>
-              {organiser && m.person.id !== api.me && (m.joined ? (
-                <button type="button" className="quiet" disabled={waiting} aria-label={`Remove ${m.person.displayName}`} onClick={() => setOpen({ name: 'remove', person: m.person })}>
-                  Remove
-                </button>
-              ) : (
-                <button
-                  type="button" className="quiet" disabled={waiting} aria-label={`Take back the invitation to ${m.person.displayName}`}
-                  onClick={() => void tap(() => clubs.remove(club.id, m.person.id))}
-                >
-                  Take back
-                </button>
-              ))}
-            </PersonRow>
+            <li key={m.person.id} className={m.joined ? undefined : 'club-members__invited'}>
+              <Face person={m.person} size={38} />
+              <span className="club-members__text">
+                <PersonLink person={m.person} />
+                <span className="club-soft">{!m.joined ? 'Invited' : m.organiser ? 'Organiser' : `@${m.person.username}`}</span>
+              </span>
+              {organiser && m.person.id !== api.me && (
+                <MoreMenu
+                  label={`Options for ${m.person.displayName}`} disabled={waiting}
+                  items={[m.joined
+                    ? { label: 'Remove from club', danger: true, onClick: () => setOpen({ name: 'remove', person: m.person }) }
+                    : { label: 'Take back invitation', onClick: () => void tap(() => clubs.remove(club.id, m.person.id)) }]}
+                />
+              )}
+            </li>
           ))}
         </ul>
-        <div className="club-actions">
-          {organiser && <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'invite' })}>Invite friends</button>}
-          {organiser && <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'rename' })}>Rename</button>}
-          <button type="button" disabled={waiting} onClick={() => setOpen({ name: 'leave' })}>Leave club</button>
-          {organiser && <button type="button" className="danger" disabled={waiting} onClick={() => setOpen({ name: 'close' })}>Close club</button>}
-        </div>
-      </section>
+        {organiser && <button type="button" className="club-invite" disabled={waiting} onClick={() => setOpen({ name: 'invite' })}><span><Icon name="plus" /></span>Invite friends</button>}
+      </Section>
 
       {open?.name === 'suggest' && (
         <SuggestBook
@@ -258,35 +217,45 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
         />
       )}
       {open?.name === 'choose-start' && (
-        <ChooseMine title={current ? 'Start another book' : 'Start a book'} store={store} onPick={(book) => setOpen({ name: 'start', title: book.title, what: { book } })} onClose={close} />
+        <ChooseMine
+          title={readings.length === 0 ? 'Start a book' : 'Start another book'} store={store}
+          onPick={(book) => setOpen({ name: 'start', book, what: { book } })} onClose={close}
+        />
       )}
-      {open?.name === 'choose-copy' && current && (
+      {open?.name === 'choose-copy' && (
         <ChooseMine
           title="Choose my copy"
           details
           store={store}
           onPick={(_book, id) => {
             close()
-            link(() => linkCopy(clubs, store, current, id))
+            link(open.reading, () => linkCopy(clubs, store, open.reading, id))
           }}
           onClose={close}
         />
       )}
       {open?.name === 'start' && (
-        <StartReading
-          title={open.title}
-          current={current?.book.title ?? null}
-          start={(date) => finish(() => clubs.startBook(club.id, open.what, date))}
+        <StartReading book={open.book} others={readings} start={(day) => finish(() => clubs.startBook(club.id, open.what, day))} onClose={close} />
+      )}
+      {open?.name === 'edit' && (
+        <EditReading
+          reading={open.reading} members={joined.length}
+          save={(day) => finish(() => clubs.setFinish(open.reading.id, day))}
+          onFinish={() => setOpen({ name: 'finish', reading: open.reading })}
+          onLater={() => setOpen({ name: 'later', reading: open.reading })}
           onClose={close}
         />
       )}
-      {open?.name === 'date' && current && (
-        <FinishDate date={current.finishBy} save={(date) => finish(() => clubs.setFinish(current.id, date))} onClose={close} />
-      )}
-      {open?.name === 'finish' && current && (
+      {open?.name === 'finish' && (
         <ConfirmDialog
-          title="Finish reading?" body={finishBookText(current.book.title)} confirm="Finish reading"
-          onConfirm={() => finish(() => clubs.finishBook(current.id))} onClose={close}
+          sheet title={`Finish reading ${open.reading.book.title}?`} body={FINISH_READING} confirm="Finish reading"
+          onConfirm={() => finish(() => clubs.finishBook(open.reading.id))} onClose={close}
+        />
+      )}
+      {open?.name === 'later' && (
+        <ConfirmDialog
+          sheet title={`Read ${open.reading.book.title} later?`} body={READ_LATER} confirm="Read it later"
+          onConfirm={() => finish(() => clubs.readLater(open.reading.id))} onClose={close}
         />
       )}
       {open?.name === 'invite' && (
@@ -301,22 +270,32 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
       {open?.name === 'rename' && <RenameClub name={club.name} save={(name) => finish(() => clubs.rename(club.id, name))} onClose={close} />}
       {open?.name === 'remove' && (
         <ConfirmDialog
-          title={`Remove ${open.person.displayName}?`} body={removeText(open.person.displayName)} confirm="Remove" danger
+          sheet title={`Remove ${open.person.displayName}?`} body={removeText(open.person.displayName)} confirm="Remove" danger
           onConfirm={() => finish(() => clubs.remove(club.id, open.person.id))} onClose={close}
         />
       )}
       {open?.name === 'leave' && (
-        <ConfirmDialog title="Leave club?" body={leaveText(club, api.me)} confirm="Leave club" danger onConfirm={() => goAway(() => clubs.leave(club.id))} onClose={close} />
+        <ConfirmDialog sheet title="Leave club?" body={leaveText(club, api.me)} confirm="Leave club" danger onConfirm={() => goAway(() => clubs.leave(club.id))} onClose={close} />
       )}
       {open?.name === 'close' && (
-        <ConfirmDialog title="Close club?" body={CLOSE_CLUB} confirm="Close club" danger onConfirm={() => goAway(() => clubs.close(club.id))} onClose={close} />
+        <ConfirmDialog sheet title="Close club?" body={CLOSE_CLUB} confirm="Close club" danger onConfirm={() => goAway(() => clubs.close(club.id))} onClose={close} />
       )}
     </>
   )
 }
 
-function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Lookup }) {
+/** The way back, and what stands at the other end. */
+function TopBar({ children }: { children?: ReactNode }) {
   const { nav } = useCommunity()
+  return (
+    <div className="club-top">
+      <button type="button" className="club-icon-button" aria-label="Back to the community" onClick={nav.openFeed}><Icon name="back" /></button>
+      {children}
+    </div>
+  )
+}
+
+function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Lookup }) {
   const store = useStore()
   const toast = useToast()
   const { data, error, kind, loading, reload } = useLoaded(() => openClub(clubs, store, id), `club:${id}`, (e) => clubMessage(e, 'open'))
@@ -334,7 +313,7 @@ function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Look
   const club = kind === 'not_available' ? null : data
   return (
     <main className="community-page club-page">
-      <button type="button" className="back-link" onClick={nav.openFeed}>Back to the community</button>
+      {!club && <TopBar />}
       {kind === 'not_available' && <p className="empty">{error}</p>}
       {error && kind !== 'not_available' && <LoadError message={error} onRetry={reload} />}
       {!club && loading && <p className="loading-inline">Loading…</p>}
@@ -343,7 +322,7 @@ function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Look
   )
 }
 
-/** One club: what it reads and how far each member is, its suggestions, its earlier books and its members. */
+/** One club: the books it reads and how far each member is, its suggestions, what it has read and its members. */
 export function ClubPage({ id, lookup = defaultLookup }: { id: number; lookup?: Lookup }) {
   const { clubs } = useCommunity()
   return <NeedsProfile>{clubs && <Page id={id} clubs={clubs} lookup={lookup} />}</NeedsProfile>

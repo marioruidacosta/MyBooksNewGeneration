@@ -7,7 +7,7 @@ import type { LibraryStore } from '../sync/store'
 import { normalizeIsbn } from '../text/isbn'
 import { libraryIndex, searchKey } from '../text/keys'
 import type { ClubsApi } from './api'
-import type { Club, CurrentBook } from './model'
+import type { Club, Reading } from './model'
 
 const SAVE_WAIT_MS = 5000
 
@@ -40,35 +40,40 @@ export function clubCopy(book: FeedBook, books: Book[]): Book | undefined {
   return possible.length === 1 ? possible[0] : undefined
 }
 
+/** Opens a book for me, with my library's copy when there is one. False when there was nothing to do. */
+async function openReading(api: ClubsApi, books: Book[], reading: Reading): Promise<boolean> {
+  if (reading.copy !== null) return false
+  const copy = clubCopy(reading.book, books)?.id ?? null
+  if (reading.opened && copy === null) return false
+  try {
+    await api.openBook(reading.id, copy)
+  } catch (e) {
+    // The server doesn't have this copy yet; it is linked the next time.
+    if (copy === null || !(e instanceof CommunityError) || e.kind !== 'rejected') throw e
+    if (reading.opened) return false
+    await api.openBook(reading.id, null)
+  }
+  return true
+}
+
 /**
- * The club's page, with my latest progress. Looking at it is what opens the current book for me, so members see my
- * progress from then on, read from my library's copy. A copy the server has linked stays: this device may be behind.
+ * The club's page, with my latest progress. Looking at it is what opens its books for me, so members see my progress
+ * from then on, read from my library's copies. A copy the server has linked stays: this device may be behind.
  */
 export async function openClub(api: ClubsApi, store: LibraryStore, id: number): Promise<Club> {
   await save(store)
   const club = await api.page(id)
-  const { current } = club
-  if (current === null || current.copy !== null) return club
-  const copy = clubCopy(current.book, store.books())?.id ?? null
-  if (current.opened && copy === null) return club
-  try {
-    await api.openBook(current.id, copy)
-  } catch (e) {
-    // The server doesn't have this copy yet; it is linked the next time.
-    if (copy === null || !(e instanceof CommunityError) || e.kind !== 'rejected') throw e
-    if (current.opened) return club
-    await api.openBook(current.id, null)
-  }
-  return api.page(id)
+  const opened = await Promise.all(club.readings.map((r) => openReading(api, store.books(), r)))
+  return opened.includes(true) ? api.page(id) : club
 }
 
 /** Makes [copy] the one the club reads my progress from. */
-export async function linkCopy(api: ClubsApi, store: LibraryStore, book: CurrentBook, copy: string): Promise<void> {
+export async function linkCopy(api: ClubsApi, store: LibraryStore, book: Reading, copy: string): Promise<void> {
   await save(store)
   await api.openBook(book.id, copy)
 }
 
 /** Adds the club's book to my library (as To read), unless it is there by now, and links it. */
-export async function addForClub(api: ClubsApi, store: LibraryStore, book: CurrentBook): Promise<void> {
+export async function addForClub(api: ClubsApi, store: LibraryStore, book: Reading): Promise<void> {
   await linkCopy(api, store, book, clubCopy(book.book, store.books())?.id ?? createBook(store, foundFrom(book.book)))
 }

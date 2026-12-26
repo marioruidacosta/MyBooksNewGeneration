@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import type { Lookup } from '../add/lookup'
 import { FriendPicker } from '../community/FriendPicker'
 import type { FeedBook } from '../community/model'
-import { Dialog, LoadError } from '../community/ui'
+import { CommunityCover, Dialog, LoadError } from '../community/ui'
 import { useFriends } from '../community/useFriends'
 import type { LibraryStore } from '../sync/store'
 import { BookPicker } from './BookPicker'
-import { MAX_CLUB_NAME, MAX_CLUB_PEOPLE, type Club } from './model'
-import { ALREADY_LISTED, CLUB_FULL, clubMessage, startOverText } from './text'
+import { Icon } from './ClubUi'
+import { MAX_CLUB_NAME, MAX_CLUB_PEOPLE, type Club, type Reading } from './model'
+import { addDays, addMonths, ALREADY_LISTED, CLUB_FULL, clubMessage, goesOnText, localDay, membersText, startedText } from './text'
 import { useChosen } from './useChosen'
 
 type Doing = Parameters<typeof clubMessage>[1]
@@ -40,7 +41,7 @@ export function SuggestBook({
 }: { store: LibraryStore; lookup: Lookup; suggest: (book: FeedBook) => Promise<boolean>; onClose: () => void }) {
   const { busy, error, setError, send } = useSend('suggest')
   return (
-    <Dialog title="Suggest a book" onClose={onClose}>
+    <Dialog title="Suggest a book" onClose={onClose} sheet>
       <Problem text={error} />
       <BookPicker
         store={store}
@@ -51,7 +52,7 @@ export function SuggestBook({
           else setError(ALREADY_LISTED)
         })}
       />
-      <div className="dialog__actions"><button type="button" className="quiet" onClick={onClose}>Cancel</button></div>
+      <div className="dialog__actions"><button type="button" onClick={onClose}>Cancel</button></div>
     </Dialog>
   )
 }
@@ -61,33 +62,67 @@ export function ChooseMine({
   title, store, details = false, onPick, onClose,
 }: { title: string; store: LibraryStore; details?: boolean; onPick: (book: FeedBook, id: string) => void; onClose: () => void }) {
   return (
-    <Dialog title={title} onClose={onClose}>
+    <Dialog title={title} onClose={onClose} sheet>
       <BookPicker store={store} details={details} onPick={(book, id) => id !== null && onPick(book, id)} />
-      <div className="dialog__actions"><button type="button" className="quiet" onClick={onClose}>Cancel</button></div>
+      <div className="dialog__actions"><button type="button" onClick={onClose}>Cancel</button></div>
     </Dialog>
   )
 }
 
-/** Starts reading [title], with a date if wanted; says so when it takes [current]'s place. */
-export function StartReading({
-  title, current, start, onClose,
-}: { title: string; current: string | null; start: (finish: string | null) => Promise<void>; onClose: () => void }) {
-  const [finish, setFinish] = useState('')
-  const { busy, error, send } = useSend('open')
+/** The day to finish by, with ways to set it without the calendar. "" is no day. */
+function FinishField({ label, day, onChange, steps }: {
+  label: string
+  day: string
+  onChange: (day: string) => void
+  /** What each button sets it to; one that is a choice, not a step, says when it is the one chosen. */
+  steps: { label: string; day: string; chosen?: boolean }[]
+}) {
+  const id = useId()
   return (
-    <Dialog title="Start reading" onClose={onClose}>
-      {current === null ? <p className="suggest-book">{title}</p> : <p>{startOverText(current, title)}</p>}
-      <label className="dialog__field">
-        Finish by (optional)
-        <input type="date" value={finish} onChange={(e) => setFinish(e.target.value)} />
-      </label>
+    <div className="club-finish">
+      <label htmlFor={id}>{label}</label>
+      <div className="club-date">
+        <Icon name="calendar" />
+        <input id={id} type="date" value={day} onChange={(e) => onChange(e.target.value)} />
+        {day !== '' && <button type="button" className="club-link" onClick={() => onChange('')}>Remove</button>}
+      </div>
+      <div className="club-steps">
+        {steps.map((s) => <button key={s.label} type="button" className="chip" aria-pressed={s.chosen} onClick={() => onChange(s.day)}>{s.label}</button>)}
+      </div>
+    </div>
+  )
+}
+
+/** Starts reading [book], with a date if wanted, beside the [others] being read. */
+export function StartReading({
+  book, others, start, onClose,
+}: { book: FeedBook; others: Reading[]; start: (finish: string | null) => Promise<void>; onClose: () => void }) {
+  const [day, setDay] = useState('')
+  const { busy, error, send } = useSend('read')
+  const today = localDay(new Date())
+  const goesOn = goesOnText(others.map((r) => r.book.title))
+  const steps = [['2 weeks', addDays(today, 14)], ['1 month', addMonths(today, 1)], ['2 months', addMonths(today, 2)]]
+  return (
+    <Dialog title="Start reading" onClose={onClose} sheet>
+      <div className="club-sheet-book">
+        <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--sheet" />
+        <div>
+          <h3>{book.title}</h3>
+          {book.authors && <p className="club-soft">{book.authors}</p>}
+          {book.pages !== null && <p className="club-soft club-sheet-book__pages">{book.pages} pages</p>}
+        </div>
+      </div>
+      <FinishField label="Finish by (optional)" day={day} onChange={setDay} steps={steps.map(([label, d]) => ({ label, day: d, chosen: d === day }))} />
+      {goesOn && (
+        <div className="club-goes-on">
+          <CommunityCover title={others[0].book.title} authors="" url={others[0].book.coverUrl} className="club-cover club-cover--tiny" />
+          <p>{goesOn}</p>
+        </div>
+      )}
       <Problem text={error} />
       <div className="dialog__actions">
-        <button type="button" className="quiet" onClick={onClose}>Cancel</button>
-        <button
-          type="button" className="primary" disabled={busy || (finish !== '' && !validDay(finish))}
-          onClick={() => void send(() => start(finish === '' ? null : finish))}
-        >
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button type="button" className="primary" disabled={busy || (day !== '' && !validDay(day))} onClick={() => void send(() => start(day === '' ? null : day))}>
           Start reading
         </button>
       </div>
@@ -95,20 +130,51 @@ export function StartReading({
   )
 }
 
-export function FinishDate({ date, save, onClose }: { date: string | null; save: (date: string | null) => Promise<void>; onClose: () => void }) {
-  const [day, setDay] = useState(date ?? '')
+/** The organiser's choices about a reading: its date, or ending it. Never the book itself. */
+export function EditReading({ reading, members, save, onFinish, onLater, onClose }: {
+  reading: Reading
+  members: number
+  save: (day: string | null) => Promise<void>
+  onFinish: () => void
+  onLater: () => void
+  onClose: () => void
+}) {
+  const before = reading.finishBy ?? ''
+  const [day, setDay] = useState(before)
   const { busy, error, send } = useSend('open')
+  const { title, authors, coverUrl } = reading.book
+  const today = new Date()
+  const from = validDay(day) ? day : localDay(today)
   return (
-    <Dialog title="Finish date" onClose={onClose}>
-      <label className="dialog__field">
-        Finish by
-        <input type="date" value={day} onChange={(e) => setDay(e.target.value)} />
-      </label>
+    <Dialog title="Edit reading" onClose={onClose} sheet>
+      <div className="club-sheet-book">
+        <CommunityCover title={title} authors={authors} url={coverUrl} className="club-cover club-cover--small" />
+        <div>
+          <h3>{title}</h3>
+          <p className="club-soft">{startedText(reading.startedAt, today)}, {membersText(members)}</p>
+        </div>
+      </div>
+      <FinishField
+        label="Finish by" day={day} onChange={setDay}
+        steps={[{ label: '+ 1 week', day: addDays(from, 7) }, { label: '+ 2 weeks', day: addDays(from, 14) }, { label: '+ 1 month', day: addMonths(from, 1) }]}
+      />
       <Problem text={error} />
       <div className="dialog__actions">
-        {date !== null && <button type="button" disabled={busy} onClick={() => void send(() => save(null))}>Remove date</button>}
-        <button type="button" className="quiet" onClick={onClose}>Cancel</button>
-        <button type="button" className="primary" disabled={busy || !validDay(day)} onClick={() => void send(() => save(day))}>Save</button>
+        <button type="button" onClick={onClose}>Cancel</button>
+        <button
+          type="button" className="primary" disabled={busy || (day !== '' && !validDay(day))}
+          onClick={() => (day === before ? onClose() : void send(() => save(day === '' ? null : day)))}
+        >
+          Save
+        </button>
+      </div>
+      <div className="club-options">
+        <button type="button" disabled={busy} onClick={onFinish}>
+          <Icon name="check" /><span><strong>Finish reading</strong> <span className="club-soft">{title} goes to the "Read together" shelf.</span></span>
+        </button>
+        <button type="button" disabled={busy} onClick={onLater}>
+          <Icon name="undo" /><span><strong>Read it later</strong> <span className="club-soft">{title} goes back to "Suggested books".</span></span>
+        </button>
       </div>
     </Dialog>
   )
@@ -118,14 +184,14 @@ export function RenameClub({ name: old, save, onClose }: { name: string; save: (
   const [name, setName] = useState(old)
   const { busy, error, send } = useSend('open')
   return (
-    <Dialog title="Rename club" onClose={onClose}>
+    <Dialog title="Rename club" onClose={onClose} sheet>
       <label className="dialog__field">
         Name
         <input value={name} maxLength={MAX_CLUB_NAME} onChange={(e) => setName(e.target.value)} />
       </label>
       <Problem text={error} />
       <div className="dialog__actions">
-        <button type="button" className="quiet" onClick={onClose}>Cancel</button>
+        <button type="button" onClick={onClose}>Cancel</button>
         <button type="button" className="primary" disabled={busy || name.trim() === ''} onClick={() => void send(() => save(name))}>Save</button>
       </div>
     </Dialog>
@@ -141,7 +207,7 @@ export function InviteFriends({ club, invite, onClose }: { club: Club; invite: (
   const { chosen, toggle } = useChosen(room)
   const { busy, error, send } = useSend('invite')
   return (
-    <Dialog title="Invite friends" onClose={onClose}>
+    <Dialog title="Invite friends" onClose={onClose} sheet>
       {loading && !data && <p className="loading-inline">Loading friends…</p>}
       {friendsError && !data && <LoadError message={friendsError} onRetry={reload} />}
       {data?.length === 0 && <p className="empty">Add friends in Community to invite them.</p>}
@@ -150,7 +216,7 @@ export function InviteFriends({ club, invite, onClose }: { club: Club; invite: (
       {chosen.size >= room && <p className="field-hint">{CLUB_FULL}</p>}
       <Problem text={error} />
       <div className="dialog__actions">
-        <button type="button" className="quiet" onClick={onClose}>Cancel</button>
+        <button type="button" onClick={onClose}>Cancel</button>
         <button type="button" className="primary" disabled={busy || chosen.size === 0} onClick={() => void send(() => invite([...chosen]))}>
           {busy ? 'Sending…' : 'Send invitations'}
         </button>
