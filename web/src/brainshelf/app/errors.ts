@@ -14,7 +14,7 @@ export function errorMessage(error: GameError): string {
     case 'NOT_GENERATED':
       return "Today's puzzles are not ready yet. Try again in a minute."
     case 'AUTH_UNAVAILABLE':
-      return 'Could not sign you in right now. Try again in a moment.'
+      return "Couldn't sign you in right now. Try again in a moment."
     case 'UNAUTHORIZED':
       return 'Your session expired. Try again.'
     case 'FUTURE_DAY':

@@ -168,7 +168,7 @@ private fun ColumnScope.Entry(state: BridgeUiState, viewModel: BridgeViewModel) 
 private fun BridgeMessage.text(): String = when (this) {
     is BridgeMessage.NoLink -> "No link between ${from} and ${to} — try another word"
     BridgeMessage.UnknownWord -> "Not in the word list"
-    BridgeMessage.CheckFailed -> "Couldn't check that link — try again"
+    BridgeMessage.CheckFailed -> "Couldn't check that link. Try again."
     is BridgeMessage.AlreadyUsed -> "${word} is already in your chain"
     is BridgeMessage.ChainRejected -> when (reason) {
         "too_long" -> "That chain has too many links. Undo a word and try again."

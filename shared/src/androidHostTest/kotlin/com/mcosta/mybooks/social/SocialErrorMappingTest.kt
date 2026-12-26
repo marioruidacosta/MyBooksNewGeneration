@@ -22,7 +22,7 @@ class SocialErrorMappingTest {
     fun timeoutIsTimeoutNotOffline() {
         val e = mapSocialError(io.ktor.client.plugins.HttpRequestTimeoutException("https://x.supabase.co/auth/v1/otp", 10_000))
         assertEquals(SocialException.Kind.TIMEOUT, e.kind)
-        assertEquals("The community server took too long to answer. Please try again.", socialMessage(e))
+        assertEquals("The community server took too long to answer. Try again.", socialMessage(e))
     }
 
     @Test

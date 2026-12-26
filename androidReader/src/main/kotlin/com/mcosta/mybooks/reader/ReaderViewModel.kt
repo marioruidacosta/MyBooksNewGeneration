@@ -186,7 +186,7 @@ class ReaderViewModel(
         scope.launch {
             val file = load()
             if (file?.askFinished == true) _finishPrompt.value = true
-            _load.value = file?.let { ReaderLoad.Ready(it) } ?: ReaderLoad.Failed("Couldn't open this book")
+            _load.value = file?.let { ReaderLoad.Ready(it) } ?: ReaderLoad.Failed("Couldn't open this book. Go back, then try again or add its file again.")
         }
     }
 

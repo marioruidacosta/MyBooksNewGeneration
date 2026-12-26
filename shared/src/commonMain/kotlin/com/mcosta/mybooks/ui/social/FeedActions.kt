@@ -42,7 +42,7 @@ internal class LibraryShelf(private val repository: BookRepository) {
         fun message(added: Added, status: ReadingStatus): String? = when (added) {
             Added.ADDED -> if (status == ReadingStatus.WISHLIST) "Added to To buy" else "Added to To read"
             Added.ALREADY_THERE -> null
-            Added.FAILED -> "Couldn't add the book"
+            Added.FAILED -> "Couldn't add the book. Try again."
         }
     }
 }

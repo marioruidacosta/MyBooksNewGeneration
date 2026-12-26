@@ -167,6 +167,10 @@ import com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel
 import com.mcosta.mybooks.ui.physical.ShelfScreen
 import com.mcosta.mybooks.ui.physical.WithoutPlaceScreen
 import kotlinx.coroutines.flow.MutableStateFlow
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarResult
+import com.mcosta.mybooks.domain.Book
 
 /** Where a notice opens. New in Portugal opens on its newest month, the one notices are about. */
 fun noticeRoute(target: NoticeTarget): String = when (target) {
@@ -291,7 +295,8 @@ fun MyBooksNavHost(
     val brainshelf = brainshelfFor(social, session)?.takeIf { container.brainshelfWords != null }
     val sharing = container.sharingStatus?.state?.collectAsStateWithLifecycle()?.value ?: SharingState()
     // While the library syncs: pull-to-refresh on Home and the library lists, and ebooks shown as on another device.
-    val syncOn = (container.sync?.status?.collectAsStateWithLifecycle()?.value ?: SyncStatus.Off) != SyncStatus.Off
+    val syncStatus = container.sync?.status?.collectAsStateWithLifecycle()?.value ?: SyncStatus.Off
+    val syncOn = syncStatus != SyncStatus.Off
     val syncRefresh: (suspend () -> Unit)? = if (syncOn) container::syncNow else null
     val nav = rememberNavController()
     // Once the graph is set (on the first composition it may not be yet): the start screen is then on the stack.
@@ -304,6 +309,22 @@ fun MyBooksNavHost(
     }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    // Messages about what a page that just closed did, shown on whatever page is then open.
+    val afterwards = remember { SnackbarHostState() }
+    /** Offers Undo for a book already out of the lists, then deletes it; leaving the app meanwhile deletes it too. */
+    val offerUndo: (Book) -> Unit = { gone ->
+        val repository = container.repository
+        val writes = container.writes
+        scope.launch {
+            var undone = false
+            try {
+                afterwards.currentSnackbarData?.dismiss()
+                undone = afterwards.showSnackbar("Deleted “${gone.title}”", actionLabel = "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed
+            } finally {
+                if (undone) repository.unhide(gone.id) else writes.launch { repository.delete(gone.id) }
+            }
+        }
+    }
     val services = LocalPlatformServices.current
     val ebookPlatform = services.ebooks
     // A cover photo from the scanner, shrunk and stored as the book's photo cover.
@@ -358,6 +379,7 @@ fun MyBooksNavHost(
     // As in the webapp, the bar is on every screen; a screen keeps the tab it was opened from lit.
     val owner = owningTab(backStack.map { it.destination.route }, tabs)
     Scaffold(
+        snackbarHost = { SnackbarHost(afterwards) },
         bottomBar = {
             if (backStack.isNotEmpty()) {
                 // As the webapp's bar: 56 high under a thin line, the open tab in the accent, no pill.
@@ -461,6 +483,8 @@ fun MyBooksNavHost(
                     onPasteIsbns = { nav.navigate(Routes.PASTE_ISBNS) },
                     // One scan screen: the live camera, or Google's scanner opened again after each book.
                     onScan = { nav.navigate(Routes.SCAN_SEVERAL) },
+                    onImport = { nav.navigate(Routes.SETTINGS) },
+                    arriving = syncStatus == SyncStatus.Syncing,
                 )
             }
             screen(
@@ -649,6 +673,7 @@ fun MyBooksNavHost(
                     physical = viewModel { PhysicalLibraryViewModel(container.repository, container.bookcases, container.writes) },
                     onOpenShelf = { nav.navigate(Routes.physicalShelf(it)) },
                     onAddBookcase = { nav.navigate(Routes.bookcaseEdit()) },
+                    onDeleted = offerUndo,
                 )
             }
             screen(Routes.CATALOG_BOOK, arguments = listOf(navArgument("key") { type = NavType.StringType })) { entry ->

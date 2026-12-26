@@ -68,12 +68,12 @@ class TodaySummaryTest {
         assertEquals("Continue", chipLabel(rule(playing(tests = listOf(RuleTest("cat", true))))))
         assertEquals("Continue", chipLabel(rule(playing(hintUsed = true))))
         assertEquals("Solved", chipLabel(rule(finished(Status.SOLVED))))
-        assertEquals("Failed", chipLabel(rule(finished(Status.FAILED))))
+        assertEquals("Not solved", chipLabel(rule(finished(Status.FAILED))))
         assertEquals("Gave up", chipLabel(rule(finished(Status.GAVE_UP))))
         // Glyph is the only kind where the server reports remaining tries.
         assertEquals("Play", chipLabel(glyph(playing(wrongTries = 0))))
         assertEquals("Continue · 3 left", chipLabel(glyph(playing(wrongTries = 2))))
-        assertEquals("Failed", chipLabel(glyph(finished(Status.FAILED))))
+        assertEquals("Not solved", chipLabel(glyph(finished(Status.FAILED))))
     }
 
     private fun PuzzleView.withAttempt(a: AttemptView): PuzzleView = when (this) {

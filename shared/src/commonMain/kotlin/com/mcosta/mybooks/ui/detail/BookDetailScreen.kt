@@ -121,6 +121,8 @@ fun BookDetailScreen(
     physical: PhysicalLibraryViewModel? = null,
     onOpenShelf: (String) -> Unit = {},
     onAddBookcase: () -> Unit = {},
+    /** The book was just deleted and this page closes: offers Undo, then deletes it for good. */
+    onDeleted: (Book) -> Unit = {},
 ) {
     var suggesting by remember { mutableStateOf(false) }
     val community by (extras?.community ?: remember { MutableStateFlow<CommunityState>(CommunityState.Hidden) }).collectAsStateWithLifecycle()
@@ -152,6 +154,7 @@ fun BookDetailScreen(
         onPhoto = viewModel::setCover,
         onError = { scope.launch { snackbar.showSnackbar(it) } },
     )
+    val delete = { gone: Book -> if (viewModel.delete()) onDeleted(gone) }
     // Save the drafts if the app goes to the background.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveNotes(); viewModel.saveReview() }
 
@@ -165,7 +168,10 @@ fun BookDetailScreen(
                 },
                 actions = {
                     IconButton(onClick = { viewModel.saveNotes(); viewModel.saveReview(); onEdit() }) { Icon(Icons.Filled.Edit, "Edit") }
-                    IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, "Delete") }
+                    IconButton(
+                        onClick = { scope.launch { if (viewModel.hasReadingData()) confirmDelete = true else book?.let(delete) } },
+                        enabled = book != null,
+                    ) { Icon(Icons.Filled.Delete, "Delete") }
                 },
             )
         },
@@ -338,9 +344,9 @@ fun BookDetailScreen(
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete this book?") },
-            text = { Text("It will be removed from your library.") },
+            text = { Text("Its ebook, bookmarks and highlights will be deleted too.") },
             confirmButton = {
-                TextButton(onClick = { confirmDelete = false; viewModel.delete() }) { Text("Delete") }
+                TextButton(onClick = { confirmDelete = false; book?.let(delete) }) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )

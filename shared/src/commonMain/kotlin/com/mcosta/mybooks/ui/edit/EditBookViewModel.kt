@@ -90,16 +90,16 @@ class EditBookViewModel(
                         val found = result.book.toForm().copy(isbn = isbn)
                         s.copy(loading = false, form = found, start = found)
                     }
-                    LookupResult.NotFound -> s.copy(loading = false, message = "Book not found — enter the details manually")
+                    LookupResult.NotFound -> s.copy(loading = false, message = "Book not found. Enter the details manually.")
                     is LookupResult.NotFoundWithErrors -> s.copy(
                         loading = false,
                         message = "Book not found, and one book database couldn't be checked " +
-                            "(${failureReason(result.cause)}) — enter the details manually",
+                            "(${failureReason(result.cause)}). Enter the details manually.",
                     )
                     is LookupResult.Error -> s.copy(
                         loading = false,
-                        message = "Couldn't reach the book databases (${failureReason(result.cause)}) " +
-                            "— enter the details manually",
+                        message = "Couldn't reach the book databases (${failureReason(result.cause)}). " +
+                            "Enter the details manually.",
                     )
                 }
             }
@@ -137,7 +137,7 @@ class EditBookViewModel(
             val result = repo.lookup(isbn)
             _state.update { s ->
                 if (result is LookupResult.Found) s.copy(loading = false, form = s.form.fillBlanks(result.book.toForm()))
-                else s.copy(loading = false, message = "Book not found — enter the details manually")
+                else s.copy(loading = false, message = "Book not found. Enter the details manually.")
             }
         }
     }
@@ -193,7 +193,7 @@ class EditBookViewModel(
                 SaveResult.InvalidTitle -> "Title is required"
                 SaveResult.DuplicateIsbn -> "This ISBN is already in your library"
                 SaveResult.InvalidIsbn -> "Invalid ISBN"
-                SaveResult.InvalidRating -> "Rating must be 1–5"
+                SaveResult.InvalidRating -> "Score must be from 1 to 5"
                 SaveResult.InvalidReview -> "Review is too long (2000 characters max)"
             }
             _state.update { it.copy(error = error, saving = false) }

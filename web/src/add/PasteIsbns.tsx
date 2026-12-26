@@ -109,7 +109,7 @@ export function PasteIsbns({ store, lookup, books }: Props) {
       case 'invalid':
         return 'Not a valid ISBN'
       case 'error':
-        return "Couldn't look this up"
+        return "Couldn't look this up. Try again later."
       case 'found':
         return known(l) ? 'Already in your library' : 'Found'
     }

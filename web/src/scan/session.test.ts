@@ -84,6 +84,24 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     expect(result(s, EMMA)).toBe('skipped')
   })
 
+  it('aBookSkippedOrUndoneIsOfferedAgainWhenScannedAgain', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned(DUNE)
+    s.skip(DUNE)
+    await s.scanned(EMMA)
+    expect(await s.scanned(DUNE)).toBe(true)
+    expect(result(s, DUNE)).toBe('found')
+    // Listed once, as the newest scan.
+    expect(s.items().map((i) => i.isbn)).toEqual([DUNE, EMMA])
+    s.confirm(DUNE)
+    s.undo(DUNE)
+    expect(result(s, DUNE)).toBe('undone')
+    expect(await s.scanned(DUNE)).toBe(true)
+    expect(result(s, DUNE)).toBe('found')
+    // One still waiting for its answer is not looked up again.
+    expect(await s.scanned(DUNE)).toBe(false)
+  })
+
   it('aFoundBookIsAddedToTheChosenShelfNewestFirst', async () => {
     const s = new ScanSession(store, lookup)
     await s.scanned(DUNE)

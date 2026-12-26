@@ -48,7 +48,7 @@ class EditBookViewModelTest : MainDispatcherTest() {
         val vm = EditBookViewModel(repo, bookId = null, isbn = "9780306406157")
         assertEquals("9780306406157", vm.state.value.form.isbn)
         assertEquals("", vm.state.value.form.title)
-        assertEquals("Book not found — enter the details manually", vm.state.value.message)
+        assertEquals("Book not found. Enter the details manually.", vm.state.value.message)
     }
 
     @Test
@@ -56,7 +56,7 @@ class EditBookViewModelTest : MainDispatcherTest() {
         lookupResult = LookupResult.Error(HttpStatusException(503))
         val vm = EditBookViewModel(repo, bookId = null, isbn = "9780306406157")
         assertEquals(
-            "Couldn't reach the book databases (the service isn't working right now) — enter the details manually",
+            "Couldn't reach the book databases (the service isn't working right now). Enter the details manually.",
             vm.state.value.message,
         )
     }
@@ -66,8 +66,8 @@ class EditBookViewModelTest : MainDispatcherTest() {
         lookupResult = LookupResult.NotFoundWithErrors(HttpStatusException(429))
         val vm = EditBookViewModel(repo, bookId = null, isbn = "9780306406157")
         assertEquals(
-            "Book not found, and one book database couldn't be checked (the limit for today is used up) " +
-                "— enter the details manually",
+            "Book not found, and one book database couldn't be checked (the limit for today is used up). " +
+                "Enter the details manually.",
             vm.state.value.message,
         )
         assertEquals("9780306406157", vm.state.value.form.isbn)

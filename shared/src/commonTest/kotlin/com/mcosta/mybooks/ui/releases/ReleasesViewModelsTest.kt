@@ -109,7 +109,7 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
     fun errorThenRetry() = runTest {
         offline = true
         val vm = ReleasesViewModel(releases).loaded()
-        assertEquals("Couldn't load the new releases", vm.state.value.error)
+        assertEquals("Couldn't load the new books in Portugal. Check your connection and try again.", vm.state.value.error)
         offline = false
         vm.retry()
         vm.loaded()
@@ -122,7 +122,7 @@ class ReleasesViewModelsTest : MainDispatcherTest() {
         ReleasesViewModel(releases).loaded()            // index saved; October never opened
         offline = true
         val vm = ReleaseGenreViewModel(releases, "2026-10", ReleaseGenre.NOVEL).loaded()
-        assertEquals("Couldn't load the new releases", vm.state.value.error)
+        assertEquals("Couldn't load the new books in Portugal. Check your connection and try again.", vm.state.value.error)
         offline = false
         vm.retry()
         vm.loaded()

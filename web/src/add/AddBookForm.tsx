@@ -35,7 +35,7 @@ const EMPTY: Form = {
   pages: '', coverUrl: '', description: '', notes: '', rating: null,
 }
 
-const NOT_FOUND = 'Book not found — enter the details manually'
+const NOT_FOUND = 'Book not found. Enter the details manually.'
 
 /** This form with its empty fields taken from [found]; what was typed stays (as the app's `fillBlanks`). */
 function fillBlanks(form: Form, found: Found, authors: string): Form {
@@ -132,8 +132,8 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, she
       },
       (e: unknown) => setMessage(
         e instanceof NotFoundWithErrors
-          ? "Book not found, and a book database couldn't be checked — enter the details manually"
-          : "Couldn't reach the book databases — enter the details manually",
+          ? "Book not found, and a book database couldn't be checked. Enter the details manually."
+          : "Couldn't reach the book databases. Enter the details manually.",
       ),
     ).finally(() => setLooking(false))
   }

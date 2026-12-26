@@ -97,6 +97,35 @@ import com.mcosta.mybooks.ui.suggestions.SuggestedForYou
 import com.mcosta.mybooks.ui.suggestions.SuggestionsState
 import com.mcosta.mybooks.ui.components.animatedProgress
 import com.mcosta.mybooks.ui.sharedCover
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.text.style.TextAlign
+import com.mcosta.mybooks.ui.components.OwlMascot
+
+/** An empty library: how to put the first books in (as the website's library page). */
+@Composable
+private fun FirstBooks(arriving: Boolean, onScan: () -> Unit, onImport: () -> Unit, onSearch: (() -> Unit)?, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OwlMascot()
+        if (arriving) {
+            Text("Getting your library…", style = MaterialTheme.typography.titleLarge)
+            return@Column
+        }
+        Text("Add your first books", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Scan their barcodes, import your library from Goodreads or a backup, or search by title or author.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        // Wraps: with large text the three don't fit side by side on a narrow phone.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            Button(onClick = onScan) { Text("Scan") }
+            OutlinedButton(onClick = onImport) { Text("Import") }
+            if (onSearch != null) OutlinedButton(onClick = onSearch) { Text("Search") }
+        }
+    }
+}
 
 /** A shelf's name on the home screen. */
 fun ReadingStatus?.shelfLabel(): String = if (this == null) "All books" else label()
@@ -140,6 +169,10 @@ fun HomeScreen(
     openFailure: String? = null,
     /** Settings → Account, from [openFailure]'s banner; null where there is none. */
     onOpenAccount: (() -> Unit)? = null,
+    /** The page that imports a Goodreads file or a backup, from an empty library. */
+    onImport: () -> Unit = {},
+    /** The account's library is on its way: an empty one isn't called empty yet. */
+    arriving: Boolean = false,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var addMenuOpen by remember { mutableStateOf(false) }
@@ -224,14 +257,17 @@ fun HomeScreen(
                 item {
                     ActivityCarousel(state.cards, onClick = { onOpenReadingActivity(it.focus(state.year)) }, modifier = Modifier.padding(top = 16.dp))
                 }
-                item {
+                if (state.empty) item(key = "firstBooks") {
+                    FirstBooks(arriving, onScan, onImport, onOpenSearch, Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
+                }
+                if (!state.empty) item {
                     if (state.reading.isEmpty()) {
                         SectionTitle("Reading now")
                     } else {
                         SectionTitle("Reading now", onClick = { onOpenShelf(ReadingStatus.READING) })
                     }
                 }
-                item {
+                if (!state.empty) item {
                     if (state.reading.isEmpty()) {
                         OutlinedCard(
                             onClick = { onOpenShelf(ReadingStatus.TO_READ) },

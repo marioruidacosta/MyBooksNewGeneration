@@ -8,6 +8,7 @@ import type { SyncApi } from '../sync/api'
 import { rowKey } from '../sync/api'
 import type { Book } from '../sync/model'
 import { LibraryStore } from '../sync/store'
+import { ToastProvider } from '../ui/Toast'
 import { ChallengesPage, type ChallengeFocus } from './ChallengesPage'
 import { CHALLENGE_PREFIX } from './datedChallenge'
 
@@ -40,7 +41,11 @@ afterEach(async () => {
 })
 
 const show = (onOpen = vi.fn(), onOpenChallenge = vi.fn(), focus?: ChallengeFocus) => {
-  render(<ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenChallenge={onOpenChallenge} onOpenReview={vi.fn()} focus={focus} />)
+  render(
+    <ToastProvider>
+      <ChallengesPage store={store} today={() => TODAY} onOpen={onOpen} onOpenChallenge={onOpenChallenge} onOpenReview={vi.fn()} focus={focus} />
+    </ToastProvider>,
+  )
   return { onOpen, onOpenChallenge }
 }
 
@@ -146,6 +151,10 @@ describe('reading challenges', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
     expect(store.goal(2025)).toBeNull()
     expect(screen.queryByText(/^2025 ·/)).not.toBeInTheDocument()
+
+    expect(screen.getByText('Challenge removed')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.goal(2025)).toBe(15)
   })
 
   it('otherYearsListWithTheirOutcomeAndOpen', async () => {
@@ -288,6 +297,9 @@ describe('reading challenges', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
     expect(store.pref(CHALLENGE_PREFIX + 'c1')).toBeNull()
     expect(screen.queryByText(/^Winter ·/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(JSON.parse(store.pref(CHALLENGE_PREFIX + 'c1') ?? '').goal).toBe(6)
   })
 
   it('aYearsChallengeOpensOnThatYear', () => {

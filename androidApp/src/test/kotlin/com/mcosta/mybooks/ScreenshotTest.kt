@@ -239,6 +239,14 @@ class ScreenshotTest {
         }
     }
 
+    /** Home before the first book: how to put some in. */
+    private fun homeEmpty(dark: Boolean, look: Look) {
+        val vm = HomeViewModel(repo, challenges, today = { today })
+        shoot("home-empty-" + look.name.lowercase(), dark, ready = { vm.state.value.loaded }, look = look) {
+            HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenSearch = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+        }
+    }
+
     private fun shelf(dark: Boolean) {
         sampleLibrary()
         val vm = LibraryViewModel(repo, null, ReadingStatus.READ)
@@ -933,6 +941,14 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun homeSepia() = home(dark = true, look = Look.SEPIA)
     @Config(qualifiers = TALL) @Test fun homeInk() = home(dark = true, look = Look.INK)
     @Config(qualifiers = TALL) @Test fun homeOcean() = home(dark = true, look = Look.OCEAN)
+    @Test fun homeEmptyPaper() = homeEmpty(dark = false, look = Look.PAPER)
+    @Test fun homeEmptyPaperDark() = homeEmpty(dark = true, look = Look.PAPER)
+    @Test fun homeEmptyNight() = homeEmpty(dark = false, look = Look.NIGHT)
+    @Test fun homeEmptyClassic() = homeEmpty(dark = false, look = Look.CLASSIC)
+    @Test fun homeEmptyClassicDark() = homeEmpty(dark = false, look = Look.CLASSIC_DARK)
+    @Test fun homeEmptySepia() = homeEmpty(dark = false, look = Look.SEPIA)
+    @Test fun homeEmptyInk() = homeEmpty(dark = false, look = Look.INK)
+    @Test fun homeEmptyOcean() = homeEmpty(dark = false, look = Look.OCEAN)
     @Test fun challengeDonePaper() = challengeDone(dark = false)
     @Test fun challengeDonePaperDark() = challengeDone(dark = true)
     @Test fun challengeDoneNight() = challengeDone(dark = false, look = Look.NIGHT)

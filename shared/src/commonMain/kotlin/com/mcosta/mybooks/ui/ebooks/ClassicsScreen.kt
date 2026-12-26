@@ -90,7 +90,7 @@ fun ClassicsScreen(viewModel: ClassicsViewModel, onOpenBook: (Long) -> Unit, onR
                     }
                 }
                 ClassicsState.Failed -> Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Couldn't reach Project Gutenberg.", style = MaterialTheme.typography.bodyLarge)
+                    Text("Couldn't reach Project Gutenberg. Check your connection, then retry.", style = MaterialTheme.typography.bodyLarge)
                     OutlinedButton(onClick = viewModel::retry) { Text("Retry") }
                 }
                 is ClassicsState.Results -> if (s.books.isEmpty()) {

@@ -152,6 +152,17 @@ class ReadingActivityViewModel(
         return null
     }
 
+    /** Undo after [removeDated]: the challenge as it was. */
+    fun restoreDated(challenge: DatedChallenge) {
+        val store = dated ?: return
+        viewModelScope.launch { store.save(challenge) }
+    }
+
+    /** Undo after [removeGoal]. */
+    fun restoreGoal(year: Int, goal: Int) {
+        viewModelScope.launch { challenges.setGoal(year, goal) }
+    }
+
     fun removeDated(id: String) {
         val store = dated ?: return
         viewModelScope.launch { store.remove(id) }

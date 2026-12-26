@@ -140,7 +140,7 @@ private fun PostToCommunity(post: PostState, onPost: () -> Unit) {
             }
             when (post) {
                 PostState.SHARING_OFF -> Text("Turn on sharing your activity in Account to post.", style = MaterialTheme.typography.bodySmall)
-                PostState.FAILED -> Text("Could not post your result. Try again.", style = MaterialTheme.typography.bodySmall)
+                PostState.FAILED -> Text("Couldn't post your result. Try again.", style = MaterialTheme.typography.bodySmall)
                 else -> {}
             }
         }

@@ -675,14 +675,14 @@ describe('LibraryPage', () => {
     await store.load()
     show(store)
     expect(screen.getByText("You're offline. Your library will appear once you're connected.")).toBeInTheDocument()
-    expect(screen.queryByText(/No books yet/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Add your first books')).not.toBeInTheDocument()
   }, T)
 
-  it('anEmptyLibraryOnlineStillSaysNoBooksYet', async () => {
+  it('anEmptyLibraryOnlineOffersToAddTheFirstBooks', async () => {
     const store = await open([])
     show(store)
-    expect(screen.getByText(/No books yet/)).toBeInTheDocument()
-    expect(screen.getByText(/Choose Add/)).toBeInTheDocument()
+    const first = screen.getByRole('region', { name: 'Add your first books' })
+    expect(within(first).getAllByRole('button').map((b) => b.textContent)).toEqual(['Scan', 'Import', 'Search'])
     expect(screen.queryByText(/Press n/)).not.toBeInTheDocument()
     expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument()
   }, T)

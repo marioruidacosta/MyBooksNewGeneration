@@ -332,9 +332,17 @@ class BookDetailViewModel(
         saveScope.launch { repo.setReview(id, draft) }
     }
 
-    fun delete() {
+    /** Whether deleting the book also takes an ebook, bookmarks or highlights. */
+    suspend fun hasReadingData(): Boolean = repo.hasReadingData(id)
+
+    /** Closes the page and takes the book out of the lists; it is deleted when its Undo is over. What was typed is kept for Undo. False when it was deleted already (a second tap). */
+    fun delete(): Boolean {
+        if (_deleted.value) return false
+        saveNotes()
+        saveReview()
+        repo.hide(id)
         _deleted.value = true
-        viewModelScope.launch { repo.delete(id) }
+        return true
     }
 
     override fun onCleared() {

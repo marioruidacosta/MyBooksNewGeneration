@@ -119,7 +119,7 @@ class NewsUiTest {
         show(StubUriHandler(fails = true)) { NewsScreen(vm) }
         waitFor { vm.state.value.items.isNotEmpty() }
         compose.onNodeWithText(vm.state.value.items.first().title).performClick()
-        waitFor { compose.onAllNodesWithText("Couldn't open the link").fetchSemanticsNodes().isNotEmpty() }
+        waitFor { compose.onAllNodesWithText("Couldn't open the link. Check that this device has a web browser.").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

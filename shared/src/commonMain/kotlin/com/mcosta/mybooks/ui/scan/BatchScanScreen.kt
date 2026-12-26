@@ -190,7 +190,7 @@ fun BatchScanScreen(
                             scope.launch {
                                 val shot = h.capture()
                                 shooting = false
-                                if (shot == null) tell("Couldn't take the photo")
+                                if (shot == null) tell("Couldn't take the photo. Try again.")
                                 else guessTitleAuthor(shot.lines).let { (title, author) -> review = CoverReview(shot.jpeg, title, author) }
                             }
                         },

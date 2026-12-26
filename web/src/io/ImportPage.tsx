@@ -93,7 +93,7 @@ export function ImportPage({ store, owner, storage, download = browserDownload, 
         `Imported ${count(current.added.length, 'new book', 'new books')}` +
           (merged > 0 ? ` and merged ${String(merged)}` : '') +
           '.' +
-          (coverFailures > 0 ? ` ${count(coverFailures, 'photo', 'photos')} could not be added.` : ''),
+          (coverFailures > 0 ? ` ${count(coverFailures, 'photo', 'photos')} couldn't be added.` : ''),
       )
       setPlan(null)
     } catch (e) {
@@ -111,7 +111,7 @@ export function ImportPage({ store, owner, storage, download = browserDownload, 
     try {
       const { name, file, missingPhotos = 0 } = await make()
       download(name, file)
-      if (missingPhotos > 0) setDone(`${count(missingPhotos, 'photo', 'photos')} could not be included.`)
+      if (missingPhotos > 0) setDone(`${count(missingPhotos, 'photo', 'photos')} couldn't be included.`)
     } catch {
       setError("The file couldn't be made. Try again.")
     } finally {

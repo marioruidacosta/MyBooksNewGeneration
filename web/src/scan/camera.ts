@@ -151,6 +151,6 @@ export const browserDevices: ScanDevices = {
   },
   photo: (canvas) =>
     new Promise((resolve, reject) =>
-      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't take the photo"))), 'image/jpeg', 0.9),
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Couldn't take the photo. Try again."))), 'image/jpeg', 0.9),
     ),
 }

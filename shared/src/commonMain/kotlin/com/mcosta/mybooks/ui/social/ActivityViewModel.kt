@@ -141,7 +141,7 @@ class ActivityViewModel(
 
     fun dismissSuggestion(suggestion: BookSuggestion) {
         viewModelScope.launch {
-            if (inbox?.close(suggestion.id) == false) _state.update { it.copy(message = "Couldn't dismiss the suggestion") }
+            if (inbox?.close(suggestion.id) == false) _state.update { it.copy(message = "Couldn't dismiss the suggestion. Try again.") }
         }
     }
 

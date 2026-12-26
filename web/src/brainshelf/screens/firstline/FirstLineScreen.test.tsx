@@ -57,7 +57,7 @@ describe('FirstLineScreen', () => {
     expect(screen.getByRole('button', { name: /Persuasion/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Moby-Dick/ })).not.toBeInTheDocument()
     await search('zzzz')
-    expect(screen.getByText('No matching book')).toBeInTheDocument()
+    expect(screen.getByText('No matching book. Check the spelling, or try the author.')).toBeInTheDocument()
   })
 
   it('a wrong guess shows the new clue', async () => {

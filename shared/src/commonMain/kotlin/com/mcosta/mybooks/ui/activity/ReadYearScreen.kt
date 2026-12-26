@@ -56,7 +56,7 @@ fun ReadYearScreen(viewModel: ReadYearViewModel, onOpenBook: (Long) -> Unit) {
         when {
             list == null -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             list.isEmpty() -> Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No books here", style = MaterialTheme.typography.bodyLarge)
+                Text(if (year == null) "Every book you read has a read date." else "No books finished in $year yet.", style = MaterialTheme.typography.bodyLarge)
             }
             year == null -> LazyColumn(Modifier.padding(padding).fillMaxSize()) {
                 item {

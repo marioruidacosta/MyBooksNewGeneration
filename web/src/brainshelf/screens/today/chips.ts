@@ -12,7 +12,7 @@ export function puzzleChip(puzzle: PuzzleView): Chip {
     case 'solved':
       return { label: 'Solved', playable: false }
     case 'failed':
-      return { label: 'Failed', playable: false }
+      return { label: 'Not solved', playable: false }
     case 'gave_up':
       return { label: 'Gave up', playable: false }
     case 'playing': {

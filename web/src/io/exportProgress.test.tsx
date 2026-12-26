@@ -49,7 +49,7 @@ describe('export progress', () => {
     })
     render(<ImportPage store={store} download={vi.fn()} getPhoto={getPhoto} />)
     await user.click(screen.getByRole('button', { name: 'Export a backup' }))
-    expect(await screen.findByText('2 photos could not be included.')).toBeInTheDocument()
+    expect(await screen.findByText("2 photos couldn't be included.")).toBeInTheDocument()
   })
 
   it('exportButtonsAreDisabledWhileRunning', async () => {

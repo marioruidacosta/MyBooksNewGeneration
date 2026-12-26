@@ -113,10 +113,11 @@ class BatchScanViewModel(
         _state.update { it.copy(status = status) }
     }
 
-    /** A scanned ISBN; one already scanned this time is not looked up again (returns false). */
+    /** A scanned ISBN; one already scanned this time is not looked up again (returns false), unless it was left out. */
     fun scanned(isbn: String): Boolean {
-        if (_state.value.items.any { it.isbn == isbn }) return false
-        _state.update { it.copy(items = listOf(ScanItem(isbn, ScanResult.Looking)) + it.items) }
+        val before = _state.value.items.firstOrNull { it.isbn == isbn }?.result
+        if (before != null && before != ScanResult.Skipped && before !is ScanResult.Undone) return false
+        _state.update { s -> s.copy(items = listOf(ScanItem(isbn, ScanResult.Looking)) + s.items.filter { it.isbn != isbn }) }
         viewModelScope.launch { resolve(isbn) }
         return true
     }

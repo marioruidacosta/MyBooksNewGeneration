@@ -68,7 +68,7 @@ private const val OPEN_LABEL = "Open in browser"
 fun rememberLinkOpener(snackbar: SnackbarHostState): (String) -> Unit {
     val uris = LocalUriHandler.current
     val scope = rememberCoroutineScope()
-    return { url -> if (!uris.tryOpen(url)) scope.launch { snackbar.showSnackbar("Couldn't open the link") } }
+    return { url -> if (!uris.tryOpen(url)) scope.launch { snackbar.showSnackbar("Couldn't open the link. Check that this device has a web browser.") } }
 }
 
 /** The Book news screen: stories grouped by day (with language chips), and the book calendar in a second tab. */
