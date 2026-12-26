@@ -19,12 +19,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.outlined.Handshake
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +57,7 @@ import com.mcosta.mybooks.notifications.ago
 import com.mcosta.mybooks.notifications.noticeParts
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.social.PersonAvatar
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
 
@@ -70,6 +78,17 @@ fun NoticesScreen(
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.refresh() }
     val at = remember(notices) { now() }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val returned = { n: Notice ->
+        viewModel.returned(n) { before ->
+            scope.launch {
+                snackbar.currentSnackbarData?.dismiss()
+                val undo = snackbar.showSnackbar("“${before.title}” is back", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                if (undo == SnackbarResult.ActionPerformed) viewModel.lentStill(before)
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -78,11 +97,23 @@ fun NoticesScreen(
                 actions = { if (notices.any { it.id !in read }) TextButton(onClick = viewModel::markAllRead) { Text("Mark all read") } },
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding)) {
             if (loaded && notices.isEmpty()) item { Text("Nothing new", Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge) }
             items(notices, key = { it.id }) { n ->
-                NoticeRow(n, unread = n.id !in read, time = ago(n.at, maxOf(at, n.at))) { viewModel.read(n); onOpen(n.target) }
+                NoticeRow(
+                    n, unread = n.id !in read, time = ago(n.at, maxOf(at, n.at)), onClick = { viewModel.read(n); onOpen(n.target) },
+                    actions = if (n.kind != NoticeKind.LENT || !viewModel.canReturn) null else {
+                        {
+                            // On the unread tint, the ink made for it: the phone's own colours can hide the usual one.
+                            val ink = if (n.id !in read) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+                            val colors = ButtonDefaults.textButtonColors(contentColor = ink)
+                            TextButton(onClick = { returned(n) }, colors = colors) { Text("Returned") }
+                            TextButton(onClick = { viewModel.later(n) }, colors = colors) { Text("Remind me later") }
+                        }
+                    },
+                )
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f))
             }
             item {
@@ -98,46 +129,53 @@ fun NoticesScreen(
 private fun NoticeKind.icon(): ImageVector = when (this) {
     NoticeKind.YEAR_REVIEW -> Icons.Filled.Celebration
     NoticeKind.STALLED -> Icons.Filled.AutoStories
+    NoticeKind.LENT -> Icons.Outlined.Handshake
     NoticeKind.FAVOURITE_AUTHOR, NoticeKind.FAVOURITE_PUBLISHER, NoticeKind.EDITION -> Icons.Filled.NewReleases
     else -> Icons.Outlined.Notifications
 }
 
 @Composable
-private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> Unit) {
+private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> Unit, actions: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
-    Row(
+    Column(
         Modifier.fillMaxWidth()
             // Unread: tinted, in full ink, with a dot; read: plain and a little grey.
             .background(if (unread) colors.primaryContainer else colors.surface)
             .clickable(onClick = onClick)
             .padding(16.dp, 12.dp)
             .then(if (unread) Modifier.testTag("notice-unread") else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Top,
     ) {
-        if (n.who != null) {
-            PersonAvatar(n.who.avatarUrl, size = 48.dp)
-        } else {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(colors.secondaryContainer), contentAlignment = Alignment.Center) {
-                Icon(n.kind.icon(), contentDescription = null, tint = colors.onSecondaryContainer)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top,
+        ) {
+            if (n.who != null) {
+                PersonAvatar(n.who.avatarUrl, size = 48.dp)
+            } else {
+                Box(Modifier.size(48.dp).clip(CircleShape).background(colors.secondaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(n.kind.icon(), contentDescription = null, tint = colors.onSecondaryContainer)
+                }
             }
+            Column(Modifier.weight(1f)) {
+                Text(
+                    buildAnnotatedString {
+                        for (p in noticeParts(n.text, n.who, n.book)) {
+                            if (p.strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(p.text) } else append(p.text)
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                )
+                Spacer(Modifier.size(2.dp))
+                Text(time, style = MaterialTheme.typography.bodySmall, color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant)
+            }
+            if (n.book != null) {
+                BookCover(n.book.cover, Modifier.size(40.dp, 60.dp).clip(MaterialTheme.shapes.extraSmall), title = n.book.title, authors = n.book.authors)
+            }
+            if (unread) Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(colors.primary))
         }
-        Column(Modifier.weight(1f)) {
-            Text(
-                buildAnnotatedString {
-                    for (p in noticeParts(n.text, n.who, n.book)) {
-                        if (p.strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(p.text) } else append(p.text)
-                    }
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant,
-            )
-            Spacer(Modifier.size(2.dp))
-            Text(time, style = MaterialTheme.typography.bodySmall, color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant)
-        }
-        if (n.book != null) {
-            BookCover(n.book.cover, Modifier.size(40.dp, 60.dp).clip(MaterialTheme.shapes.extraSmall), title = n.book.title, authors = n.book.authors)
-        }
-        if (unread) Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(colors.primary))
+        // Under the whole row, as there is no room for both beside the cover; their text starts under the row's own.
+        if (actions != null) FlowRow(Modifier.padding(start = 48.dp)) { actions() }
     }
 }

@@ -5,7 +5,7 @@ import type { Book } from '../sync/model'
 import { authorKey, libraryIndex, publisherMatchKey, searchKey } from '../text/keys'
 
 export type NoticeKind =
-  | 'year-review' | 'suggestion' | 'friend-request' | 'request-accepted' | 'like' | 'friends-activity' | 'stalled' | 'favourite-author'
+  | 'year-review' | 'suggestion' | 'friend-request' | 'request-accepted' | 'like' | 'friends-activity' | 'stalled' | 'lent' | 'favourite-author'
   | 'favourite-publisher' | 'edition'
 
 /** Where tapping a notice goes. */
@@ -43,6 +43,8 @@ export type NoticeInputs = {
   releases: Record<string, ReleaseBook[]>
   favouriteAuthors: string[]
   favouritePublishers: string[]
+  /** After how many days a lent book is asked about; null: never. */
+  lentDays: number | null
 }
 
 /** A reading book's progress as last seen ("120", "40%", or "-" without either) and since when (ms). */
@@ -53,9 +55,11 @@ export type NoticeState = {
   firstSeen: Record<string, number>
   read: string[]
   progress: Record<string, ProgressSeen>
+  /** When "Remind me later" was chosen for a lent book (ms). */
+  later: Record<string, number>
 }
 
-export const emptyState: NoticeState = { firstSeen: {}, read: [], progress: {} }
+export const emptyState: NoticeState = { firstSeen: {}, read: [], progress: {}, later: {} }
 
 /** How long notices stay in the list, and how many at most; days without progress before a book is stalled. */
 export const KEEP_DAYS = 7
@@ -114,6 +118,12 @@ export function trackProgress(library: Book[], seen: Record<string, ProgressSeen
     out[b.id] = before?.value === value ? before : { value, since: now }
   }
   return out
+}
+
+/** [later] without the books back home, or lent again since. */
+export function trackLater(library: Book[], later: Record<string, number>): Record<string, number> {
+  const lent = new Map(library.filter((b) => !b.deleted && b.lentTo !== null).map((b) => [b.id, b.lentOn ?? Infinity]))
+  return Object.fromEntries(Object.entries(later).filter(([id, at]) => at >= (lent.get(id) ?? Infinity)))
 }
 
 /** [shown]'s first sightings recorded (kept times stay). */
@@ -212,6 +222,18 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
     const days = Math.floor((now - seen.since) / DAY)
     add(`stalled:${b.id}:${String(Math.floor(seen.since / DAY))}`, 'stalled', `No progress on "${b.title}" for ${String(days)} days`,
       seen.since + STALL_DAYS * DAY, { to: 'book', id: b.id }, true, null, libraryBook(b))
+  }
+
+  if (inputs.lentDays !== null) {
+    for (const b of inputs.library) {
+      if (b.deleted || b.lentTo === null || b.lentOn === null) continue
+      const later = state.later[b.id] as number | undefined
+      if (now - Math.max(b.lentOn, later ?? b.lentOn) < inputs.lentDays * DAY) continue
+      const id = `lent:${b.id}:${String(Math.floor(b.lentOn / DAY))}${later === undefined ? '' : `:${String(Math.floor(later / DAY))}`}`
+      // Dated when first seen, not when it fell due: a book lent long before is asked about too.
+      add(id, 'lent', `${b.lentTo} has had "${b.title}" for ${String(Math.floor((now - b.lentOn) / DAY))} days`, null, { to: 'book', id: b.id }, true,
+        null, libraryBook(b))
+    }
   }
 
   const authors = new Map(inputs.favouriteAuthors.map((a) => [authorKey(a), a]))

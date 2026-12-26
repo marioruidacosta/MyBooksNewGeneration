@@ -110,6 +110,8 @@ fun BookDetailScreen(
     /** All the books with a tag, or of a series. */
     onOpenTag: (String) -> Unit = {},
     onOpenSeries: (String) -> Unit = {},
+    /** Search, with this already in its box (a series' missing books). */
+    onSearch: (String) -> Unit = {},
     /** Opens the reader; null where there is no reader (an ebook's options are then hidden). */
     onRead: (() -> Unit)? = null,
     onAddEbookFile: (() -> Unit)? = null,
@@ -263,7 +265,7 @@ fun BookDetailScreen(
                     val stores = remember(b.isbn, b.title, b.authors) { storeLinksFor(b.isbn, b.title, b.authors) }
                     WhereToBuy(stores, byIsbn = b.isbn != null, onCantOpen = { scope.launch { snackbar.showSnackbar("No app can open this link") } })
                 }
-                SeriesSection(b, seriesBooks, onOpenBook, onOpenSeries)
+                SeriesSection(b, seriesBooks, onOpenBook, onOpenSeries, onSearch)
                 TagsSection(b, allTags, onAdd = viewModel::addTag, onRemove = viewModel::removeTag, onOpen = onOpenTag)
                 if (b.status != ReadingStatus.WISHLIST || b.lentTo != null) LoanSection(b, onLend = viewModel::lend, onReturned = viewModel::returned)
                 b.description?.takeIf { it.isNotBlank() }?.let { SectionCard("Description") { Description(it) } }

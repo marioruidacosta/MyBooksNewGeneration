@@ -22,6 +22,9 @@ class NoticeSwitches(private val prefs: Preferences?) {
         prefs?.set(switch.key, on.toString())
     }
 
-    /** Whether a notice of [kind] may go to the phone: its switch is on (friends' activity and the rest never do). */
-    fun allows(kind: NoticeKind): Boolean = Switch.entries.firstOrNull { kind in it.kinds }?.let(::isOn) ?: false
+    /**
+     * Whether a notice of [kind] may go to the phone: its switch is on (friends' activity and the rest never do). A lent
+     * book's always may: its own setting ([com.mcosta.mybooks.data.LoanReminder]) makes none when it is Never.
+     */
+    fun allows(kind: NoticeKind): Boolean = kind == NoticeKind.LENT || (Switch.entries.firstOrNull { kind in it.kinds }?.let(::isOn) ?: false)
 }

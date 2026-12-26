@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { browserStorage, loadState, markRead, refreshNotices, type NoticeStorage } from './noticeCenter'
+import { browserStorage, loadState, markRead, refreshNotices, remindLater, type NoticeStorage } from './noticeCenter'
 import type { Notice, NoticeInputs } from './notices'
 import { NoticesContext } from './useNotices'
 
@@ -39,6 +39,12 @@ export function NoticesProvider({ source, storage = browserStorage, children }: 
     markRead(storage, ids)
     setRead((before) => new Set([...before, ...ids]))
   }, [storage])
-  const value = useMemo(() => ({ notices, read, now, readThese }), [notices, read, now, readThese])
+  const later = useCallback((n: Notice) => {
+    if (!n.book?.id) return
+    remindLater(storage, n.book.id, Date.now())
+    setNotices((before) => before.filter((x) => x.id !== n.id))
+  }, [storage])
+  const again = useCallback(() => void refresh(), [refresh])
+  const value = useMemo(() => ({ notices, read, now, readThese, refresh: again, later }), [notices, read, now, readThese, again, later])
   return <NoticesContext.Provider value={value}>{children}</NoticesContext.Provider>
 }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import type { CoverStorage } from '../covers/storage'
 import type { LibraryStore } from '../sync/store'
-import { AddBookForm } from './AddBookForm'
+import { AddBookForm, type Form } from './AddBookForm'
 import { LeaveDialog, LeaveGuard } from './LeaveDialog'
 import { defaultLookup, type Lookup } from './lookup'
 
@@ -11,6 +11,8 @@ type Props = {
   lookup?: Lookup
   /** An ISBN to look up as the screen opens (from the jump box). */
   initialIsbn?: string
+  /** What the form starts with (a series' missing book). */
+  initial?: Partial<Form>
   /** Scanning onto a shelf: the book goes at the end of it, and To buy isn't offered. */
   shelfId?: string
   onBack: () => void
@@ -27,7 +29,7 @@ type Props = {
  * page it is a page; over a scan it covers the whole screen and Back returns to the scan. Leaving it with something
  * typed asks first.
  */
-export function ManualAdd({ store, lookup = defaultLookup, initialIsbn, shelfId, onBack, onAdded, over = false, storage, shrink }: Props) {
+export function ManualAdd({ store, lookup = defaultLookup, initialIsbn, initial, shelfId, onBack, onAdded, over = false, storage, shrink }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const router = useRouter({ warn: false }) as ReturnType<typeof useRouter> | null
   const changed = useRef(false)
@@ -73,6 +75,7 @@ export function ManualAdd({ store, lookup = defaultLookup, initialIsbn, shelfId,
         }}
         onChanged={onChanged}
         initialIsbn={initialIsbn}
+        initial={initial}
         shelfId={shelfId}
         storage={storage}
         shrink={shrink}

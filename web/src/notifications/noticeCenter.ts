@@ -3,7 +3,8 @@ import type { ReleaseBook, ReleasesClient } from '../releases/releasesClient'
 import type { LibraryStore } from '../sync/store'
 import { favouriteAuthors } from './favouriteAuthors'
 import { favouritePublishers } from './favouritePublishers'
-import { allNotices, emptyState, KEEP_DAYS, remember, shown, trackProgress, trimmed, type Notice, type NoticeInputs, type NoticeState } from './notices'
+import { lentDays } from './lentReminder'
+import { allNotices, emptyState, KEEP_DAYS, remember, shown, trackLater, trackProgress, trimmed, type Notice, type NoticeInputs, type NoticeState } from './notices'
 
 /** Where one browser keeps its NoticeState; localStorage in real life. */
 export type NoticeStorage = { get: () => string | null; set: (value: string) => void }
@@ -30,7 +31,7 @@ export function loadState(storage: NoticeStorage): NoticeState {
   try {
     const s = JSON.parse(storage.get() ?? 'null') as Partial<NoticeState> | null
     if (!s || typeof s !== 'object') return emptyState
-    return { firstSeen: s.firstSeen ?? {}, read: Array.isArray(s.read) ? s.read : [], progress: s.progress ?? {} }
+    return { firstSeen: s.firstSeen ?? {}, read: Array.isArray(s.read) ? s.read : [], progress: s.progress ?? {}, later: s.later ?? {} }
   } catch {
     return emptyState
   }
@@ -39,7 +40,7 @@ export function loadState(storage: NoticeStorage): NoticeState {
 /** The list from fresh inputs, recording first sightings and reading progress, as the app's NoticeCenter. */
 export function refreshNotices(inputs: NoticeInputs, storage: NoticeStorage, now: number, opts: { timeZone?: string } = {}): Notice[] {
   const before = loadState(storage)
-  const tracked = { ...before, progress: trackProgress(inputs.library, before.progress, now) }
+  const tracked = { ...before, progress: trackProgress(inputs.library, before.progress, now), later: trackLater(inputs.library, before.later) }
   const all = allNotices(inputs, tracked, now, opts)
   storage.set(JSON.stringify(trimmed(remember(tracked, all, now), now, new Set(all.map((n) => n.id)))))
   return shown(all, now)
@@ -48,6 +49,12 @@ export function refreshNotices(inputs: NoticeInputs, storage: NoticeStorage, now
 export function markRead(storage: NoticeStorage, ids: string[]) {
   const state = loadState(storage)
   storage.set(JSON.stringify({ ...state, read: [...new Set([...state.read, ...ids])] }))
+}
+
+/** "Remind me later" on a lent book's notice: it comes back after as many days again. */
+export function remindLater(storage: NoticeStorage, bookId: string, now: number) {
+  const state = loadState(storage)
+  storage.set(JSON.stringify({ ...state, later: { ...state.later, [bookId]: now } }))
 }
 
 const orElse = async <T,>(empty: T, load: () => Promise<T>): Promise<T> => {
@@ -88,6 +95,6 @@ export async function gatherInputs(
   ])
   return {
     library: store.books(), suggestions, requests, news, friendsFeed: feed, me: api ? me : null, releases: latest, favouriteAuthors: authors,
-    favouritePublishers: publishers,
+    favouritePublishers: publishers, lentDays: lentDays(store),
   }
 }

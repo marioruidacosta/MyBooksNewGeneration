@@ -13,6 +13,7 @@ class NoticeStore(private val prefs: Preferences?) {
         val read: List<String> = emptyList(),
         val progress: Map<String, Seen> = emptyMap(),
         val told: List<String> = emptyList(),
+        val later: Map<String, Long> = emptyMap(),
     )
 
     @Serializable
@@ -28,6 +29,7 @@ class NoticeStore(private val prefs: Preferences?) {
             read = s.read.toSet(),
             progress = s.progress.mapValues { ProgressSeen(it.value.value, Instant.fromEpochMilliseconds(it.value.since)) },
             told = s.told.toSet(),
+            later = s.later.mapValues { Instant.fromEpochMilliseconds(it.value) },
         )
     }
 
@@ -39,6 +41,7 @@ class NoticeStore(private val prefs: Preferences?) {
             read = state.read.toList(),
             progress = state.progress.mapValues { Seen(it.value.value, it.value.since.toEpochMilliseconds()) },
             told = state.told.toList(),
+            later = state.later.mapValues { it.value.toEpochMilliseconds() },
         )))
     }
 

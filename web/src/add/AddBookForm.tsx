@@ -13,7 +13,7 @@ import type { LibraryStore } from '../sync/store'
 import { ADD_TO, authorsText, createBook } from './addBook'
 import { normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from './lookup'
 
-type Form = {
+export type Form = {
   title: string
   authors: string
   isbn: string
@@ -68,6 +68,8 @@ type Props = {
   onChanged?: (changed: boolean) => void
   /** An ISBN to look up as the form opens (from the jump box). */
   initialIsbn?: string
+  /** What the form starts with (a series' missing book). */
+  initial?: Partial<Form>
   /** Onto a physical shelf: the book goes at the end of it, and To buy isn't offered (as the app's). */
   shelfId?: string
   /** Where cover photos go; the real storage unless a test brings its own. */
@@ -79,10 +81,10 @@ type Props = {
  * A new book, as the app's Add book: a complete ISBN (typed, or from the keypad) is looked up and what's found fills
  * only the fields still empty; then To read, To buy or Read adds it and opens it.
  */
-export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, shelfId, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
-  const [form, setForm] = useState<Form>(EMPTY)
+export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, initial, shelfId, storage = supabase.storage, shrink = shrinkToJpeg }: Props) {
+  const [form, setForm] = useState<Form>({ ...EMPTY, ...initial })
   // The form as it opened, with what the jump box's ISBN filled in: nothing a person typed.
-  const [start, setStart] = useState<Form>(EMPTY)
+  const [start, setStart] = useState<Form>({ ...EMPTY, ...initial })
   const [looking, setLooking] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')

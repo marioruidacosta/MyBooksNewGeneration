@@ -549,4 +549,16 @@ describe('AddPage', () => {
     render(<ManualAdd store={store} lookup={lookupOf({})} onAdded={vi.fn()} onBack={vi.fn()} />)
     expect(screen.getByRole('group', { name: 'Score' })).toHaveTextContent('☆☆☆☆☆')
   })
+
+  it('enterManuallyStartsWithASeriesMissingBook', async () => {
+    const store = await open([])
+    const onBack = vi.fn()
+    render(<ManualAdd store={store} lookup={lookupOf({})} onAdded={vi.fn()} onBack={onBack} initial={{ series: 'Dune', seriesNumber: '3', authors: 'Frank Herbert' }} />)
+    expect((screen.getByLabelText('Series') as HTMLInputElement).value).toBe('Dune')
+    expect((screen.getByLabelText('#') as HTMLInputElement).value).toBe('3')
+    expect((screen.getByLabelText('Authors') as HTMLInputElement).value).toBe('Frank Herbert')
+    // Nothing typed yet: leaving asks nothing.
+    await userEvent.setup().click(screen.getByRole('button', { name: '← Back' }))
+    expect(onBack).toHaveBeenCalled()
+  })
 })

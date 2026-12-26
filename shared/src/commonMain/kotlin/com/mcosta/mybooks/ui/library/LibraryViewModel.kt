@@ -59,9 +59,11 @@ class LibraryViewModel(
     private val filter: BookFilter? = null,
     /** Which tags are rows on the home screen; null in tests that don't involve them. */
     private val pinnedTags: PinnedTags? = null,
+    /** What the search box starts with. */
+    search: String = "",
 ) : ViewModel() {
     private val tab = MutableStateFlow(section)
-    private val query = MutableStateFlow("")
+    private val query = MutableStateFlow(search)
     /** Each tab's own sort (All is the null tab), as saved. */
     private val sorts = MutableStateFlow(TABS.associateWith { SortChoice.decode(prefs?.get(key(it))) ?: SortChoice() })
     /** Books swiped away, hidden while their Undo is offered, then deleted. */
@@ -90,7 +92,7 @@ class LibraryViewModel(
                 )
             }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryState(filter = filter))
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LibraryState(query = search, filter = filter))
 
     private data class Shown(val tab: ReadingStatus?, val query: String, val sort: SortChoice, val hidden: Set<Long>, val grid: Boolean)
 

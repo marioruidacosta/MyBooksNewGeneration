@@ -191,6 +191,8 @@ object Routes {
     const val SHELF = "shelf/{section}?search={search}"
     /** All books with the search box ready (the bottom bar's Search). */
     const val SEARCH = "search"
+    /** Search with {query} already in its box. */
+    const val SEARCH_FOR = "search/{query}"
     /** The books with a tag, or of a series, across every status; the books lent out. */
     const val TAG = "tag/{name}"
     const val SERIES = "series/{name}"
@@ -275,6 +277,7 @@ object Routes {
     /** A tag's or a series' books; the name is URL-encoded. */
     fun tag(name: String) = "tag/${name.encodeURLPathPart()}"
     fun series(name: String) = "series/${name.encodeURLPathPart()}"
+    fun searchFor(query: String) = "search/${query.encodeURLPathPart()}"
     fun profile(userId: String) = "profile/$userId"
     fun friends(tab: Int = 0) = "friends?tab=$tab"
     fun releaseGenre(month: String, genre: String) = "releases/$month/$genre"
@@ -456,7 +459,7 @@ fun MyBooksNavHost(
                     onOpenShelf = { nav.navigate(Routes.shelf(it)) },
                     onOpenSearch = { nav.navigate(Routes.SEARCH) },
                     bell = {
-                        val notices = viewModel { NoticesViewModel(container.noticeCenter, services.notices?.let { p -> { p.enable() } }) }
+                        val notices = viewModel { NoticesViewModel(container.noticeCenter, askPermission = services.notices?.let { p -> { p.enable() } }) }
                         // The page lives under More, as the More row opens it.
                         NoticesBell(notices, onOpenList = {
                             nav.navigate(Routes.MORE) {
@@ -574,19 +577,23 @@ fun MyBooksNavHost(
                     onRefresh = syncRefresh,
                 )
             }
-            screen(Routes.SEARCH) {
-                LibraryScreen(
-                    viewModel = viewModel { LibraryViewModel(container.repository, container.preferences, section = null, appScope = container.writes) },
-                    title = "Search",
-                    onOpenBook = { nav.navigate(Routes.book(it)) },
-                    focusSearch = true,
-                    outside = viewModel {
-                        com.mcosta.mybooks.ui.library.OutsideSearchViewModel({ progress -> container.releases.allMonths(progress) }, container.publicSearch::search, library = container.repository.observeBooks(null, ""))
-                    },
-                    onOpenRelease = { month, id -> nav.navigate(Routes.releaseBook(month, id)) },
-                    onOpenCatalogBook = { nav.navigate("catalog/${container.catalogBooks.put(it)}") },
-                    onAddYourself = { nav.navigate(Routes.add(it)) },
-                )
+            for (route in listOf(Routes.SEARCH, Routes.SEARCH_FOR)) {
+                screen(route, arguments = if (route == Routes.SEARCH) emptyList() else listOf(navArgument("query") { type = NavType.StringType })) { entry ->
+                    val asked = entry.savedStateHandle.get<String>("query").orEmpty()
+                    LibraryScreen(
+                        viewModel = viewModel { LibraryViewModel(container.repository, container.preferences, section = null, appScope = container.writes, search = asked) },
+                        title = "Search",
+                        onOpenBook = { nav.navigate(Routes.book(it)) },
+                        // Already searching: the results show, not the keyboard.
+                        focusSearch = asked.isEmpty(),
+                        outside = viewModel {
+                            com.mcosta.mybooks.ui.library.OutsideSearchViewModel({ progress -> container.releases.allMonths(progress) }, container.publicSearch::search, library = container.repository.observeBooks(null, ""))
+                        },
+                        onOpenRelease = { month, id -> nav.navigate(Routes.releaseBook(month, id)) },
+                        onOpenCatalogBook = { nav.navigate("catalog/${container.catalogBooks.put(it)}") },
+                        onAddYourself = { nav.navigate(Routes.add(it)) },
+                    )
+                }
             }
             screen(Routes.SUGGESTIONS) {
                 SuggestionsScreen(
@@ -668,6 +675,7 @@ fun MyBooksNavHost(
                     onOpenPerson = { nav.navigate(Routes.profile(it)) },
                     onOpenTag = { nav.navigate(Routes.tag(it)) },
                     onOpenSeries = { nav.navigate(Routes.series(it)) },
+                    onSearch = { nav.navigate(Routes.searchFor(it)) },
                     onOpenCatalogBook = { nav.navigate("catalog/${container.catalogBooks.put(it)}") },
                     suggestServices = social,
                     physical = viewModel { PhysicalLibraryViewModel(container.repository, container.bookcases, container.writes) },
@@ -865,7 +873,7 @@ fun MyBooksNavHost(
             }
             screen(Routes.SETTINGS) {
                 SettingsScreen(
-                    viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts, noticeSwitches = container.noticeSwitches, noticePlatform = services.notices) },
+                    viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts, noticeSwitches = container.noticeSwitches, noticePlatform = services.notices, loanReminder = container.loanReminder) },
                     accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                     onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
@@ -875,7 +883,7 @@ fun MyBooksNavHost(
             // Each row opens its page on top of this one, so back comes here.
             screen(Routes.NOTIFICATIONS) {
                 NoticesScreen(
-                    viewModel = viewModel { NoticesViewModel(container.noticeCenter) },
+                    viewModel = viewModel { NoticesViewModel(container.noticeCenter, books = container.repository) },
                     onOpen = { target ->
                         if (target is NoticeTarget.FriendsDay) feedFocus.value = target.entryId
                         nav.navigate(noticeRoute(target))
