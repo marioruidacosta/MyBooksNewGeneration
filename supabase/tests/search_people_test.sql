@@ -1,7 +1,8 @@
--- pgTAP tests for people search by name, @username or email (2026121901_search_people_email.sql).
+-- pgTAP tests for people search by name, @username or full email (2026121901_search_people_email.sql,
+-- 2026122601_audit_fixes.sql).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(11);
+select plan(14);
 
 insert into auth.users (id, email, aud, role) values
   ('a1a1a1a1-0000-0000-0000-000000000001', 'ze@test.local', 'authenticated', 'authenticated'),
@@ -20,14 +21,17 @@ select pg_temp.act_as('a1a1a1a1-0000-0000-0000-000000000001');
 select results_eq($$select username from search_profiles('mario')$$, array['mcosta'], 'a name is found without its accents');
 select results_eq($$select username from search_profiles('MÁRIO c')$$, array['mcosta'], 'case and accents are ignored');
 select results_eq($$select username from search_profiles('@mcos')$$, array['mcosta'], 'a leading @ is dropped');
-select results_eq($$select username from search_profiles('silva@gm')$$, array['anas'], 'any part of an email finds its owner');
-select results_eq($$select username from search_profiles('EXAMPLE.PT')$$, array['mcosta'], 'emails match in any case');
-select results_eq($$select username from search_profiles('gmail.com')$$, array['anas'], 'a domain finds its users');
+select results_eq($$select username from search_profiles(' ana.silva@gmail.com ')$$, array['anas'], 'a full email finds its owner');
+select results_eq($$select username from search_profiles('mario.costa@EXAMPLE.pt')$$, array['mcosta'], 'emails match in any case');
+select is_empty($$select 1 from search_profiles('silva@gm')$$, 'part of an email finds nobody');
+select is_empty($$select 1 from search_profiles('gmail.com')$$, 'a domain finds nobody');
+select is_empty($$select 1 from search_profiles('ana.silva@gmail.co')$$, 'one letter short finds nobody');
+select is_empty($$select 1 from search_profiles('%@gmail.com')$$, 'a wildcard in an email is taken as text');
 select is_empty($$select 1 from search_profiles('%%')$$, 'wildcards are taken as text');
-select is_empty($$select 1 from search_profiles('ze@test')$$, 'your own email does not find you');
+select is_empty($$select 1 from search_profiles('ze@test.local')$$, 'your own email does not find you');
 select hasnt_column('public', 'profiles', 'email', 'results carry no email');
 select block_user('a1a1a1a1-0000-0000-0000-000000000003');
-select is_empty($$select 1 from search_profiles('ana.silva')$$, 'a blocked person is not found by email');
+select is_empty($$select 1 from search_profiles('ana.silva@gmail.com')$$, 'a blocked person is not found by email');
 select is_empty($$select 1 from search_profiles('@a')$$, 'two characters are needed after the @');
 
 select * from finish();
