@@ -1,5 +1,5 @@
 import type { Book } from '../sync/model'
-import type { YearReview } from './readingStats'
+import { REVIEW_FAVOURITES, type YearReview } from './readingStats'
 
 /** How many covers the card's mosaic shows (the app's MOSAIC). */
 export const MOSAIC = 24
@@ -89,6 +89,30 @@ export function pictureFacts(c: ReviewCardData): ReviewFact[] {
   return has.filter(([, value]) => value !== null).map(([fact]) => fact).slice(0, 2)
 }
 
+/**
+ * The only covers a received card may load: the book catalogues' and the shared copies on this server, as the server's
+ * allowed_cover_url() has it. Any other address would tell its owner who looks at the card.
+ */
+const CARD_COVER =
+  /^(https:\/\/(books\.google\.com|books\.googleusercontent\.com|covers\.openlibrary\.org|rnod\.bnportugal\.gov\.pt)(\/|$)|shared-covers\/[\w-]+\/[\w-]+\.jpg$)/
+
+const within = (n: number | null, low: number, high: number) => (n !== null && Number.isInteger(n) && n >= low && n <= high ? n : null)
+
+/** What a card can show of [c], which someone else wrote: values no card holds become null, extra books are left out. */
+function drawable(c: ReviewCardData): ReviewCardData {
+  const month = within(c.busiestMonth?.month ?? null, 1, 12)
+  return mapBooks(
+    {
+      ...c,
+      goal: within(c.goal, 1, Number.MAX_SAFE_INTEGER),
+      busiestMonth: c.busiestMonth && month !== null ? c.busiestMonth : null,
+      favourites: c.favourites.slice(0, REVIEW_FAVOURITES),
+      mosaic: c.mosaic.slice(0, MOSAIC),
+    },
+    (b) => ({ ...b, cover: b.cover !== null && CARD_COVER.test(b.cover) ? b.cover : null, rating: within(b.rating, 1, 5) }),
+  )
+}
+
 const isNum = (x: unknown): x is number => typeof x === 'number' && Number.isFinite(x)
 const numOrNull = (x: unknown) => x === null || isNum(x)
 const strOrNull = (x: unknown) => x === null || typeof x === 'string'
@@ -109,5 +133,5 @@ export function parseCardData(x: unknown): ReviewCardData | null {
     Array.isArray(c.favourites) && c.favourites.every(isBook) && (c.longest === null || isBook(c.longest)) &&
     (c.shortest === null || isBook(c.shortest)) && pair(c.busiestMonth, 'month', 'books') && pair(c.topAuthor, 'name', 'books') &&
     strOrNull(c.first) && strOrNull(c.latest) && Array.isArray(c.mosaic) && c.mosaic.every(isBook)
-  return ok ? (c as ReviewCardData) : null
+  return ok ? drawable(c as ReviewCardData) : null
 }

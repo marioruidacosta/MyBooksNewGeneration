@@ -91,7 +91,7 @@ function Search({ onFriendsChanged }: { onFriendsChanged: () => void }) {
         type="search"
         className="people-search"
         aria-labelledby="people-search"
-        placeholder="Name, @username or email"
+        placeholder="Name, @username or full email"
         value={query}
         autoCapitalize="none"
         onChange={(e) => setQuery(e.target.value)}

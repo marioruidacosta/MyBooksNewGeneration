@@ -138,7 +138,7 @@ fun FriendsScreen(
                     OutlinedTextField(
                         value = state.query,
                         onValueChange = viewModel::setQuery,
-                        placeholder = { Text("Name, @username or email") },
+                        placeholder = { Text("Name, @username or full email") },
                         leadingIcon = { Icon(Icons.Filled.Search, null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(16.dp),

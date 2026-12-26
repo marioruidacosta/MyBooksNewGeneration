@@ -10,8 +10,9 @@ on:
         required: false
         default: ""
 permissions:
-  contents: write
-# One run at a time: a manual run and the schedule must not generate or push concurrently.
+  contents: read
+  actions: write
+# One run at a time: a manual run and the schedule must not generate concurrently.
 concurrency:
   group: brainshelf-generate
   cancel-in-progress: false
@@ -31,15 +32,12 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           PUZZLE_SEED_KEY: ${{ secrets.BRAINSHELF_SEED_KEY }}
           START_DATE: ${{ inputs.start_date }}
-      # A commit on the 1st of each month keeps GitHub from disabling the schedule after 60 quiet days.
-      - name: Keepalive commit
+      # GitHub disables a public repository's schedules after 60 quiet days. Enabling a workflow again, as its page's
+      # button does, needs no commit, so main can stay closed to direct pushes. Every workflow with a schedule is here.
+      - name: Keep the schedules on
         run: |
-          if [ "$(date -u +%d)" = "01" ]; then
-            mkdir -p ops
-            date -u +%Y-%m-%d > ops/brainshelf-keepalive.txt
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add ops/brainshelf-keepalive.txt
-            # Rebase first: main may have moved since checkout.
-            git diff --cached --quiet || { git commit -m "chore: monthly keepalive" && git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; }
-          fi
+          for workflow in brainshelf-generate.yml web-pages.yml; do
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/$workflow/enable"
+          done
+        env:
+          GH_TOKEN: ${{ github.token }}
