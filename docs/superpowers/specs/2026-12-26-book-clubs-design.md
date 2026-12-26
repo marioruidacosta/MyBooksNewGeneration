@@ -1,6 +1,6 @@
 # Book clubs
 
-Status: agreed in conversation with the owner on 2026-12-26; this document awaits the owner's approval.
+Status: approved by the owner on 2026-12-26.
 Android and the website behave and look the same; iPhone gets clubs through the website.
 
 Points marked **(my call)** were not discussed with the owner. They are here to be checked.
