@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Edit
@@ -34,6 +35,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -47,8 +49,11 @@ import com.mcosta.mybooks.physical.FoundBook
 import com.mcosta.mybooks.physical.MAX_BOOKCASE_NAME
 import com.mcosta.mybooks.physical.findInHome
 import com.mcosta.mybooks.physical.onShelf
+import com.mcosta.mybooks.physical.placedBooks
 import com.mcosta.mybooks.physical.shelfIds
+import com.mcosta.mybooks.physical.sunburst
 import com.mcosta.mybooks.ui.library.lentText
+import kotlinx.coroutines.launch
 
 internal fun countText(count: Int, one: String, many: String) = if (count == 1) "1 $one" else "$count $many"
 
@@ -69,6 +74,9 @@ internal fun PhysicalMessages(state: PhysicalState, viewModel: PhysicalLibraryVi
     }
 }
 
+/** The drawing's place in the list: under the search and the switch between the views. */
+private const val DRAWING_ITEM = 2
+
 /** Your home: rooms, each with its bookcases, and a search that says where a book is. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +94,17 @@ fun PhysicalLibraryScreen(
     var query by rememberSaveable { mutableStateOf("") }
     val found = state.books.findInHome(state.bookcases, query)
     PhysicalMessages(state, viewModel, snackbar)
+    val spot = viewModel.spot
+    val placed = remember(state.books, state.bookcases) { state.books.placedBooks(state.bookcases) }
+    val view = if (placed.isEmpty()) LibraryView.CASES else spot.view
+    if (view == LibraryView.NETWORK) KeepNetwork(placed, spot.network)
+    val root = if (view == LibraryView.SUNBURST) remember(placed, spot.sunburst.by) { sunburst(placed, spot.sunburst.by) } else null
+    val list = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // A circle or slice picked far down the list: its drawing and heading are above.
+    val showDrawing: () -> Unit = {
+        if (list.firstVisibleItemIndex > DRAWING_ITEM) scope.launch { list.scrollToItem(DRAWING_ITEM) }
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -94,7 +113,10 @@ fun PhysicalLibraryScreen(
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(
+            Modifier.padding(padding).fillMaxSize().padding(horizontal = 16.dp), state = list,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             if (state.books.isNotEmpty()) {
                 item(key = "find") {
                     OutlinedTextField(
@@ -109,6 +131,19 @@ fun PhysicalLibraryScreen(
                     item { Text("No books match your search.", Modifier.padding(vertical = 8.dp), style = MaterialTheme.typography.bodyMedium) }
                 }
                 items(found, key = { "found:${it.book.id}" }) { result -> FoundRow(result) { onOpenBook(result.book.id) } }
+                return@LazyColumn
+            }
+            if (placed.isNotEmpty()) {
+                item(key = "views") {
+                    Segments(LibraryView.entries, view, { it.label }, { spot.view = it }, Modifier.fillMaxWidth())
+                }
+            }
+            if (view == LibraryView.NETWORK) {
+                networkView(spot.network, placed.size, onSelect = { spot.network.selected = it; showDrawing() }, onOpenBook = onOpenBook)
+                return@LazyColumn
+            }
+            if (root != null) {
+                sunburstView(root, spot.sunburst, placed.any { it.book.tags.size > 1 }, onPicked = showDrawing, onOpenBook = onOpenBook)
                 return@LazyColumn
             }
             if (state.bookcases.isEmpty()) {

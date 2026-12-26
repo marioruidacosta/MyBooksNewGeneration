@@ -3,6 +3,9 @@ import { Dialog } from '../community/ui'
 import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { BookcaseDrawing } from './BookcaseDrawing'
+import { NetworkView, SunburstView } from './LibraryViews'
+import { placedBooks } from './libraryMap'
+import { newSpot, type LibraryView, type MapSpot } from './mapSpot'
 import { byRoom, findInHome, MAX_BOOKCASE_NAME, onShelf, ordinal, shelfIds, withoutPlace, type Bookcase, type FoundBook } from './model'
 import { useBookcases } from './useBookcases'
 
@@ -63,6 +66,14 @@ function FoundRow({ found, onOpen }: { found: FoundBook; onOpen: () => void }) {
 
 /** The search to show again when coming back from a book opened from its results; any other visit starts empty. */
 const searchToReturnTo = new WeakMap<LibraryStore, string>()
+/** The drawing to show again when coming back from a book opened from it; any other visit starts with the bookcases. */
+const spotToReturnTo = new WeakMap<LibraryStore, MapSpot>()
+
+const VIEWS: { id: LibraryView; label: string }[] = [
+  { id: 'cases', label: 'Bookcases' },
+  { id: 'network', label: 'Network' },
+  { id: 'sunburst', label: 'Sunburst' },
+]
 
 /** Your home: rooms, each with its bookcases, and a search that says where a book is. */
 export function PhysicalLibraryPage({
@@ -81,7 +92,16 @@ export function PhysicalLibraryPage({
   const [query, setQuery] = useState(() => searchToReturnTo.get(store) ?? '')
   useEffect(() => {
     searchToReturnTo.delete(store)
+    spotToReturnTo.delete(store)
   }, [store])
+  const [spot] = useState(() => spotToReturnTo.get(store) ?? newSpot())
+  const [chosen, setChosen] = useState(spot.view)
+  const placed = placedBooks(books, bookcases)
+  const view = placed.length > 0 ? chosen : 'cases'
+  const openFromDrawing = (id: string) => {
+    spotToReturnTo.set(store, spot)
+    onOpenBook(id)
+  }
   const searchId = useId()
   const searching = query.trim() !== ''
   const found = findInHome(books, bookcases, query)
@@ -109,10 +129,31 @@ export function PhysicalLibraryPage({
           ))}
         </ul>
       )}
+      {!searching && placed.length > 0 && (
+        <div className="shelf-views">
+          <div className="view-switch" role="group" aria-label="View">
+            {VIEWS.map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                aria-pressed={view === v.id}
+                onClick={() => {
+                  spot.view = v.id
+                  setChosen(v.id)
+                }}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      {!searching && view === 'network' && <NetworkView placed={placed} spot={spot} onOpenBook={openFromDrawing} />}
+      {!searching && view === 'sunburst' && <SunburstView placed={placed} spot={spot} onOpenBook={openFromDrawing} />}
       {!searching && bookcases.length === 0 && (
         <p className="physical-lead">Recreate the bookcases in your home, then record which shelf each book is on.</p>
       )}
-      {!searching && byRoom(bookcases).map(([room, cases]) => (
+      {!searching && view === 'cases' && byRoom(bookcases).map(([room, cases]) => (
         <section key={room} className="physical-room">
           <div className="physical-room__head">
             <h2>{room}</h2>
@@ -123,7 +164,7 @@ export function PhysicalLibraryPage({
           </ul>
         </section>
       ))}
-      {!searching && waiting > 0 && (
+      {!searching && view === 'cases' && waiting > 0 && (
         <button type="button" className="bookcase-row bookcase-row--waiting" onClick={onOpenUnplaced}>
           <span className="bookcase-row__text">
             <strong>{counted(waiting, 'book without a place', 'books without a place')}</strong>
@@ -131,7 +172,7 @@ export function PhysicalLibraryPage({
           </span>
         </button>
       )}
-      {!searching && <button type="button" className="primary physical-add" onClick={onAdd}>Add a bookcase</button>}
+      {!searching && view === 'cases' && <button type="button" className="primary physical-add" onClick={onAdd}>Add a bookcase</button>}
       {renaming !== null && (
         <RenameRoom
           room={renaming}

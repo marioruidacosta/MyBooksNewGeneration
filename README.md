@@ -38,8 +38,9 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
 - **Physical library** (More → Physical library, also on the website): draw the real bookcases in your
   home, room by room, with columns that can have different numbers of shelves, and put each paper book
   on a shelf, optionally in left-to-right order. Pick books from your library on all three; on Android
-  you can also scan their barcodes. A book's page shows where it is. Bookcases and places sync between
-  your devices and are never shared.
+  you can also scan their barcodes. A book's page shows where it is. The same shelves can also be seen as
+  a **Network** (books linked by author and tag) or a **Sunburst** (rings by place or by tag). Bookcases and
+  places sync between your devices and are never shared.
 - **New books in Portugal**: what was published each month (from the National Library's legal
   deposit records), by genre, for the current month and the six before it. Add a book to your library, or
   open it at Bertrand, Almedina, Wook or Fnac. Built nightly by a GitHub Actions job; see
