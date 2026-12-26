@@ -61,9 +61,21 @@ android {
             resValue("string", "app_name", "Libravio NG")
         }
         release {
-            isMinifyEnabled = false
+            // Leaves out the code and resources nothing uses, and optimises the rest (R8).
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = release
             resValue("string", "app_name", "Libravio")
+        }
+        // The release build as a second app, "Libravio Test", to try on a phone beside the real one: what R8 breaks shows
+        // only there. Signed with this computer's debug key; never published.
+        create("trial") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".trial"
+            signingConfig = signingConfigs.getByName("debug")
+            resValue("string", "app_name", "Libravio Test")
         }
     }
     compileOptions {

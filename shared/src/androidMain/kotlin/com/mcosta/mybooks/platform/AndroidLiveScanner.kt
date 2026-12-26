@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
@@ -92,8 +93,15 @@ class AndroidLiveScanner : LiveScanner {
         val owner = LocalLifecycleOwner.current
         val read by rememberUpdatedState(onRead)
         val ready by rememberUpdatedState(onReady)
-        val preview = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER } }
-        Box(modifier) {
+        val preview = remember {
+            PreviewView(context).apply {
+                scaleType = PreviewView.ScaleType.FILL_CENTER
+                // The picture is taller than its box. The default mode draws it outside the layout, where nothing can crop
+                // it, over the tabs and the list; this one is drawn with the screen, so the box below crops it.
+                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+            }
+        }
+        Box(modifier.clipToBounds()) {
             AndroidView(factory = { preview }, modifier = Modifier.fillMaxSize())
             FrameOverlay(frame, Modifier.fillMaxSize())
         }
