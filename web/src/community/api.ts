@@ -56,11 +56,12 @@ function toError(e: unknown): CommunityError {
 }
 
 /** [text] without half an emoji (from a cut at a length limit), which the server would refuse. */
-function wellFormed(text: string): string {
+export function wellFormed(text: string): string {
   return text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g, (m) => (m.length === 2 ? m : ''))
 }
 
-async function run<T>(call: () => PromiseLike<{ data: T; error: DbError | null }>): Promise<T> {
+/** One server call; whatever goes wrong becomes a [CommunityError]. */
+export async function run<T>(call: () => PromiseLike<{ data: T; error: DbError | null }>): Promise<T> {
   let result: { data: T; error: DbError | null }
   try {
     result = await call()
@@ -82,7 +83,7 @@ type ProfileRow = {
   share_activity?: boolean
 }
 
-type PersonFields = { username: string; display_name: string; avatar_path?: string | null }
+export type PersonFields = { username: string; display_name: string; avatar_path?: string | null }
 
 type FeedRow = PersonFields & {
   id: number
@@ -128,18 +129,28 @@ export function relationshipFrom(rows: FriendshipRow[], me: string, other: strin
   return row.requester === me ? 'sent' : 'received'
 }
 
-/** The community on the server, the same calls the phone makes (`SupabaseSocial.kt`). */
-export function createCommunityApi(client: SupabaseClient, me: string) {
-  const avatarUrl = (path: string | null | undefined): string | null =>
-    path ? client.storage.from('avatars').getPublicUrl(path).data.publicUrl : null
-
-  const person = (id: string, row: PersonFields & { visibility?: string }): Person => ({
+/** Reads a person as the server sends one, their photo as a link. */
+export function personFrom(client: SupabaseClient) {
+  return (id: string, row: PersonFields & { visibility?: string }): Person => ({
     id,
     username: row.username,
     displayName: row.display_name,
-    avatarUrl: avatarUrl(row.avatar_path),
+    avatarUrl: row.avatar_path ? client.storage.from('avatars').getPublicUrl(row.avatar_path).data.publicUrl : null,
     visibility: row.visibility === 'public' ? 'public' : 'friends',
   })
+}
+
+/** A book as the server takes one. */
+export function bookArg(book: FeedBook) {
+  return {
+    isbn: book.isbn, title: wellFormed(book.title), authors: wellFormed(book.authors), cover_url: book.coverUrl,
+    pages: book.pages, blurb: book.blurb === null ? null : wellFormed(book.blurb),
+  }
+}
+
+/** The community on the server, the same calls the phone makes (`SupabaseSocial.kt`). */
+export function createCommunityApi(client: SupabaseClient, me: string) {
+  const person = personFrom(client)
 
   const profile = (row: ProfileRow): Profile => ({
     ...person(row.id, row),
@@ -511,11 +522,7 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
 
     /** How many of [recipients] got it: those who already had this book from you don't. */
     async suggestBook(book: FeedBook, recipients: string[], note: string): Promise<number> {
-      const p_book = {
-        isbn: book.isbn, title: wellFormed(book.title), authors: wellFormed(book.authors), cover_url: book.coverUrl,
-        pages: book.pages, blurb: book.blurb === null ? null : wellFormed(book.blurb),
-      }
-      return (await run(() => client.rpc('suggest_book', { p_book, p_recipients: recipients, p_note: wellFormed(note).trim() }))) as number
+      return (await run(() => client.rpc('suggest_book', { p_book: bookArg(book), p_recipients: recipients, p_note: wellFormed(note).trim() }))) as number
     },
 
     /** What friends suggested to the signed-in person and is still open, newest first. */
