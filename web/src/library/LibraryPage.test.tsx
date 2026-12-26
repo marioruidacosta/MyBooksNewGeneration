@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rowKey, SyncError, type SyncApi } from '../sync/api'
@@ -1244,4 +1244,73 @@ describe('LibraryPage', () => {
     expect(button).toHaveTextContent('26%')
     expect(button.querySelector('svg')).not.toBeNull()
   }, T)
+
+  describe('with a long library', () => {
+    // The end of the list, as the browser would report it when it comes near.
+    let near: (() => void) | undefined
+    beforeEach(() => {
+      near = undefined
+      vi.stubGlobal('IntersectionObserver', class {
+        constructor(private readonly tell: (entries: { isIntersecting: boolean }[]) => void) {}
+        observe() { near = () => this.tell([{ isIntersecting: true }]) }
+        disconnect() { near = undefined }
+      })
+      window.history.replaceState({ __TSR_key: 'here' }, '')
+    })
+    afterEach(() => {
+      vi.unstubAllGlobals()
+      window.history.replaceState(null, '')
+    })
+    const reachTheEnd = () => act(() => near?.())
+    const many = () => open(Array.from({ length: 150 }, (_, i) => book(String(i), { title: `Book ${String(i).padStart(3, '0')}`, dateAdded: 1000 - i })))
+
+    it('drawsTheFirstBooksAndMoreAsTheEndComesNear', async () => {
+      const store = await many()
+      show(store)
+      expect(quickTitles()).toHaveLength(60)
+      expect(quickTitles()[0]).toBe('Book 000')
+      reachTheEnd()
+      expect(quickTitles()).toHaveLength(120)
+      reachTheEnd()
+      expect(quickTitles()).toHaveLength(150)
+      expect(near).toBeUndefined()
+    }, T)
+
+    it('coversAreDrawnTheSameWay', async () => {
+      window.localStorage.setItem(VIEW_STORAGE_KEY, 'covers')
+      show(await many())
+      expect(document.querySelectorAll('.cover-card')).toHaveLength(60)
+      reachTheEnd()
+      expect(document.querySelectorAll('.cover-card')).toHaveLength(120)
+    }, T)
+
+    it('everyBookCountsDrawnOrNot', async () => {
+      show(await many())
+      expect(screen.getByRole('table')).toHaveAttribute('aria-rowcount', '151')
+      fireEvent.click(screen.getByRole('checkbox', { name: 'Select all shown' }))
+      expect(screen.getByText('150 selected')).toBeInTheDocument()
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Book 149' } })
+      expect(quickTitles()).toEqual(['Book 149'])
+    }, T)
+
+    it('aNewSearchStartsShortAgain', async () => {
+      show(await many())
+      reachTheEnd()
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Book' } })
+      expect(quickTitles()).toHaveLength(60)
+    }, T)
+
+    it('backFromABookHasTheRowsItHad', async () => {
+      const { unmount, again } = show(await many())
+      reachTheEnd()
+      unmount()
+      const back = again()
+      expect(quickTitles()).toHaveLength(120)
+      back.unmount()
+      // Opened anew, from the menu.
+      window.history.replaceState({ __TSR_key: 'elsewhere' }, '')
+      again()
+      expect(quickTitles()).toHaveLength(60)
+    }, T)
+  })
 })

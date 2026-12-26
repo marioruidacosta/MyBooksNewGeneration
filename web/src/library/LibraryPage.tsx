@@ -27,6 +27,7 @@ import {
 import type { ChallengeFocus } from '../year/activityCards'
 import { loadKept, saveKept } from './keptFilters'
 import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
+import { useShownRows } from './shownRows'
 
 function loadVisibility(): VisibilityState {
   try {
@@ -251,6 +252,8 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
   }
 
   const rows = table.getRowModel().rows
+  const { shown, end } = useShownRows(JSON.stringify([view, filters, sorting]), rows.length)
+  const drawn = rows.slice(0, shown)
   // Newest first until a column is chosen; a sort made in the table that the covers don't offer shows as "Table order".
   const coverSort =
     sorting.length === 0
@@ -408,11 +411,11 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
 
       {view === 'table' && selected.length > 0 && <BulkBar count={selected.length} tags={tags} actions={bulk} />}
 
-      {view === 'covers' && <CoverGrid books={rows.map((r) => r.original)} onOpen={onOpen} />}
+      {view === 'covers' && <CoverGrid books={drawn.map((r) => r.original)} onOpen={onOpen} />}
 
       <div className="table-wrap">
         {view === 'table' && (
-        <table className="library-table">
+        <table className="library-table" aria-rowcount={rows.length + 1}>
           <thead>
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id}>
@@ -439,7 +442,7 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
             ))}
           </thead>
           <tbody>
-            {rows.map((row) => (
+            {drawn.map((row) => (
               <tr key={row.id} data-selected={row.getIsSelected() || undefined}>
                 {row.getVisibleCells().map((cell) => (
                   <td key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</td>
@@ -460,6 +463,7 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
           </p>
         )}
       </div>
+      <div ref={end} aria-hidden="true" />
     </main>
   )
 }
