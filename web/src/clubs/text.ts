@@ -86,3 +86,7 @@ export function clubMessage(e: unknown, doing: 'open' | 'join' | 'start' | 'invi
   }
   return communityMessage(kind === 'offline' ? e : null)
 }
+
+export const membersText = (members: number): string => (members === 1 ? '1 member' : `${members} members`)
+
+export const removeText = (name: string): string => `${name} stops seeing the club, and members stop seeing their progress.`

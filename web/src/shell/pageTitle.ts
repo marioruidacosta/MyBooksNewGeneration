@@ -22,6 +22,6 @@ const PAGES: Record<string, string> = {
 /** The browser tab's title for [pathname]: "Stoner · Libravio" on a book's page ([titleOf] gives a book's title). */
 export function pageTitle(pathname: string, titleOf: (bookId: string) => string | undefined): string {
   const [, page = '', id = ''] = pathname.split('/')
-  const name = page === 'book' ? titleOf(id) : PAGES[page]
+  const name = page === 'book' ? titleOf(id) : page === 'community' && id === 'club' ? 'Book club' : PAGES[page]
   return name ? `${name} · ${APP_NAME}` : APP_NAME
 }

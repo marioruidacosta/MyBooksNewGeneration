@@ -110,6 +110,7 @@ const nav: CommunityNav = {
   openPeople: vi.fn(),
   openAccount: vi.fn(),
   openFeed: vi.fn(),
+  openClub: vi.fn(),
   openBrainshelf: vi.fn(),
   back: vi.fn(),
 }
