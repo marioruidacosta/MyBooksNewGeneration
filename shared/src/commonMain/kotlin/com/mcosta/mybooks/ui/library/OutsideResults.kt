@@ -66,7 +66,7 @@ fun OutsideResults(
         if (state.invalidIsbn) {
             item {
                 Text(
-                    "Not a valid ISBN — check the digits",
+                    "Not a valid ISBN. Check the digits.",
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,

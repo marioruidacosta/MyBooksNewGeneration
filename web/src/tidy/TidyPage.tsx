@@ -108,7 +108,7 @@ export function TidyPage({ store, owner, storage, lookup = defaultLookup, shrink
       await uploadCover(owner, b.id, await shrink(file), store, storage)
       setMessage(`Cover added to ${b.title}.`)
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'The cover could not be uploaded.')
+      setError(e instanceof Error && e.message ? e.message : "The cover couldn't be uploaded. Try again.")
     } finally {
       setBusy(null)
     }
@@ -131,7 +131,7 @@ export function TidyPage({ store, owner, storage, lookup = defaultLookup, shrink
         undos.push(r.undo)
       }
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'The books could not be merged.')
+      setError(e instanceof Error && e.message ? e.message : "The books couldn't be merged. Try again.")
     } finally {
       setBusy(null)
       // Merges that went through can still be undone, even when a later one failed.
@@ -139,7 +139,7 @@ export function TidyPage({ store, owner, storage, lookup = defaultLookup, shrink
         const title = store.book(keepId)?.title ?? 'the book'
         toast.show(
           `Merged into ${title}.` +
-            (coverKept ? " The other book's cover photo could not be used, so the book keeps its own cover." : ''),
+            (coverKept ? " The other book's cover photo couldn't be used, so the book keeps its own cover." : ''),
           // Newest first, so the kept book ends as it was before the first merge.
           { label: 'Undo', run: () => undos.reverse().forEach((u) => u()) },
         )

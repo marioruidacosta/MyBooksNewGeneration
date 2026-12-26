@@ -7,6 +7,7 @@ import com.mcosta.mybooks.MainDispatcherTest
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.ChallengeRepository
 import com.mcosta.mybooks.data.FakeBookDao
+import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.FakeChallengeDao
 import com.mcosta.mybooks.data.backup.BackupSerializer
 import com.mcosta.mybooks.data.lookup.BookLookupService
@@ -56,6 +57,29 @@ class ReadingActivityViewModelTest : MainDispatcherTest() {
         assertEquals(listOf(YearChallenge(ChallengeProgress(2027, 40, 0), Pace.Upcoming)), s.others)
         assertEquals(listOf(ArchivedChallenge.Year(YearChallenge(ChallengeProgress(2025, 1, 1), Pace.Complete))), s.archived)
         assertEquals(1, s.withoutDate)
+    }
+
+    @Test
+    fun aRemovedChallengeComesBackWithUndo() = runTest {
+        val values = mutableMapOf<String, String>()
+        val prefs = object : Preferences {
+            override fun get(key: String) = values[key]
+            override fun set(key: String, value: String) { values[key] = value }
+        }
+        val dates = DatedChallenges(prefs, { values.keys }, {})
+        val winter = DatedChallenge("c1", "Winter", 5, LocalDate.parse("2026-12-01"), LocalDate.parse("2027-02-28"))
+        dates.save(winter)
+        challenges.setGoal(2025, 10)
+        val vm = ReadingActivityViewModel(repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, dated = dates)
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        vm.removeGoal(2025)
+        vm.removeDated("c1")
+        assertEquals(emptyList(), challenges.all())
+        assertEquals(emptyList(), vm.state.value.dated)
+        vm.restoreGoal(2025, 10)
+        vm.restoreDated(winter)
+        assertEquals(listOf(Challenge(2025, 10)), challenges.all())
+        assertEquals(listOf(winter), vm.state.value.dated.map { it.challenge })
     }
 
     @Test

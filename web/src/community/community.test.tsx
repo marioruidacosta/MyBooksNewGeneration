@@ -851,7 +851,7 @@ describe('book suggestions', () => {
     })
     show(api, <CommunityPage />)
     await user.click(await screen.findByRole('button', { name: 'Dismiss Stoner' }))
-    await waitFor(() => expect(toast.show).toHaveBeenCalledWith("Couldn't dismiss the suggestion"))
+    await waitFor(() => expect(toast.show).toHaveBeenCalledWith("Couldn't dismiss the suggestion. Try again."))
     expect(screen.getByRole('heading', { name: 'Suggested to you' })).toBeInTheDocument()
   })
 

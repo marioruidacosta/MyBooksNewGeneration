@@ -50,7 +50,7 @@ export function FirstLineScreen(props: PuzzleScreenProps<'first_line'>) {
               onChange={(e) => s.setQuery(e.target.value)}
             />
           </div>
-          {s.query.trim() !== '' && s.results.length === 0 && <p>No matching book</p>}
+          {s.query.trim() !== '' && s.results.length === 0 && <p>No matching book. Check the spelling, or try the author.</p>}
           <ul className="plain-list book-results">
             {s.results.map((book) => (
               <li key={book.id}>

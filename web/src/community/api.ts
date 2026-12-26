@@ -32,7 +32,7 @@ export function communityMessage(e: unknown): string {
     case 'sharing_off':
       return 'Turn on sharing your activity to publish'
     default:
-      return 'Something went wrong. Please try again.'
+      return 'Something went wrong. Try again.'
   }
 }
 

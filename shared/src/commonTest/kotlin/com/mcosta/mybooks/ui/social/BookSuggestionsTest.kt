@@ -434,7 +434,7 @@ class BookSuggestionsTest : MainDispatcherTest() {
         vm.dismissSuggestion(inbox.items.value.single())
         advanceUntilIdle()
         assertEquals(1, inbox.items.value.size)
-        assertEquals("Couldn't dismiss the suggestion", vm.state.value.message)
+        assertEquals("Couldn't dismiss the suggestion. Try again.", vm.state.value.message)
     }
 
     @Test

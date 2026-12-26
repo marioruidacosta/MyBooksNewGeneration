@@ -6,6 +6,7 @@ import com.mcosta.mybooks.data.FakeBookmarkDao
 import com.mcosta.mybooks.data.FakeEbookDao
 import com.mcosta.mybooks.data.covers.CoverSuggestion
 import com.mcosta.mybooks.data.covers.CoverSuggestions
+import com.mcosta.mybooks.data.db.BookmarkEntity
 import com.mcosta.mybooks.data.db.EbookEntity
 import com.mcosta.mybooks.data.ebooks.EbookFiles
 import com.mcosta.mybooks.data.ebooks.EbookRepository
@@ -203,13 +204,34 @@ class BookDetailViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun deleteRemovesBook() = runTest {
+    fun deleteClosesThePageAndHidesTheBookUntilUndoIsOver() = runTest {
         val id = newBook()
         val (vm, _) = inStore(id)
-        vm.delete()
+        assertEquals(true, vm.delete())
+        assertEquals(false, vm.delete(), "a second tap offers no second Undo")
         advanceUntilIdle()
         assertTrue(vm.deleted.value)
+        assertEquals(emptyList(), repo.observeBooks(null, "").first())
+        // Undo: back as it was.
+        repo.unhide(id)
+        assertEquals(listOf(id), repo.observeBooks(null, "").first().map { it.id })
+        // Undo over: gone.
+        repo.hide(id)
+        repo.delete(id)
         assertNull(dao.getById(id))
+    }
+
+    @Test
+    fun onlyABookWithAnEbookOrBookmarksAsksBeforeItGoes() = runTest {
+        val books = BookRepository(dao, object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        }, ebooks = ebookDao, bookmarks = marks)
+        val plain = newBook()
+        assertEquals(false, books.hasReadingData(plain))
+        marks.insert(BookmarkEntity(bookId = plain, position = "1", label = "p. 1", dateAdded = 1))
+        assertEquals(true, books.hasReadingData(plain))
+        val ebook = (books.save(Book(title = "Maias", medium = BookMedium.EBOOK)) as SaveResult.Saved).id
+        assertEquals(true, books.hasReadingData(ebook))
     }
 
     @Test
@@ -218,6 +240,7 @@ class BookDetailViewModelTest : MainDispatcherTest() {
         val (vm, store) = inStore(id, saveScope = this)
         vm.editNotes("x")
         vm.delete()
+        repo.delete(id)
         store.clear()
         advanceUntilIdle()
         assertNull(dao.getById(id))
@@ -342,6 +365,7 @@ class BookDetailViewModelTest : MainDispatcherTest() {
     }
 
     private val ebookDao = FakeEbookDao()
+    private val marks = FakeBookmarkDao()
 
     private fun TestScope.withEbooks(id: Long): BookDetailViewModel {
         val files = EbookFiles(FakeFileSystem(), "/ebooks".toPath(), io = kotlinx.coroutines.Dispatchers.Unconfined)

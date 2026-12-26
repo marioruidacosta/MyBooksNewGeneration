@@ -234,6 +234,10 @@ button:disabled { opacity: 0.45; cursor: default; }
 .save-badge--offline, .save-badge--rejected { color: var(--error); }
 
 /* The reading owl above an empty screen's words. */
+.first-books { text-align: center; padding: 1.5rem 0 2rem; }
+.first-books h2 { margin: 0 0 0.5rem; }
+.first-books p { max-width: 32rem; margin: 0 auto 1rem; color: var(--ink-soft); }
+.first-books__ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 .mascot { display: block; width: 6rem; height: 6rem; margin: 0.5rem auto 0.75rem; }
 
 /* ---------- Sign in ---------- */

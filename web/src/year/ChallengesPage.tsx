@@ -1,5 +1,6 @@
 import { useMemo, useState, useSyncExternalStore, type FormEvent } from 'react'
 import { Dialog } from '../community/ui'
+import { useToast } from '../ui/toastContext'
 import { OwlPicture } from '../brand/OwlPicture'
 import { CoverImage } from '../covers/CoverImage'
 import type { LibraryStore } from '../sync/store'
@@ -192,6 +193,7 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
     () => (JSON.parse(goalsText) as { year: number; goal: number }[]).filter((g) => g.goal > 0),
     [goalsText],
   )
+  const toast = useToast()
   const [editing, setEditing] = useState<Editing | null>(null)
   // A challenge between dates being made (null) or edited; undefined when none is.
   const [editingDates, setEditingDates] = useState<DatedChallenge | null | undefined>(undefined)
@@ -405,8 +407,10 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
           challenge={editingDates}
           onSave={(fields) => saveDated(editingDates?.id ?? crypto.randomUUID(), fields)}
           onRemove={editingDates ? () => {
-            store.setPref(CHALLENGE_PREFIX + editingDates.id, null)
+            const gone = editingDates
+            store.setPref(CHALLENGE_PREFIX + gone.id, null)
             setEditingDates(undefined)
+            toast.show('Challenge removed', { label: 'Undo', run: () => saveDated(gone.id, gone) }, { focus: true })
           } : null}
           onYear={editingDates === null ? () => {
             setEditingDates(undefined)
@@ -423,8 +427,10 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
           thisYear={thisYear}
           onSave={save}
           onRemove={editing.goal !== null ? () => {
-            store.remove('challenges', String(editing.year))
+            const { year, goal } = editing
+            store.remove('challenges', String(year))
             setEditing(null)
+            toast.show('Challenge removed', { label: 'Undo', run: () => save(year, goal ?? 0) }, { focus: true })
           } : null}
           onDates={() => {
             setEditing(null)

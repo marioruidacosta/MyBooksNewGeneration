@@ -243,7 +243,7 @@ fun LibraryScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (query.isBlank()) OwlMascot()
-                        Text(if (query.isBlank()) "No books here yet" else "No books match", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (query.isBlank()) "No books here yet. Add one on Home, with the + button." else "No books match", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             } else SyncRefreshBox(onRefresh, Modifier.fillMaxSize()) {

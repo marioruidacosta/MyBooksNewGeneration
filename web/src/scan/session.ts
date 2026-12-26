@@ -76,9 +76,11 @@ export class ScanSession {
     return () => this.listeners.delete(fn)
   }
 
-  /** A scanned ISBN (13 digits); one already listed this time is not looked up again (false). */
+  /** A scanned ISBN (13 digits); one already listed this time is not looked up again (false), unless it was left out. */
   async scanned(isbn: string): Promise<boolean> {
-    if (this.has(isbn)) return false
+    const before = this.item(isbn)?.result
+    if (before !== undefined && before !== 'skipped' && before !== 'undone') return false
+    this.list = this.list.filter((i) => i.isbn !== isbn)
     this.push(isbn)
     await this.resolve(isbn)
     return true
@@ -193,10 +195,6 @@ export class ScanSession {
 
   private item(isbn: string) {
     return this.list.find((i) => i.isbn === isbn)
-  }
-
-  private has(isbn: string): boolean {
-    return this.item(isbn) !== undefined
   }
 
   private owned(isbn: string): Book | undefined {

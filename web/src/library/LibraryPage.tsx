@@ -92,10 +92,13 @@ export type LibraryPageProps = {
   today?: Date
   /** The quote of the day beside the reading activity: in a browser tab, not in the installed app. */
   quote?: boolean
+  /** The scan page and the import page, offered while the library is empty. */
+  onScan?: () => void
+  onImport?: () => void
 }
 
 /** Every book in a table: sort, search, filter, choose several and change them together. */
-export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quote = false }: LibraryPageProps) {
+export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quote = false, onScan, onImport }: LibraryPageProps) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const firstVisitOffline = useSyncExternalStore(store.subscribe, () => store.firstVisitOffline)
   // Newest first until a column is chosen.
@@ -452,14 +455,23 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
           </tbody>
         </table>
         )}
-        {rows.length === 0 && books.length === 0 && !firstVisitOffline && <Mascot />}
-        {rows.length === 0 && (
+        {rows.length === 0 && books.length === 0 && !firstVisitOffline && (
+          <section className="first-books" aria-labelledby="first-books">
+            <Mascot />
+            <h2 id="first-books">Add your first books</h2>
+            <p>Scan their barcodes, import your library from Goodreads or a backup, or search by title or author.</p>
+            <div className="first-books__ways">
+              <button type="button" className="primary" onClick={onScan}>Scan</button>
+              <button type="button" onClick={onImport}>Import</button>
+              <button type="button" onClick={onAdd}>Search</button>
+            </div>
+          </section>
+        )}
+        {rows.length === 0 && (books.length > 0 || firstVisitOffline) && (
           <p className="empty">
             {books.length > 0
               ? 'No book matches.'
-              : firstVisitOffline
-                ? "You're offline. Your library will appear once you're connected."
-                : 'No books yet. Choose Add to put in your first one.'}
+              : "You're offline. Your library will appear once you're connected."}
           </p>
         )}
       </div>

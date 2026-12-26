@@ -34,7 +34,7 @@ function SuggestionCard({ suggestion, onReport }: { suggestion: BookSuggestion; 
   const dismiss = async () => {
     if (busy) return
     setBusy(true)
-    if (!(await inbox.close(suggestion.id))) toast.show("Couldn't dismiss the suggestion")
+    if (!(await inbox.close(suggestion.id))) toast.show("Couldn't dismiss the suggestion. Try again.")
     setBusy(false)
   }
 

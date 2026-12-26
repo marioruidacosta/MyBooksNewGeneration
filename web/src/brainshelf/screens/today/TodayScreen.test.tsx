@@ -52,7 +52,7 @@ describe('posting to Community', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Post to Community' }))
     expect(await screen.findByText('Turn on sharing your activity in Account to post.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Post to Community' }))
-    expect(await screen.findByText('Could not post your result. Try again.')).toBeInTheDocument()
+    expect(await screen.findByText("Couldn't post your result. Try again.")).toBeInTheDocument()
   })
 })
 

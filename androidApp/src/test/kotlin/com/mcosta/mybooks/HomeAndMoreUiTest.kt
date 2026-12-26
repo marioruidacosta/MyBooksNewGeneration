@@ -135,6 +135,31 @@ class HomeAndMoreUiTest {
     }
 
     @Test
+    fun anEmptyLibraryOffersToAddTheFirstBooks() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        val opened = mutableListOf<String>()
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(
+                        vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {},
+                        onScan = { opened += "scan" }, onOpenSearch = { opened += "search" }, onImport = { opened += "import" },
+                    )
+                }
+            }
+        }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+        compose.waitForIdle()
+        compose.onNodeWithText("Add your first books").assertExists()
+        compose.onNodeWithText("Nothing on the go. Pick your next book from To read.").assertDoesNotExist()
+        for (name in listOf("Scan", "Import", "Search")) compose.onNodeWithText(name).performClick()
+        assertEquals(listOf("scan", "import", "search"), opened)
+    }
+
+    @Test
     fun homeSearchIconOpensSearchAndThereIsNoBot() {
         val repo = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound

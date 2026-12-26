@@ -118,7 +118,7 @@ fun FriendsScreen(
                 ) { }
                 1 -> LazyColumn(Modifier.fillMaxSize()) {
                     if (state.incoming.isEmpty() && state.outgoing.isEmpty()) {
-                        item { EmptyText("No requests") }
+                        item { EmptyText("No requests. To send one, tap Find people.") }
                     }
                     if (state.incoming.isNotEmpty()) item { SectionTitle("Asking to be your friend") }
                     items(state.incoming, key = { "in-" + it.id }) { person ->

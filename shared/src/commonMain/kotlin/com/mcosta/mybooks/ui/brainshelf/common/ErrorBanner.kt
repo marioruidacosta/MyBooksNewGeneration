@@ -17,7 +17,7 @@ import com.mcosta.mybooks.brainshelf.GameError
 fun GameError.userText(): String = when (this) {
     GameError.Network -> "No connection. Check your network and try again."
     GameError.NotGenerated -> "Today's puzzles are not ready yet. Try again in a minute."
-    GameError.AuthUnavailable -> "Could not sign you in right now. Try again in a moment."
+    GameError.AuthUnavailable -> "Couldn't sign you in right now. Try again in a moment."
     GameError.Unauthorized -> "Your session expired. Try again."
     GameError.FutureDay -> "That day has not started yet."
     GameError.Finished -> "This puzzle is already finished."

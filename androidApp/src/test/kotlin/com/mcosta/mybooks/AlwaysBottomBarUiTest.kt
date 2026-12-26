@@ -94,7 +94,7 @@ class AlwaysBottomBarUiTest {
     @Test
     fun aReadingChallengeKeepsTheBarAndHasNoBackArrow() {
         compose.setContent { App(container(), services, openRoute = Routes.READING_ACTIVITY) }
-        waitFor { shown("New books") && shown("Your reading activity") && !shown("Shelves") }
+        waitFor { shown("New books") && shown("Your reading activity") && !shown("Add your first books") }
         compose.onNodeWithText("Home").assertIsSelected()
         // As thin as the webapp's: 56 high, no taller Material bar.
         compose.onNodeWithTag(TAB_BAR_TAG).assertHeightIsEqualTo(56.dp)
@@ -102,7 +102,7 @@ class AlwaysBottomBarUiTest {
 
         // Its tab goes back to the tab's own screen.
         compose.onNodeWithText("Home").performClick()
-        waitFor { shown("Shelves") }
+        waitFor { shown("Add your first books") }
     }
 
     @Test

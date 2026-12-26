@@ -85,7 +85,7 @@ function PostToCommunity({ date }: { date: string }) {
         Post to Community
       </button>
       {post === 'sharing_off' && <p className="center small" role="status">Turn on sharing your activity in Account to post.</p>}
-      {post === 'failed' && <p className="center small" role="status">Could not post your result. Try again.</p>}
+      {post === 'failed' && <p className="center small" role="status">Couldn't post your result. Try again.</p>}
     </>
   )
 }
@@ -103,7 +103,7 @@ function ShareButton({ text }: { text: string }) {
       setNote('Copied to the clipboard')
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return
-      setNote('Could not share. Nothing was copied.')
+      setNote("Couldn't share, and nothing was copied. Try again.")
     }
   }
   return (

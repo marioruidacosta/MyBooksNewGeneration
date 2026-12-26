@@ -64,6 +64,15 @@ class HomeViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aLibraryWithNoBooksIsEmptyAndOneWithoutABookBeingReadIsNot() = runTest {
+        val vm = vm()
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        assertEquals(true, vm.state.value.empty)
+        repo.save(Book(title = "Dune", status = ReadingStatus.TO_READ))
+        assertEquals(false, vm.state.value.empty)
+    }
+
+    @Test
     fun thisYearsChallenge() = runTest {
         repo.save(Book(title = "A", status = ReadingStatus.READ, dateRead = day("2026-03-01")))
         repo.save(Book(title = "B", status = ReadingStatus.READ, dateRead = day("2025-12-31")))

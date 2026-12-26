@@ -162,7 +162,7 @@ class ReaderActivity : FragmentActivity(), ReaderActions {
         lifecycleScope.launch {
             val load = viewModel.load.first { it !is ReaderLoad.Loading }
             if (load !is ReaderLoad.Ready) return@launch fail((load as ReaderLoad.Failed).message)
-            val opened = open(load.file) ?: return@launch fail("Couldn't open this book")
+            val opened = open(load.file) ?: return@launch fail("Couldn't open this book. Go back, then try again or add its file again.")
             publication = opened
             show(opened, load.file, frame.id)
         }

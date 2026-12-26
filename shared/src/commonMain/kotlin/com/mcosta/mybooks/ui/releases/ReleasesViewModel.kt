@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlin.time.Instant
 
-internal const val LOAD_ERROR = "Couldn't load the new releases"
+internal const val LOAD_ERROR = "Couldn't load the new books in Portugal. Check your connection and try again."
 
 /** How the month's books are grouped on the main screen. */
 enum class ReleaseView(val label: String) { GENRE("Genre"), AUTHOR("Author"), PUBLISHER("Publisher") }

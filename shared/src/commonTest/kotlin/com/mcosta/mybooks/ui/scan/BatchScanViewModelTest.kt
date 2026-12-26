@@ -74,6 +74,25 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aBookSkippedOrUndoneIsOfferedAgainWhenScannedAgain() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.scanned(dune)
+        vm.skip(dune)
+        vm.scanned(emma)
+        assertTrue(vm.scanned(dune))
+        assertIs<ScanResult.Found>(result(vm, dune))
+        // Listed once, as the newest scan.
+        assertEquals(listOf(dune, emma), vm.state.value.items.map { it.isbn })
+        vm.confirm(dune)
+        vm.undo(dune)
+        assertIs<ScanResult.Undone>(result(vm, dune))
+        assertTrue(vm.scanned(dune))
+        assertIs<ScanResult.Found>(result(vm, dune))
+        // One still waiting for its answer is not looked up again.
+        assertEquals(false, vm.scanned(dune))
+    }
+
+    @Test
     fun eachScanIsAddedToTheChosenShelfNewestFirst() = runTest {
         val vm = BatchScanViewModel(repo)
         vm.scanned(dune)

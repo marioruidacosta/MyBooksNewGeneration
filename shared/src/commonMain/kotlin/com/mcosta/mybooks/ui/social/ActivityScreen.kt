@@ -216,7 +216,7 @@ private fun EmptyFeed(noFriends: Boolean, onFindPeople: () -> Unit, header: (@Co
                     Text("Add friends to see what they're reading.", style = MaterialTheme.typography.bodyLarge)
                     Button(onClick = onFindPeople) { Text("Find people") }
                 } else {
-                    Text("No activity yet", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("No activity yet. What your friends read will show here.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

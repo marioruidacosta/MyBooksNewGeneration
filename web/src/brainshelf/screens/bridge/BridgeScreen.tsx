@@ -82,7 +82,7 @@ export function BridgeScreen({ date, puzzle, apply, reload }: PuzzleScreenProps<
       } else if (verdict === 'unknown_word') {
         setMessage('Not in the word list')
       } else {
-        setMessage("Couldn't check that link — try again")
+        setMessage("Couldn't check that link. Try again.")
       }
     })
   }

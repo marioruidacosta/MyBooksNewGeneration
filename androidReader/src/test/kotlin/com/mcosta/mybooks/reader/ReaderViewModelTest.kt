@@ -75,7 +75,7 @@ class ReaderViewModelTest {
 
     @Test
     fun missingFileClosesWithMessage() {
-        assertEquals(ReaderLoad.Failed("Couldn't open this book"), vm(load = null).load.value)
+        assertEquals(ReaderLoad.Failed("Couldn't open this book. Go back, then try again or add its file again."), vm(load = null).load.value)
     }
 
     @Test

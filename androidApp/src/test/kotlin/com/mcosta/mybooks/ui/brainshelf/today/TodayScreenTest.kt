@@ -83,7 +83,7 @@ class TodayScreenTest {
         }
         play.publishFailure = IllegalStateException("boom")
         compose.onNodeWithText("Post to Community").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Could not post your result. Try again.")).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Couldn't post your result. Try again.")).fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun show(hasProfile: Boolean = true, play: FakePlay? = null, day: () -> DayView) {

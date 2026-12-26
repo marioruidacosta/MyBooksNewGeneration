@@ -70,6 +70,12 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.DoneOwl
 import com.mcosta.mybooks.ui.components.animatedProgress
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 
 /** Covers per row in the book grids. */
 private const val GRID_COLUMNS = 4
@@ -96,8 +102,18 @@ fun ReadingActivityScreen(
     var editing by remember { mutableStateOf<GoalEdit?>(null) }
     var editingDates by remember { mutableStateOf<DatedEdit?>(null) }
     var showArchived by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val removed = { restore: () -> Unit ->
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            if (snackbar.showSnackbar("Challenge removed", actionLabel = "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) restore()
+        }
+        Unit
+    }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
                 title = { Text("Your reading activity") },
@@ -208,7 +224,7 @@ fun ReadingActivityScreen(
             onSave = { name, goal, start, end ->
                 viewModel.saveDated(edit.challenge?.id, name, goal, start, end).also { if (it == null) editingDates = null }
             },
-            onRemove = edit.challenge?.let { c -> { viewModel.removeDated(c.id); editingDates = null } },
+            onRemove = edit.challenge?.let { c -> { viewModel.removeDated(c.id); editingDates = null; removed { viewModel.restoreDated(c) } } },
             onYear = if (edit.challenge == null) ({ editingDates = null; editing = GoalEdit(state.year + 1, null, isNew = true) }) else null,
             onDismiss = { editingDates = null },
         )
@@ -218,7 +234,9 @@ fun ReadingActivityScreen(
             edit = edit,
             onDates = { editing = null; editingDates = DatedEdit(null) },
             onSave = { year, goal -> viewModel.setGoal(year, goal).also { if (it == null) editing = null } },
-            onRemove = if (edit.goal != null) ({ viewModel.removeGoal(edit.year); editing = null }) else null,
+            onRemove = edit.goal?.let { goal ->
+                { viewModel.removeGoal(edit.year); editing = null; removed { viewModel.restoreGoal(edit.year, goal) } }
+            },
             onDismiss = { editing = null },
         )
     }

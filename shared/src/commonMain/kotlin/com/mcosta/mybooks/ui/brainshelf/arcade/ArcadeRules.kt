@@ -96,7 +96,7 @@ fun chipLabel(p: PuzzleView): String {
     val a = p.attempt
     return when (a.status) {
         Status.SOLVED -> "Solved"
-        Status.FAILED -> "Failed"
+        Status.FAILED -> "Not solved"
         Status.GAVE_UP -> "Gave up"
         Status.PLAYING -> {
             if (p is PuzzleView.BooksQuiz) {

@@ -153,7 +153,7 @@ private fun ColumnScope.Search(state: FirstLineUiState, viewModel: FirstLineView
         modifier = Modifier.fillMaxWidth(),
     )
     if (state.query.isNotBlank() && state.results.isEmpty()) {
-        Text("No matching book", style = MaterialTheme.typography.bodyMedium)
+        Text("No matching book. Check the spelling, or try the author.", style = MaterialTheme.typography.bodyMedium)
     }
     state.results.forEach { book ->
         Column(

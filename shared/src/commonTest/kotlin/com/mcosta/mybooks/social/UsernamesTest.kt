@@ -24,7 +24,7 @@ class UsernamesTest {
         assertEquals("That code is wrong or has expired", socialMessage(SocialException(SocialException.Kind.INVALID_CODE, "x")))
         assertEquals("That username is taken", socialMessage(SocialException(SocialException.Kind.USERNAME_TAKEN, "x")))
         assertEquals("This profile isn't available", socialMessage(SocialException(SocialException.Kind.NOT_AVAILABLE, "x")))
-        assertEquals("Something went wrong, please try again", socialMessage(SocialException(SocialException.Kind.OTHER, "x")))
-        assertEquals("Something went wrong, please try again", socialMessage(IllegalStateException("boom")))
+        assertEquals("Something went wrong. Try again.", socialMessage(SocialException(SocialException.Kind.OTHER, "x")))
+        assertEquals("Something went wrong. Try again.", socialMessage(IllegalStateException("boom")))
     }
 }

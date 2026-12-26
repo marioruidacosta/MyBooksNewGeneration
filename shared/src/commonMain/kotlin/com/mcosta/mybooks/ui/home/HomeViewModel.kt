@@ -50,6 +50,8 @@ data class HomeState(
     val tags: List<BookGroup> = emptyList(),
     /** Books lent to someone; null when every book is at home. */
     val lent: BookGroup? = null,
+    /** No book in the library yet: Home helps to add the first ones. */
+    val empty: Boolean = false,
 )
 
 /** The home screen: what's being read, this year's challenge, and a row per shelf. */
@@ -85,6 +87,7 @@ class HomeViewModel(
             cards = activityCards(date, current, others, withDates.map { datedProgress(books, it, date, timeZone) }),
             tags = pins.map { tag -> group(tag, books.filter { it.hasTag(tag) }) },
             lent = books.filter { it.lentTo != null }.takeIf { it.isNotEmpty() }?.let { group("Lent out", it) },
+            empty = books.isEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 

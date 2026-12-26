@@ -57,6 +57,9 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.update
 
 sealed interface SaveResult {
     data class Saved(val id: Long) : SaveResult
@@ -144,9 +147,21 @@ class BookRepository(
     /** The books with [status] (all for null) matching [query]: by title or author, or by ISBN when it is one. */
     fun observeBooks(status: ReadingStatus?, query: String): Flow<List<Book>> {
         val isbn = (isbnQuery(query) as? IsbnQuery.Valid)?.isbn13
-            ?: return dao.observe(status, searchPattern(query)).map { list -> list.map { it.toBook() } }
-        return dao.observeByIsbn(status, isbn).map { list -> list.map { it.toBook() } }
+        val found = if (isbn == null) dao.observe(status, searchPattern(query)) else dao.observeByIsbn(status, isbn)
+        return combine(found, leaving) { list, gone -> list.filter { it.id !in gone }.map { it.toBook() } }
     }
+
+    /** Books deleted while Undo is still offered: out of every list, but kept whole until [delete]. */
+    private val leaving = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** Takes a book out of every list while its Undo is offered; [unhide] brings it back, [delete] ends it. */
+    fun hide(id: Long) = leaving.update { it + id }
+
+    fun unhide(id: Long) = leaving.update { it - id }
+
+    /** Whether deleting the book also takes an ebook, bookmarks or highlights: that is asked first. */
+    suspend fun hasReadingData(id: Long): Boolean =
+        getBook(id)?.medium == BookMedium.EBOOK || ebooks?.get(id) != null || bookmarks?.forBook(id).orEmpty().isNotEmpty()
 
     fun observeBook(id: Long): Flow<Book?> = dao.observeById(id).map { it?.toBook() }
 
@@ -410,6 +425,7 @@ class BookRepository(
         bookmarks?.deleteForBook(id)
         coverStore?.delete(book?.coverUrl)
         if (book != null) shareTracker?.deleted(book)
+        unhide(id)
     }
 
     /** Whether the book is excluded from sharing ("Don't share this book"). */
