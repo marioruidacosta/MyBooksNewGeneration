@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rowKey, type SyncApi } from '../sync/api'
@@ -779,5 +779,116 @@ describe('seeing a shelf as covers', () => {
     expect(screen.getByRole('button', { name: 'Curved shelf' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Year read' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(screen.getByRole('region', { name: 'Curved shelf' })).getByRole('heading', { name: 'Not read' })).toBeInTheDocument()
+  })
+})
+
+describe('the library as a network or as rings', () => {
+  // jsdom has no canvas: the lists say everything the drawings do.
+  beforeEach(() => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  })
+  afterEach(() => {
+    cleanup() // the drawing's last frame still needs the stand-in
+    vi.restoreAllMocks()
+  })
+  const page = (onOpenBook: (id: string) => void = () => {}) => render(
+    <PhysicalLibraryPage store={store} onOpenBook={onOpenBook} onOpenBookcase={() => {}} onAdd={() => {}} onOpenUnplaced={() => {}} />,
+  )
+  const view = (name: string) => screen.queryByRole('button', { name })
+  const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }))
+  const fill = () => {
+    saved(windowCase)
+    store.create(book('Memorial', { authors: 'José Saramago', shelfId: 's1', shelfPosition: 1, tags: ['Nobel'] }))
+    store.create(book('Cegueira', { authors: 'José Saramago', shelfId: 's3', shelfPosition: 1, tags: ['Nobel'] }))
+    store.create(book('Stoner', { authors: 'John Williams', shelfId: 's3', shelfPosition: 2 }))
+  }
+
+  it('noSwitchBeforeABookIsOnAShelf', () => {
+    saved(windowCase)
+    store.create(book('waiting'))
+    page()
+    expect(view('Network')).not.toBeInTheDocument()
+  })
+
+  it('bookcasesComeFirstAndStayAsTheyWere', async () => {
+    fill()
+    page()
+    expect(view('Bookcases')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: /By the window/ })).toBeInTheDocument()
+    await press('Sunburst')
+    expect(screen.queryByRole('button', { name: 'Add a bookcase' })).not.toBeInTheDocument()
+    await press('Bookcases')
+    expect(screen.getByRole('button', { name: 'Add a bookcase' })).toBeInTheDocument()
+  })
+
+  it('theNetworkListLeadsFromACircleToItsBooks', async () => {
+    fill()
+    const open = vi.fn()
+    page(open)
+    await press('Network')
+    expect(screen.getByText('3 books: 2 linked by an author or a tag, 1 on their own (hidden).')).toBeInTheDocument()
+    await press(/José Saramago/)
+    expect(screen.getByRole('heading', { name: 'José Saramago' })).toBeInTheDocument()
+    expect(screen.getByText('Author · 2 books')).toBeInTheDocument()
+    expect(screen.queryByText('Stoner')).not.toBeInTheDocument()
+    await press(/Cegueira/)
+    expect(open).toHaveBeenCalledWith('Cegueira')
+  })
+
+  it('theSunburstListGoesInAndBack', async () => {
+    fill()
+    page()
+    await press('Sunburst')
+    await press(/Column B/)
+    await press(/Shelf B1/)
+    expect(screen.getByText('2 books · By the window › Column B')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Stoner/ })).toBeInTheDocument()
+    await press('Back to Column B')
+    await press('Back to By the window')
+    expect(screen.getByRole('button', { name: /Column A/ })).toBeInTheDocument()
+    await press('By tag')
+    await press(/Nobel/)
+    expect(screen.getByRole('button', { name: /José Saramago/ })).toBeInTheDocument()
+  })
+
+  it('comingBackFromABookIsTheOnlyWayToStartInADrawing', async () => {
+    fill()
+    const first = page()
+    await press('Sunburst')
+    await press(/Column B/)
+    await press(/Shelf B1/)
+    await press(/Stoner/)
+    first.unmount()
+    const second = page()
+    expect(view('Sunburst')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { name: 'Shelf B1' })).toBeInTheDocument()
+    second.unmount()
+    page()
+    expect(view('Bookcases')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('aPickFarDownTheListBringsTheDrawingBack', async () => {
+    const shown: Element[] = []
+    Element.prototype.scrollIntoView = function (this: Element) { shown.push(this) }
+    fill()
+    page()
+    await press('Network')
+    await press(/Nobel/)
+    expect(shown).toHaveLength(0)
+    await press('Back to everything')
+    const top = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: -300 } as DOMRect)
+    await press(/José Saramago/)
+    top.mockRestore()
+    expect(shown.map((e) => e.className)).toEqual(['map-stage map-stage--network'])
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+  })
+
+  it('aSearchHidesTheDrawing', async () => {
+    fill()
+    page()
+    await press('Network')
+    await userEvent.type(screen.getByLabelText('Find a book by title or author'), 'stoner')
+    expect(view('Network')).not.toBeInTheDocument()
+    expect(screen.getByText('Stoner')).toBeInTheDocument()
   })
 })

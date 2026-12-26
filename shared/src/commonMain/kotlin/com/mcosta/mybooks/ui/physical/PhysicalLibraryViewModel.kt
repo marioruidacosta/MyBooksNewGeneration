@@ -48,6 +48,9 @@ class PhysicalLibraryViewModel(
     private val writes: CoroutineScope? = null,
 ) : ViewModel() {
     private val note = MutableStateFlow(Note())
+
+    /** Lives as long as the visit: coming back from a book finds the drawing as it was; a new visit starts with the bookcases. */
+    val spot = MapSpot()
     private val writeScope: CoroutineScope get() = writes ?: viewModelScope
 
     val state: StateFlow<PhysicalState> = combine(

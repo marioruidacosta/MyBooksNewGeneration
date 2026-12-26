@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -22,11 +23,16 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntSize
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.Preferences
@@ -867,5 +873,162 @@ class PhysicalLibraryUiTest {
     fun aToBuyBookWithNoFileShowsNothing() {
         where(ebook = true, state = file(onPhone = false), status = ReadingStatus.WISHLIST)
         none("Where it is", "Paper", "Add it again")
+    }
+
+    // ---------- Network and Sunburst ----------
+
+    private fun fill() {
+        saved(window)
+        runBlocking {
+            for (b in listOf(
+                Book(title = "Memorial", authors = "José Saramago", shelfId = "s1", shelfPosition = 1.0, tags = listOf("Nobel"), status = ReadingStatus.READ),
+                Book(title = "Cegueira", authors = "José Saramago", shelfId = "s3", shelfPosition = 1.0, tags = listOf("Nobel"), status = ReadingStatus.READ),
+                Book(title = "Stoner", authors = "John Williams", shelfId = "s3", shelfPosition = 2.0, status = ReadingStatus.READ),
+            )) repo.save(b)
+        }
+    }
+
+    private fun press(text: String) {
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun showsRow(text: String) {
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(text))
+        compose.onNodeWithText(text).assertExists()
+    }
+
+    @Test
+    fun noSwitchBeforeABookIsOnAShelf() {
+        saved(window)
+        addBook("waiting")
+        home(vmWith(1))
+        compose.onNodeWithText("Network").assertDoesNotExist()
+    }
+
+    @Test
+    fun bookcasesComeFirstAndStayAsTheyWere() {
+        fill()
+        home(vmWith(3))
+        compose.onNodeWithText("Bookcases").assertIsSelected()
+        compose.onNodeWithText("By the window").assertExists()
+        press("Sunburst")
+        compose.onNodeWithText("Add a bookcase").assertDoesNotExist()
+        press("Bookcases")
+        compose.onNodeWithText("Add a bookcase").assertExists()
+    }
+
+    @Test
+    fun theNetworkListLeadsFromACircleToItsBooks() {
+        fill()
+        val vm = vmWith(3)
+        val opened = mutableListOf<Long>()
+        compose.setContent {
+            MyBooksTheme { PhysicalLibraryScreen(vm, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = { opened += it }) }
+        }
+        press("Network")
+        until { vm.spot.network.drawn != null }
+        showsRow("3 books: 2 linked by an author or a tag, 1 on their own (hidden).")
+        press("José Saramago")
+        showsRow("Author · 2 books")
+        compose.onNodeWithText("Stoner").assertDoesNotExist()
+        press("Cegueira")
+        assertEquals(listOf(vm.state.value.books.first { it.title == "Cegueira" }.id), opened)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aTapOnTheNetworkSelectsAndTheEmptyPaperLetsGo() {
+        fill()
+        val vm = vmWith(3)
+        home(vm)
+        press("Network")
+        until { vm.spot.network.drawn?.net?.isSettled == true }
+        compose.onNodeWithTag("network").assertExists()
+        val net = vm.spot.network.drawn!!.net
+        // As the drawing shows them: everything in view, 24 dp from the edges.
+        fun at(x: Double, y: Double, size: IntSize, density: Float): Offset {
+            val left = minOf(-1.0, net.nodes.minOf { it.x }); val right = maxOf(1.0, net.nodes.maxOf { it.x })
+            val top = minOf(-1.0, net.nodes.minOf { it.y }); val bottom = maxOf(1.0, net.nodes.maxOf { it.y })
+            val k = minOf((size.width - 48 * density) / (right - left), (size.height - 48 * density) / (bottom - top), 2.0 * density)
+            return Offset((size.width / 2 + k * (x - (left + right) / 2)).toFloat(), (size.height / 2 + k * (y - (top + bottom) / 2)).toFloat())
+        }
+        val tag = net.nodes.first { it.name == "Nobel" }
+        compose.onNodeWithTag("network").performTouchInput { click(at(tag.x, tag.y, IntSize(width, height), density)) }
+        compose.waitForIdle()
+        assertEquals(tag.key, vm.spot.network.selected)
+        compose.onNodeWithContentDescription("Zoom in").performClick()
+        compose.waitForIdle()
+        assertTrue(vm.spot.network.camera != null)
+        compose.onNodeWithContentDescription("Show everything").performClick()
+        compose.onNodeWithTag("network").performTouchInput { click(Offset(4f, 4f)) }
+        compose.waitForIdle()
+        assertEquals(null, vm.spot.network.selected)
+        compose.onNodeWithTag("network").performTouchInput { swipe(Offset(20f, 20f), Offset(120f, 60f)) }
+        compose.waitForIdle()
+        assertTrue(vm.spot.network.camera != null)
+    }
+
+    @Test
+    fun theSunburstListGoesInAndBack() {
+        fill()
+        home(vmWith(3))
+        press("Sunburst")
+        press("Column B")
+        press("Shelf B1")
+        showsRow("2 books · By the window › Column B")
+        showsRow("Stoner")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasContentDescription("Back to Column B"))
+        compose.onNodeWithContentDescription("Back to Column B").performClick()
+        compose.onNodeWithContentDescription("Back to By the window").performClick()
+        showsRow("Column A")
+        press("By tag")
+        press("Nobel")
+        showsRow("José Saramago")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aTapOnTheRingsOpensThatSlice() {
+        fill()
+        val vm = vmWith(3)
+        home(vm)
+        press("Sunburst")
+        // The first ring, on the left: column B holds two of the three books.
+        compose.onNodeWithTag("sunburst").performTouchInput { click(Offset(centerX - minOf(width, height) * 0.2f, centerY)) }
+        compose.waitForIdle()
+        assertEquals("column:w:1", vm.spot.sunburst.at)
+        compose.onNodeWithTag("sunburst").performTouchInput { click(center) }
+        compose.waitForIdle()
+        assertEquals("case:w", vm.spot.sunburst.at)
+    }
+
+    @Test
+    fun comingBackFromABookFindsTheDrawingAsItWas() {
+        fill()
+        val vm = vmWith(3)
+        var shown by mutableStateOf(true)
+        compose.setContent {
+            MyBooksTheme { if (shown) PhysicalLibraryScreen(vm, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = { shown = false }) }
+        }
+        press("Sunburst")
+        press("Column B")
+        press("Shelf B1")
+        press("Stoner")
+        shown = true
+        compose.waitForIdle()
+        compose.onNodeWithText("Sunburst").assertIsSelected()
+        showsRow("Shelf B1")
+    }
+
+    @Test
+    fun aSearchHidesTheDrawing() {
+        fill()
+        home(vmWith(3))
+        press("Network")
+        compose.onNodeWithText(findLabel).performTextInput("stoner")
+        compose.onNodeWithText("Network").assertDoesNotExist()
+        compose.onNodeWithText("Stoner").assertExists()
     }
 }
