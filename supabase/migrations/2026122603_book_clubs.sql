@@ -616,17 +616,273 @@ begin
 end;
 $$;
 
+-- Notes ---------------------------------------------------------------------------------------
+-- The apps use these from the second part on; they are here so that the clubs need one migration.
+
+-- How far [p_person] really is in the book: the limit for the notes they write. Unknown counts as 0.
+create function _club_point(p_book bigint, p_person uuid) returns int
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce((_club_progress(p_book, p_person) ->> 'percent')::int, 0);
+$$;
+
+-- The last point whose notes are open to [p_person]: theirs, or all when they stopped reading and asked for them.
+create function _club_open_to(p_book bigint, p_person uuid) returns int
+language sql stable security definer set search_path = public, pg_temp as $$
+  select case
+    when _club_progress(p_book, p_person) ->> 'kind' = 'stopped'
+      and exists (select 1 from club_readers r where r.book = p_book and r.person = p_person and r.show_all_notes) then 100
+    else _club_point(p_book, p_person)
+  end;
+$$;
+
+-- The note or reply, with its club locked, when the caller is a member of that club.
+create function _club_note(p_note bigint) returns club_notes
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  n club_notes;
+begin
+  perform _require_member(_club_of_book((select o.book from club_notes o where o.id = p_note)));
+  select * into n from club_notes o where o.id = p_note;
+  if not found then
+    raise exception 'note not available' using errcode = 'P0002';
+  end if;
+  return n;
+end;
+$$;
+
+create function _club_note_text(p_body text) returns text
+language plpgsql immutable set search_path = public, pg_temp as $$
+declare
+  v_body text := btrim(coalesce(p_body, ''), E' \t\r\n');
+begin
+  if char_length(v_body) not between 1 and 1000 then
+    raise exception 'invalid text' using errcode = '22023';
+  end if;
+  return v_body;
+end;
+$$;
+
+-- Refuses the 101st note or reply in a day. One at a time per person, so that the limit holds.
+create function _require_room_for_note(p_person uuid) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform pg_advisory_xact_lock(hashtext('club_notes:' || p_person::text));
+  if (select count(*) from club_notes n where n.writer = p_person and n.created_at > now() - interval '1 day') >= 100 then
+    raise exception 'too many notes today' using errcode = 'P0429';
+  end if;
+end;
+$$;
+
+-- The notes open to the caller, in the order of the book, each with its replies. Of the notes ahead only the points are
+-- given: who wrote them and what they say stays here.
+create function club_notes_of(p_book bigint) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := _require_member((select b.club from club_books b where b.id = p_book and b.state <> 'suggested'));
+  v_mine jsonb := _club_progress(p_book, me);
+  v_open int := _club_open_to(p_book, me);
+begin
+  return jsonb_build_object(
+    'point', _club_point(p_book, me),
+    'percent_known', v_mine ->> 'kind' not in ('reading', 'stopped') or v_mine ->> 'percent' is not null,
+    'show_all', v_mine ->> 'kind' = 'stopped'
+      and exists (select 1 from club_readers r where r.book = p_book and r.person = me and r.show_all_notes),
+    'notes', (
+      select coalesce(jsonb_agg(jsonb_build_object('id', n.id, 'writer', _club_person(p), 'point', n.point, 'body', n.body,
+        'created_at', n.created_at, 'edited', n.edited_at is not null,
+        'replies', (
+          select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'writer', _club_person(q), 'body', r.body,
+            'created_at', r.created_at, 'edited', r.edited_at is not null) order by r.created_at, r.id), '[]')
+          from club_notes r join profiles q on q.id = r.writer
+          where r.reply_to = n.id and not is_blocked_with(r.writer)
+        )) order by n.point, n.created_at, n.id), '[]')
+      from club_notes n join profiles p on p.id = n.writer
+      where n.book = p_book and n.reply_to is null
+        and (n.writer = me or (n.point <= v_open and not is_blocked_with(n.writer)))
+    ),
+    'ahead', (
+      select coalesce(jsonb_agg(n.point order by n.point), '[]')
+      from club_notes n
+      where n.book = p_book and n.reply_to is null and n.writer <> me and n.point > v_open and not is_blocked_with(n.writer)
+    ));
+end;
+$$;
+
+create function add_club_note(p_book bigint, p_point int, p_body text) returns bigint
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := _require_member(_club_of_book(p_book));
+  v_id bigint;
+begin
+  if not exists (select 1 from club_books b where b.id = p_book and b.state <> 'suggested') then
+    raise exception 'not started' using errcode = 'P0002';
+  end if;
+  if p_point is null or p_point not between 0 and _club_point(p_book, me) then
+    raise exception 'ahead of your progress' using errcode = '22023';
+  end if;
+  perform _require_room_for_note(me);
+  insert into club_notes (book, writer, point, body) values (p_book, me, p_point, _club_note_text(p_body)) returning id into v_id;
+  return v_id;
+end;
+$$;
+
+create function reply_to_club_note(p_note bigint, p_body text) returns bigint
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := require_user();
+  n club_notes := _club_note(p_note);
+  v_id bigint;
+begin
+  if n.reply_to is not null then
+    raise exception 'replies are one level deep' using errcode = '22023';
+  end if;
+  if n.writer <> me and (n.point > _club_open_to(n.book, me) or is_blocked_with(n.writer)) then
+    raise exception 'note not available' using errcode = 'P0002';
+  end if;
+  perform _require_room_for_note(me);
+  insert into club_notes (book, writer, reply_to, body) values (n.book, me, n.id, _club_note_text(p_body)) returning id into v_id;
+  return v_id;
+end;
+$$;
+
+-- Only by its writer. Without [p_point] the note stays where it is, also when the writer has gone back since.
+create function edit_club_note(p_note bigint, p_body text, p_point int default null) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := require_user();
+  n club_notes := _club_note(p_note);
+begin
+  if n.writer <> me then
+    raise exception 'note not available' using errcode = 'P0002';
+  end if;
+  if p_point is not null and p_point is distinct from n.point
+     and (n.reply_to is not null or p_point not between 0 and _club_point(n.book, me)) then
+    raise exception 'ahead of your progress' using errcode = '22023';
+  end if;
+  update club_notes o set body = _club_note_text(p_body), point = coalesce(p_point, o.point), edited_at = now() where o.id = n.id;
+end;
+$$;
+
+-- By its writer or the organiser. A note takes its replies with it.
+create function delete_club_note(p_note bigint) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := require_user();
+  n club_notes := _club_note(p_note);
+begin
+  delete from club_notes o
+  where o.id = n.id and (o.writer = me or exists (
+    select 1 from club_books b join club_members m on m.club = b.club
+    where b.id = o.book and m.person = me and m.organiser));
+  if not found then
+    raise exception 'note not available' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+-- For someone who stopped reading. It counts only while their copy says so.
+create function show_all_club_notes(p_book bigint) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := _require_member(_club_of_book(p_book));
+begin
+  update club_readers r set show_all_notes = true where r.book = p_book and r.person = me;
+  if not found then
+    raise exception 'not opened' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+-- The caller has looked at the notes of a book they opened with open_club_book.
+create function mark_club_notes_seen(p_book bigint) returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := _require_member(_club_of_book(p_book));
+begin
+  update club_readers r set seen_at = now(), seen_point = _club_open_to(p_book, me) where r.book = p_book and r.person = me;
+  if not found then
+    raise exception 'not opened' using errcode = 'P0002';
+  end if;
+end;
+$$;
+
+-- What the apps can notify about. Invitations and new readings since [p_since]; and, per club, how many notes and
+-- replies the caller can read and hasn't looked at: written since their last look, or passed by reading on. Those stay
+-- until they look, whatever [p_since] is. Notes still hidden are never announced.
+create function club_news(p_since timestamptz)
+returns table (kind text, club bigint, club_name text, person_name text, title text, notes int, at timestamptz)
+language sql stable security definer set search_path = public, pg_temp as $$
+  with me as materialized (select require_user() as id)
+  select 'invited', c.id, c.name, p.display_name, null::text, null::int, m.invited_at
+  from me
+  join club_members m on m.person = me.id and m.state = 'invited' and m.invited_at > p_since
+  join clubs c on c.id = m.club
+  left join profiles p on p.id = m.invited_by
+  where m.invited_by is null or not is_blocked_with(m.invited_by)
+  union all
+  select 'started', c.id, c.name, p.display_name, b.title, null, b.started_at
+  from me
+  join club_members m on m.person = me.id and m.state = 'joined' and not m.organiser
+  join clubs c on c.id = m.club
+  join club_books b on b.club = c.id and b.state = 'reading' and b.started_at > greatest(p_since, m.joined_at)
+  join club_members o on o.club = c.id and o.organiser
+  join profiles p on p.id = o.person
+  where not is_blocked_with(o.person)
+  union all
+  select 'notes', c.id, c.name, null, null, count(*)::int, max(n.created_at)
+  from me
+  join club_members m on m.person = me.id and m.state = 'joined'
+  join clubs c on c.id = m.club
+  join club_books b on b.club = c.id and b.state <> 'suggested'
+  left join club_readers r on r.book = b.id and r.person = me.id
+  cross join lateral (select _club_open_to(b.id, me.id) as point) reach
+  join club_notes n on n.book = b.id and n.writer <> me.id
+  join club_notes top on top.id = coalesce(n.reply_to, n.id)
+  where (top.writer = me.id or (top.point <= reach.point and not is_blocked_with(top.writer)))
+    and not is_blocked_with(n.writer)
+    and (n.created_at > coalesce(r.seen_at, m.joined_at)
+      or (top.writer <> me.id and top.point > coalesce(r.seen_point, 0)))
+  group by c.id, c.name;
+$$;
+
+-- A report about a note keeps its whole text: the apps cut a report's details at 1000 characters.
+alter table reports
+  add column club_note bigint references club_notes (id) on delete set null,
+  add column reported_note text;
+create index reports_club_note on reports (club_note);
+grant insert (club_note) on reports to authenticated;
+
+create or replace function set_reported_username() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  new.reported_username := (select username from profiles where id = new.reported);
+  if new.activity is not null then
+    new.reported_review := (select b.review from activities a join shared_books b on b.id = a.book
+                            where a.id = new.activity and a.actor = new.reported);
+  end if;
+  if new.club_note is not null then
+    new.reported_note := (select n.body from club_notes n where n.id = new.club_note and n.writer = new.reported);
+  end if;
+  return new;
+end;
+$$;
+
 revoke all on function _require_member(bigint, boolean), _club_of_book(bigint), _club_book_key(text, text, text),
   _club_book_from(jsonb), _club_book_json(club_books), _club_person(profiles), _club_copy_private(uuid, text),
-  _club_progress(bigint, uuid), club_member_gone(), _require_room_for_club(uuid), _club_name(text)
+  _club_progress(bigint, uuid), club_member_gone(), _require_room_for_club(uuid), _club_name(text),
+  _club_point(bigint, uuid), _club_open_to(bigint, uuid), _club_note(bigint), _club_note_text(text), _require_room_for_note(uuid)
   from public, anon, authenticated;
 revoke all on function start_club(text, uuid[]), invite_to_club(bigint, uuid[]), answer_club_invitation(bigint, boolean),
   rename_club(bigint, text), remove_from_club(bigint, uuid), leave_club(bigint, boolean), close_club(bigint),
   suggest_club_book(bigint, jsonb), remove_club_suggestion(bigint), start_club_book(bigint, bigint, jsonb, date),
   finish_club_book(bigint), set_club_finish_date(bigint, date), open_club_book(bigint, text),
-  show_club_progress(bigint, boolean), my_clubs(), club_page(bigint) from public, anon;
+  show_club_progress(bigint, boolean), my_clubs(), club_page(bigint), club_notes_of(bigint), add_club_note(bigint, int, text),
+  reply_to_club_note(bigint, text), edit_club_note(bigint, text, int), delete_club_note(bigint), show_all_club_notes(bigint),
+  mark_club_notes_seen(bigint), club_news(timestamptz) from public, anon;
 grant execute on function start_club(text, uuid[]), invite_to_club(bigint, uuid[]), answer_club_invitation(bigint, boolean),
   rename_club(bigint, text), remove_from_club(bigint, uuid), leave_club(bigint, boolean), close_club(bigint),
   suggest_club_book(bigint, jsonb), remove_club_suggestion(bigint), start_club_book(bigint, bigint, jsonb, date),
   finish_club_book(bigint), set_club_finish_date(bigint, date), open_club_book(bigint, text),
-  show_club_progress(bigint, boolean), my_clubs(), club_page(bigint) to authenticated;
+  show_club_progress(bigint, boolean), my_clubs(), club_page(bigint), club_notes_of(bigint), add_club_note(bigint, int, text),
+  reply_to_club_note(bigint, text), edit_club_note(bigint, text, int), delete_club_note(bigint), show_all_club_notes(bigint),
+  mark_club_notes_seen(bigint), club_news(timestamptz) to authenticated;
