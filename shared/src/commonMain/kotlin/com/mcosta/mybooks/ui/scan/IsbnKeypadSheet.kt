@@ -15,6 +15,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,7 +40,8 @@ fun IsbnKeypadSheet(onLookUp: (isbn13: String) -> Unit, onDismiss: () -> Unit) {
     var pad by rememberSaveable { mutableStateOf("") }
     val state = IsbnKeypadState(pad)
     val tap = { key: KeypadKey -> pad = state.press(key).digits }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // Fully open: half open, the last row of keys is behind the phone's navigation bar.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Enter ISBN", style = MaterialTheme.typography.titleMedium)
             OutlinedCard(Modifier.fillMaxWidth()) {

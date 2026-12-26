@@ -127,6 +127,11 @@ manager. If the upload key is lost, Google can replace it (Play Console › App 
 12. **Each update after that**:
     - a higher `versionCode` (and `versionName`) in `androidApp/build.gradle.kts` (the bundle check reads them
       from there);
+    - `./gradlew :androidApp:installTrial` puts the release build on a phone as a second app, **Libravio Test**, beside
+      the real one. It keeps its own copy of the library, but signed in to the same account it syncs with the real one.
+      Open the main screens, scan a book, and open an EPUB and a PDF there: the release build leaves out code that
+      looks unused (R8), and a wrong guess shows only in it, not in the debug build or the tests. A missing class gets
+      a rule in `androidApp/proguard-rules.pro`;
     - `./gradlew :androidApp:bundleRelease`, then `python scripts/check-bundle.py`;
     - upload to the track you're on.
 
