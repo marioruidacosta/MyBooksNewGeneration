@@ -14,6 +14,7 @@ import com.mcosta.mybooks.data.BrainshelfLook
 import com.mcosta.mybooks.data.CoverFinder
 import com.mcosta.mybooks.platform.DocumentPicker
 import com.mcosta.mybooks.platform.MonthlyAlerts
+import com.mcosta.mybooks.data.LoanReminder
 import com.mcosta.mybooks.notifications.NoticeSwitches
 import com.mcosta.mybooks.data.releases.ReleaseAlerts
 import com.mcosta.mybooks.social.SuggestionAlerts
@@ -41,7 +42,18 @@ class SettingsViewModel(
     /** Which notices also go to the phone's notification bar, and the platform's permission to notify; null where unavailable. */
     private val noticeSwitches: NoticeSwitches? = null,
     private val noticePlatform: MonthlyAlerts? = null,
+    /** After how many days the bell asks about a lent book; null in tests that don't involve it. */
+    private val loanReminder: LoanReminder? = null,
 ) : ViewModel() {
+    /** Days before a lent book is asked about (null: never); no setting without [loanReminder]. */
+    val lentDays: StateFlow<Int?>? = loanReminder?.days
+
+    /** Also asks for permission to notify; without it the bell still tells. */
+    fun setLentDays(days: Int?) {
+        loanReminder?.set(days)
+        if (days != null) noticePlatform?.let { viewModelScope.launch { it.enable() } }
+    }
+
     val noticeSwitchesAvailable: Boolean get() = noticeSwitches != null && noticePlatform != null
 
     private val _noticesOn = MutableStateFlow(NoticeSwitches.Switch.entries.associateWith { noticeSwitches?.isOn(it) == true })

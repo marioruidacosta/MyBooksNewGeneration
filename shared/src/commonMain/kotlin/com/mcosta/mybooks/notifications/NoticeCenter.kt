@@ -21,7 +21,7 @@ class NoticeCenter(
         val now = clock()
         val inputs = source(now)
         val before = store.load()
-        val tracked = before.copy(progress = trackProgress(inputs.library, before.progress, now))
+        val tracked = before.copy(progress = trackProgress(inputs.library, before.progress, now), later = trackLater(inputs.library, before.later))
         val all = withContext(dispatcher) { allNotices(inputs, tracked, now, zone()) }
         store.save(tracked.remember(all, now).trimmed(now, all.map { it.id }.toSet()))
         return shown(all, now).also { last = it }
@@ -48,6 +48,19 @@ class NoticeCenter(
             return emptyList()
         }
         return fresh
+    }
+
+    /** "Remind me later" on a lent book's notice: it goes now, and comes back after as many days again. */
+    fun later(notice: Notice) {
+        val id = notice.book?.id ?: return
+        val state = store.load()
+        store.save(state.copy(later = state.later + (id.toString() to clock())))
+        drop(notice)
+    }
+
+    /** [notice] is dealt with: gone from the list at once, before the next [refresh] says so too. */
+    fun drop(notice: Notice) {
+        last = last?.filter { it.id != notice.id }
     }
 
     fun markRead(ids: Collection<String>) {

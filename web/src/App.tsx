@@ -124,6 +124,7 @@ function NoticesFor({ store, children }: { store: Store; children: ReactNode }) 
 
 /** Each row opens its page on top of this one, so back comes here. */
 function NotificationsRoute() {
+  const store = useStore()
   const navigate = useNavigate()
   const open = (t: NoticeTarget) => {
     switch (t.to) {
@@ -142,6 +143,7 @@ function NotificationsRoute() {
   return (
     <PageBoundary>
       <NotificationsPage
+        store={store}
         onOpen={open}
         onFavouriteAuthors={() => void navigate({ to: '/favourite-authors' })}
         onFavouritePublishers={() => void navigate({ to: '/favourite-publishers' })}
@@ -268,13 +270,16 @@ function AddRoute() {
 function ManualAddRoute() {
   const store = useStore()
   const navigate = useNavigate()
-  const { isbn } = manualAddRoute.useSearch()
+  const router = useRouter()
+  const { isbn, series, seriesNumber = '', authors = '' } = manualAddRoute.useSearch()
   return (
     <ManualAdd
-      key={isbn ?? ''}
+      key={isbn ?? series ?? ''}
       store={store}
       initialIsbn={isbn}
-      onBack={() => void navigate({ to: '/add' })}
+      initial={series === undefined ? undefined : { series, seriesNumber, authors }}
+      // From a book's page (its series), back there.
+      onBack={() => (series !== undefined && router.history.canGoBack() ? router.history.back() : void navigate({ to: '/add' }))}
       onAdded={(id) => void navigate({ to: '/book/$id', params: { id } })}
     />
   )
@@ -522,6 +527,7 @@ function BookRoute() {
       onOpenShelf={(shelfId) => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } })}
       onAddBookcase={() => void navigate({ to: '/physical/new' })}
       onOpenBook={(other) => void navigate({ to: '/book/$id', params: { id: other }, search: from ? { from } : {} })}
+      onAddToSeries={(start) => void navigate({ to: '/add/manual', search: start })}
       onRead={() => void navigate({ to: '/book/$id/read', params: { id } })}
     />
   )
@@ -677,12 +683,21 @@ const addRoute = createRoute({
     typeof search.isbn === 'string' && search.isbn !== '' ? { isbn: search.isbn } : {},
   component: AddRoute,
 })
+type ManualAddSearch = { isbn?: string; series?: string; seriesNumber?: string; authors?: string }
+/** ?isbn=…, or a series' missing book: ?series=Dune&seriesNumber=3&authors=… ("3" arrives as a number). */
+function manualAddSearch(search: Record<string, unknown>): ManualAddSearch {
+  const out: ManualAddSearch = {}
+  for (const key of ['isbn', 'series', 'seriesNumber', 'authors'] as const) {
+    const value = search[key]
+    if ((typeof value === 'string' || typeof value === 'number') && value !== '') out[key] = String(value)
+  }
+  return out
+}
 const manualAddRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/add/manual',
   beforeLoad: requireSession,
-  validateSearch: (search: Record<string, unknown>): { isbn?: string } =>
-    typeof search.isbn === 'string' && search.isbn !== '' ? { isbn: search.isbn } : {},
+  validateSearch: manualAddSearch,
   component: ManualAddRoute,
 })
 const importRoute = createRoute({

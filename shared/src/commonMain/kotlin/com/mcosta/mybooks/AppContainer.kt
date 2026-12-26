@@ -301,6 +301,9 @@ class AppContainer(
     /** The publishers whose new books the bell tells about (synced with the library). */
     val favouritePublishers get() = space.favouritePublishers
 
+    /** After how many days the bell asks about a lent book. */
+    val loanReminder get() = space.loanReminder
+
     /** Which notices also go to the phone's notification bar (this device). */
     val noticeSwitches = com.mcosta.mybooks.notifications.NoticeSwitches(preferences)
 
@@ -312,6 +315,7 @@ class AppContainer(
             favouriteAuthors = { favouriteAuthors.names.value },
             releases = releases,
             favouritePublishers = { favouritePublishers.names.value },
+            lentDays = { loanReminder.days.value },
         )
         com.mcosta.mybooks.notifications.NoticeCenter(source::load, com.mcosta.mybooks.notifications.NoticeStore(preferences))
     }

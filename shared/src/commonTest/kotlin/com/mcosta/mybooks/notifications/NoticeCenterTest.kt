@@ -108,4 +108,75 @@ class NoticeCenterTest {
         assertEquals(listOf(NoticeKind.STALLED), told.map { it.kind })
         assertTrue(told.none { it.kind == NoticeKind.FRIENDS_ACTIVITY })
     }
+
+    /** The same cases as the webapp's notices.test.ts. */
+    private val lent = Book(id = 7, title = "Dune", lentTo = "Ana", lentOn = Instant.parse("2026-10-20T09:00:00Z").toEpochMilliseconds())
+    private fun lendCenter(book: () -> Book, days: () -> Int? = { 30 }) = NoticeCenter(
+        source = {
+            NoticeInputs(listOf(book()), emptyList(), emptyList(), emptyList(), emptyList(), "me", emptyMap(), emptyList(), lentDays = days())
+        },
+        store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC },
+    )
+
+    @Test
+    fun aBookLentLongAgoIsSaidWhenFirstSeenAndAWeekLongOnly() = runTest {
+        now = Instant.parse("2026-11-18T10:00:00Z")
+        val c = lendCenter({ lent })
+        assertTrue(c.refresh().isEmpty())                  // 29 days
+        now += 13.days
+        val n = c.refresh().single()
+        assertEquals("Ana has had \"Dune\" for 42 days", n.text)
+        assertEquals(NoticeKind.LENT, n.kind)
+        assertEquals(now, n.at)
+        assertEquals(NoticeTarget.Book(7), n.target)
+        now += 8.days
+        assertTrue(c.refresh().isEmpty())
+        now += 60.days
+        assertTrue(c.refresh().isEmpty())                  // said once, unless asked for again
+    }
+
+    @Test
+    fun remindMeLaterWaitsAsLongAgain() = runTest {
+        val c = lendCenter({ lent })
+        val first = c.refresh().single()
+        c.later(first)
+        assertTrue(c.last!!.isEmpty())
+        assertTrue(c.refresh().isEmpty())
+        now += 29.days
+        assertTrue(c.refresh().isEmpty())
+        now += 1.days
+        val again = lendCenter({ lent }).refresh().single()   // kept on the device
+        assertEquals("Ana has had \"Dune\" for 72 days", again.text)
+        assertTrue(again.id != first.id && again.id !in c.read)
+    }
+
+    @Test
+    fun lentAgainCountsFromTheNewDay() = runTest {
+        var book = lent
+        val c = lendCenter({ book })
+        c.later(c.refresh().single())
+        book = lent.copy(lentTo = null, lentOn = null)
+        assertTrue(c.refresh().isEmpty())
+        assertTrue(NoticeStore(prefs).load().later.isEmpty())
+        book = lent.copy(lentTo = "Rui", lentOn = now.toEpochMilliseconds())
+        now += 30.days
+        assertEquals("Rui has had \"Dune\" for 30 days", c.refresh().single().text)
+    }
+
+    @Test
+    fun neverOrNoDayMakesNoReminder() = runTest {
+        assertTrue(lendCenter({ lent }, { null }).refresh().isEmpty())
+        assertTrue(lendCenter({ lent }, { 60 }).refresh().isEmpty())
+        assertTrue(lendCenter({ lent.copy(lentOn = null) }).refresh().isEmpty())
+    }
+
+    @Test
+    fun thePhoneIsToldOfALentBook() = runTest {
+        var days: Int? = null
+        val c = lendCenter({ lent }, { days })
+        c.tellPhone(NoticeSwitches(prefs))
+        days = 30
+        assertEquals(listOf(NoticeKind.LENT), c.tellPhone(NoticeSwitches(prefs)).map { it.kind })
+        assertTrue(c.tellPhone(NoticeSwitches(prefs)).isEmpty())
+    }
 }

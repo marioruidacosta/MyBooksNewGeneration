@@ -40,6 +40,31 @@ fun withSeries(title: String, series: String?, number: String?): String = when {
 fun seriesOrder(number: String?): Double =
     number?.substringBefore('-')?.trim()?.toDoubleOrNull() ?: Double.MAX_VALUE
 
+/** Beyond this a series number is taken for something else (a year). */
+private const val MAX_SERIES_NUMBER = 200
+
+/**
+ * The whole numbers a series is missing, from 1 to the highest in the library: "1", "2", "4" miss 3. "1-3" fills three;
+ * "2.5" none. What comes after the highest isn't known.
+ */
+fun seriesGaps(numbers: List<String?>): List<Int> {
+    val here = numbers.filterNotNull().flatMapTo(mutableSetOf()) { number ->
+        val ends = number.split('-').map { it.trim().toIntOrNull() ?: return@flatMapTo emptyList() }
+        if (ends.size > 2 || ends.any { it > MAX_SERIES_NUMBER }) emptyList() else (ends.first()..ends.last()).toList()
+    }
+    return (1..(here.maxOrNull() ?: 0)).filter { it !in here }
+}
+
+/** [gaps] in words: "3", "1, 2, 5", "1 to 4, 7". */
+fun gapsText(gaps: List<Int>): String {
+    val runs = mutableListOf<IntRange>()
+    for (n in gaps) {
+        val run = runs.lastOrNull()
+        if (run != null && n == run.last + 1) runs[runs.lastIndex] = run.first..n else runs += n..n
+    }
+    return runs.joinToString(", ") { if (it.last - it.first < 2) it.joinToString(", ") else "${it.first} to ${it.last}" }
+}
+
 /** A group of books shown together on the shelf screen, across the reading statuses. */
 sealed interface BookFilter {
     fun matches(book: Book): Boolean

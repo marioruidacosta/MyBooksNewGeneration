@@ -20,7 +20,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-enum class NoticeKind { YEAR_REVIEW, SUGGESTION, FRIEND_REQUEST, REQUEST_ACCEPTED, LIKE, FRIENDS_ACTIVITY, STALLED, FAVOURITE_AUTHOR, FAVOURITE_PUBLISHER, EDITION }
+enum class NoticeKind { YEAR_REVIEW, SUGGESTION, FRIEND_REQUEST, REQUEST_ACCEPTED, LIKE, FRIENDS_ACTIVITY, STALLED, LENT, FAVOURITE_AUTHOR, FAVOURITE_PUBLISHER, EDITION }
 
 /** Where tapping a notice goes. */
 sealed interface NoticeTarget {
@@ -106,6 +106,8 @@ data class NoticeInputs(
     val releases: Map<String, List<ReleaseBook>>,
     val favouriteAuthors: List<String>,
     val favouritePublishers: List<String> = emptyList(),
+    /** After how many days a lent book is asked about; null: never. */
+    val lentDays: Int? = null,
 )
 
 /** A reading book's progress as last seen ("120", "40%", or "-" without either) and since when it has been so. */
@@ -113,13 +115,15 @@ data class ProgressSeen(val value: String, val since: Instant)
 
 /**
  * What one device remembers: when it first saw each notice (for those without a time of their own), which are read,
- * each reading book's progress, and which went to the phone's notification bar.
+ * each reading book's progress, which went to the phone's notification bar, and when "Remind me later" was chosen for a
+ * lent book.
  */
 data class NoticeState(
     val firstSeen: Map<String, Instant> = emptyMap(),
     val read: Set<String> = emptySet(),
     val progress: Map<String, ProgressSeen> = emptyMap(),
     val told: Set<String> = emptySet(),
+    val later: Map<String, Instant> = emptyMap(),
 ) {
     /** [shown]'s first sightings recorded (kept times stay). */
     fun remember(shown: List<Notice>, now: Instant): NoticeState =
@@ -148,6 +152,13 @@ fun trackProgress(library: List<Book>, seen: Map<String, ProgressSeen>, now: Ins
         val before = seen[b.id.toString()]
         b.id.toString() to if (before?.value == value) before else ProgressSeen(value, now)
     }
+
+/** [later] without the books back home, or lent again since. */
+fun trackLater(library: List<Book>, later: Map<String, Instant>): Map<String, Instant> {
+    if (later.isEmpty()) return later
+    val lent = library.filter { it.lentTo != null }.associate { it.id.toString() to it.lentOn }
+    return later.filter { (id, at) -> id in lent && at.toEpochMilliseconds() >= (lent[id] ?: Long.MAX_VALUE) }
+}
 
 /** "Ana", "Ana and Rui", "Ana, Rui and 2 more" (as many as [two] names shown). */
 private fun names(list: List<String>, more: (Int) -> String): String = when (list.size) {
@@ -223,6 +234,18 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
         val days = (now - seen.since).inWholeDays
         val sinceDay = seen.since.toEpochMilliseconds() / 86_400_000
         add("stalled:${b.id}:$sinceDay", NoticeKind.STALLED, "No progress on \"${b.title}\" for $days days", seen.since + STALL_DAYS.days, NoticeTarget.Book(b.id), true,
+            null, b.asNoticeBook())
+    }
+
+    if (inputs.lentDays != null) for (b in inputs.library) {
+        val person = b.lentTo ?: continue
+        val lentOn = b.lentOn ?: continue
+        val since = Instant.fromEpochMilliseconds(lentOn)
+        val later = state.later[b.id.toString()]
+        if (now - maxOf(since, later ?: since) < inputs.lentDays.days) continue
+        val id = "lent:${b.id}:${lentOn / 86_400_000}" + later?.let { ":${it.toEpochMilliseconds() / 86_400_000}" }.orEmpty()
+        // Dated when first seen, not when it fell due: a book lent long before is asked about too.
+        add(id, NoticeKind.LENT, "$person has had \"${b.title}\" for ${(now - since).inWholeDays} days", null, NoticeTarget.Book(b.id), true,
             null, b.asNoticeBook())
     }
 

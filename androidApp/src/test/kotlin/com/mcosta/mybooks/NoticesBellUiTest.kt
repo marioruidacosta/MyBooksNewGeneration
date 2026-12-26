@@ -13,6 +13,14 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
+import android.os.Looper
+import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.SaveResult
+import com.mcosta.mybooks.data.db.createAndroidDatabase
+import com.mcosta.mybooks.data.lookup.BookLookupService
+import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.releases.ReleaseBook
 import com.mcosta.mybooks.domain.Book
@@ -36,6 +44,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -155,5 +164,47 @@ class NoticesBellUiTest {
         val vm = NoticesViewModel(center(emptyList()))
         compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}) } }
         compose.onNodeWithText("Nothing new").assertExists()
+    }
+
+    @Test
+    fun aLentBookIsReturnedOrAskedAboutLaterFromItsRow() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbName = "notices-${System.nanoTime()}.db"
+        val db = createAndroidDatabase(context, dbName)
+        val books = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val since = Instant.parse("2026-10-20T09:00:00Z").toEpochMilliseconds()
+        val (dune, emma) = runBlocking {
+            listOf("Dune" to "Ana", "Emma" to "Rui").map { (title, person) ->
+                (books.save(Book(title = title)) as SaveResult.Saved).id.also { books.lend(it, person, since) }
+            }
+        }
+        val c = NoticeCenter(
+            source = {
+                NoticeInputs(listOf(books.getBook(dune)!!, books.getBook(emma)!!), emptyList(), emptyList(), emptyList(), emptyList(), "me", emptyMap(), emptyList(), lentDays = 30)
+            },
+            store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
+        )
+        val vm = NoticesViewModel(c, books = books)
+        fun shows(text: String) = compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        fun until(ready: () -> Boolean) = compose.waitUntil(30_000) { shadowOf(Looper.getMainLooper()).idle(); ready() }
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}, now = { now }) } }
+
+        until { shows("Ana has had Dune for 49 days") && shows("Rui has had Emma for 49 days") }
+        compose.onAllNodesWithText("Returned").onFirst().performClick()
+        until { shows("“Dune” is back") }
+        assertEquals(null, runBlocking { books.getBook(dune) }!!.lentTo)
+        assert(!shows("Ana has had Dune for 49 days"))
+        compose.onNodeWithText("Undo").performClick()
+        until { shows("Ana has had Dune for 49 days") }
+        assertEquals("Ana" to since, runBlocking { books.getBook(dune) }!!.let { it.lentTo to it.lentOn })
+
+        compose.onAllNodesWithText("Remind me later").onFirst().performClick()
+        until { !shows("Ana has had Dune for 49 days") }
+        assertEquals(setOf("$dune"), NoticeStore(prefs).load().later.keys)
+        assertEquals("Ana", runBlocking { books.getBook(dune) }!!.lentTo)
+        db.close()
+        context.deleteDatabase(dbName)
     }
 }

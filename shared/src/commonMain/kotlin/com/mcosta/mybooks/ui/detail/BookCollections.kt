@@ -42,7 +42,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.MAX_TAG_LENGTH
+import com.mcosta.mybooks.domain.gapsText
 import com.mcosta.mybooks.domain.hasTag
+import com.mcosta.mybooks.domain.seriesGaps
 import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.library.lentText
@@ -112,9 +114,12 @@ private fun AddTagDialog(offered: List<String>, onAdd: (String) -> Unit, onDismi
     )
 }
 
-/** The series in order, as far as the library has it; this book in bold, the others open on tap. */
+/**
+ * The series in order, as far as the library has it; this book in bold, the others open on tap. Under them the numbers
+ * missing in between, with a search for them.
+ */
 @Composable
-internal fun SeriesSection(book: Book, books: List<Book>, onOpenBook: (Long) -> Unit, onOpenSeries: (String) -> Unit) {
+internal fun SeriesSection(book: Book, books: List<Book>, onOpenBook: (Long) -> Unit, onOpenSeries: (String) -> Unit, onSearch: (String) -> Unit) {
     val series = book.series ?: return
     SectionCard("Series") {
         Row(
@@ -154,6 +159,16 @@ internal fun SeriesSection(book: Book, books: List<Book>, onOpenBook: (Long) -> 
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+        }
+        val gaps = seriesGaps(books.map { it.seriesNumber })
+        if (gaps.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Missing: ${gapsText(gaps)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                // The author too: a series' name alone finds much else.
+                TextButton(onClick = { onSearch("$series ${book.authors.substringBefore(',')}".trim()) }) {
+                    Text(if (gaps.size == 1) "Search for it" else "Search for them")
                 }
             }
         }

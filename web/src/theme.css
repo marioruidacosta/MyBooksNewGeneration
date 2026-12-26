@@ -685,6 +685,20 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
 .reader__bookmark { display: flex; align-items: center; gap: 0.25rem; }
 .reader__bookmark > button:first-child { flex: 1; }
 .reader__problem { position: absolute; inset: 0; display: grid; place-content: center; gap: 1rem; text-align: center; }
+/* A book's series: each book's number, title and shelf on one line, then what is missing. */
+.series p { margin: 0; }
+.series__books { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+.series__row {
+  display: flex; align-items: baseline; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0.625rem 0;
+  border: 0; background: none; color: inherit; font: inherit; text-align: left;
+}
+button.series__row { cursor: pointer; }
+button.series__row:hover .series__title { text-decoration: underline; }
+.series__row[aria-current] .series__title { font-weight: 700; }
+.series__number { flex: none; width: 2.5rem; color: var(--teal); font-weight: 600; }
+.series__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.series__status { flex: none; font-size: 0.8125rem; color: var(--ink-soft); }
+.series__missing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.5rem; }
 /* Lending: who has the book and Returned, on one line when it fits. */
 .loan__out { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
 .loan__out p, .reading-started { margin: 0; }
@@ -1739,6 +1753,10 @@ main.notifications-page { max-width: 46rem; }
 .notice-row__when { font-size: 0.8125rem; color: var(--ink-soft); }
 .notice-row__cover { flex: none; width: 40px; height: 60px; object-fit: cover; border-radius: 3px; }
 .notice-row__dot { flex: none; width: 10px; height: 10px; margin-top: 0.375rem; border-radius: 50%; background: var(--teal); }
+/* A lent book's Returned and Remind me later, under its text (past the icon). */
+.notice-row__actions { display: flex; flex-wrap: wrap; gap: 0 0.5rem; margin-top: -0.375rem; padding: 0 0.75rem 0.5rem calc(48px + 0.75rem); }
+.notice-item--unread { background: var(--teal-soft); }
+.notifications-page__lent { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.5rem; margin-bottom: 0.5rem; }
 .notifications-page__favourites { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 0.5rem; }
 
 /* Favourite authors and publishers: one field with its button, what it offers, then the names, as the app lays them out. */

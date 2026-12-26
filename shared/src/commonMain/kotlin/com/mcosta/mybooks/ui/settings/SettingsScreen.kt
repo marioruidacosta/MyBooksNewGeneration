@@ -2,6 +2,7 @@ package com.mcosta.mybooks.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.BrainshelfLook
+import com.mcosta.mybooks.data.LoanReminder
 import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.lookColors
 import com.mcosta.mybooks.ui.theme.offeredLooks
@@ -145,7 +147,7 @@ fun SettingsScreen(
                 }
             }
             HorizontalDivider()
-            if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable || viewModel.noticeSwitchesAvailable || onOpenFavouriteAuthors != null || onOpenFavouritePublishers != null) {
+            if (viewModel.alertsAvailable || viewModel.suggestionAlertsAvailable || viewModel.noticeSwitchesAvailable || viewModel.lentDays != null || onOpenFavouriteAuthors != null || onOpenFavouritePublishers != null) {
                 Text("Notifications", style = MaterialTheme.typography.titleMedium)
                 if (viewModel.alertsAvailable) Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -180,6 +182,26 @@ fun SettingsScreen(
                             onCheckedChange = { viewModel.setNotice(switch, it) },
                             modifier = Modifier.testTag("notice-switch:${switch.label}"),
                         )
+                    }
+                }
+                viewModel.lentDays?.let { flow ->
+                    val lentDays by flow.collectAsStateWithLifecycle()
+                    Column {
+                        Text("Lent books", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            "Ask about a book someone has had for a while, here and on the website.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (days in LoanReminder.CHOICES) {
+                                FilterChip(
+                                    selected = lentDays == days,
+                                    onClick = { viewModel.setLentDays(days) },
+                                    label = { Text(if (days == null) "Never" else "$days days") },
+                                )
+                            }
+                        }
                     }
                 }
                 if (onOpenFavouriteAuthors != null) {

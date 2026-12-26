@@ -1,12 +1,24 @@
+import 'fake-indexeddb/auto'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Person } from '../community/model'
+import { rowKey, type SyncApi } from '../sync/api'
+import { bookOf } from '../test-books'
+import { LibraryStore } from '../sync/store'
+import { ToastProvider } from '../ui/Toast'
 import { Bell } from './Bell'
 import { gatherInputs, loadState, type NoticeStorage } from './noticeCenter'
 import type { NoticeInputs } from './notices'
 import { NoticesProvider } from './NoticesContext'
 import { NotificationsPage } from './NotificationsPage'
+
+const api: SyncApi = {
+  pull: async () => ({ rows: [], last: 0 }),
+  push: async (changes) => ({ applied: changes.map((c) => rowKey(c.table, c.id)), rejected: [] }),
+  onPing: () => () => {},
+}
+const store = new LibraryStore({ api, owner: 'notices', retryDelays: [60_000], pollMs: 0 })
 
 const memory = (): NoticeStorage => {
   let value: string | null = null
@@ -14,7 +26,7 @@ const memory = (): NoticeStorage => {
 }
 const person = (i: number): Person => ({ id: `p${String(i)}`, username: `p${String(i)}`, displayName: `Person ${String(i)}`, avatarUrl: null, visibility: 'friends' })
 const inputs = (requests: Person[]): NoticeInputs =>
-  ({ library: [], suggestions: [], requests, news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [] })
+  ({ library: [], suggestions: [], requests, news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], lentDays: null })
 
 describe('Bell and the notifications page', () => {
   it('theBellCountsUnreadAndOpensThePage', async () => {
@@ -37,7 +49,7 @@ describe('Bell and the notifications page', () => {
     const page = () => (
       <NoticesProvider source={async () => inputs(people)} storage={storage}>
         <Bell onOpenList={vi.fn()} />
-        <NotificationsPage onOpen={onOpen} onFavouriteAuthors={onFavouriteAuthors} onFavouritePublishers={onFavouritePublishers} />
+        <NotificationsPage store={store} onOpen={onOpen} onFavouriteAuthors={onFavouriteAuthors} onFavouritePublishers={onFavouritePublishers} />
       </NoticesProvider>
     )
     const { unmount } = render(page())
@@ -69,9 +81,52 @@ describe('Bell and the notifications page', () => {
   })
 
   it('anEmptyPageSaysNothingNew', async () => {
-    render(<NoticesProvider source={async () => inputs([])} storage={memory()}><NotificationsPage onOpen={vi.fn()} onFavouriteAuthors={vi.fn()} onFavouritePublishers={vi.fn()} /></NoticesProvider>)
+    render(<NoticesProvider source={async () => inputs([])} storage={memory()}><NotificationsPage store={store} onOpen={vi.fn()} onFavouriteAuthors={vi.fn()} onFavouritePublishers={vi.fn()} /></NoticesProvider>)
     await act(async () => {})
     expect(screen.getByText('Nothing new')).toBeTruthy()
+  })
+
+  it('aLentBookIsReturnedOrAskedAboutLaterFromItsRow', async () => {
+    await store.load()
+    const since = Date.now() - 49 * 86_400_000
+    store.create(bookOf({ id: 'dune', title: 'Dune', lentTo: 'Ana', lentOn: since }))
+    const storage = memory()
+    const onOpen = vi.fn()
+    const user = userEvent.setup()
+    const source = () => gatherInputs(store, null, null, null, Date.now())
+    render(
+      <ToastProvider>
+        <NoticesProvider source={source} storage={storage}>
+          <NotificationsPage store={store} onOpen={onOpen} onFavouriteAuthors={vi.fn()} onFavouritePublishers={vi.fn()} />
+        </NoticesProvider>
+      </ToastProvider>,
+    )
+    const row = () => screen.findByRole('button', { name: /Ana has had Dune for 49 days/ })
+    await row()
+    await user.click(screen.getByRole('button', { name: 'Returned' }))
+    expect(await screen.findByText('Nothing new')).toBeTruthy()
+    expect(store.book('dune')?.lentTo).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    await row()
+    expect(store.book('dune')).toMatchObject({ lentTo: 'Ana', lentOn: since })
+
+    // Settings: later than this one was lent, never, and back.
+    const after = screen.getByLabelText('Ask about lent books after')
+    expect((after as HTMLSelectElement).value).toBe('30')
+    await user.selectOptions(after, '60 days')
+    expect(await screen.findByText('Nothing new')).toBeTruthy()
+    expect(store.pref('loans.remindAfter')).toBe('60')
+    await user.selectOptions(after, 'Never')
+    expect(store.pref('loans.remindAfter')).toBe('never')
+    await user.selectOptions(after, '30 days')
+    await row()
+
+    await user.click(screen.getByRole('button', { name: 'Remind me later' }))
+    expect(screen.getByText('Nothing new')).toBeTruthy()
+    expect(Object.keys(loadState(storage).later)).toEqual(['dune'])
+    expect(store.book('dune')?.lentTo).toBe('Ana')
+    expect(onOpen).not.toHaveBeenCalled()
+    await store.close()
   })
 
   it('signedOutTheInputsAreOnlyTheLibrarys', async () => {

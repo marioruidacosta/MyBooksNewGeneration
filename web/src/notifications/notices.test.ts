@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
 import type { ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
+import { loadState, refreshNotices, remindLater, type NoticeStorage } from './noticeCenter'
 import { ago, allNotices, emptyState, noticeParts, notices, remember, trackProgress, trimmed, type NoticeInputs, type NoticeState } from './notices'
 
 // The same cases as the app's NoticesTest.
@@ -22,7 +23,7 @@ function book(id: string, over: Partial<Book> = {}): Book {
 }
 const read2026 = book('1', { title: 'Stoner', status: 'READ', dateRead: at('2026-03-01T12:00') })
 const inputs = (over: Partial<NoticeInputs> = {}): NoticeInputs => ({
-  library: [], suggestions: [], requests: [], news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], ...over,
+  library: [], suggestions: [], requests: [], news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], lentDays: null, ...over,
 })
 const opts = { timeZone: 'UTC' }
 
@@ -259,5 +260,52 @@ describe('the notifications page', () => {
     expect(ago(now - 23 * 3_600_000, now)).toBe('23 hours ago')
     expect(ago(now - DAY, now)).toBe('Yesterday')
     expect(ago(now - 6 * DAY, now)).toBe('6 days ago')
+  })
+
+  // As the app's NoticeCenterTest.
+  describe('aLentBook', () => {
+    const dune = book('7', { title: 'Dune', lentTo: 'Ana', lentOn: at('2026-10-20T09:00') })
+    const memory = (): NoticeStorage => {
+      let value: string | null = null
+      return { get: () => value, set: (v) => { value = v } }
+    }
+    const lent = (over: Partial<NoticeInputs> = {}) => inputs({ library: [dune], lentDays: 30, ...over })
+    const start = at('2026-12-01T10:00')
+
+    it('isSaidWhenFirstSeenAndAWeekLongOnly', () => {
+      const storage = memory()
+      expect(refreshNotices(lent(), storage, at('2026-11-18T10:00'), opts)).toEqual([])
+      expect(refreshNotices(lent(), storage, start, opts)).toMatchObject([
+        { kind: 'lent', text: 'Ana has had "Dune" for 42 days', at: start, target: { to: 'book', id: '7' }, phone: true },
+      ])
+      expect(refreshNotices(lent(), storage, start + 8 * DAY, opts)).toEqual([])
+      expect(refreshNotices(lent(), storage, start + 68 * DAY, opts)).toEqual([])
+    })
+
+    it('remindMeLaterWaitsAsLongAgain', () => {
+      const storage = memory()
+      const [first] = refreshNotices(lent(), storage, start, opts)
+      remindLater(storage, '7', start)
+      expect(refreshNotices(lent(), storage, start, opts)).toEqual([])
+      expect(refreshNotices(lent(), storage, start + 29 * DAY, opts)).toEqual([])
+      const [again] = refreshNotices(lent(), storage, start + 30 * DAY, opts).filter((n) => n.kind === 'lent')
+      expect(again.text).toBe('Ana has had "Dune" for 72 days')
+      expect(again.id).not.toBe(first.id)
+    })
+
+    it('lentAgainCountsFromTheNewDay', () => {
+      const storage = memory()
+      remindLater(storage, '7', start)
+      expect(refreshNotices(lent({ library: [{ ...dune, lentTo: null, lentOn: null }] }), storage, start, opts)).toEqual([])
+      expect(loadState(storage).later).toEqual({})
+      const rui = lent({ library: [{ ...dune, lentTo: 'Rui', lentOn: start }] })
+      expect(refreshNotices(rui, storage, start + 30 * DAY, opts).filter((n) => n.kind === 'lent').map((n) => n.text)).toEqual(['Rui has had "Dune" for 30 days'])
+    })
+
+    it('neverOrNoDayMakesNoReminder', () => {
+      expect(refreshNotices(lent({ lentDays: null }), memory(), start, opts)).toEqual([])
+      expect(refreshNotices(lent({ lentDays: 60 }), memory(), start, opts)).toEqual([])
+      expect(refreshNotices(lent({ library: [{ ...dune, lentOn: null }] }), memory(), start, opts)).toEqual([])
+    })
   })
 })

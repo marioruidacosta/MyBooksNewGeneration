@@ -1,5 +1,6 @@
 package com.mcosta.mybooks
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,7 +12,12 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTextInput
 import com.mcosta.mybooks.data.FavouritePublishers
+import androidx.test.core.app.ApplicationProvider
+import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.data.db.createAndroidDatabase
+import com.mcosta.mybooks.data.lookup.BookLookupService
+import com.mcosta.mybooks.data.lookup.LookupResult
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.releases.ReleaseBook
 import com.mcosta.mybooks.domain.Book
@@ -57,16 +63,23 @@ class NoticesScreenshotTest {
         listed("5", "Quatro", "Afonso Cruz", "Caminho"),
     )
     private val inputs = NoticeInputs(
-        library = listOf(Book(id = 4, isbn = "9789720000001", title = "O Ano da Morte de Ricardo Reis", authors = "José Saramago")),
+        library = listOf(Book(id = 4, isbn = "9789720000001", title = "O Ano da Morte de Ricardo Reis", authors = "José Saramago"),
+            Book(id = 5, title = "Dune", authors = "Frank Herbert", lentTo = "Ana", lentOn = Instant.parse("2026-10-20T09:00:00Z").toEpochMilliseconds())),
         suggestions = emptyList(), requests = emptyList(), news = emptyList(), friendsFeed = emptyList(), me = "me", releases = mapOf("2026-11" to month),
-        favouriteAuthors = listOf("Afonso Cruz"), favouritePublishers = listOf("Tinta-da-china", "Antígona", "Relógio D'Água"),
+        favouriteAuthors = listOf("Afonso Cruz"), favouritePublishers = listOf("Tinta-da-china", "Antígona", "Relógio D'Água"), lentDays = 30,
     )
 
     @Test
     fun everyLook() {
         val out = File("build/screenshots/notices").apply { mkdirs() }
         val center = NoticeCenter({ inputs }, NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined)
-        val notices = NoticesViewModel(center)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val dbName = "notices-pictures-${System.nanoTime()}.db"
+        val db = createAndroidDatabase(context, dbName)
+        val books = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val notices = NoticesViewModel(center, books)
         val favourites = FavouritePublishers(prefs).apply { add("Relógio D'Água"); add("Tinta-da-china") }
         val known = MutableStateFlow(listOf("Antígona", "Editorial Caminho", "Porto Editora", "Texto Editores"))
         var look by mutableStateOf(Look.CLASSIC)
@@ -90,5 +103,7 @@ class NoticesScreenshotTest {
                 File(out, "${each.name.lowercase()}-${if (page) "publishers" else "notices"}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             }
         }
+        db.close()
+        context.deleteDatabase(dbName)
     }
 }

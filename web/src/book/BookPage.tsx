@@ -27,6 +27,7 @@ import { AtAGlance } from './AtAGlance'
 import { CoverSlider } from './CoverSlider'
 import { DateField } from './DateField'
 import { LoanSection } from './LoanSection'
+import { SeriesSection, type SeriesStart } from './SeriesSection'
 import { FinishDialog } from './FinishDialog'
 import { Field } from './Field'
 import { parseWhole } from './parse'
@@ -49,6 +50,8 @@ type Props = {
   onAddBookcase?: () => void
   /** Opens another book: the author's, from the phone's cover slider. */
   onOpenBook?: (id: string) => void
+  /** Enter manually, started with a series' missing book. */
+  onAddToSeries?: (start: SeriesStart) => void
   /** Where cover photos go; the real storage unless a test brings its own. */
   storage?: CoverStorage
   /** Makes a picture fit the bucket; the browser's canvas unless a test brings its own. */
@@ -87,7 +90,7 @@ const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).inclu
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
 /** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
-export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup, installed = isInstalled(), shelf, onRead = () => {} }: Props) {
+export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, onAddToSeries, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup, installed = isInstalled(), shelf, onRead = () => {} }: Props) {
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const phone = usePhone()
@@ -413,6 +416,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
             </fieldset>
           </form>
 
+          <SeriesSection book={book} books={books} onOpenBook={onOpenBook} onAdd={onAddToSeries} />
           <LoanSection key={id} store={store} book={book} />
 
           <QuoteList store={store} bookId={id} currentPage={book.currentPage} />

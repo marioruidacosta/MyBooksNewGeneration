@@ -12,7 +12,7 @@ import kotlin.time.Instant
 
 /**
  * Gathers what the bell's notices are made from. Signed out (or without [social]) only the library's own: year in review,
- * stalled books, new editions, and favourite authors and publishers. Each source that fails (offline) counts as empty.
+ * stalled and lent books, new editions, and favourite authors and publishers. Each source that fails (offline) counts as empty.
  */
 class NoticeSource(
     private val library: suspend () -> List<Book>,
@@ -20,6 +20,7 @@ class NoticeSource(
     private val favouriteAuthors: () -> List<String>,
     private val releases: ReleasesRepository?,
     private val favouritePublishers: () -> List<String> = { emptyList() },
+    private val lentDays: () -> Int? = { null },
 ) {
     suspend fun load(now: Instant): NoticeInputs {
         val me = (social?.auth?.session?.value as? SessionState.SignedIn)?.userId
@@ -37,6 +38,7 @@ class NoticeSource(
             releases = if (releases == null || (books.isEmpty() && authors.isEmpty() && publishers.isEmpty())) emptyMap() else latestReleases(releases),
             favouriteAuthors = authors,
             favouritePublishers = publishers,
+            lentDays = lentDays(),
         )
     }
 
