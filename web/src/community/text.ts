@@ -98,7 +98,7 @@ export function friendWithBookText(friend: FriendWithBook): string {
     case 'TO_READ':
       return 'wants to read it'
     case 'DID_NOT_FINISH':
-      return "didn't finish it"
+      return 'did not finish it'
     case 'WISHLIST':
       return 'wants to buy it'
   }

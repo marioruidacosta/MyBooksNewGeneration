@@ -71,7 +71,7 @@ async function run<T>(call: () => PromiseLike<{ data: T; error: DbError | null }
   return result.data
 }
 
-const STATUS_OF: Record<string, Status> = { reading: 'READING', read: 'READ', to_read: 'TO_READ', to_buy: 'WISHLIST' }
+const STATUS_OF: Record<string, Status> = { reading: 'READING', read: 'READ', to_read: 'TO_READ', did_not_finish: 'DID_NOT_FINISH', to_buy: 'WISHLIST' }
 
 type ProfileRow = {
   id: string

@@ -585,16 +585,6 @@ describe('a book', () => {
     publisher.stop()
   })
 
-  it('aBookNotFinishedSaysFriendsDoNotSeeIt', async () => {
-    store.create(book('b1'))
-    const publisher = await publisherFor()
-    show(fakeApi(), <SharingSection id="b1" shared={false} unfinished review={(label) => <label>{label}<textarea /></label>} />, publisher)
-    const section = await screen.findByRole('group', { name: 'Sharing' })
-    expect(within(section).getByLabelText('Review (not shared)')).toBeInTheDocument()
-    expect(within(section).getByText("Friends don't see books you did not finish")).toBeInTheDocument()
-    publisher.stop()
-  })
-
   it('withoutAProfileItIsJustYourReview', async () => {
     const api = fakeApi({ myProfile: vi.fn(async () => null) })
     show(api, <SharingSection id="b1" shared={null} review={(label) => <label>{label}<textarea /></label>} />)

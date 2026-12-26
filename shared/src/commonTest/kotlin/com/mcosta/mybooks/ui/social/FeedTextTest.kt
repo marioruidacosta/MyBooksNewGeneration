@@ -99,6 +99,7 @@ class FeedTextTest {
         assertEquals("is reading it · 40%", friendWithBookText(FriendWithBook(ana, ReadingStatus.READING, null, 40, "")))
         assertEquals("is reading it", friendWithBookText(FriendWithBook(ana, ReadingStatus.READING, null, null, "")))
         assertEquals("wants to read it", friendWithBookText(FriendWithBook(ana, ReadingStatus.TO_READ, null, null, "")))
+        assertEquals("did not finish it", friendWithBookText(FriendWithBook(ana, ReadingStatus.DID_NOT_FINISH, null, 40, "")))
         assertEquals("wants to buy it", friendWithBookText(FriendWithBook(ana, ReadingStatus.WISHLIST, null, null, "")))
     }
 
