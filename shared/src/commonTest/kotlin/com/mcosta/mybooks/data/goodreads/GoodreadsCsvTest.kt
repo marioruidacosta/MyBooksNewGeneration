@@ -136,6 +136,19 @@ class GoodreadsCsvTest {
     }
 
     @Test
+    fun didNotFinishGoesOutAsAShelfAndComesBack() {
+        val csv = GoodreadsCsv.write(listOf(Book(title = "Emma", status = ReadingStatus.DID_NOT_FINISH, tags = listOf("sci-fi"))), utc)
+        val row = Csv.parse(csv)
+        assertEquals("sci-fi, did-not-finish", row[1][row[0].indexOf("Bookshelves")])
+        assertEquals("to-read", row[1][row[0].indexOf("Exclusive Shelf")])
+        val back = GoodreadsCsv.read(csv, utc).single()
+        assertEquals(ReadingStatus.DID_NOT_FINISH to listOf("sci-fi"), back.status to back.tags)
+        // People's own shelf for it, alone or beside Read (then it's a tag: Goodreads says Read).
+        val own = GoodreadsCsv.read("Title,Author,Exclusive Shelf,Bookshelves\nA,B,dnf,dnf\nC,D,read,\"read, dnf\"\n", utc)
+        assertEquals(listOf(ReadingStatus.DID_NOT_FINISH to emptyList(), ReadingStatus.READ to listOf("dnf")), own.map { it.status to it.tags })
+    }
+
+    @Test
     fun csvQuotesCommasQuotesAndNewlines() {
         val rows = listOf(listOf("a,b", "say \"hi\"", "two\nlines", ""), listOf("plain", "", "x", "y"))
         assertEquals(rows, Csv.parse(Csv.write(rows)))

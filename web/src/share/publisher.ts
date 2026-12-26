@@ -37,6 +37,7 @@ export function blurbOf(description: string | null): string | null {
 const DB_STATUS: Record<Status, string> = {
   READING: 'reading',
   READ: 'read',
+  DID_NOT_FINISH: 'did_not_finish',
   TO_READ: 'to_read',
   WISHLIST: 'to_buy',
 }

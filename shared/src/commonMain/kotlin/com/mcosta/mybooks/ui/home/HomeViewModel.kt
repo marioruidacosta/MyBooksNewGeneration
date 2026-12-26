@@ -75,7 +75,7 @@ class HomeViewModel(
             loaded = true,
             reading = books.filter { it.status == ReadingStatus.READING }
                 .sortedWith(compareByDescending<Book> { it.dateStarted ?: Long.MIN_VALUE }.thenByDescending { it.dateAdded }),
-            shelves = SHELVES.map { status ->
+            shelves = SHELVES.filter { it != ReadingStatus.DID_NOT_FINISH || books.any { b -> b.status == it } }.map { status ->
                 val shelf = if (status == null) books else books.filter { it.status == status }
                 Shelf(
                     status,
@@ -138,7 +138,8 @@ class HomeViewModel(
     }
 
     private companion object {
-        val SHELVES = listOf(ReadingStatus.TO_READ, ReadingStatus.WISHLIST, ReadingStatus.READ, null)
+        /** Did not finish shows only while it has books. */
+        val SHELVES = listOf(ReadingStatus.TO_READ, ReadingStatus.WISHLIST, ReadingStatus.READ, ReadingStatus.DID_NOT_FINISH, null)
 
         /** The newest covers first, like the shelves. */
         fun group(name: String, books: List<Book>) = BookGroup(

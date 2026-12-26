@@ -117,6 +117,7 @@ internal fun ReadingStatus.dbValue() = when (this) {
     ReadingStatus.READING -> "reading"
     ReadingStatus.READ -> "read"
     ReadingStatus.TO_READ -> "to_read"
+    ReadingStatus.DID_NOT_FINISH -> "did_not_finish"
     ReadingStatus.WISHLIST -> "to_buy"
 }
 
@@ -241,6 +242,7 @@ internal fun readingStatusOf(db: String): ReadingStatus = when (db) {
     "reading" -> ReadingStatus.READING
     "read" -> ReadingStatus.READ
     "to_read" -> ReadingStatus.TO_READ
+    "did_not_finish" -> ReadingStatus.DID_NOT_FINISH
     else -> ReadingStatus.WISHLIST
 }
 

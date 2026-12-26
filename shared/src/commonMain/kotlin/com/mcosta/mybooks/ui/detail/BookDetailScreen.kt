@@ -258,6 +258,7 @@ fun BookDetailScreen(
                     }
                 }
                 if (b.status == ReadingStatus.READING) SectionCard("Reading") { ReadingSection(b, viewModel) }
+                if (b.status == ReadingStatus.DID_NOT_FINISH) SectionCard("Where you stopped") { ReadingSection(b, viewModel) }
                 if (b.status == ReadingStatus.WISHLIST) {
                     val stores = remember(b.isbn, b.title, b.authors) { storeLinksFor(b.isbn, b.title, b.authors) }
                     WhereToBuy(stores, byIsbn = b.isbn != null, onCantOpen = { scope.launch { snackbar.showSnackbar("No app can open this link") } })

@@ -65,7 +65,7 @@ describe('feed text', () => {
 
   it.each<[FriendWithBook['status'], number | null, string]>([
     ['READ', null, 'read it'], ['READING', 40, 'is reading it · 40%'], ['READING', null, 'is reading it'],
-    ['TO_READ', null, 'wants to read it'], ['WISHLIST', null, 'wants to buy it'],
+    ['TO_READ', null, 'wants to read it'], ['DID_NOT_FINISH', 40, 'did not finish it'], ['WISHLIST', null, 'wants to buy it'],
   ])('a friend with %s', (status, progress, text) => {
     expect(friendWithBookText({ person: ana, status, rating: null, progress, review: '' })).toBe(text)
   })

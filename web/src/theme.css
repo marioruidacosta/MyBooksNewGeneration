@@ -32,6 +32,7 @@
   --status-reading: #2f5d50;
   --status-to-read: #7a5c2e;
   --status-read: #33506b;
+  --status-unfinished: #6b645c;
   --status-wishlist: #5b4a6e;
 
   --serif: 'Literata Variable', Literata, Georgia, 'Times New Roman', serif;
@@ -67,6 +68,7 @@
     --status-reading: #6fb3a0;
     --status-to-read: #c9a46a;
     --status-read: #8fb0d2;
+    --status-unfinished: #a8a097;
     --status-wishlist: #b9a3d4;
     --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
   }
@@ -446,6 +448,7 @@ button.sort:hover:not(:disabled) { background: none; color: var(--ink); }
 .status--reading::before { background: var(--status-reading); }
 .status--to_read::before { background: var(--status-to-read); }
 .status--read::before { background: var(--status-read); }
+.status--did_not_finish::before { background: var(--status-unfinished); }
 .status--wishlist::before { background: var(--status-wishlist); }
 .score { color: var(--star-on); letter-spacing: 0.08em; white-space: nowrap; }
 .score__rest { color: var(--rule); }
@@ -841,6 +844,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --status-reading: #7fc4a8;
   --status-to-read: #d9a54a;
   --status-read: #8fb0d2;
+  --status-unfinished: #a8a097;
   --status-wishlist: #c3a6dd;
   --lamp: rgb(255 196 110);
   --wood: #3a2517;
@@ -935,7 +939,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --ink: #3a2a1c; --ink-soft: #6b5843; --rule: #cdbb98; --rule-strong: #8a7558; --star-empty: #8a7558;
   --teal: #8b2e2a; --on-teal: #fff7ec; --teal-soft: #e9d3a6; --on-teal-soft: #3a2612;
   --gold: #a07c1c; --star-on: #7a5a0c; --error: #a3241c;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
+  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-unfinished: #6b645c; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(58 42 28 / 0.25), 3px 8px 18px -8px rgb(58 42 28 / 0.6);
 }
 [data-theme='sepia'] body {
@@ -952,7 +956,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --ink: #000000; --ink-soft: #3d3d3d; --rule: #cccccc; --rule-strong: #767676; --star-empty: #767676;
   --teal: #c62828; --on-teal: #ffffff; --teal-soft: #f6d4d4; --on-teal-soft: #5c0e0e;
   --gold: #8c6d00; --star-on: #846600; --error: #b00020;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
+  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-unfinished: #6b645c; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.22), 3px 8px 18px -8px rgb(0 0 0 / 0.5);
 }
 /* Ocean: light sea blue, navy text, teal accent. Light whatever the system says. */
@@ -962,7 +966,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --ink: #0d2a3a; --ink-soft: #3f5a68; --rule: #b9d0d8; --rule-strong: #6a8794; --star-empty: #6a8794;
   --teal: #00695c; --on-teal: #ffffff; --teal-soft: #c3e5e0; --on-teal-soft: #004d43;
   --gold: #8c6d00; --star-on: #846600; --error: #b3261e;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
+  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-unfinished: #6b645c; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(13 42 58 / 0.22), 3px 8px 18px -8px rgb(13 42 58 / 0.5);
 }
 /* Classic: Goodreads' app, colour for colour (taken from its screens): a white page under warm grey bars, dark grey
@@ -975,7 +979,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --teal: #29615d; --on-teal: #ffffff; --teal-soft: #e3edec; --on-teal-soft: #29615d;
   --gold: #edab41; --star-on: #8a6200; --error: #b3261e;
   --bar: #f3f1eb; --strong-ink: #1d1915; --tab-ink: #707070;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-wishlist: #5b4a6e;
+  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-unfinished: #6b645c; --status-wishlist: #5b4a6e;
   --book-shadow: 0 1px 1px rgb(29 25 21 / 0.2), 3px 8px 18px -8px rgb(29 25 21 / 0.45);
 }
 :root[data-theme='classic-dark'] {
@@ -985,7 +989,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --teal: #8ab0ad; --on-teal: #1d1915; --teal-soft: #2e4644; --on-teal-soft: #d3e4e2;
   --gold: #edab41; --star-on: var(--gold); --error: #f2b8b5;
   --bar: #33362e; --strong-ink: #f2f2f2; --tab-ink: #c3c7cb;
-  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
+  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-unfinished: #a8a097; --status-wishlist: #b9a3d4;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
 }
 @media (prefers-color-scheme: dark) {
@@ -996,7 +1000,7 @@ button.date-pick { display: inline-flex; align-items: center; padding: 0 0.5rem;
   --teal: #8ab0ad; --on-teal: #1d1915; --teal-soft: #2e4644; --on-teal-soft: #d3e4e2;
   --gold: #edab41; --star-on: var(--gold); --error: #f2b8b5;
   --bar: #33362e; --strong-ink: #f2f2f2; --tab-ink: #c3c7cb;
-  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-wishlist: #b9a3d4;
+  --status-reading: #6fb3a0; --status-to-read: #c9a46a; --status-read: #8fb0d2; --status-unfinished: #a8a097; --status-wishlist: #b9a3d4;
   --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
   }
 }

@@ -89,6 +89,7 @@ fun ReadingStatus?.label() = when (this) {
     ReadingStatus.READING -> "Reading"
     ReadingStatus.TO_READ -> "To read"
     ReadingStatus.READ -> "Read"
+    ReadingStatus.DID_NOT_FINISH -> "Did not finish"
     ReadingStatus.WISHLIST -> "To buy"
 }
 

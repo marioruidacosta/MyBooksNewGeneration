@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
  * "To buy"; the name is kept so existing databases and backup files stay valid.
  */
 @Serializable
-enum class ReadingStatus { READING, TO_READ, READ, WISHLIST }
+enum class ReadingStatus { READING, TO_READ, READ, DID_NOT_FINISH, WISHLIST }
 
 data class Book(
     val id: Long = 0,

@@ -47,6 +47,7 @@ import com.mcosta.mybooks.ui.social.FeedCallbacks
 import kotlin.time.Duration.Companion.minutes
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.data.ChallengeRepository
 import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.QuoteRepository
@@ -274,6 +275,18 @@ class ScreenshotTest {
         assertEquals(1, compose.onAllNodesWithText("Read now").fetchSemanticsNodes().size)
         assertEquals(1, compose.onAllNodesWithText("Ebook").fetchSemanticsNodes().size)
         assertEquals(1, compose.onAllNodesWithText("Replace").fetchSemanticsNodes().size)
+    }
+
+    /** A book given up: Did not finish chosen, and where it stopped. */
+    private fun stopped(dark: Boolean, look: Look) {
+        val id = runBlocking {
+            (repo.save(Book(title = "Ulisses", authors = "James Joyce", status = ReadingStatus.READING, pageCount = 736)) as SaveResult.Saved).id
+                .also { repo.setProgressPages(it, 120); repo.setStatus(it, ReadingStatus.DID_NOT_FINISH) }
+        }
+        val vm = BookDetailViewModel(repo, id, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        shoot("book-stopped-" + look.name.lowercase(), dark, ready = { vm.book.value != null }, look = look) {
+            BookDetailScreen(vm, onBack = {}, onEdit = {})
+        }
     }
 
     /** A book without a cover: "Add a cover photo" offers the camera or the phone's photos. */
@@ -941,6 +954,14 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun homeSepia() = home(dark = true, look = Look.SEPIA)
     @Config(qualifiers = TALL) @Test fun homeInk() = home(dark = true, look = Look.INK)
     @Config(qualifiers = TALL) @Test fun homeOcean() = home(dark = true, look = Look.OCEAN)
+    @Config(qualifiers = TALL) @Test fun stoppedPaper() = stopped(dark = false, look = Look.PAPER)
+    @Config(qualifiers = TALL) @Test fun stoppedPaperDark() = stopped(dark = true, look = Look.PAPER)
+    @Config(qualifiers = TALL) @Test fun stoppedNight() = stopped(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun stoppedClassic() = stopped(dark = false, look = Look.CLASSIC)
+    @Config(qualifiers = TALL) @Test fun stoppedClassicDark() = stopped(dark = false, look = Look.CLASSIC_DARK)
+    @Config(qualifiers = TALL) @Test fun stoppedSepia() = stopped(dark = false, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun stoppedInk() = stopped(dark = false, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun stoppedOcean() = stopped(dark = false, look = Look.OCEAN)
     @Test fun homeEmptyPaper() = homeEmpty(dark = false, look = Look.PAPER)
     @Test fun homeEmptyPaperDark() = homeEmpty(dark = true, look = Look.PAPER)
     @Test fun homeEmptyNight() = homeEmpty(dark = false, look = Look.NIGHT)

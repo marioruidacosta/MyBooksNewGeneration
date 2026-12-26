@@ -20,17 +20,25 @@ function progressText(book: Book, percent: number): string {
   return `${String(percent)}% read`
 }
 
+/** Where a book was left: "Stopped on page 132 of 248", or "Stopped at 53%". */
+function stoppedText(book: Book, percent: number): string {
+  return book.currentPage !== null && book.pageCount !== null && book.pageCount > 0
+    ? `Stopped on page ${String(book.currentPage)} of ${String(book.pageCount)}`
+    : `Stopped at ${String(percent)}%`
+}
+
 /**
  * The summary beside the cover (under the hero on a small screen): progress, dates, suggesting it to a friend, where it
  * is at home (or its ebook) and who has the book.
  */
 export function AtAGlance({ book, suggest, whereItIs }: Props) {
   const reading = book.status === 'READING'
-  const progress = reading ? progressOf(book) : null
+  const stopped = book.status === 'DID_NOT_FINISH'
+  const progress = reading || stopped ? progressOf(book) : null
   return (
     <aside className="glance" aria-labelledby="glance-title">
       <h2 id="glance-title">At a glance</h2>
-      {reading && progress !== null && (
+      {progress !== null && (
         <div className="glance__progress">
           <span
             className="shelf-progress"
@@ -42,7 +50,7 @@ export function AtAGlance({ book, suggest, whereItIs }: Props) {
           >
             <span style={{ width: `${String(progress)}%` }} />
           </span>
-          <span>{progressText(book, progress)}</span>
+          <span>{stopped ? stoppedText(book, progress) : progressText(book, progress)}</span>
         </div>
       )}
       <dl className="glance__facts">

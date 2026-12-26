@@ -11,6 +11,7 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.FakeSocial
 import com.mcosta.mybooks.social.SocialException
+import com.mcosta.mybooks.social.supabase.toBookJson
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.TestScope
@@ -116,6 +117,18 @@ class PublisherTest {
         publisher().syncNow()
         assertEquals(listOf("s$id"), fake.unpublished)
         assertNull(shares.get(id))
+    }
+
+    /** The server keeps it quiet: its reader still has the book, so it stays shared. */
+    @Test
+    fun aBookNotFinishedStaysShared() = runTest {
+        val id = book("Dune", status = ReadingStatus.DID_NOT_FINISH)
+        pendingRow(id, before = ReadingStatus.READING)
+        publisher().syncNow()
+        assertEquals(emptyList(), fake.unpublished)
+        val (state, before) = fake.published.single()
+        assertEquals("\"did_not_finish\"", state.toBookJson()["status"].toString())
+        assertEquals("\"reading\"", before!!.toBookJson()["status"].toString())
     }
 
     @Test

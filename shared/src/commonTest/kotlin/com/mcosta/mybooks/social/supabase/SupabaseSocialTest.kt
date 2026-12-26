@@ -296,11 +296,13 @@ class SupabaseSocialTest : MainDispatcherTest() {
     fun friendsWithBookParsed() = runTest {
         val rows = """[{"actor_id":"id-bruno","username":"bruno","display_name":"Bruno","avatar_path":null,"status":"read",
             |"rating":5,"progress":100,"review":"Uma sátira deliciosa"},
+            |{"actor_id":"id-dora","username":"dora","display_name":"Dora","avatar_path":null,"status":"did_not_finish",
+            |"rating":null,"progress":40,"review":""},
             |{"actor_id":"id-fred","username":"fred","display_name":"Fred","avatar_path":null,"status":"to_buy",
             |"rating":null,"progress":null,"review":""}]""".trimMargin()
         val social = social(mapOf("/rest/v1/rpc/friends_with_book" to listOf(200 to rows)))
         val friends = social.services.activity.friendsWithBook("9789722039994")
-        assertEquals(listOf(ReadingStatus.READ, ReadingStatus.WISHLIST), friends.map { it.status })
+        assertEquals(listOf(ReadingStatus.READ, ReadingStatus.DID_NOT_FINISH, ReadingStatus.WISHLIST), friends.map { it.status })
         assertEquals("Uma sátira deliciosa", friends[0].review)
         assertEquals(5, friends[0].rating)
         assertEquals("""{"p_isbn":"9789722039994"}""", bodyOf("/rest/v1/rpc/friends_with_book"))
