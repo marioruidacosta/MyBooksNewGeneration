@@ -288,9 +288,13 @@ select throws_ok($$select start_club_book(pg_temp.kept('c'))$$, '22023', null, '
 select pg_temp.keep('augustus', club_page(pg_temp.kept('c')) -> 'suggestions' -> 0 ->> 'id');
 select is(start_club_book(pg_temp.kept('c'), p_book => pg_temp.book('Augustus')), pg_temp.kept('augustus'), 'start_from_library: uses up the suggestion');
 select is(club_page(pg_temp.kept('c')) -> 'suggestions', '[]'::jsonb, 'start_from_library: it leaves the list');
-select is(club_page(pg_temp.kept('c')) -> 'earlier' -> 0 -> 'book' ->> 'title', 'Stoner', 'start_second: the first is an earlier book');
-select isnt(club_page(pg_temp.kept('c')) -> 'earlier' -> 0 ->> 'ended_at', null, 'start_second: with the day it ended');
+select is(club_page(pg_temp.kept('c')) -> 'earlier', '[]'::jsonb, 'start_second: the first is still being read');
+select is(club_page(pg_temp.kept('c')) -> 'current' -> 'book' ->> 'title', 'Augustus', 'start_second: older apps show the newest');
 select is(pg_temp.progress('bruno'), 'unopened', 'start_second: everybody opens the new one first');
+select finish_club_book(pg_temp.kept('stoner'));
+select is(club_page(pg_temp.kept('c')) -> 'earlier' -> 0 -> 'book' ->> 'title', 'Stoner', 'finish_first: it is an earlier book');
+select isnt(club_page(pg_temp.kept('c')) -> 'earlier' -> 0 ->> 'ended_at', null, 'finish_first: with the day it ended');
+select is(club_page(pg_temp.kept('c')) -> 'current' -> 'book' ->> 'title', 'Augustus', 'finish_first: the other goes on');
 select is(club_page(pg_temp.kept('c')) -> 'earlier' -> 0 -> 'progress', null, 'earlier_no_progress');
 select throws_ok($$select start_club_book(pg_temp.kept('c'), p_suggestion => pg_temp.kept('stoner'))$$, 'P0002', null, 'start: an earlier book is not a suggestion');
 select is(suggest_club_book(pg_temp.kept('c'), pg_temp.book('Stoner', '9781590171998')), true, 'suggest_current: an earlier book can be suggested again');
@@ -298,7 +302,7 @@ select finish_club_book(pg_temp.kept('augustus'));
 select is(club_page(pg_temp.kept('c')) -> 'current', 'null'::jsonb, 'finish: no current book');
 select is(jsonb_array_length(club_page(pg_temp.kept('c')) -> 'earlier'), 2, 'finish: it is an earlier book');
 select is(my_clubs() -> 'clubs' -> 0 -> 'mine', 'null'::jsonb, 'my_clubs: no book, no progress');
-select throws_ok($$select finish_club_book(pg_temp.kept('augustus'))$$, 'P0002', null, 'finish: only the current book');
+select throws_ok($$select finish_club_book(pg_temp.kept('augustus'))$$, 'P0002', null, 'finish: only a book being read');
 
 -- Leaving and coming back ------------------------------------------------------------------------
 select pg_temp.keep('emma', start_club_book(pg_temp.kept('c'), p_book => pg_temp.book('Emma'))::text);
