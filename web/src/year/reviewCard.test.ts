@@ -63,11 +63,47 @@ describe('the year in review as a card', () => {
   })
 
   it('travelsAsJson', () => {
-    const c = forFriends(cardData(yearReview(books, 2026, 10)))
+    const c = withCoverLinks(forFriends(cardData(yearReview(books, 2026, 10))), (u) => u && 'https://covers.openlibrary.org/b/id/1-L.jpg')
     expect(parseCardData(JSON.parse(JSON.stringify(c)))).toEqual(c)
     expect(parseCardData({ ...c, v: 2 })).toBeNull()
     expect(parseCardData('nonsense')).toBeNull()
     expect(parseCardData({ v: 1, year: 2026 })).toBeNull()
+  })
+
+  // Someone's published card is their own words: what no card can hold is left out (the server does the same).
+  const received = (over: object) =>
+    parseCardData({
+      v: 1, year: 2026, books: 2, pages: 600, average: 4.5, goal: 10, favourites: [], longest: null, shortest: null,
+      busiestMonth: { month: 12, books: 2 }, topAuthor: null, first: null, latest: null, mosaic: [], ...over,
+    })
+  const cardBook = (cover: string | null, rating: number | null = 5) => ({ title: 'T', cover, rating, pages: 1, bookId: null })
+
+  it('aReceivedCardHasOnlyNumbersThatCanBeDrawn', () => {
+    expect(received({})).toMatchObject({ goal: 10, busiestMonth: { month: 12, books: 2 } })
+    for (const month of [0, 13, 1.5]) expect(received({ busiestMonth: { month, books: 2 } })).toMatchObject({ books: 2, busiestMonth: null })
+    expect(received({ goal: 0 })).toMatchObject({ books: 2, goal: null })
+    expect(received({ favourites: [cardBook(null, 9)] })?.favourites[0].rating).toBeNull()
+  })
+
+  it('aReceivedCardLoadsCoversOnlyFromTheCatalogues', () => {
+    const good = [
+      'https://covers.openlibrary.org/b/id/1-L.jpg', 'https://books.google.com/books/content?id=1', 'https://books.googleusercontent.com/x',
+      'https://rnod.bnportugal.gov.pt/x.jpg', 'shared-covers/a1/s1.jpg',
+    ]
+    const bad = [
+      'https://tracker.example/a.gif', 'http://covers.openlibrary.org/a.jpg', 'https://covers.openlibrary.org.evil.example/a.jpg',
+      'https://covers.openlibrary.org@evil.example/a.jpg', 'shared-covers/../avatars/a.jpg', 'data:image/png;base64,AA',
+    ]
+    const c = received({ mosaic: [...good, ...bad].map((u) => cardBook(u)), longest: cardBook(bad[0]), favourites: [cardBook(bad[0])] })
+    expect(c?.mosaic.map((b) => b.cover)).toEqual([...good, ...bad.map(() => null)])
+    expect([c?.longest?.cover, c?.favourites[0].cover]).toEqual([null, null])
+  })
+
+  it('aReceivedCardHasNoMoreBooksThanACardShows', () => {
+    const many = Array.from({ length: 900 }, (_, i) => ({ ...cardBook(null), title: String(i) }))
+    const c = received({ mosaic: many, favourites: many })
+    expect(c?.mosaic.map((b) => b.title)).toEqual(many.slice(0, 24).map((b) => b.title))
+    expect(c?.favourites).toHaveLength(3)
   })
 
   it('keepsTheLast24CoversForTheMosaic', () => {

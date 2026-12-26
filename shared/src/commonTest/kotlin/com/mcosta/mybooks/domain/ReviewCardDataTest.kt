@@ -71,7 +71,7 @@ class ReviewCardDataTest {
 
     @Test
     fun travelsAsJsonTheWebappReads() {
-        val c = cardData(yearReview(books, 2026, utc, goal = 10)).forFriends()
+        val c = cardData(yearReview(books, 2026, utc, goal = 10)).forFriends().withCoverLinks { u -> u?.let { "https://covers.openlibrary.org/b/id/1-L.jpg" } }
         assertEquals(c, reviewCardData(c.toJson()))
         assertNull(reviewCardData("""{"v":2,"year":2026}"""))
         assertNull(reviewCardData("nonsense"))
@@ -80,6 +80,46 @@ class ReviewCardDataTest {
             "shortest":null,"busiestMonth":null,"topAuthor":null,"first":"Ulysses","latest":null,
             "mosaic":[{"title":"Ulysses","cover":null,"rating":null,"pages":null,"bookId":null}]}"""
         assertEquals("Ulysses", reviewCardData(web)?.mosaic?.single()?.title)
+    }
+
+    // Someone's published card is their own words: what no card can hold is left out (the server does the same).
+    private val card = ReviewCardData(
+        year = 2026, books = 2, pages = 600, average = 4.5, goal = 10, favourites = emptyList(), longest = null, shortest = null,
+        busiestMonth = CardMonth(12, 2), topAuthor = null, first = null, latest = null, mosaic = emptyList(),
+    )
+    private fun cardBook(cover: String?, rating: Int? = 5) = CardBook("T", cover, rating, 1, null)
+    private fun received(c: ReviewCardData) = reviewCardData(c.toJson())!!
+
+    @Test
+    fun aReceivedCardHasOnlyNumbersThatCanBeDrawn() {
+        assertEquals(card, received(card))
+        // Each of these stopped the app when the card was opened.
+        for (month in listOf(0, 13)) assertEquals(card.copy(busiestMonth = null), received(card.copy(busiestMonth = CardMonth(month, 2))))
+        assertEquals(card.copy(goal = null), received(card.copy(goal = 0)))
+        assertNull(received(card.copy(favourites = listOf(cardBook(null, 9)))).favourites.single().rating)
+    }
+
+    @Test
+    fun aReceivedCardLoadsCoversOnlyFromTheCatalogues() {
+        val good = listOf(
+            "https://covers.openlibrary.org/b/id/1-L.jpg", "https://books.google.com/books/content?id=1", "https://books.googleusercontent.com/x",
+            "https://rnod.bnportugal.gov.pt/x.jpg", "shared-covers/a1/s1.jpg",
+        )
+        val bad = listOf(
+            "https://tracker.example/a.gif", "http://covers.openlibrary.org/a.jpg", "https://covers.openlibrary.org.evil.example/a.jpg",
+            "https://covers.openlibrary.org@evil.example/a.jpg", "shared-covers/../avatars/a.jpg", "data:image/png;base64,AA",
+        )
+        val c = received(card.copy(mosaic = (good + bad).map { cardBook(it) }, longest = cardBook(bad[0]), favourites = listOf(cardBook(bad[0]))))
+        assertEquals(good + bad.map { null }, c.mosaic.map { it.cover })
+        assertEquals(listOf(null, null), listOf(c.longest?.cover, c.favourites.single().cover))
+    }
+
+    @Test
+    fun aReceivedCardHasNoMoreBooksThanACardShows() {
+        val many = (0 until 900).map { cardBook(null).copy(title = "$it") }
+        val c = received(card.copy(mosaic = many, favourites = many))
+        assertEquals(many.take(24), c.mosaic)
+        assertEquals(3, c.favourites.size)
     }
 
     @Test

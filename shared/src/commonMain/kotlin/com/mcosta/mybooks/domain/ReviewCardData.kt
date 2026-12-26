@@ -97,9 +97,31 @@ fun cardData(r: YearReview): ReviewCardData = ReviewCardData(
     mosaic = r.books.takeLast(REVIEW_MOSAIC).map { it.card() },
 )
 
+/**
+ * The only covers a received card may load: the book catalogues' and the shared copies on this server, as the server's
+ * allowed_cover_url() has it. Any other address would tell its owner who looks at the card.
+ */
+private val CARD_COVER = Regex(
+    "https://(books\\.google\\.com|books\\.googleusercontent\\.com|covers\\.openlibrary\\.org|rnod\\.bnportugal\\.gov\\.pt)(/.*)?" +
+        "|shared-covers/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+\\.jpg",
+)
+
+/** What a card can show of one someone else wrote: values no card holds become null, extra books are left out. */
+private fun ReviewCardData.drawable(): ReviewCardData {
+    fun CardBook.drawable() = copy(cover = cover?.takeIf(CARD_COVER::matches), rating = rating?.takeIf { it in 1..5 })
+    return copy(
+        goal = goal?.takeIf { it > 0 },
+        favourites = favourites.take(REVIEW_FAVOURITES).map { it.drawable() },
+        longest = longest?.drawable(),
+        shortest = shortest?.drawable(),
+        busiestMonth = busiestMonth?.takeIf { it.month in 1..12 },
+        mosaic = mosaic.take(REVIEW_MOSAIC).map { it.drawable() },
+    )
+}
+
 /** A published card as sent by the server; null when it isn't one this version can draw. */
 fun reviewCardData(json: String): ReviewCardData? = try {
-    JSON.decodeFromString(ReviewCardData.serializer(), json).takeIf { it.v == 1 }
+    JSON.decodeFromString(ReviewCardData.serializer(), json).takeIf { it.v == 1 }?.drawable()
 } catch (_: SerializationException) {
     null
 } catch (_: IllegalArgumentException) {
