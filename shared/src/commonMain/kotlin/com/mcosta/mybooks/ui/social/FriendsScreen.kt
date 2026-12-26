@@ -181,7 +181,7 @@ internal fun EmptyText(text: String) = Box(Modifier.fillMaxWidth().padding(32.dp
 
 /** Avatar, name and @username, with optional trailing actions. */
 @Composable
-fun PersonRow(person: Person, onClick: () -> Unit, actions: @Composable () -> Unit = {}) {
+fun PersonRow(person: Person, onClick: () -> Unit, detail: String? = null, actions: @Composable () -> Unit = {}) {
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -190,7 +190,7 @@ fun PersonRow(person: Person, onClick: () -> Unit, actions: @Composable () -> Un
         PersonAvatar(person.avatarUrl)
         Column(Modifier.weight(1f)) {
             Text(person.displayName, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("@${person.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(detail ?: "@${person.username}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) { actions() }
     }

@@ -161,6 +161,16 @@ internal fun mapSocialError(e: Throwable): SocialException = when {
     else -> SocialException(SocialException.Kind.OTHER, e.message ?: "error", e)
 }
 
+/** Runs one server call; whatever goes wrong becomes a [SocialException]. */
+internal suspend fun <T> socialCall(block: suspend () -> T): T = try {
+    block()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Throwable) {
+    logSocialError(e)
+    throw mapSocialError(e)
+}
+
 /** Cover photos listed, and removed, per Storage call when deleting the account. */
 private const val COVERS_PAGE = 100
 
@@ -179,14 +189,7 @@ internal class SupabaseSocial(
 
     private fun me(): String = currentUserId() ?: throw SocialException(SocialException.Kind.OTHER, "not signed in")
 
-    private suspend fun <T> call(block: suspend () -> T): T = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Throwable) {
-        logSocialError(e)
-        throw mapSocialError(e)
-    }
+    private suspend fun <T> call(block: suspend () -> T): T = socialCall(block)
 
     private suspend fun profilesByIds(ids: List<String>): List<Person> {
         if (ids.isEmpty()) return emptyList()
@@ -514,14 +517,7 @@ internal class SupabaseSocial(
 
         override suspend fun suggestBook(book: FeedBook, recipients: List<String>, note: String): Int = call {
             client.postgrest.rpc("suggest_book", buildJsonObject {
-                put("p_book", buildJsonObject {
-                    put("isbn", book.isbn)
-                    put("title", book.title)
-                    put("authors", book.authors)
-                    put("cover_url", book.coverUrl)
-                    put("pages", book.pages)
-                    put("blurb", book.blurb)
-                })
+                put("p_book", book.toBookArg())
                 put("p_recipients", JsonArray(recipients.map { JsonPrimitive(it) }))
                 put("p_note", note.trim())
             }).decodeAs<Int>()
@@ -563,5 +559,6 @@ internal class SupabaseSocial(
     val services = SocialServices(
         auth, profiles, friends, safety, activity, SupabaseSync(client), sharedCovers,
         brainshelf = brainshelfEngine?.let { SupabaseBrainshelf(client, it, ::avatarUrl) },
+        clubs = SupabaseClubs(client, ::avatarUrl, ::coverLink),
     )
 }

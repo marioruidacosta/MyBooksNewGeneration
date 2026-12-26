@@ -35,6 +35,9 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
 - **Book suggestions** (community): suggest a book to friends, with an optional note, from its page or
   the feed. It arrives under *Suggested to you* in Community, with a badge; add it to To read or To buy,
   or dismiss it. On Android a background check notifies you about once an hour (can be turned off in Settings).
+- **Book clubs** (community): read a book together with friends. Start a club from Community, invite friends, and
+  everyone can suggest books; the organiser chooses one, with a finish date if wanted. Each member's progress comes from
+  their own library, and a book marked *Don't share* stays hidden until they choose to show it.
 - **Physical library** (More → Physical library, also on the website): draw the real bookcases in your
   home, room by room, with columns that can have different numbers of shelves, and put each paper book
   on a shelf, optionally in left-to-right order. Pick books from your library on all three; on Android

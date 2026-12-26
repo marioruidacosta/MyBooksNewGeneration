@@ -9,15 +9,11 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -31,9 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -71,10 +65,13 @@ fun suggestionSentText(sent: Int, asked: List<Person>): String = when {
     else -> "Suggested to ${asked.size} friends"
 }
 
-/** [text] within the note's limit, never cut in the middle of an emoji. */
-fun fitNote(text: String): String {
-    if (text.length <= SUGGESTION_NOTE_MAX) return text
-    val cut = text.take(SUGGESTION_NOTE_MAX)
+/** [text] within the note's limit. */
+fun fitNote(text: String): String = fitText(text, SUGGESTION_NOTE_MAX)
+
+/** [text] cut to at most [max] characters, never in the middle of an emoji. */
+internal fun fitText(text: String, max: Int): String {
+    if (text.length <= max) return text
+    val cut = text.take(max)
     return if (cut.last().isHighSurrogate()) cut.dropLast(1) else cut
 }
 
@@ -182,85 +179,49 @@ fun SuggestBookContent(
     send: suspend (friends: List<String>, note: String) -> Int,
     onDone: (String) -> Unit,
 ) {
-    var friends by remember { mutableStateOf<List<Person>?>(null) }
-    var loadError by remember { mutableStateOf<String?>(null) }
-    var attempt by remember { mutableIntStateOf(0) }
     var chosen by remember { mutableStateOf(emptySet<String>()) }
     var note by rememberSaveable { mutableStateOf("") }
     var sending by remember { mutableStateOf(false) }
     var sendError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(attempt) {
-        loadError = null
-        try {
-            friends = loadFriends().sortedBy { it.displayName.lowercase() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            loadError = socialMessage(e)
-        }
-    }
-
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Suggest to a friend", style = MaterialTheme.typography.titleMedium)
         Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        val people = friends
-        when {
-            loadError != null -> {
-                Text(loadError!!, color = MaterialTheme.colorScheme.error)
-                OutlinedButton(onClick = { attempt++ }) { Text("Retry") }
+        WithFriends(loadFriends, none = "Add friends in Community to suggest books to them.") { people ->
+            FriendPicker(people, chosen, onToggle = { chosen = chosen.toggled(it) }, max = SUGGESTION_MAX_FRIENDS)
+            if (chosen.size >= SUGGESTION_MAX_FRIENDS) {
+                Text("Up to $SUGGESTION_MAX_FRIENDS friends at a time", style = MaterialTheme.typography.bodySmall)
             }
-            people == null -> Text("Loading friends…", style = MaterialTheme.typography.bodyMedium)
-            people.isEmpty() -> Text("Add friends in Community to suggest books to them.", style = MaterialTheme.typography.bodyMedium)
-            else -> {
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 260.dp)) {
-                    items(people, key = { it.id }) { person ->
-                        val checked = person.id in chosen
-                        PersonRow(person, onClick = {
-                            chosen = when {
-                                checked -> chosen - person.id
-                                chosen.size < SUGGESTION_MAX_FRIENDS -> chosen + person.id
-                                else -> chosen
-                            }
-                        }) {
-                            Checkbox(checked = checked, onCheckedChange = null)
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = fitNote(it) },
+                label = { Text("Note (optional)") },
+                supportingText = { Text("${note.length}/$SUGGESTION_NOTE_MAX") },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            sendError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            Button(
+                enabled = chosen.isNotEmpty() && !sending,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val asked = people.filter { it.id in chosen }
+                    sending = true
+                    sendError = null
+                    scope.launch {
+                        try {
+                            val sent = send(asked.map { it.id }, note.trim())
+                            onDone(suggestionSentText(sent, asked))
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            sendError = socialMessage(e)
+                        } finally {
+                            sending = false
                         }
                     }
-                }
-                if (chosen.size >= SUGGESTION_MAX_FRIENDS) {
-                    Text("Up to $SUGGESTION_MAX_FRIENDS friends at a time", style = MaterialTheme.typography.bodySmall)
-                }
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = fitNote(it) },
-                    label = { Text("Note (optional)") },
-                    supportingText = { Text("${note.length}/$SUGGESTION_NOTE_MAX") },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                sendError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Button(
-                    enabled = chosen.isNotEmpty() && !sending,
-                    modifier = Modifier.fillMaxWidth(),
-                    onClick = {
-                        val asked = people.filter { it.id in chosen }
-                        sending = true
-                        sendError = null
-                        scope.launch {
-                            try {
-                                val sent = send(asked.map { it.id }, note.trim())
-                                onDone(suggestionSentText(sent, asked))
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                sendError = socialMessage(e)
-                            } finally {
-                                sending = false
-                            }
-                        }
-                    },
-                ) { Text(if (sending) "Sending…" else "Send") }
-            }
+                },
+            ) { Text(if (sending) "Sending…" else "Send") }
         }
     }
 }

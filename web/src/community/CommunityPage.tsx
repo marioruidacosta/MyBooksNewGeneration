@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import { ClubsSection } from '../clubs/ClubsSection'
 import { useCommunity } from './useCommunity'
 import { FeedList } from './FeedCard'
 import { JoinCommunity } from './JoinCommunity'
@@ -122,6 +123,7 @@ function Feed({ focusEntry = null, onFocused }: FocusProps) {
         <button type="button" className="chip" aria-pressed={scope === 'friends'} onClick={() => choose('friends')}>Friends</button>
         <button type="button" className="chip" aria-pressed={scope === 'everyone'} onClick={() => choose('everyone')}>Everyone</button>
       </div>
+      {scope === 'friends' && <ClubsSection />}
       <SuggestedToYou />
       {scope === 'friends' && <FriendsReadingRow />}
       {feed.loading && <p className="loading-inline">Loading…</p>}

@@ -130,4 +130,6 @@ class SocialServices(
     val sharedCovers: com.mcosta.mybooks.share.SharedCovers? = null,
     /** Brainshelf, the daily puzzles, played as this account; null where it isn't available. */
     val brainshelf: com.mcosta.mybooks.brainshelf.BrainshelfApi? = null,
+    /** The book clubs; null where they aren't available. */
+    val clubs: ClubsService? = null,
 )

@@ -46,6 +46,7 @@ import { usePhone } from './ui/usePhone'
 import { TopMore } from './shell/TopMore'
 import { useCommitOnHide } from './ui/useCommitOnHide'
 import { BottomBar } from './shell/BottomBar'
+import { createClubsApi } from './clubs/api'
 import { createCommunityApi } from './community/api'
 import { CommunityProvider } from './community/CommunityProvider'
 import { shelfIds } from './physical/model'
@@ -80,6 +81,7 @@ const NewsPage = lazy(() => import('./news/NewsPage').then((m) => ({ default: m.
 const ChallengesPage = lazy(() => import('./year/ChallengesPage').then((m) => ({ default: m.ChallengesPage })))
 const YearReviewPage = lazy(() => import('./year/YearReviewPage').then((m) => ({ default: m.YearReviewPage })))
 const ActivityEntryPage = lazy(() => import('./community/ActivityEntryPage').then((m) => ({ default: m.ActivityEntryPage })))
+const ClubPage = lazy(() => import('./clubs/ClubPage').then((m) => ({ default: m.ClubPage })))
 const CommunityPage = lazy(() => import('./community/CommunityPage').then((m) => ({ default: m.CommunityPage })))
 const PeoplePage = lazy(() => import('./community/PeoplePage').then((m) => ({ default: m.PeoplePage })))
 const PersonPage = lazy(() => import('./community/PersonPage').then((m) => ({ default: m.PersonPage })))
@@ -163,6 +165,7 @@ function WithCommunity({ children }: { children: ReactNode }) {
   const navigate = useNavigate()
   const router = useRouter()
   const api = useMemo(() => (owner ? createCommunityApi(supabase, owner) : null), [owner])
+  const clubs = useMemo(() => createClubsApi(supabase), [])
   const nav = useMemo<CommunityNav>(() => ({
     personHref: (id) => `${import.meta.env.BASE_URL}community/person/${id}`,
     openPerson: (id) => void navigate({ to: '/community/person/$id', params: { id } }),
@@ -170,10 +173,11 @@ function WithCommunity({ children }: { children: ReactNode }) {
     openPeople: () => void navigate({ to: '/community/people' }),
     openAccount: () => void navigate({ to: '/community/account' }),
     openFeed: () => void navigate({ to: '/community' }),
+    openClub: (id) => void navigate({ to: '/community/club/$id', params: { id: String(id) } }),
     openBrainshelf: () => void navigate({ to: '/brainshelf' }),
     back: () => (router.history.canGoBack() ? router.history.back() : void navigate({ to: '/' })),
   }), [navigate, router])
-  return api ? <CommunityProvider key={owner} api={api} nav={nav}>{children}</CommunityProvider> : <>{children}</>
+  return api ? <CommunityProvider key={owner} api={api} clubs={clubs} nav={nav}>{children}</CommunityProvider> : <>{children}</>
 }
 
 /** The browser tab says which page it is: "Stoner · Libravio". */
@@ -420,6 +424,11 @@ function CommunityFeedRoute() {
 function ActivityEntryRoute() {
   const { id } = activityEntryRoute.useParams()
   return <CommunityRoutePage><ActivityEntryPage id={Number(id)} /></CommunityRoutePage>
+}
+
+function ClubRoute() {
+  const { id } = clubRoute.useParams()
+  return <CommunityRoutePage><ClubPage key={id} id={Number(id)} /></CommunityRoutePage>
 }
 
 function PersonRoute() {
@@ -757,6 +766,13 @@ const activityEntryRoute = createRoute({
   component: ActivityEntryRoute,
 })
 
+const clubRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/community/club/$id',
+  beforeLoad: requireSession,
+  component: ClubRoute,
+})
+
 const peopleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/community/people',
@@ -894,7 +910,7 @@ const brainshelfRoute = createRoute({
   beforeLoad: requireSession,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, clubRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
 
 const router = createRouter({
   routeTree,

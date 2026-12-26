@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect } from 'react'
+import type { ClubsApi } from '../clubs/api'
 import type { CommunityApi } from './api'
 import type { SuggestionInbox } from './inbox'
 import type { Profile } from './model'
@@ -11,6 +12,7 @@ export type CommunityNav = {
   openPeople: () => void
   openAccount: () => void
   openFeed: () => void
+  openClub: (id: number) => void
   /** Opens Brainshelf from a posted day; absent hides the button. */
   openBrainshelf?: () => void
   /** Back to the screen before (the library when there is none in this app). */
@@ -19,6 +21,8 @@ export type CommunityNav = {
 
 export type Community = {
   api: CommunityApi
+  /** Book clubs; null leaves them out. */
+  clubs: ClubsApi | null
   nav: CommunityNav
   /** Books friends suggested, shared by the badge and the Community page. */
   inbox: SuggestionInbox

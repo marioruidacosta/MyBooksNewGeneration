@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import type { ClubsApi } from '../clubs/api'
 import type { CommunityApi } from './api'
 import { SuggestionInbox } from './inbox'
 import type { Profile } from './model'
 import { CommunityContext, type Community, type CommunityNav } from './useCommunity'
 
 /** The signed-in person's community account, loaded once for all the pages. */
-export function CommunityProvider({ api, nav, children }: { api: CommunityApi; nav: CommunityNav; children: ReactNode }) {
+export function CommunityProvider({
+  api, clubs = null, nav, children,
+}: { api: CommunityApi; clubs?: ClubsApi | null; nav: CommunityNav; children: ReactNode }) {
   const [status, setStatus] = useState<Community['status']>('loading')
   const [profile, setProfile] = useState<Profile | null>(null)
   const [attempt, setAttempt] = useState(0)
@@ -47,8 +50,8 @@ export function CommunityProvider({ api, nav, children }: { api: CommunityApi; n
     setAttempt((n) => n + 1)
   }, [])
   const value = useMemo(
-    () => ({ api, nav, inbox, status, profile, setProfile, reload, ensureLoaded }),
-    [api, nav, inbox, status, profile, reload, ensureLoaded],
+    () => ({ api, clubs, nav, inbox, status, profile, setProfile, reload, ensureLoaded }),
+    [api, clubs, nav, inbox, status, profile, reload, ensureLoaded],
   )
   return <CommunityContext.Provider value={value}>{children}</CommunityContext.Provider>
 }

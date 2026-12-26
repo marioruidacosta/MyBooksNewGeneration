@@ -1,1 +1,3 @@
 Primeira versão pública: estantes, progresso e desafios de leitura, leitura de códigos de barras (um livro ou vários), leitor de ebooks com sublinhados e leitura em voz alta, todas as suas citações partilhadas como imagem, a sua biblioteca física, estatísticas, resumo do ano, widget, Novidades em Portugal e a sua conta para sincronizar com o site e um iPhone.
+
+Clubes de leitura: leia um livro com amigos e veja em que ponto vai cada um.

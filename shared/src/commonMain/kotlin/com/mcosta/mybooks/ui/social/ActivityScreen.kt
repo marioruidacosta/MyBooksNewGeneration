@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.SuggestionInbox
@@ -43,6 +45,9 @@ import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.FeedScope
+import com.mcosta.mybooks.ui.social.clubs.ClubsSection
+import com.mcosta.mybooks.ui.social.clubs.ClubsViewModel
+import com.mcosta.mybooks.ui.social.clubs.StartClubSheet
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,6 +70,9 @@ fun ActivityScreen(
     focusEntry: MutableStateFlow<Long?>? = null,
     /** Opens Brainshelf from a posted day; null hides the button. */
     onOpenBrainshelf: (() -> Unit)? = null,
+    /** "Book clubs", on the Friends tab; null hides it. */
+    clubs: ClubsViewModel? = null,
+    onOpenClub: (Long) -> Unit = {},
 ) {
     val noFocus = remember { MutableStateFlow<Long?>(null) }
     val focus by (focusEntry ?: noFocus).collectAsStateWithLifecycle()
@@ -78,10 +86,12 @@ fun ActivityScreen(
     LaunchedEffect(state.signedIn, suggestions) {
         if (state.signedIn && suggestions.isNotEmpty()) inbox?.markSeen()
     }
-    val suggestedHeader: (@Composable () -> Unit)? =
-        if (suggestions.isNotEmpty()) {
+    val clubsShown = clubs != null && state.signedIn && state.scope == FeedScope.FRIENDS
+    val header: (@Composable () -> Unit)? =
+        if (clubsShown || suggestions.isNotEmpty()) {
             {
-                SuggestedToYou(
+                if (clubs != null && clubsShown) CommunityClubs(clubs, onOpenClub)
+                if (suggestions.isNotEmpty()) SuggestedToYou(
                     suggestions,
                     onPerson = onOpenPerson,
                     onBook = viewModel::openBook,
@@ -137,13 +147,13 @@ fun ActivityScreen(
                     Tab(selected = state.scope == scope, onClick = { viewModel.selectScope(scope) }, text = { Text(label) })
                 }
             }
-            PullToRefreshBox(isRefreshing = state.loading, onRefresh = viewModel::refresh, modifier = Modifier.fillMaxSize()) {
+            PullToRefreshBox(isRefreshing = state.loading, onRefresh = { viewModel.refresh(); clubs?.load() }, modifier = Modifier.fillMaxSize()) {
                 when {
-                    state.error != null && state.entries.isEmpty() -> ErrorState(state.error!!, viewModel::refresh, suggestedHeader)
+                    state.error != null && state.entries.isEmpty() -> ErrorState(state.error!!, viewModel::refresh, header)
                     state.entries.isEmpty() && !state.loading -> EmptyFeed(
                         noFriends = state.scope == FeedScope.FRIENDS && !state.hasFriends,
                         onFindPeople = onFindPeople,
-                        header = suggestedHeader,
+                        header = header,
                     )
                     else -> CommunityFeed(
                         state,
@@ -161,7 +171,7 @@ fun ActivityScreen(
                             onSuggest = suggestServices?.let { { book -> suggesting = book } },
                             onOpenBrainshelf = onOpenBrainshelf,
                         ),
-                        header = suggestedHeader,
+                        header = header,
                         focusEntry = focus,
                         onFocused = { focusEntry?.value = null },
                     )
@@ -170,6 +180,10 @@ fun ActivityScreen(
         }
     }
 
+    if (clubs != null) {
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { clubs.load() }
+        ClubStarting(clubs, onOpenClub)
+    }
     state.likers?.let { people ->
         LikersSheet(people, onPerson = { viewModel.dismissLikers(); onOpenPerson(it) }, onDismiss = viewModel::dismissLikers)
     }
@@ -203,6 +217,20 @@ fun ActivityScreen(
             onDismiss = { reporting = null },
         )
     }
+}
+
+@Composable
+private fun CommunityClubs(clubs: ClubsViewModel, onOpen: (Long) -> Unit) {
+    val state by clubs.state.collectAsStateWithLifecycle()
+    ClubsSection(state, onStart = clubs::openStart, onOpen = onOpen, onAnswer = clubs::answer, onRetry = clubs::load)
+}
+
+/** The sheet that starts a club, and opening it once it is there. */
+@Composable
+private fun ClubStarting(clubs: ClubsViewModel, onOpen: (Long) -> Unit) {
+    val state by clubs.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.started) { state.started?.let { clubs.opened(); onOpen(it) } }
+    if (state.naming) StartClubSheet(state, clubs::friends, onStart = clubs::start, onDismiss = clubs::closeStart)
 }
 
 @Composable

@@ -137,6 +137,16 @@ internal fun PublicBookState.toBookJson(): JsonObject = buildJsonObject {
     put("current_page", currentPage)
 }
 
+/** A book sent to a friend or a club: the `p_book` argument of suggest_book and the club functions. */
+internal fun FeedBook.toBookArg(): JsonObject = buildJsonObject {
+    put("isbn", isbn)
+    put("title", title)
+    put("authors", authors)
+    put("cover_url", coverUrl)
+    put("pages", pages)
+    put("blurb", blurb)
+}
+
 /** publish_book's `before` argument: only the fields that decide which entries are created. */
 internal fun PublicBookState.toBeforeJson(): JsonObject = buildJsonObject {
     put("status", status.dbValue())

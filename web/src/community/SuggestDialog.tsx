@@ -1,20 +1,18 @@
 import { useState } from 'react'
 import { useToast } from '../ui/toastContext'
 import { communityMessage } from './api'
+import { FriendPicker } from './FriendPicker'
 import { SUGGESTION_MAX_FRIENDS, SUGGESTION_NOTE_MAX, type FeedBook } from './model'
 import { suggestionSentText } from './text'
-import { Avatar, Dialog, LoadError } from './ui'
+import { Dialog, LoadError } from './ui'
 import { useCommunity } from './useCommunity'
-import { useLoaded } from './useLoaded'
+import { useFriends } from './useFriends'
 
 /** Choose friends, add a note if you like, and send. */
 export function SuggestDialog({ book, onClose }: { book: FeedBook; onClose: () => void }) {
   const { api } = useCommunity()
   const toast = useToast()
-  const { data, error, loading, reload } = useLoaded(
-    async () => [...(await api.friends())].sort((a, b) => a.displayName.localeCompare(b.displayName)),
-    'suggest-friends',
-  )
+  const { data, error, loading, reload } = useFriends()
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set())
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -51,23 +49,7 @@ export function SuggestDialog({ book, onClose }: { book: FeedBook; onClose: () =
       {data?.length === 0 && <p className="empty">Add friends in Community to suggest books to them.</p>}
       {data && data.length > 0 && (
         <>
-          <ul className="suggest-friends">
-            {data.map((p) => (
-              <li key={p.id}>
-                <label>
-                  <input
-                    type="checkbox"
-                    aria-label={p.displayName}
-                    checked={chosen.has(p.id)}
-                    disabled={atLimit && !chosen.has(p.id)}
-                    onChange={() => toggle(p.id)}
-                  />
-                  <Avatar person={p} size={32} />
-                  <span className="suggest-friends__name">{p.displayName}</span>
-                </label>
-              </li>
-            ))}
-          </ul>
+          <FriendPicker friends={data} chosen={chosen} onToggle={toggle} max={SUGGESTION_MAX_FRIENDS} />
           {atLimit && <p className="field-hint">Up to {SUGGESTION_MAX_FRIENDS} friends at a time</p>}
           <label className="dialog__field">
             Note (optional)
