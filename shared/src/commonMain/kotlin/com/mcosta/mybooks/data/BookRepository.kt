@@ -559,7 +559,7 @@ class BookRepository(
 
     /**
      * Merges a Goodreads library export. A book already here (same ISBN, or same title and authors when it has
-     * none) takes Goodreads' shelf, date read, and its rating and review when Goodreads has them; other details
+     * none) takes Goodreads' shelf (To read doesn't undo Did not finish, which Goodreads has no shelf for), date read, and its rating and review when Goodreads has them; other details
      * are only filled in where empty, so covers, notes and progress stay. Goodreads has no start dates and many
      * books have no read date: none are invented. Covers come afterwards ([findMissingCovers]). Like a backup
      * restore, nothing is posted to the community. Throws [GoodreadsFormatException] before
@@ -582,8 +582,10 @@ class BookRepository(
                     ?: dao.findWithoutIsbn(book.title, book.authors.trim())
                 if (existing != null) {
                     val mine = existing.toBook()
+                    val notStarted = book.status == ReadingStatus.TO_READ || book.status == ReadingStatus.WISHLIST
+                    val status = if (notStarted && mine.status == ReadingStatus.DID_NOT_FINISH) mine.status else book.status
                     val merged = mine.copy(
-                        status = book.status,
+                        status = status,
                         dateRead = book.dateRead ?: mine.dateRead,
                         rating = book.rating ?: mine.rating,
                         review = book.review.ifEmpty { mine.review },
@@ -598,7 +600,7 @@ class BookRepository(
                         series = mine.series ?: book.series,
                         seriesNumber = if (mine.series != null) mine.seriesNumber else book.seriesNumber,
                     )
-                    dao.update(withStatusDates(merged, book.status).toEntity())
+                    dao.update(withStatusDates(merged, status).toEntity())
                     updated++
                 } else {
                     val dateAdded = if (book.dateAdded > 0) book.dateAdded else clock()
@@ -673,7 +675,8 @@ class BookRepository(
 
     /**
      * Status rules: moving to Reading records a start date; moving to Read records a read date and keeps the
-     * start date and progress as history; To read / To buy mean "not started", so start date and progress are
+     * start date and progress as history; Did not finish keeps the start date and the place reached (none for a book
+     * that was Read: where it stopped isn't known); To read / To buy mean "not started", so start date and progress are
      * cleared. Only a change from [previous] records today's date: a book that already had its status (restored,
      * imported, edited) keeps the dates it has, even none. A start date after the read date is dropped.
      */
@@ -684,6 +687,9 @@ class BookRepository(
             val read = book.dateRead ?: clock().takeIf { previous != ReadingStatus.READ }
             book.copy(dateRead = read, dateStarted = book.dateStarted?.takeIf { read == null || it <= read })
         }
+        ReadingStatus.DID_NOT_FINISH ->
+            if (previous == ReadingStatus.READ) book.copy(dateRead = null, currentPage = null, progressPercent = null)
+            else book.copy(dateRead = null)
         ReadingStatus.TO_READ, ReadingStatus.WISHLIST ->
             book.copy(dateRead = null, dateStarted = null, currentPage = null, progressPercent = null)
     }

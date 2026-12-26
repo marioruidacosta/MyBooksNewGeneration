@@ -113,10 +113,12 @@ internal fun CommunityNewsRow.toNews(avatarUrl: (String?) -> String?): Community
     at = Instant.parse(at),
 )
 
-internal fun ReadingStatus.dbValue() = when (this) {
+/** Null for Did not finish: the Publisher never posts such a book, so it only appears as what a book was before. */
+internal fun ReadingStatus.dbValue(): String? = when (this) {
     ReadingStatus.READING -> "reading"
     ReadingStatus.READ -> "read"
     ReadingStatus.TO_READ -> "to_read"
+    ReadingStatus.DID_NOT_FINISH -> null
     ReadingStatus.WISHLIST -> "to_buy"
 }
 

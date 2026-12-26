@@ -51,6 +51,7 @@ fun friendWithBookText(friend: FriendWithBook): String = when (friend.status) {
     ReadingStatus.READ -> "read it"
     ReadingStatus.READING -> friend.progress?.let { "is reading it · $it%" } ?: "is reading it"
     ReadingStatus.TO_READ -> "wants to read it"
+    ReadingStatus.DID_NOT_FINISH -> "didn't finish it"
     ReadingStatus.WISHLIST -> "wants to buy it"
 }
 

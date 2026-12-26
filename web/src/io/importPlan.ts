@@ -20,7 +20,8 @@ const MAX_GOAL = 999
 /** A book read from a file, and when each of its fields counts as last changed (by the server's field name). */
 export type Incoming = { book: Book; times: FieldTimes }
 
-/** What a file holds. [keepRead]: a Goodreads file, which never un-reads a book the library has as Read. */
+/** What a file holds. [keepRead]: a Goodreads file, which never un-reads a book the library has as Read, nor puts one
+ * the library has as Did not finish back on To read. */
 export type ImportSource = {
   items: Incoming[]
   quotes: Quote[]
@@ -208,8 +209,10 @@ export function planImport(source: ImportSource, store: Pick<LibraryStore, 'book
       const current = state ? rowToBook(state.row) : twin
       // The library's date added stays, as in the app; a photo is set only by its upload.
       const incoming: Book = { ...book, id: twin.id, dateAdded: current.dateAdded, coverUrl: book.coverUrl }
-      // An old Goodreads export doesn't un-read a book.
-      if (source.keepRead && current.status === 'READ' && book.status !== 'READ') {
+      // An old Goodreads export doesn't un-read a book, and has no shelf of its own for one that wasn't finished.
+      const kept = current.status === 'READ' ? book.status !== 'READ'
+        : current.status === 'DID_NOT_FINISH' && (book.status === 'TO_READ' || book.status === 'WISHLIST')
+      if (source.keepRead && kept) {
         Object.assign(incoming, {
           status: current.status, dateRead: current.dateRead, dateStarted: current.dateStarted,
           currentPage: current.currentPage, progressPercent: current.progressPercent,

@@ -34,9 +34,11 @@ export function blurbOf(description: string | null): string | null {
   return text ? text : null
 }
 
-const DB_STATUS: Record<Status, string> = {
+/** Null for Did not finish: such a book is never posted, and is taken down if it was (see [Publisher.queuePublish]). */
+const DB_STATUS: Record<Status, string | null> = {
   READING: 'reading',
   READ: 'read',
+  DID_NOT_FINISH: null,
   TO_READ: 'to_read',
   WISHLIST: 'to_buy',
 }
@@ -48,7 +50,7 @@ export type PublicState = {
   title: string
   authors: string
   cover_url: string | null
-  status: string
+  status: string | null
   rating: number | null
   progress: number | null
   review: string
@@ -146,6 +148,8 @@ const isRefusal = (code: string | undefined) => code !== undefined && /^(22|23|4
  *   just created it.
  * - Only a change to what the community sees publishes, sent with the state from before the batch of changes so the
  *   server creates the right feed entries; changes arriving together go as one. Removing a shared book unpublishes it.
+ * - A book marked Did not finish isn't shown to friends: it is taken down quietly, and posted again when it changes to
+ *   another status.
  * - Changes pulled from a phone never publish (the store tells only of edits made here), and bulk writes tagged
  *   `import` (backup and Goodreads imports, filling in details) don't, as on the phone.
  * - A failed send is retried (5 s, 15 s, 60 s, then 300 s, and when the connection returns), keeping the first
@@ -414,6 +418,10 @@ export class Publisher {
   private queuePublish(
     before: Book | null, after: Book, created: boolean, flags: { mayShare?: boolean; reshare?: boolean } = {},
   ) {
+    if (after.status === 'DID_NOT_FINISH') {
+      this.queueUnpublish(after.id)
+      return
+    }
     const found = this.pending.get(after.id)
     const held = found?.kind === 'publish' ? found : null
     // "Before" is the state before this batch of changes: the first one stays. An undone removal has none, so a real
@@ -544,6 +552,11 @@ export class Publisher {
             // Deleted meanwhile: nothing to post.
             this.created.delete(id)
             this.deletePending(id)
+            continue
+          }
+          // Marked Did not finish on a phone meanwhile.
+          if (current.status === 'DID_NOT_FINISH') {
+            this.queueUnpublish(id)
             continue
           }
           if (!entry.created && !entry.reshare && entry.before && !publicFieldsDiffer(entry.before, current)) {

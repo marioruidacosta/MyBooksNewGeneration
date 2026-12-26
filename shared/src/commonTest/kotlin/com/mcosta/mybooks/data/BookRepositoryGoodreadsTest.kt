@@ -72,6 +72,15 @@ class BookRepositoryGoodreadsTest {
     }
 
     @Test
+    fun aToReadShelfDoesNotUndoDidNotFinish() = runTest {
+        val id = saved(Book(title = "Emma", authors = "Jane Austen", status = ReadingStatus.DID_NOT_FINISH, currentPage = 10))
+        repo.importGoodreads("Title,Author,Exclusive Shelf\nEmma,Jane Austen,to-read\n")
+        assertEquals(ReadingStatus.DID_NOT_FINISH to 10, repo.getBook(id)!!.let { it.status to it.currentPage })
+        repo.importGoodreads("Title,Author,Exclusive Shelf\nEmma,Jane Austen,read\n")
+        assertEquals(ReadingStatus.READ, repo.getBook(id)!!.status)
+    }
+
+    @Test
     fun readWithoutDateReadGetsNoInventedDate() = runTest {
         val csv = Csv.write(
             listOf(

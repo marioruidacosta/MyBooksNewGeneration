@@ -25,6 +25,8 @@ object GoodreadsCsv {
     /** Goodreads' extra shelf for "To buy" (it has no such status). */
     private const val TO_BUY_SHELF = "to-buy"
     private val STATUS_SHELVES = setOf("read", "currently-reading", "to-read", TO_BUY_SHELF)
+    /** Shelves people keep for books they gave up; Goodreads has no such shelf of its own. The first is the one written. */
+    private val UNFINISHED_SHELVES = listOf("did-not-finish", "dnf")
     private val COLUMNS = listOf(
         "Title", "Author", "Additional Authors", "ISBN", "ISBN13", "My Rating", "Publisher", "Number of Pages",
         "Year Published", "Date Read", "Date Added", "Bookshelves", "Exclusive Shelf", "My Review",
@@ -41,12 +43,21 @@ object GoodreadsCsv {
             val row = { name: String -> header.indexOf(name).takeIf { it >= 0 }?.let { cells.getOrNull(it) }?.trim().orEmpty() }
             val shelves = row("Bookshelves").split(',').map { it.trim() }.filter { it.isNotEmpty() }
             val series = splitSeries(row("Title"))
+            val exclusive = row("Exclusive Shelf")
+            val status = when {
+                exclusive == "read" -> ReadingStatus.READ
+                exclusive == "currently-reading" -> ReadingStatus.READING
+                (shelves + exclusive).any { it.lowercase() in UNFINISHED_SHELVES } -> ReadingStatus.DID_NOT_FINISH
+                TO_BUY_SHELF in shelves -> ReadingStatus.WISHLIST
+                else -> ReadingStatus.TO_READ
+            }
+            val statusShelves = if (status == ReadingStatus.DID_NOT_FINISH) STATUS_SHELVES + UNFINISHED_SHELVES else STATUS_SHELVES
             Book(
                 title = series?.title ?: row("Title"),
                 series = series?.series,
                 seriesNumber = series?.number,
                 // Shelves other than the reading ones (and To buy, which is a status here) are tags.
-                tags = cleanTags(shelves.filter { it.lowercase() !in STATUS_SHELVES }),
+                tags = cleanTags(shelves.filter { it.lowercase() !in statusShelves }),
                 authors = (listOf(row("Author")) + row("Additional Authors").split(',')).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", "),
                 isbn = Isbn.normalize(unquoteIsbn(row("ISBN13"))) ?: Isbn.normalize(unquoteIsbn(row("ISBN"))),
                 // Goodreads writes "5.0" and, for half and quarter stars, "4.5" or "4.25": rounded to whole stars.
@@ -54,11 +65,7 @@ object GoodreadsCsv {
                 publisher = row("Publisher").ifEmpty { null },
                 pageCount = row("Number of Pages").toIntOrNull()?.takeIf { it > 0 },
                 publishedYear = (row("Year Published").ifEmpty { row("Original Publication Year") }).toIntOrNull(),
-                status = when (row("Exclusive Shelf")) {
-                    "read" -> ReadingStatus.READ
-                    "currently-reading" -> ReadingStatus.READING
-                    else -> if (TO_BUY_SHELF in shelves) ReadingStatus.WISHLIST else ReadingStatus.TO_READ
-                },
+                status = status,
                 dateRead = date(row("Date Read"), timeZone),
                 dateAdded = date(row("Date Added"), timeZone) ?: 0,
                 review = plainText(row("My Review")).take(MAX_REVIEW_LENGTH),
@@ -83,11 +90,16 @@ object GoodreadsCsv {
                 b.publishedYear?.toString().orEmpty(),
                 b.dateRead?.takeIf { b.status == ReadingStatus.READ }?.let { day(it, timeZone) }.orEmpty(),
                 b.dateAdded.takeIf { it > 0 }?.let { day(it, timeZone) }.orEmpty(),
-                (b.tags.map { shelfName(it) } + listOfNotNull(TO_BUY_SHELF.takeIf { b.status == ReadingStatus.WISHLIST })).joinToString(", "),
+                (
+                    b.tags.map { shelfName(it) } + listOfNotNull(
+                        TO_BUY_SHELF.takeIf { b.status == ReadingStatus.WISHLIST },
+                        UNFINISHED_SHELVES.first().takeIf { b.status == ReadingStatus.DID_NOT_FINISH },
+                    )
+                ).joinToString(", "),
                 when (b.status) {
                     ReadingStatus.READ -> "read"
                     ReadingStatus.READING -> "currently-reading"
-                    ReadingStatus.TO_READ, ReadingStatus.WISHLIST -> "to-read"
+                    ReadingStatus.TO_READ, ReadingStatus.DID_NOT_FINISH, ReadingStatus.WISHLIST -> "to-read"
                 },
                 html(b.review),
             )

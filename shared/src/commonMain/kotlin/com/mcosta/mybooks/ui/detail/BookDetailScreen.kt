@@ -258,6 +258,7 @@ fun BookDetailScreen(
                     }
                 }
                 if (b.status == ReadingStatus.READING) SectionCard("Reading") { ReadingSection(b, viewModel) }
+                if (b.status == ReadingStatus.DID_NOT_FINISH) SectionCard("Where you stopped") { ReadingSection(b, viewModel) }
                 if (b.status == ReadingStatus.WISHLIST) {
                     val stores = remember(b.isbn, b.title, b.authors) { storeLinksFor(b.isbn, b.title, b.authors) }
                     WhereToBuy(stores, byIsbn = b.isbn != null, onCantOpen = { scope.launch { snackbar.showSnackbar("No app can open this link") } })
@@ -305,7 +306,7 @@ fun BookDetailScreen(
                         OutlinedTextField(
                             value = review,
                             onValueChange = viewModel::editReview,
-                            label = { Text("Review (shared with friends)") },
+                            label = { Text(if (b.status == ReadingStatus.DID_NOT_FINISH) "Review (not shared)" else "Review (shared with friends)") },
                             supportingText = { Text("${review.length} / $MAX_REVIEW_LENGTH") },
                             minLines = 3,
                             modifier = Modifier
@@ -317,6 +318,9 @@ fun BookDetailScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Don't share this book", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
                             Switch(checked = shareExcluded, onCheckedChange = viewModel::setShareExcluded)
+                        }
+                        if (b.status == ReadingStatus.DID_NOT_FINISH && !shareExcluded) {
+                            Text("Friends don't see books you did not finish", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }

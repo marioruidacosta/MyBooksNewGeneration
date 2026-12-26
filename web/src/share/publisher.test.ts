@@ -145,8 +145,8 @@ describe('publicState (PublicStateTest.kt)', () => {
   })
 
   it('statusNamesAndProgress', () => {
-    const states = (['READING', 'TO_READ', 'READ', 'WISHLIST'] as const).map((st) => publicState(book('s', { status: st })).status)
-    expect(states).toEqual(['reading', 'to_read', 'read', 'to_buy'])
+    const states = (['READING', 'TO_READ', 'READ', 'WISHLIST', 'DID_NOT_FINISH'] as const).map((st) => publicState(book('s', { status: st })).status)
+    expect(states).toEqual(['reading', 'to_read', 'read', 'to_buy', null])
     expect(publicState(book('s', { progressPercent: 40, rating: 4, review: 'Bom', isbn: '978' }))).toMatchObject({
       progress: 40, rating: 4, review: 'Bom', isbn: '978',
     })
@@ -267,6 +267,25 @@ describe('the publisher', () => {
     // Measured from the state before the change, so an old book makes one entry and not a "new book" one.
     expect((sent[0].args.before as { status: string }).status).toBe('to_read')
     expect(publisher.isShared('b1')).toBe(true)
+  }, T)
+
+  it('aBookNotFinishedIsTakenDownWithoutAPostAndComesBackWithItsNextStatus', async () => {
+    const { rpc, store, publisher } = await setup({ shared: ['b1'], books: [book('b1', { status: 'READING' })] })
+    store.edit('books', 'b1', { status: 'DID_NOT_FINISH' })
+    await publisher.idle()
+    expect(rpc.of('publish_book')).toHaveLength(0)
+    expect(rpc.of('unpublish_book')).toHaveLength(1)
+    // Its score and "Share again" change nothing.
+    store.edit('books', 'b1', { rating: 2 })
+    publisher.setExcluded('b1', true)
+    publisher.setExcluded('b1', false)
+    await publisher.idle()
+    expect(rpc.of('publish_book')).toHaveLength(0)
+    store.edit('books', 'b1', { status: 'READING' })
+    await publisher.idle()
+    const sent = rpc.of('publish_book')
+    expect(sent).toHaveLength(1)
+    expect(sent[0].args).toMatchObject({ book: { status: 'reading' }, before: { status: null } })
   }, T)
 
   it('anAccountThatDoesNotShareSendsNothing', async () => {

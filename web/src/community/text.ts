@@ -97,6 +97,8 @@ export function friendWithBookText(friend: FriendWithBook): string {
       return friend.progress !== null ? `is reading it · ${friend.progress}%` : 'is reading it'
     case 'TO_READ':
       return 'wants to read it'
+    case 'DID_NOT_FINISH':
+      return "didn't finish it"
     case 'WISHLIST':
       return 'wants to buy it'
   }

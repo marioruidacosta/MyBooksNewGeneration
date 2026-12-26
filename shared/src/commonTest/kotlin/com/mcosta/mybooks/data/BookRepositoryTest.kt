@@ -63,6 +63,23 @@ class BookRepositoryTest {
     }
 
     @Test
+    fun didNotFinishKeepsTheStartAndThePageReached() = runTest {
+        val id = saveOk(Book(title = "Dune", status = ReadingStatus.READING, pageCount = 300))
+        repo.setProgressPages(id, 120)
+        val started = get(id).dateStarted
+        repo.setStatus(id, ReadingStatus.DID_NOT_FINISH)
+        val stopped = get(id)
+        assertEquals(listOf<Any?>(started, 120, 40, null), listOf(stopped.dateStarted, stopped.currentPage, stopped.progressPercent, stopped.dateRead))
+        // Taken up again: it goes on from there.
+        repo.setStatus(id, ReadingStatus.READING)
+        assertEquals(listOf<Any?>(started, 120), get(id).let { listOf(it.dateStarted, it.currentPage) })
+        // A book that was Read ended on its last page: where it really stopped isn't known.
+        repo.setStatus(id, ReadingStatus.READ)
+        repo.setStatus(id, ReadingStatus.DID_NOT_FINISH)
+        assertEquals(listOf(null, null, null), get(id).let { listOf(it.dateRead, it.currentPage, it.progressPercent) })
+    }
+
+    @Test
     fun titleIsTrimmed() = runTest {
         val id = saveOk(Book(title = "  Dune  "))
         assertEquals("Dune", get(id).title)

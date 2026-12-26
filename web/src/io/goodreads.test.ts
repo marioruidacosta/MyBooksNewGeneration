@@ -96,6 +96,17 @@ describe('writeGoodreads', () => {
     expect(row[1][row[0].indexOf('Exclusive Shelf')]).toBe('to-read')
   })
 
+  it('aBookNotFinishedGoesOutAsAShelfAndComesBack', () => {
+    const csv = writeGoodreads([{ ...books[0], tags: ['sci-fi'], status: 'DID_NOT_FINISH' }])
+    const row = parseCsv(csv)
+    expect(row[1][row[0].indexOf('Bookshelves')]).toBe('sci-fi, did-not-finish')
+    expect(row[1][row[0].indexOf('Exclusive Shelf')]).toBe('to-read')
+    expect(parseGoodreads(csv)[0]).toMatchObject({ status: 'DID_NOT_FINISH', tags: ['sci-fi'] })
+    // People's own shelf for it, alone or beside Read (then it's a tag: Goodreads says Read).
+    const own = 'Title,Author,Exclusive Shelf,Bookshelves\nA,B,dnf,dnf\nC,D,read,"read, dnf"\n'
+    expect(parseGoodreads(own).map((b) => [b.status, b.tags])).toEqual([['DID_NOT_FINISH', []], ['READ', ['dnf']]])
+  })
+
   it('leavesTheDateReadOutUnlessTheBookIsRead', () => {
     const row = parseCsv(writeGoodreads([{ ...books[0], status: 'READING' }]))
     expect(row[1][row[0].indexOf('Date Read')]).toBe('')

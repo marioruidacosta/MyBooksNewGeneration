@@ -6,6 +6,7 @@ export const STATUS_LABELS: Record<Status, string> = {
   READING: 'Reading',
   TO_READ: 'To read',
   READ: 'Read',
+  DID_NOT_FINISH: 'Did not finish',
   WISHLIST: 'To buy',
 }
 

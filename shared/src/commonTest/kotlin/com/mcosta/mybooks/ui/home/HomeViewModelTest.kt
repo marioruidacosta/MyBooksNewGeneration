@@ -64,6 +64,17 @@ class HomeViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun didNotFinishIsAShelfOnlyWhileItHasBooks() = runTest {
+        repo.save(Book(title = "Dune", status = ReadingStatus.DID_NOT_FINISH))
+        val vm = vm()
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        assertEquals(
+            listOf(ReadingStatus.TO_READ, ReadingStatus.WISHLIST, ReadingStatus.READ, ReadingStatus.DID_NOT_FINISH, null),
+            vm.state.value.shelves.map { it.status },
+        )
+    }
+
+    @Test
     fun aLibraryWithNoBooksIsEmptyAndOneWithoutABookBeingReadIsNot() = runTest {
         val vm = vm()
         backgroundScope.launch(mainDispatcher) { vm.state.collect {} }

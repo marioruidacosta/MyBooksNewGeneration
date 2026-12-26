@@ -7,7 +7,7 @@ The new generation of [MyBooks](https://github.com/marioruidacosta/MyBooks): the
 
 A personal book library for Android and iPhone. Scan a book's barcode to add it, give it a 1–5 star score,
 keep notes, and track every book as **Reading** (with start date and progress), **To read** (you own it),
-**Read** or **To buy**.
+**Read**, **Did not finish** or **To buy**.
 All data stays on the phone; you can export/import it as a .zip backup from Settings.
 
 ## Features
@@ -17,7 +17,7 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   de Portugal), **Google Books**, **Open Library**. If the first source to find the book has no cover,
   the others are asked for one.
   Scanning a book you already have opens it. Not found / offline → enter the details by hand.
-- **Library** tabs: All / Reading / To read / Read / To buy, plus search by title or author.
+- **Library** tabs: All / Reading / To read / Read / Did not finish / To buy, plus search by title or author.
 - **Reading**: the start date is recorded when a book moves to Reading (tap *Change* to edit it);
   update progress by page number or percentage. Reading books show a progress bar in the list.
 - **Book page**: change status, tap stars to rate (tap the same star again to clear), write notes

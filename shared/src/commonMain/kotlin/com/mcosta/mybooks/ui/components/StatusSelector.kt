@@ -1,5 +1,8 @@
 package com.mcosta.mybooks.ui.components
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -17,30 +20,38 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 
-/** Reading / To read / Read / To buy segmented buttons. */
+/** Reading / To read / Read / To buy segmented buttons, with Did not finish under them (five don't fit side by side on a phone). */
 @Composable
 fun StatusSelector(status: ReadingStatus, onChange: (ReadingStatus) -> Unit, modifier: Modifier = Modifier) {
-    val options = ReadingStatus.entries
+    val options = ReadingStatus.entries - ReadingStatus.DID_NOT_FINISH
     // Only a tap glides the highlight: a status that arrives with the book (opening Edit) just shows.
     var tapped by remember { mutableStateOf(false) }
-    SingleChoiceSegmentedButtonRow(modifier) {
-        options.forEachIndexed { i, option ->
-            // The highlight glides to the new choice: each segment's colour follows its own 0..1 selection.
-            val gliding = selectionProgress(status == option)
-            val selected = if (tapped) gliding else if (status == option) 1f else 0f
-            val active = MaterialTheme.colorScheme.secondaryContainer
-            val inactive = MaterialTheme.colorScheme.surface
-            SegmentedButton(
-                selected = status == option,
-                onClick = { tapped = true; onChange(option) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                modifier = Modifier.testTag("status-${option.name}").semantics { this[SelectionWeight] = selected },
-                colors = SegmentedButtonDefaults.colors(
-                    activeContainerColor = lerp(inactive, active, selected),
-                    inactiveContainerColor = lerp(inactive, active, selected),
-                ),
-                label = { Text(option.label()) },
-            )
+    Column(modifier) {
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+            options.forEachIndexed { i, option ->
+                // The highlight glides to the new choice: each segment's colour follows its own 0..1 selection.
+                val gliding = selectionProgress(status == option)
+                val selected = if (tapped) gliding else if (status == option) 1f else 0f
+                val active = MaterialTheme.colorScheme.secondaryContainer
+                val inactive = MaterialTheme.colorScheme.surface
+                SegmentedButton(
+                    selected = status == option,
+                    onClick = { tapped = true; onChange(option) },
+                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                    modifier = Modifier.testTag("status-${option.name}").semantics { this[SelectionWeight] = selected },
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = lerp(inactive, active, selected),
+                        inactiveContainerColor = lerp(inactive, active, selected),
+                    ),
+                    label = { Text(option.label()) },
+                )
+            }
         }
+        FilterChip(
+            selected = status == ReadingStatus.DID_NOT_FINISH,
+            onClick = { tapped = true; onChange(ReadingStatus.DID_NOT_FINISH) },
+            modifier = Modifier.testTag("status-${ReadingStatus.DID_NOT_FINISH.name}"),
+            label = { Text(ReadingStatus.DID_NOT_FINISH.label()) },
+        )
     }
 }

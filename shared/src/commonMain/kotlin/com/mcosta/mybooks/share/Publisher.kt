@@ -5,6 +5,7 @@ import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.ShareStateDao
 import com.mcosta.mybooks.data.db.ShareStateEntity
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.ActivityService
 import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.model.PublicBookState
@@ -107,6 +108,12 @@ class Publisher(
                 activity.unpublish(row.shareId)
                 removeCopy(row.shareId)
                 lock.mutex.withLock { if (dao.get(row.bookId) == row) dao.upsert(row.copy(pending = false)) }
+            }
+            // Friends don't see a book that wasn't finished: taken down quietly, posted again with its next status.
+            book.status == ReadingStatus.DID_NOT_FINISH -> {
+                activity.unpublish(row.shareId)
+                removeCopy(row.shareId)
+                lock.mutex.withLock { if (dao.get(row.bookId) == row) dao.upsert(row.withoutBefore().copy(pending = false)) }
             }
             else -> {
                 val photo = sharedPhoto(row.shareId, book)

@@ -15,6 +15,8 @@ const MAX_TAG_LENGTH = 40
 /** Goodreads' extra shelf for "To buy" (it has no such status). */
 const TO_BUY_SHELF = 'to-buy'
 const STATUS_SHELVES = new Set(['read', 'currently-reading', 'to-read', TO_BUY_SHELF])
+/** Shelves people keep for books they gave up; Goodreads has no such shelf of its own. The first is the one written. */
+const UNFINISHED_SHELVES = ['did-not-finish', 'dnf']
 const COLUMNS = [
   'Title', 'Author', 'Additional Authors', 'ISBN', 'ISBN13', 'My Rating', 'Publisher', 'Number of Pages',
   'Year Published', 'Date Read', 'Date Added', 'Bookshelves', 'Exclusive Shelf', 'My Review',
@@ -179,7 +181,13 @@ export function parseGoodreads(csv: string): Book[] {
     const pages = wholeNumber(row('Number of Pages'))
     const exclusive = row('Exclusive Shelf')
     const status: Status =
-      exclusive === 'read' ? 'READ' : exclusive === 'currently-reading' ? 'READING' : shelves.includes(TO_BUY_SHELF) ? 'WISHLIST' : 'TO_READ'
+      exclusive === 'read' ? 'READ'
+      : exclusive === 'currently-reading' ? 'READING'
+      : [exclusive, ...shelves].some((s) => UNFINISHED_SHELVES.includes(s.toLowerCase())) ? 'DID_NOT_FINISH'
+      : shelves.includes(TO_BUY_SHELF) ? 'WISHLIST'
+      : 'TO_READ'
+    const isStatus = (shelf: string) =>
+      STATUS_SHELVES.has(shelf) || (status === 'DID_NOT_FINISH' && UNFINISHED_SHELVES.includes(shelf))
     return {
       id: crypto.randomUUID(),
       isbn: normalizeIsbn(unquoteIsbn(row('ISBN13'))) ?? normalizeIsbn(unquoteIsbn(row('ISBN'))),
@@ -201,7 +209,7 @@ export function parseGoodreads(csv: string): Book[] {
       progressPercent: null,
       review: plainText(row('My Review')).slice(0, MAX_REVIEW_LENGTH),
       // Shelves other than the reading ones (and to-buy, which is a status here) are tags.
-      tags: cleanTags(shelves.filter((s) => !STATUS_SHELVES.has(s.toLowerCase()))),
+      tags: cleanTags(shelves.filter((s) => !isStatus(s.toLowerCase()))),
       series: series?.series ?? null,
       seriesNumber: series?.number ?? null,
       lentTo: null,
@@ -229,7 +237,7 @@ export function writeGoodreads(books: Book[]): string {
         b.publishedYear === null ? '' : String(b.publishedYear),
         b.dateRead !== null && b.status === 'READ' ? writeDate(b.dateRead) : '',
         b.dateAdded > 0 ? writeDate(b.dateAdded) : '',
-        [...b.tags.map(shelfName), ...(b.status === 'WISHLIST' ? [TO_BUY_SHELF] : [])].join(', '),
+        [...b.tags.map(shelfName), ...(b.status === 'WISHLIST' ? [TO_BUY_SHELF] : b.status === 'DID_NOT_FINISH' ? [UNFINISHED_SHELVES[0]] : [])].join(', '),
         b.status === 'READ' ? 'read' : b.status === 'READING' ? 'currently-reading' : 'to-read',
         toMarkup(b.review),
       ]

@@ -12,9 +12,9 @@ export type SyncRow = {
   seq?: number
 }
 
-export type Status = 'READING' | 'TO_READ' | 'READ' | 'WISHLIST'
+export type Status = 'READING' | 'TO_READ' | 'READ' | 'DID_NOT_FINISH' | 'WISHLIST'
 
-export const STATUSES: readonly Status[] = ['READING', 'TO_READ', 'READ', 'WISHLIST']
+export const STATUSES: readonly Status[] = ['READING', 'TO_READ', 'READ', 'DID_NOT_FINISH', 'WISHLIST']
 
 /** Paper or ebook, as chosen for a book. */
 export type Medium = 'PAPER' | 'EBOOK'

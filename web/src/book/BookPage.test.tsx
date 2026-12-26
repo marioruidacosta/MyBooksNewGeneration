@@ -229,7 +229,7 @@ describe('BookPage', () => {
 
     const status = screen.getByLabelText('Status')
     expect(within(status).getAllByRole('option').map((o) => o.textContent)).toEqual([
-      'Reading', 'To read', 'Read', 'To buy',
+      'Reading', 'To read', 'Read', 'Did not finish', 'To buy',
     ])
 
     await user.selectOptions(status, 'Reading')
@@ -598,6 +598,12 @@ describe('BookPage', () => {
     expect(glance).toHaveTextContent('Page 132 of 248')
     expect(glance).toHaveTextContent('Started27 Oct 2026')
     expect(glance).toHaveTextContent('Lent to Carla since 3 Mar 2026')
+  }, T)
+
+  it('atAGlanceSaysWhereABookWasLeft', async () => {
+    const store = await open(book({ status: 'DID_NOT_FINISH', pageCount: 248, currentPage: 132, progressPercent: 53 }))
+    show(store)
+    expect(screen.getByRole('complementary', { name: 'At a glance' })).toHaveTextContent('Stopped on page 132 of 248')
   }, T)
 
   it('atAGlanceHasNoPageButtonTagsOrMarkAsRead', async () => {

@@ -359,6 +359,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
             <SharingSection
               id={id}
               shared={shared}
+              unfinished={book.status === 'DID_NOT_FINISH'}
               review={(label) => (
                 <Field kind="area" label={label} limit={BOOK_LIMITS.review} shown={book.review} onCommit={plainText('review', book.review)} />
               )}

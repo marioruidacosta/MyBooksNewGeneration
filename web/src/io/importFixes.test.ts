@@ -135,6 +135,17 @@ describe('status on import', () => {
     expect(store.book('b')?.status).toBe('READ')
   })
 
+  it('aGoodreadsToReadShelfDoesNotUndoDidNotFinish', async () => {
+    const store = await open([
+      book('a', { title: 'Dune', authors: 'Frank Herbert', status: 'DID_NOT_FINISH', dateStarted: 5, currentPage: 10 }),
+      book('b', { title: 'Emma', authors: 'Jane Austen', status: 'DID_NOT_FINISH' }),
+    ])
+    const rows = parseGoodreads(csv(['Dune,Frank Herbert,,to-read,0,,', 'Emma,Jane Austen,,read,0,,']))
+    await applyPlan(planImport(goodreadsItems(rows, NOW), store, NOW), store, {})
+    expect(store.book('a')).toMatchObject({ status: 'DID_NOT_FINISH', dateStarted: 5, currentPage: 10 })
+    expect(store.book('b')?.status).toBe('READ')
+  })
+
   it('aBackupReadBookWithoutADateStaysWithout', async () => {
     const store = await open()
     const backup = parseBackup(strToU8(JSON.stringify({

@@ -9,6 +9,7 @@ import com.mcosta.mybooks.data.db.toBook
 import com.mcosta.mybooks.data.db.toEntity
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.social.supabase.toBookJson
 import com.mcosta.mybooks.social.FakeSocial
 import com.mcosta.mybooks.social.SocialException
 import kotlinx.coroutines.launch
@@ -116,6 +117,25 @@ class PublisherTest {
         publisher().syncNow()
         assertEquals(listOf("s$id"), fake.unpublished)
         assertNull(shares.get(id))
+    }
+
+    @Test
+    fun aBookNotFinishedIsTakenDownAndComesBackWithItsNextStatus() = runTest {
+        val id = book("Dune", status = ReadingStatus.DID_NOT_FINISH)
+        pendingRow(id, before = ReadingStatus.READING)
+        val publisher = publisher()
+        publisher.syncNow()
+        assertEquals(listOf("s$id"), fake.unpublished)
+        assertEquals(emptyList(), fake.published)
+        assertFalse(shares.get(id)!!.pending)
+
+        books.update(books.getById(id)!!.copy(status = ReadingStatus.READING))
+        pendingRow(id, before = ReadingStatus.DID_NOT_FINISH)
+        publisher.syncNow()
+        val (state, before) = fake.published.single()
+        assertEquals(ReadingStatus.READING, state.status)
+        // The server knows no such status: it goes as none, so starting again is news.
+        assertEquals(kotlinx.serialization.json.JsonNull, before!!.toBookJson()["status"])
     }
 
     @Test
