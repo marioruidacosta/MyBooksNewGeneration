@@ -5,12 +5,16 @@ import { coverLink } from '../community/coverLink'
 import type { FeedBook } from '../community/model'
 import { suggestedBook } from '../community/suggestedBook'
 import { CommunityCover } from '../community/ui'
-import { matchesQuery } from '../library/filters'
+import { matchesQuery, STATUS_LABELS } from '../library/filters'
+import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 
 const MAX_SHOWN = 30
 
-function BookRow({ book, disabled, onPick }: { book: FeedBook; disabled: boolean; onPick: () => void }) {
+/** "Read · Vintage · 2012": what tells two copies of a book apart. */
+const copyDetails = (book: Book) => [STATUS_LABELS[book.status], book.publisher, book.publishedYear].filter(Boolean).join(' · ')
+
+function BookRow({ book, details, disabled, onPick }: { book: FeedBook; details?: string; disabled: boolean; onPick: () => void }) {
   return (
     <li>
       <button type="button" className="club-pick" disabled={disabled} onClick={onPick}>
@@ -18,6 +22,7 @@ function BookRow({ book, disabled, onPick }: { book: FeedBook; disabled: boolean
         <span className="club-pick__text">
           <span className="club-pick__title">{book.title}</span>
           <span className="club-pick__detail">{book.authors}</span>
+          {details && <span className="club-pick__detail">{details}</span>}
         </span>
       </button>
     </li>
@@ -26,11 +31,12 @@ function BookRow({ book, disabled, onPick }: { book: FeedBook; disabled: boolean
 
 /**
  * Chooses a book: my own as I type and, with a [lookup], any other when I ask for it. [onPick] gets it as the community
- * sees it (no private cover photo), with my book's id when it is mine.
+ * sees it (no private cover photo), with my book's id when it is mine. With [details], my books also say their status,
+ * publisher and year.
  */
 export function BookPicker({
-  store, lookup = null, disabled = false, onPick,
-}: { store: LibraryStore; lookup?: Lookup | null; disabled?: boolean; onPick: (book: FeedBook, id: string | null) => void }) {
+  store, lookup = null, details = false, disabled = false, onPick,
+}: { store: LibraryStore; lookup?: Lookup | null; details?: boolean; disabled?: boolean; onPick: (book: FeedBook, id: string | null) => void }) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<{ query: string; books: Found[] } | null>(null)
@@ -69,7 +75,7 @@ export function BookPicker({
         <ul className="club-picks" aria-label="Your books">
           {mine.slice(0, MAX_SHOWN).map((b) => {
             const book = suggestedBook(b)
-            return <BookRow key={b.id} book={book} disabled={disabled} onPick={() => onPick(book, b.id)} />
+            return <BookRow key={b.id} book={book} details={details ? copyDetails(b) : undefined} disabled={disabled} onPick={() => onPick(book, b.id)} />
           })}
         </ul>
       )}

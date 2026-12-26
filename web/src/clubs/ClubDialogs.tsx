@@ -56,13 +56,13 @@ export function SuggestBook({
   )
 }
 
-/** Chooses one of my own books. */
+/** Chooses one of my own books; with [details], also when I have it twice. */
 export function ChooseMine({
-  title, store, onPick, onClose,
-}: { title: string; store: LibraryStore; onPick: (book: FeedBook, id: string) => void; onClose: () => void }) {
+  title, store, details = false, onPick, onClose,
+}: { title: string; store: LibraryStore; details?: boolean; onPick: (book: FeedBook, id: string) => void; onClose: () => void }) {
   return (
     <Dialog title={title} onClose={onClose}>
-      <BookPicker store={store} onPick={(book, id) => id !== null && onPick(book, id)} />
+      <BookPicker store={store} details={details} onPick={(book, id) => id !== null && onPick(book, id)} />
       <div className="dialog__actions"><button type="button" className="quiet" onClick={onClose}>Cancel</button></div>
     </Dialog>
   )

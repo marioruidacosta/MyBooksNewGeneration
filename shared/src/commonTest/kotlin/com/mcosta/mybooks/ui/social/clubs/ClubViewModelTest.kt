@@ -48,6 +48,7 @@ class ClubViewModelTest : MainDispatcherTest() {
 
         override suspend fun books() = books
         override suspend fun uuidOf(id: Long) = if (noUuids) null else "uuid-$id"
+        override suspend fun titleOf(uuid: String) = books.find { "uuid-${it.id}" == uuid }?.title
         override suspend fun add(book: FeedBook): Long? {
             if (addFails) return null
             clubs.calls += "add ${book.title}"
@@ -102,6 +103,33 @@ class ClubViewModelTest : MainDispatcherTest() {
         clubs = FakeClubs(club(current))
         opened(Library(Book(id = 3, isbn = "9780099561545", title = "Um homem bom", authors = "J. Williams")))
         assertTrue("openBook 5 uuid-3" in clubs.calls)
+    }
+
+    /** Members see the progress of what is linked, so it is never another volume. */
+    @Test
+    fun findsTheRightCopyOfABookInVolumes() {
+        fun found(title: String, vararg mine: String): Int? {
+            val books = mine.mapIndexed { i, t -> Book(id = i.toLong(), title = t, authors = "John Williams") }
+            return books.clubCopy(stoner.copy(title = title))?.id?.toInt()
+        }
+        assertNull(found("Dune: Part Two", "Dune: Part One"))
+        assertEquals(1, found("Dune: Part Two", "Dune: Part One", "DUNE: part two"))
+        assertEquals(0, found("Dune: a novel", "Dune"))
+        assertEquals(0, found("Dune", "Dune: a novel"))
+        assertEquals(1, found("Dune", "Dune: Part One", "Dune"))
+        assertNull(found("Dune", "Dune: Part One", "Dune: Part Two"))
+        // The website keeps an ISBN as it was typed.
+        val typed = Book(id = 3, isbn = "1590171993", title = "Um homem bom")
+        assertEquals(typed, listOf(mine, typed).clubCopy(stoner.copy(isbn = "9781590171998")))
+    }
+
+    @Test
+    fun namesTheCopyThatIsLinked() = runTest {
+        clubs = FakeClubs(club(current(copy = "uuid-7")), club(current(copy = "other")))
+        val vm = opened(Library(mine.copy(title = "Stoner: a novel")))
+        assertEquals("Stoner: a novel", vm.now().copyTitle)
+        vm.load()
+        assertNull(vm.now().copyTitle)
     }
 
     @Test
@@ -271,6 +299,17 @@ class ClubViewModelTest : MainDispatcherTest() {
         vm.suggest(stoner)
         assertEquals("It's already on the list", vm.now().sheetProblem)
         assertEquals(ClubSheet.Suggest, vm.now().sheet)
+    }
+
+    @Test
+    fun showsTheListWithTheBookThatIsAlreadyThere() = runTest {
+        clubs = FakeClubs(club(), club(name = "Wednesday"))
+        val vm = opened()
+        vm.open(ClubSheet.Suggest)
+        clubs.suggested = false
+        vm.suggest(stoner)
+        assertEquals("Wednesday", vm.now().club?.name)
+        assertEquals("It's already on the list", vm.now().sheetProblem)
     }
 
     @Test

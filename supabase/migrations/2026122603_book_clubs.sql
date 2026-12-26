@@ -322,6 +322,10 @@ declare
   me uuid := require_user();
 begin
   perform 1 from clubs c where c.id = p_club for update;
+  -- Sent again, because the first answer got lost on the way.
+  if p_join and exists (select 1 from club_members m where m.club = p_club and m.person = me and m.state = 'joined') then
+    return;
+  end if;
   if not exists (
     select 1 from club_members m
     where m.club = p_club and m.person = me and m.state = 'invited'
@@ -579,7 +583,9 @@ begin
           'progress', case
             when v_reading is null or m.state <> 'joined' then null
             when m.person = me then _club_progress(v_reading, me)
-            -- The same answer for a block and for a private book, so that a block isn't given away.
+            -- The same answer for a block and for a private book, so that a block isn't given away. That needs an opened
+            -- book: "hidden" for someone who hasn't opened it could only be a block.
+            when r.book is null then _club_progress(v_reading, m.person)
             when is_blocked_with(m.person) or (not r.show_excluded and _club_copy_private(m.person, r.copy_id))
               then jsonb_build_object('kind', 'hidden', 'percent', null)
             else _club_progress(v_reading, m.person)
@@ -636,6 +642,7 @@ language sql stable security definer set search_path = public, pg_temp as $$
 $$;
 
 -- The note or reply, with its club locked, when the caller is a member of that club.
+-- Everything about notes refuses with the words for a missing club, so that nobody learns that a hidden note exists.
 create function _club_note(p_note bigint) returns club_notes
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -644,7 +651,7 @@ begin
   perform _require_member(_club_of_book((select o.book from club_notes o where o.id = p_note)));
   select * into n from club_notes o where o.id = p_note;
   if not found then
-    raise exception 'note not available' using errcode = 'P0002';
+    raise exception 'club not available' using errcode = 'P0002';
   end if;
   return n;
 end;
@@ -731,13 +738,16 @@ language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   me uuid := require_user();
   n club_notes := _club_note(p_note);
+  v_top club_notes;
   v_id bigint;
 begin
+  select * into v_top from club_notes o where o.id = coalesce(n.reply_to, n.id);
+  if (v_top.writer <> me and (v_top.point > _club_open_to(n.book, me) or is_blocked_with(v_top.writer)))
+     or (n.writer <> me and is_blocked_with(n.writer)) then
+    raise exception 'club not available' using errcode = 'P0002';
+  end if;
   if n.reply_to is not null then
     raise exception 'replies are one level deep' using errcode = '22023';
-  end if;
-  if n.writer <> me and (n.point > _club_open_to(n.book, me) or is_blocked_with(n.writer)) then
-    raise exception 'note not available' using errcode = 'P0002';
   end if;
   perform _require_room_for_note(me);
   insert into club_notes (book, writer, reply_to, body) values (n.book, me, n.id, _club_note_text(p_body)) returning id into v_id;
@@ -753,7 +763,7 @@ declare
   n club_notes := _club_note(p_note);
 begin
   if n.writer <> me then
-    raise exception 'note not available' using errcode = 'P0002';
+    raise exception 'club not available' using errcode = 'P0002';
   end if;
   if p_point is not null and p_point is distinct from n.point
      and (n.reply_to is not null or p_point not between 0 and _club_point(n.book, me)) then
@@ -775,7 +785,7 @@ begin
     select 1 from club_books b join club_members m on m.club = b.club
     where b.id = o.book and m.person = me and m.organiser));
   if not found then
-    raise exception 'note not available' using errcode = 'P0002';
+    raise exception 'club not available' using errcode = 'P0002';
   end if;
 end;
 $$;
@@ -864,6 +874,22 @@ begin
     new.reported_note := (select n.body from club_notes n where n.id = new.club_note and n.writer = new.reported);
   end if;
   return new;
+end;
+$$;
+
+-- As before, and first locks every club the account touches, in one order. The functions above lock the club before they
+-- touch a member, so without this the two could wait for each other and one would fail.
+create or replace function delete_my_account() returns void
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare
+  me uuid := require_user();
+begin
+  perform 1 from clubs c
+  where c.id in (
+    select m.club from club_members m where m.person = me or m.invited_by = me
+    union select b.club from club_books b where b.suggested_by = me)
+  order by c.id for update;
+  delete from auth.users where id = me;
 end;
 $$;
 

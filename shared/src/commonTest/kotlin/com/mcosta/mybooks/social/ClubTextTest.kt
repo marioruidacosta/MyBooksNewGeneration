@@ -24,6 +24,13 @@ class ClubTextTest {
     private fun club(members: List<ClubMember>, organiser: Boolean) = Club(1, "Tuesday", organiser, members)
 
     @Test
+    fun namesMyCopyOnlyWhenItsTitleIsAnotherOne() {
+        assertEquals("Your copy: Dune: Part One", copyText("Dune", "Dune: Part One"))
+        assertEquals(null, copyText("Os Lusíadas", " os lusiadas "))
+        assertEquals(null, copyText("Dune", null))
+    }
+
+    @Test
     fun progressReads() {
         val texts = mapOf(
             ClubProgress(READING, 47) to "47%",

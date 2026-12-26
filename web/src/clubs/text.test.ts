@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CommunityError } from '../community/api'
 import type { Person } from '../community/model'
 import type { Club, ClubMember, ClubProgress } from './model'
-import { clubMessage, finishText, invitationText, invitedText, leaveText, noBookText, progressText, rowText } from './text'
+import { clubMessage, copyText, finishText, invitationText, invitedText, leaveText, noBookText, progressText, rowText } from './text'
 
 const person = (id: string): Person => ({ id, username: id, displayName: id[0].toUpperCase() + id.slice(1), avatarUrl: null, visibility: 'friends' })
 const member = (id: string, over: Partial<ClubMember> = {}): ClubMember => ({ person: person(id), joined: true, organiser: false, progress: null, ...over })
@@ -22,6 +22,12 @@ describe('the texts of a club', () => {
     [{ kind: 'hidden', percent: null }, 'Not shown'],
   ])('progress %o reads %s', (progress, text) => {
     expect(progressText(progress)).toBe(text)
+  })
+
+  it('names my copy only when its title is another one', () => {
+    expect(copyText('Dune', 'Dune: Part One')).toBe('Your copy: Dune: Part One')
+    expect(copyText('Os Lusíadas', ' os lusiadas ')).toBeNull()
+    expect(copyText('Dune', undefined)).toBeNull()
   })
 
   it('shows the finish date, with the year only when it is another one', () => {

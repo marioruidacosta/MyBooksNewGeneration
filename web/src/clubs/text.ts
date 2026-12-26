@@ -1,4 +1,5 @@
 import { CommunityError, communityMessage } from '../community/api'
+import { searchKey } from '../text/keys'
 import type { Club, ClubInvitation, ClubProgress, ClubSummary } from './model'
 
 // Android says the same, letter for letter (ClubText.kt).
@@ -17,6 +18,11 @@ export const NOT_SAVED_YET = "Your library isn't saved online yet. Try again in 
 export const ALREADY_LISTED = "It's already on the list"
 export const CLUB_FULL = 'A club has at most 15 people, open invitations included.'
 export const CLOSE_CLUB = "This deletes the club for everyone. It can't be undone."
+
+/** Which book of mine the club reads my progress from, when its title isn't the club's; it can be another edition or volume. */
+export function copyText(title: string, copy: string | undefined): string | null {
+  return copy === undefined || searchKey(copy.trim()) === searchKey(title.trim()) ? null : `Your copy: ${copy}`
+}
 
 export function progressText({ kind, percent }: ClubProgress): string {
   switch (kind) {

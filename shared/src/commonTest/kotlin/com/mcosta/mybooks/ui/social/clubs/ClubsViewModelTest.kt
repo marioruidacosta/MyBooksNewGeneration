@@ -8,6 +8,7 @@ import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubSummary
 import com.mcosta.mybooks.social.model.MyClubs
 import com.mcosta.mybooks.social.socialFailure
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,6 +81,33 @@ class ClubsViewModelTest : MainDispatcherTest() {
         assertEquals(mapOf(3L to "You can be in up to 20 clubs."), vm.now().problems)
         assertEquals(invited, vm.now().mine)
         assertTrue(vm.now().answering.isEmpty())
+    }
+
+    @Test
+    fun aJoinThatWorkedNeverLooksFailed() = runTest {
+        clubs.mine = invited
+        fake.signInAs(ana)
+        val vm = vm()
+        clubs.on["mine"] = { socialFailure(Kind.OFFLINE) }
+        vm.answer(3, true)
+        assertTrue(vm.now().problems.isEmpty())
+        assertTrue(vm.now().mine!!.invitations.isEmpty())
+        assertEquals("You're offline", vm.now().error)
+        assertTrue(vm.now().answering.isEmpty())
+    }
+
+    @Test
+    fun anOlderListDoesNotBringTheInvitationBack() = runTest {
+        clubs.mine = invited
+        fake.signInAs(ana)
+        val vm = vm()
+        val gate = CompletableDeferred<Unit>()
+        clubs.on["mine"] = { gate.await(); clubs.mine = invited }
+        vm.load()
+        clubs.on["mine"] = { clubs.mine = MyClubs(listOf(night)) }
+        vm.answer(3, true)
+        gate.complete(Unit)
+        assertEquals(MyClubs(listOf(night)), vm.now().mine)
     }
 
     @Test

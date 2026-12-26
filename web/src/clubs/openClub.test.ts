@@ -89,6 +89,28 @@ describe('opening a club', () => {
     expect(calls.slice(2)).toEqual(['page', 'open 5 null', 'page'])
   })
 
+  it('links my copy by its ISBN, also as 10 digits and under another title', async () => {
+    const book = { ...current().book, isbn: '9781590171998' }
+    const { api, store } = setUp([club(current({ opened: false, book })), club(current())], [mine, { ...mine, id: 'isbn', isbn: '1590171993', title: 'Um homem bom' }])
+    await openClub(api, store, 1)
+    expect(calls).toContain('open 5 isbn')
+  })
+
+  it.each([
+    ['another volume', 'Dune: Part Two', ['Dune: Part One'], null],
+    ['the volume the club reads', 'Dune: Part Two', ['Dune: Part One', 'DUNE: part two'], '1'],
+    ['a copy without a subtitle', 'Dune: a novel', ['Dune'], '0'],
+    ['a copy with a subtitle', 'Dune', ['Dune: a novel'], '0'],
+    ['the copy with the same title before one with a subtitle', 'Dune', ['Dune: Part One', 'Dune'], '1'],
+    ['none of two that could be it', 'Dune', ['Dune: Part One', 'Dune: Part Two'], null],
+  ])('finds %s', async (_name, title, titles, copy) => {
+    const books = titles.map((t, i) => ({ ...mine, id: String(i), title: t }))
+    const book = { ...current().book, title }
+    const { api, store } = setUp([club(current({ opened: false, book })), club(current())], books)
+    await openClub(api, store, 1)
+    expect(calls.slice(2)).toEqual(['page', `open 5 ${copy}`, 'page'])
+  })
+
   it('asks nothing more when it was opened before and there is still no copy', async () => {
     const { api, store } = setUp([club(current())])
     await openClub(api, store, 1)
@@ -127,6 +149,19 @@ describe('giving the club my copy', () => {
     await addForClub(api, store, current())
     expect(calls).toEqual(['create TO_READ', 'refresh', 'saved', `open 5 ${library[0].id}`])
     expect(library[0]).toMatchObject({ title: 'Stoner', authors: 'John Williams', pageCount: 288 })
+  })
+
+  it('links the copy that is already there instead of adding another', async () => {
+    const { api, store } = setUp([club(null)], [mine])
+    await addForClub(api, store, current())
+    expect(calls).toEqual(['refresh', 'saved', 'open 5 mine'])
+  })
+
+  it('adds the volume the club reads when my library has another one', async () => {
+    const { api, store, library } = setUp([club(null)], [{ ...mine, title: 'Dune: Part One' }])
+    await addForClub(api, store, current({ book: { ...current().book, title: 'Dune: Part Two' } }))
+    expect(library.map((b) => b.title)).toEqual(['Dune: Part One', 'Dune: Part Two'])
+    expect(calls.at(-1)).toBe(`open 5 ${library[1].id}`)
   })
 
   it('links a chosen copy after saving', async () => {

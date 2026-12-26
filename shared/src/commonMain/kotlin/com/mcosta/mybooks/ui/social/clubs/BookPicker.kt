@@ -36,6 +36,7 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.social.fitText
 import com.mcosta.mybooks.ui.social.toSuggestedBook
 import kotlinx.coroutines.CancellationException
@@ -55,17 +56,22 @@ private fun Book.matches(query: String): Boolean {
 private fun AuthorBook.toFeedBook() =
     FeedBook("", isbn, fitText(title, MAX_TEXT), fitText(authors, MAX_TEXT), coverUrl, description, pageCount)
 
+/** "Read · Vintage · 2012": what tells two copies of a book apart. */
+private fun Book.copyDetails() = listOfNotNull(status.label(), publisher?.ifBlank { null }, publishedYear).joinToString(" · ")
+
 private class Found(val query: String, val books: List<FeedBook>)
 
 /**
  * Chooses a book: my own as I type and, with a [search], any other when I ask for it. [onPick] gets it as the community
- * sees it (no private cover photo), with my book's id when it is mine.
+ * sees it (no private cover photo), with my book's id when it is mine. With [details], my books also say their status,
+ * publisher and year.
  */
 @Composable
 internal fun BookPicker(
     loadBooks: suspend () -> List<Book>,
     onPick: (book: FeedBook, id: Long?) -> Unit,
     search: (suspend (String) -> List<AuthorBook>)? = null,
+    details: Boolean = false,
     enabled: Boolean = true,
 ) {
     val books by produceState<List<Book>?>(null) { value = loadBooks().sortedBy { searchKey(it.title) } }
@@ -104,7 +110,7 @@ internal fun BookPicker(
         if (mine != null) {
             items(mine.take(MAX_SHOWN), key = { "mine${it.id}" }, contentType = { "book" }) { book ->
                 val shared = remember(book) { book.toSuggestedBook() }
-                BookRow(shared, enabled) { onPick(shared, book.id) }
+                BookRow(shared, enabled, if (details) book.copyDetails() else null) { onPick(shared, book.id) }
             }
             if (mine.isEmpty()) hint("none", if (books.isNullOrEmpty()) "Your library is empty." else "Nothing in your library.")
             if (mine.size > MAX_SHOWN) hint("more", "Type to see the others.")
@@ -125,7 +131,7 @@ internal fun BookPicker(
                 }
                 if (others.books.isEmpty()) hint("noOthers", "No other books found.")
                 itemsIndexed(others.books, key = { i, _ -> "other$i" }, contentType = { _, _ -> "book" }) { _, book ->
-                    BookRow(book, enabled) { onPick(book, null) }
+                    BookRow(book, enabled, null) { onPick(book, null) }
                 }
             }
         }
@@ -137,7 +143,7 @@ private fun LazyListScope.hint(key: String, text: String) = item(key = key, cont
 }
 
 @Composable
-private fun BookRow(book: FeedBook, enabled: Boolean, onClick: () -> Unit) {
+private fun BookRow(book: FeedBook, enabled: Boolean, details: String?, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -146,9 +152,9 @@ private fun BookRow(book: FeedBook, enabled: Boolean, onClick: () -> Unit) {
         BookCover(book.coverUrl, Modifier.width(44.dp).height(66.dp), title = book.title, authors = book.authors)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(book.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (book.authors.isNotBlank()) {
+            listOfNotNull(book.authors.ifBlank { null }, details).forEach {
                 Text(
-                    book.authors, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    it, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

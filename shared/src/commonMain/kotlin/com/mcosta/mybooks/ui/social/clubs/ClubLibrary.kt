@@ -2,9 +2,11 @@ package com.mcosta.mybooks.ui.social.clubs
 
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.SaveResult
-import com.mcosta.mybooks.data.authors.sameTitleInLibrary
+import com.mcosta.mybooks.data.authors.LibraryIndex
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.Isbn
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.ClubsService
 import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.model.Club
@@ -23,6 +25,9 @@ interface ClubLibrary {
     /** The id the server knows this book by. */
     suspend fun uuidOf(id: Long): String?
 
+    /** The title of the book the server knows by [uuid]; null when this device doesn't have it. */
+    suspend fun titleOf(uuid: String): String?
+
     /** The id of the copy already there, or of the one saved now as To read; null when it can't be saved. */
     suspend fun add(book: FeedBook): Long?
 }
@@ -31,6 +36,7 @@ interface ClubLibrary {
 class DeviceClubLibrary(
     private val repository: BookRepository,
     private val uuid: suspend (Long) -> String?,
+    private val title: suspend (String) -> String?,
     private val syncNow: suspend () -> Unit,
 ) : ClubLibrary {
     override suspend fun sync() = syncNow()
@@ -39,8 +45,10 @@ class DeviceClubLibrary(
 
     override suspend fun uuidOf(id: Long): String? = uuid(id)
 
+    override suspend fun titleOf(uuid: String): String? = title(uuid)
+
     override suspend fun add(book: FeedBook): Long? {
-        books().copyOf(book)?.let { return it.id }
+        books().clubCopy(book)?.let { return it.id }
         val saved = repository.save(
             Book(
                 isbn = book.isbn, title = book.title, authors = book.authors, coverUrl = book.coverUrl,
@@ -51,9 +59,21 @@ class DeviceClubLibrary(
     }
 }
 
-/** This library's copy of [book]: the same ISBN, or the same title (before any subtitle) by the same first author. */
-private fun List<Book>.copyOf(book: FeedBook): Book? =
-    firstOrNull { book.isbn != null && it.isbn == book.isbn } ?: sameTitleInLibrary(book.title, book.authors, this)
+/** What follows the colon of a title, which can be a subtitle or name a volume. */
+private fun subtitleKey(title: String) = searchKey(title.substringAfter(':', "").trim())
+
+/**
+ * This library's copy of the club's [book]: the same ISBN, or the same title by the same first author. Members see the
+ * progress of what is found here, so it is never another volume: of the titles that differ after the colon, only one
+ * without a subtitle can still be the same book, and only when there is no doubt which.
+ */
+internal fun List<Book>.clubCopy(book: FeedBook): Book? {
+    firstOrNull { mine -> book.isbn != null && mine.isbn?.let { Isbn.normalize(it) ?: it } == book.isbn }?.let { return it }
+    val copies = LibraryIndex(this).copies(book.title, book.authors)
+    val subtitle = subtitleKey(book.title)
+    return copies.firstOrNull { subtitleKey(it.title) == subtitle }
+        ?: copies.filter { subtitle.isEmpty() || subtitleKey(it.title).isEmpty() }.singleOrNull()
+}
 
 private val SAVE_WAIT = 5.seconds
 
@@ -79,7 +99,7 @@ internal suspend fun openClub(clubs: ClubsService, library: ClubLibrary, id: Lon
     val club = clubs.page(id)
     val current = club.current ?: return club
     if (current.copy != null) return club
-    val copy = library.books().copyOf(current.book)?.let { library.uuidOf(it.id) }
+    val copy = library.books().clubCopy(current.book)?.let { library.uuidOf(it.id) }
     if (current.opened && copy == null) return club
     try {
         clubs.openBook(current.id, copy)

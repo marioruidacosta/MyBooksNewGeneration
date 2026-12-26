@@ -55,6 +55,7 @@ import com.mcosta.mybooks.social.NO_BOOK
 import com.mcosta.mybooks.social.NO_COPY
 import com.mcosta.mybooks.social.PRIVATE_BOOK
 import com.mcosta.mybooks.social.PROGRESS_SEEN
+import com.mcosta.mybooks.social.copyText
 import com.mcosta.mybooks.social.finishText
 import com.mcosta.mybooks.social.membersText
 import com.mcosta.mybooks.social.model.Club
@@ -130,7 +131,7 @@ private fun ClubPage(club: Club, state: ClubState, viewModel: ClubViewModel, onO
                         Text(noBookText(club), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         CurrentBookPart(club.current, enabled, viewModel::showProgress)
-                        CopyPart(club.current, state.copyProblem, enabled, viewModel::addToLibrary) { open(ClubSheet.ChooseCopy) }
+                        CopyPart(club.current, state.copyTitle, state.copyProblem, enabled, viewModel::addToLibrary) { open(ClubSheet.ChooseCopy) }
                         HorizontalDivider()
                         for (member in joined) Reader(member, viewModel.me)
                     }
@@ -226,9 +227,10 @@ private fun CurrentBookPart(current: CurrentBook, enabled: Boolean, onShowProgre
 
 /** Which book of my library my progress comes from. */
 @Composable
-private fun CopyPart(current: CurrentBook, problem: String?, enabled: Boolean, onAdd: () -> Unit, onChoose: () -> Unit) {
+private fun CopyPart(current: CurrentBook, title: String?, problem: String?, enabled: Boolean, onAdd: () -> Unit, onChoose: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (current.copy == null) Text(NO_COPY, style = MaterialTheme.typography.bodyMedium)
+        copyText(current.book.title, title)?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
         problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (current.copy == null) {
             Buttons {

@@ -76,8 +76,10 @@ class ClubsViewModel(private val clubs: ClubsService, private val friends: Frien
         viewModelScope.launch {
             try {
                 clubs.answer(id, join)
-                val mine = clubs.mine()
-                _state.update { it.copy(mine = mine, error = null) }
+                // Answered, also when the list can't be loaded now. A list asked for earlier would bring it back.
+                loading?.cancel()
+                _state.update { it.copy(mine = it.mine?.run { copy(invitations = invitations.filter { i -> i.id != id }) }) }
+                load()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

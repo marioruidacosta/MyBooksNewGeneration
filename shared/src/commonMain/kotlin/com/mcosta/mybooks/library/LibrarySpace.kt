@@ -174,6 +174,9 @@ class LibrarySpace(
     /** The id the server knows a book by; null when there is no such book. */
     suspend fun bookUuid(id: Long): String? = database.bookDao().getById(id)?.uuid
 
+    /** The title of the book the server knows by [uuid]; null when it isn't here. */
+    suspend fun bookTitle(uuid: String): String? = database.bookDao().getByUuid(uuid)?.title
+
     /** Books marked "Not interested" in suggestions. */
     val hiddenSuggestions = HiddenSuggestions(libraryPrefs, prefChanged, prefScope)
 

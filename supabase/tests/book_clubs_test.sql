@@ -65,6 +65,10 @@ returns void language sql security definer as $$
   on conflict (owner, id) do update set status = excluded.status, progress_percent = excluded.progress_percent,
     current_page = excluded.current_page, page_count = excluded.page_count, deleted = false;
 $$;
+-- Changes when the club's row is locked in another transaction, a nested one included.
+create function pg_temp.lock_of(club text) returns text language sql as $$
+  select pg_temp.root(format('select xmax from clubs where name = %L', club));
+$$;
 
 set local role authenticated;
 
@@ -118,6 +122,8 @@ select answer_club_invitation(pg_temp.kept('c'), true);
 select pg_temp.act_as('bruno');
 select answer_club_invitation(pg_temp.kept('c'), true);
 select is(my_clubs() -> 'clubs' -> 0 ->> 'name', 'The Tuesday Club', 'join: it is now his club');
+select lives_ok($$select answer_club_invitation(pg_temp.kept('c'), true)$$, 'join: again, when the first answer got lost on the way');
+select throws_ok($$select answer_club_invitation(pg_temp.kept('c'), false)$$, 'P0002', null, 'join: a member leaves with leave_club, not by declining');
 select is(my_clubs() -> 'clubs' -> 0 ->> 'members', '3', 'join: three members');
 select pg_temp.root(format($$update club_members set joined_at = now() - interval '1 day' * case person when %L then 3 when %L then 2 else 1 end$$,
   pg_temp.id_of('ana'), pg_temp.id_of('bruno')));
@@ -246,6 +252,10 @@ select pg_temp.root(format($$update profiles set share_activity = false where id
 select is(pg_temp.progress('bruno'), 'reading 47', 'progress_sharing_off: the club is a separate choice');
 
 -- Blocks between members.
+select pg_temp.act_as('bruno');
+select block_user(pg_temp.id_of('carla'));
+select is(pg_temp.progress('carla'), 'unopened', 'progress_blocked: not opened yet, as without a block');
+delete from blocks where blocker = pg_temp.id_of('bruno');
 select pg_temp.act_as('carla');
 select pg_temp.copy('carla', 'c-copy', 'READING', 60);
 select open_club_book(pg_temp.kept('stoner'), 'c-copy');
@@ -405,6 +415,20 @@ select start_club('Club ' || g) from generate_series(1, 20) g;
 select throws_ok($$select start_club('Club 21')$$, 'P0429', null, 'twenty_clubs: start');
 select throws_ok($$select answer_club_invitation(pg_temp.kept('c'), true)$$, 'P0429', null, 'twenty_clubs: join');
 select lives_ok($$select answer_club_invitation(pg_temp.kept('c'), false)$$, 'twenty_clubs: no thanks still works');
+
+-- Deleting an account locks every club it touches first, as all the functions do, so that the two can't wait for each
+-- other. lives_ok runs in a transaction of its own, so a lock taken in it shows as another xmax on the club's row.
+select pg_temp.root($$with c as (insert into clubs (name) values ('Suggested in'), ('Invited to'), ('Neither') returning id, name),
+  m as (insert into club_members (club, person, state, joined_at, organiser) select id, pg_temp.id_of('ana'), 'joined', now(), true from c),
+  i as (insert into club_members (club, person, state, invited_by) select id, pg_temp.id_of('friend_14'), 'invited', pg_temp.id_of('friend_15') from c where name = 'Invited to')
+  insert into club_books (club, state, book_key, title, suggested_by) select id, 'suggested', 'k', 'Emma', pg_temp.id_of('friend_15') from c where name = 'Suggested in'$$);
+select pg_temp.keep('suggested_lock', pg_temp.lock_of('Suggested in')), pg_temp.keep('invited_lock', pg_temp.lock_of('Invited to')),
+  pg_temp.keep('neither_lock', pg_temp.lock_of('Neither'));
+select pg_temp.act_as('friend_15');
+select lives_ok($$select delete_my_account()$$, 'delete_account_locks: it is deleted');
+select isnt(pg_temp.lock_of('Suggested in'), current_setting('test.suggested_lock'), 'delete_account_locks: a club with their suggestion');
+select isnt(pg_temp.lock_of('Invited to'), current_setting('test.invited_lock'), 'delete_account_locks: a club they invited someone to');
+select is(pg_temp.lock_of('Neither'), current_setting('test.neither_lock'), 'delete_account_locks: no other club');
 
 -- Signed in without a user (no sub) is refused; anon has no execute right.
 select set_config('request.jwt.claims', '{"role":"authenticated"}', true);

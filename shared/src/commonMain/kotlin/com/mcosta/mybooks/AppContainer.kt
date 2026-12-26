@@ -380,7 +380,7 @@ class AppContainer(
     }
 
     /** The active library, as the book clubs use it. */
-    fun clubLibrary(): ClubLibrary = space.let { DeviceClubLibrary(it.repository, it::bookUuid, ::syncNow) }
+    fun clubLibrary(): ClubLibrary = space.let { DeviceClubLibrary(it.repository, it::bookUuid, it::bookTitle, ::syncNow) }
 
     /** The network is back: the active library's sync retries now, and a session left idle while offline ends now. */
     fun connectivityRestored() {

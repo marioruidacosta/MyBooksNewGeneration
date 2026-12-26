@@ -341,6 +341,31 @@ describe('the club page while reading', () => {
     await waitFor(() => expect(clubs.openBook).toHaveBeenCalledWith(5, 'w'))
   })
 
+  it('names my copy when its title is another one', async () => {
+    store.create(libraryBook('mine', 'Stoner: a novel'))
+    store.create(libraryBook('same', 'Stoner'))
+    const now = { club: anas({ current: reading() }) }
+    page(fakeClubs(now))
+    await loaded()
+    expect(screen.getByText('Your copy: Stoner: a novel')).toBeInTheDocument()
+    now.club = anas({ current: reading({ copy: 'same' }) })
+    await click('Use another copy')
+    await userEvent.click(within(dialog()).getByText('Stoner', { selector: '.club-pick__title' }))
+    await waitFor(() => expect(screen.queryByText(/^Your copy/)).not.toBeInTheDocument())
+  })
+
+  it('tells two copies of a book apart when I choose mine', async () => {
+    store.create({ ...libraryBook('a', 'Stoner'), publisher: 'Vintage', publishedYear: 2012, status: 'READ' })
+    store.create({ ...libraryBook('b', 'Stoner'), publishedYear: 2003 })
+    const clubs = fakeClubs({ club: anas({ current: reading({ copy: 'a' }) }) })
+    page(clubs)
+    await loaded()
+    await click('Use another copy')
+    expect(within(dialog()).getByText('Read · Vintage · 2012')).toBeInTheDocument()
+    await userEvent.click(within(dialog()).getByText('To read · 2003'))
+    await waitFor(() => expect(clubs.openBook).toHaveBeenCalledWith(5, 'b'))
+  })
+
   it('adds the book to my library', async () => {
     const clubs = fakeClubs({ club: anas({ current: reading({ copy: null }) }) })
     page(clubs)
@@ -566,6 +591,18 @@ describe('when something changed meanwhile', () => {
     await waitFor(() => expect(toast.show).toHaveBeenCalledWith('The club changed. Here is how it is now.'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByText('No book being read now')).toBeInTheDocument()
+  })
+
+  it.each([['Leave club', 'leave'], ['Close club', 'close']] as const)('says the club is gone when %s comes too late', async (button, call) => {
+    const clubs = fakeClubs({ club: club() }, { [call]: gone })
+    page(clubs)
+    await loaded()
+    await click(button)
+    clubs.page = gone
+    await click(button, dialog())
+    expect(await screen.findByText("This club isn't available.")).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(nav.openFeed).not.toHaveBeenCalled()
   })
 
   it('offers to try again when offline', async () => {

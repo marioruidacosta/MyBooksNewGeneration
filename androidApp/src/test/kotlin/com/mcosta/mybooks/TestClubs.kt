@@ -68,12 +68,15 @@ fun reading(
     book: FeedBook = aBook("Stoner"), finishBy: LocalDate? = null, copy: String? = "mine", excluded: Boolean = false, shown: Boolean = false,
 ) = CurrentBook(5, book, finishBy, opened = true, copy = copy, excluded = excluded, shown = shown, mine = ClubProgress(ProgressKind.READING, 47))
 
-/** My library: [titles], numbered from 1, all saved on the server. */
-class TestClubLibrary(vararg titles: String) : ClubLibrary {
-    private val books = titles.mapIndexed { i, title -> Book(id = i + 1L, title = title, authors = "Someone") }
+/** My library, all saved on the server. */
+class TestClubLibrary(private val books: List<Book>) : ClubLibrary {
+    /** Books with these [titles], numbered from 1. */
+    constructor(vararg titles: String) : this(titles.mapIndexed { i, title -> Book(id = i + 1L, title = title, authors = "Someone") })
+
     override suspend fun sync() = Unit
     override suspend fun books(): List<Book> = books
     override suspend fun uuidOf(id: Long): String = "uuid$id"
+    override suspend fun titleOf(uuid: String): String? = books.find { "uuid${it.id}" == uuid }?.title
     override suspend fun add(book: FeedBook): Long = 77
 }
 

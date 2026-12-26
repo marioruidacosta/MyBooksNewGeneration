@@ -172,6 +172,17 @@ select is(pg_temp.notes(), '47:earlier 47:forty-seven[first,second] 55:SECRET', 
 select pg_temp.act_as('bruno');
 select ok(club_notes_of(pg_temp.kept('book'))::text not like '%earlier%', 'replies_with_note: at 46 he sees only his own');
 select throws_ok($$select reply_to_club_note(pg_temp.kept('n47b'), 'x')$$, 'P0002', null, 'reply_hidden_note: at 46');
+-- A note or reply he can't see answers exactly like one that doesn't exist.
+select pg_temp.act_as('carla');
+select pg_temp.keep('hidden_reply', reply_to_club_note(pg_temp.kept('n47b'), 'to a hidden note')::text);
+select pg_temp.act_as('bruno');
+select throws_ok(q, 'P0002', 'club not available', 'hidden_is_missing: ' || q) from unnest(array[
+  $$select reply_to_club_note(-1, 'x')$$, $$select reply_to_club_note(pg_temp.kept('n47b'), 'x')$$,
+  $$select reply_to_club_note(pg_temp.kept('hidden_reply'), 'x')$$, $$select edit_club_note(-1, 'x')$$,
+  $$select edit_club_note(pg_temp.kept('n47b'), 'x')$$, $$select delete_club_note(pg_temp.kept('n47b'))$$]) q;
+select pg_temp.act_as('carla');
+select delete_club_note(pg_temp.kept('hidden_reply'));
+select pg_temp.act_as('bruno');
 
 -- News about notes ----------------------------------------------------------------------------------------
 select pg_temp.reads('bruno', 'READING', 50);
@@ -200,6 +211,7 @@ select is(pg_temp.notes(), '47:forty-seven[first,second]', 'blocked: notes hidde
 select is(pg_temp.ahead(), '[]', 'blocked: and not counted');
 select throws_ok($$select reply_to_club_note(pg_temp.kept('n47b'), 'x')$$, 'P0002', null, 'blocked: no replies to them');
 select pg_temp.act_as('ana');
+select throws_ok($$select reply_to_club_note(pg_temp.kept('r1'), 'x')$$, 'P0002', 'club not available', 'blocked: their reply answers like none');
 select is(pg_temp.notes(), '47:earlier 47:forty-seven 55:SECRET', 'blocked: replies hidden, the other way too');
 select is(pg_temp.news(), 'notes/Tuesday/1', 'blocked: no news of them');
 select pg_temp.act_as('bruno');

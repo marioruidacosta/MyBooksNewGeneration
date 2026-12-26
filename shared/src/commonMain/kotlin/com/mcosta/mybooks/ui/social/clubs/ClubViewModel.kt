@@ -54,6 +54,8 @@ data class ClubState(
     val sheet: ClubSheet? = null,
     /** Why the open sheet's action failed. */
     val sheetProblem: String? = null,
+    /** The title of my copy of the current book; null without one, or when this device doesn't have it. */
+    val copyTitle: String? = null,
     /** Why my copy couldn't be added or linked. */
     val copyProblem: String? = null,
     /** To say once; cleared with [ClubViewModel.dismissMessage]. */
@@ -87,7 +89,8 @@ class ClubViewModel(
         _state.update { it.copy(loading = true) }
         try {
             val club = openClub(clubs, library, id)
-            _state.update { it.copy(club = club, loading = false, error = null, gone = false) }
+            val copyTitle = club.current?.copy?.let { library.titleOf(it) }
+            _state.update { it.copy(club = club, copyTitle = copyTitle, loading = false, error = null, gone = false) }
             return true
         } catch (e: CancellationException) {
             throw e
@@ -184,7 +187,15 @@ class ClubViewModel(
         act { clubs.showProgress(current.id, show) }
     }
 
-    fun suggest(book: FeedBook) = attempt(ClubAction.SUGGEST, run = { if (clubs.suggest(id, book)) null else ALREADY_LISTED })
+    fun suggest(book: FeedBook) = attempt(ClubAction.SUGGEST, run = {
+        if (clubs.suggest(id, book)) {
+            null
+        } else {
+            // Someone else may have suggested it just now, and then this page doesn't show it yet.
+            reload()
+            ALREADY_LISTED
+        }
+    })
 
     fun removeSuggestion(bookId: Long) = act { clubs.removeSuggestion(bookId) }
 

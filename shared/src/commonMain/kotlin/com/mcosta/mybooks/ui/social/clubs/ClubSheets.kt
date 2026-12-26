@@ -61,7 +61,7 @@ internal fun ClubSheets(viewModel: ClubViewModel, state: ClubState, club: Club) 
             BookPicker(viewModel::books, onPick = { book, _ -> viewModel.open(ClubSheet.Start(book.title, ClubPick.Other(book))) })
         }
         ClubSheet.ChooseCopy -> ClubBottomSheet("Choose my copy", close) {
-            BookPicker(viewModel::books, onPick = { _, id -> if (id != null) viewModel.useCopy(id) })
+            BookPicker(viewModel::books, onPick = { _, id -> if (id != null) viewModel.useCopy(id) }, details = true)
         }
         is ClubSheet.Start -> StartDialog(sheet.title, current?.book?.title, busy, problem, { viewModel.startBook(sheet.pick, it) }, close)
         ClubSheet.FinishDate -> FinishDateDialog(current?.finishBy, busy, problem, viewModel::setFinish, close)

@@ -13,7 +13,7 @@ import { ChooseMine, FinishDate, InviteFriends, RenameClub, StartReading, Sugges
 import type { Club, ClubMember } from './model'
 import { addForClub, linkCopy, openClub } from './openClub'
 import {
-  CLOSE_CLUB, CLUB_CHANGED, clubMessage, finishBookText, finishText, invitedText, leaveText, membersText, NO_BOOK, NO_COPY, noBookText, PRIVATE_BOOK,
+  CLOSE_CLUB, CLUB_CHANGED, clubMessage, copyText, finishBookText, finishText, invitedText, leaveText, membersText, NO_BOOK, NO_COPY, noBookText, PRIVATE_BOOK,
   PROGRESS_SEEN, progressText, removeText,
 } from './text'
 
@@ -60,6 +60,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
   const joined = club.members.filter((m) => m.joined)
   const close = () => setOpen(null)
   const waiting = busy || acting
+  const myCopy = current && copyText(current.book.title, store.books().find((b) => b.id === current.copy)?.title)
 
   /** Runs an action and shows the club after it. False when what it was about is gone; other failures are thrown. */
   const act = async (run: () => Promise<unknown>): Promise<boolean> => {
@@ -129,6 +130,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
           </div>
           <div className="club-copy">
             {current.copy === null && <p>{NO_COPY}</p>}
+            {myCopy && <p>{myCopy}</p>}
             {copyProblem && <p className="error" role="alert">{copyProblem}</p>}
             <span className="club-actions">
               {current.copy === null && (
@@ -261,6 +263,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
       {open?.name === 'choose-copy' && current && (
         <ChooseMine
           title="Choose my copy"
+          details
           store={store}
           onPick={(_book, id) => {
             close()

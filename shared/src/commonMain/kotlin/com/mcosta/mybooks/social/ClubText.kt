@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.social
 
+import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubProgress
@@ -26,6 +27,10 @@ const val NOT_SAVED_YET = "Your library isn't saved online yet. Try again in a m
 const val ALREADY_LISTED = "It's already on the list"
 const val CLUB_FULL = "A club has at most 15 people, open invitations included."
 const val CLOSE_CLUB = "This deletes the club for everyone. It can't be undone."
+
+/** Which book of mine the club reads my progress from, when its title isn't the club's; it can be another edition or volume. */
+fun copyText(title: String, copy: String?): String? =
+    copy?.takeIf { searchKey(it.trim()) != searchKey(title.trim()) }?.let { "Your copy: $it" }
 
 fun progressText(progress: ClubProgress): String = when (progress.kind) {
     ProgressKind.READING -> progress.percent?.let { "$it%" } ?: "Reading"

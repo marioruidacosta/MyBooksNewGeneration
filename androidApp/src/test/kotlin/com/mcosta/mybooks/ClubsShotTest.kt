@@ -15,6 +15,8 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubMember
 import com.mcosta.mybooks.social.model.ClubPick
@@ -70,11 +72,19 @@ class ClubsShotTest {
             ClubMember(eva, true, false, ClubProgress(ProgressKind.UNOPENED)),
             ClubMember(rui, false, false, null),
         ),
-        current = reading(aBook("Stoner", "John Williams"), finishBy = LocalDate(2099, 1, 31)),
+        current = reading(aBook("Stoner", "John Williams"), finishBy = LocalDate(2099, 1, 31), copy = "uuid1"),
     ).copy(
         name = "Tuesday readers",
         suggestions = listOf(ClubSuggestion(6, aBook("Emma", "Jane Austen"), ana), ClubSuggestion(7, aBook("Solaris", "Stanisław Lem"), me)),
         earlier = listOf(EarlierBook(2, aBook("Persuasion", "Jane Austen"))),
+    )
+
+    private val library = TestClubLibrary(
+        listOf(
+            Book(id = 1, title = "Stoner: A Novel", authors = "John Williams", status = ReadingStatus.READING, publisher = "Vintage", publishedYear = 2012),
+            Book(id = 2, title = "Stoner", authors = "John Williams", status = ReadingStatus.READ, publishedYear = 2003),
+            Book(id = 3, title = "Emma", authors = "Jane Austen"),
+        ),
     )
 
     private fun shoot(name: String, node: SemanticsNodeInteraction = compose.onRoot()) {
@@ -98,7 +108,7 @@ class ClubsShotTest {
 
     @Test
     fun theClub() {
-        val vm = clubViewModel(TestClubs(club))
+        val vm = clubViewModel(TestClubs(club), library)
         everyLook("club") { ClubScreen(vm, onBack = {}, onOpenPerson = {}) }
     }
 
@@ -112,10 +122,10 @@ class ClubsShotTest {
 
     @Test
     fun theDialogs() {
-        val vm = clubViewModel(TestClubs(club), TestClubLibrary("Emma", "Persuasion", "Solaris"), ana, rui, Person("z", "zoe", "Zoe", null))
+        val vm = clubViewModel(TestClubs(club), library, ana, rui, Person("z", "zoe", "Zoe", null))
         compose.setContent { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}) } }
         val sheets = mapOf(
-            "suggest" to ClubSheet.Suggest, "start" to ClubSheet.Start("Emma", ClubPick.Suggested(6)), "date" to ClubSheet.FinishDate,
+            "suggest" to ClubSheet.Suggest, "copy" to ClubSheet.ChooseCopy, "start" to ClubSheet.Start("Emma", ClubPick.Suggested(6)), "date" to ClubSheet.FinishDate,
             "invite" to ClubSheet.Invite, "leave" to ClubSheet.Leave,
         )
         for (l in listOf(Look.PAPER, Look.NIGHT)) {

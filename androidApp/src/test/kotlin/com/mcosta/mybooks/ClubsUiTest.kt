@@ -27,6 +27,8 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.CLUB_CHANGED
 import com.mcosta.mybooks.social.CLUB_GONE
 import com.mcosta.mybooks.social.INVITATION_NOTE
@@ -332,6 +334,26 @@ class ClubsUiTest {
         compose.waitForIdle()
         assertEquals("openBook 5 uuid2", clubs.calls.last())
         noDialog()
+    }
+
+    @Test
+    fun namesMyCopyAndTellsTwoCopiesApart() {
+        val clubs = TestClubs(aClub(current = reading(copy = "uuid1")))
+        page(
+            clubs,
+            TestClubLibrary(
+                listOf(
+                    Book(id = 1, title = "Stoner: a novel", authors = "Someone", status = ReadingStatus.READ, publisher = "Vintage", publishedYear = 2012),
+                    Book(id = 2, title = "Stoner: a novel", authors = "Someone", publishedYear = 2003),
+                ),
+            ),
+        )
+        text("Your copy: Stoner: a novel").assertExists()
+        text("Use another copy").performClick()
+        text("Read · Vintage · 2012").assertExists()
+        text("To read · 2003").performClick()
+        compose.waitForIdle()
+        assertEquals("openBook 5 uuid2", clubs.calls.last())
     }
 
     @Test
