@@ -281,7 +281,8 @@ select pg_temp.act_as('ana');
 select is(pg_temp.notes(), '47:earlier 50:late 55:SECRET', 'leave_keep: his notes stay');
 
 -- Outsiders: someone who left, someone only invited, a stranger ----------------------------------------------------------
-select pg_temp.act_as(who), throws_ok(q, 'P0002', null, 'outsiders: ' || who || ': ' || q)
+-- One column: the test reader doesn't see a result that follows another column.
+select concat(pg_temp.act_as(who), throws_ok(q, 'P0002', null, 'outsiders: ' || who || ': ' || q))
 from unnest(array['bruno', 'duarte', 'eva']) who, unnest(array[
   $$select club_notes_of(pg_temp.kept('book'))$$, $$select club_notes_of(-1)$$,
   $$select add_club_note(pg_temp.kept('book'), 0, 'x')$$, $$select reply_to_club_note(pg_temp.kept('late'), 'x')$$,
