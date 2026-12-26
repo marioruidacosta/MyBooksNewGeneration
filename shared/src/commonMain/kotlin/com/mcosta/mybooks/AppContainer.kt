@@ -54,6 +54,8 @@ import com.mcosta.mybooks.sync.SyncStatus
 import com.russhwolf.settings.Settings
 import io.ktor.client.engine.HttpClientEngine
 import kotlin.time.Clock
+import com.mcosta.mybooks.ui.social.clubs.ClubLibrary
+import com.mcosta.mybooks.ui.social.clubs.DeviceClubLibrary
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -376,6 +378,9 @@ class AppContainer(
     suspend fun syncNow() {
         sessions?.syncNow()
     }
+
+    /** The active library, as the book clubs use it. */
+    fun clubLibrary(): ClubLibrary = space.let { DeviceClubLibrary(it.repository, it::bookUuid, ::syncNow) }
 
     /** The network is back: the active library's sync retries now, and a session left idle while offline ends now. */
     fun connectivityRestored() {
