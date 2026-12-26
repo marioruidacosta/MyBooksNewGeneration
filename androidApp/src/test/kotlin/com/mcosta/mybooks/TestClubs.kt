@@ -1,0 +1,89 @@
+package com.mcosta.mybooks
+
+import com.mcosta.mybooks.data.authors.AuthorBook
+import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.social.ClubsService
+import com.mcosta.mybooks.social.FriendsService
+import com.mcosta.mybooks.social.SocialException
+import com.mcosta.mybooks.social.model.Club
+import com.mcosta.mybooks.social.model.ClubMember
+import com.mcosta.mybooks.social.model.ClubPick
+import com.mcosta.mybooks.social.model.ClubProgress
+import com.mcosta.mybooks.social.model.CurrentBook
+import com.mcosta.mybooks.social.model.FeedBook
+import com.mcosta.mybooks.social.model.MyClubs
+import com.mcosta.mybooks.social.model.Person
+import com.mcosta.mybooks.social.model.ProgressKind
+import com.mcosta.mybooks.social.model.SessionState
+import com.mcosta.mybooks.ui.social.clubs.ClubLibrary
+import com.mcosta.mybooks.ui.social.clubs.ClubViewModel
+import com.mcosta.mybooks.ui.social.clubs.ClubsViewModel
+import kotlinx.datetime.LocalDate
+
+/** A server whose club and list a test can change; it notes what was asked in [calls] and fails what is in [fails]. */
+class TestClubs(var club: Club = aClub(), var mine: MyClubs = MyClubs()) : ClubsService {
+    val calls = mutableListOf<String>()
+    val fails = mutableMapOf<String, SocialException.Kind>()
+    var suggested = true
+
+    private fun note(name: String, vararg what: Any?) {
+        calls += (listOf(name) + what).joinToString(" ")
+        fails[name]?.let { throw SocialException(it, "") }
+    }
+
+    override suspend fun mine(): MyClubs = mine.also { fails["mine"]?.let { throw SocialException(it, "") } }
+    override suspend fun page(id: Long): Club = club.also { fails["page"]?.let { throw SocialException(it, "") } }
+    override suspend fun start(name: String, friends: List<String>): Long = 9L.also { note("start", name, friends) }
+    override suspend fun invite(id: Long, friends: List<String>): Int = friends.size.also { note("invite", friends) }
+    override suspend fun answer(id: Long, join: Boolean) = note("answer", id, join)
+    override suspend fun rename(id: Long, name: String) = note("rename", name)
+    override suspend fun remove(id: Long, personId: String) = note("remove", personId)
+    override suspend fun leave(id: Long) = note("leave")
+    override suspend fun close(id: Long) = note("close")
+    override suspend fun suggest(id: Long, book: FeedBook): Boolean = suggested.also { note("suggest", book.title) }
+    override suspend fun removeSuggestion(bookId: Long) = note("removeSuggestion", bookId)
+    override suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long = 5L.also {
+        note("startBook", if (what is ClubPick.Other) what.book.title else (what as ClubPick.Suggested).id, finish)
+    }
+    override suspend fun finishBook(bookId: Long) = note("finishBook", bookId)
+    override suspend fun setFinish(bookId: Long, finish: LocalDate?) = note("setFinish", bookId, finish)
+    override suspend fun openBook(bookId: Long, copy: String?) = note("openBook", bookId, copy)
+    override suspend fun showProgress(bookId: Long, show: Boolean) = note("showProgress", bookId, show)
+}
+
+val me = Person("me", "maria", "Maria", null)
+val ana = Person("ana", "ana", "Ana", null)
+val rui = Person("rui", "rui", "Rui", null)
+
+fun aBook(title: String, authors: String = "Someone") = FeedBook("", null, title, authors, null)
+
+/** A club I organise, with Ana in it. */
+fun aClub(
+    organiser: Boolean = true,
+    members: List<ClubMember> = listOf(ClubMember(me, true, organiser, null), ClubMember(ana, true, !organiser, null)),
+    current: CurrentBook? = null,
+) = Club(1, "Tuesday", organiser, members, current)
+
+fun reading(
+    book: FeedBook = aBook("Stoner"), finishBy: LocalDate? = null, copy: String? = "mine", excluded: Boolean = false, shown: Boolean = false,
+) = CurrentBook(5, book, finishBy, opened = true, copy = copy, excluded = excluded, shown = shown, mine = ClubProgress(ProgressKind.READING, 47))
+
+/** My library: [titles], numbered from 1, all saved on the server. */
+class TestClubLibrary(vararg titles: String) : ClubLibrary {
+    private val books = titles.mapIndexed { i, title -> Book(id = i + 1L, title = title, authors = "Someone") }
+    override suspend fun sync() = Unit
+    override suspend fun books(): List<Book> = books
+    override suspend fun uuidOf(id: Long): String = "uuid$id"
+    override suspend fun add(book: FeedBook): Long = 77
+}
+
+private fun friends(vararg people: Person) = fake<FriendsService> { name -> if (name == "friends") people.toList() else throw IllegalStateException("offline") }
+
+fun clubsViewModel(clubs: TestClubs, vararg people: Person) =
+    ClubsViewModel(clubs, friends(*people), TestSocial(SessionState.SignedIn("me", "me@example.com")).auth)
+
+fun clubViewModel(clubs: TestClubs, library: ClubLibrary = TestClubLibrary(), vararg people: Person) =
+    ClubViewModel(clubs, friends(*people), library, search = { listOf(foundBook(it)) }, me = "me", id = 1)
+
+private fun foundBook(query: String) =
+    AuthorBook("Found $query", "Someone Else", 1999, null, null, null, null, 200)

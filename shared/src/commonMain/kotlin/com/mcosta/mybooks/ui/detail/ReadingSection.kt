@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -37,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.localDate
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.toLocalDateTime
@@ -113,21 +115,24 @@ fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
     }
 }
 
-/** The date picker works in UTC midnights; convert to/from local-midnight epoch millis. */
+/** Chooses a day, from and to local-midnight epoch millis. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DayPicker(initial: Long, onPicked: (Long) -> Unit, onDismiss: () -> Unit) {
     val zone = TimeZone.currentSystemDefault()
-    val initialUtc = localDate(initial).atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds()
-    val state = rememberDatePickerState(initialSelectedDateMillis = initialUtc)
+    DayPicker(localDate(initial), DatePickerDefaults.YearRange, { onPicked(it.atStartOfDayIn(zone).toEpochMilliseconds()) }, onDismiss)
+}
+
+/** The date picker works in UTC midnights: a day is that day in UTC. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun DayPicker(initial: LocalDate, years: IntRange, onPicked: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberDatePickerState(initialSelectedDateMillis = initial.atStartOfDayIn(TimeZone.UTC).toEpochMilliseconds(), yearRange = years)
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(onClick = {
-                state.selectedDateMillis?.let { utc ->
-                    val day = Instant.fromEpochMilliseconds(utc).toLocalDateTime(TimeZone.UTC).date
-                    onPicked(day.atStartOfDayIn(zone).toEpochMilliseconds())
-                } ?: onDismiss()
+                state.selectedDateMillis?.let { utc -> onPicked(Instant.fromEpochMilliseconds(utc).toLocalDateTime(TimeZone.UTC).date) } ?: onDismiss()
             }) { Text("OK") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },

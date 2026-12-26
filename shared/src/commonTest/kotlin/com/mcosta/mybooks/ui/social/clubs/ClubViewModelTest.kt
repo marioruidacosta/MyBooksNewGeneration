@@ -95,6 +95,15 @@ class ClubViewModelTest : MainDispatcherTest() {
         assertEquals(listOf("sync", "page", "openBook 5 uuid-7", "page"), clubs.calls)
     }
 
+    /** The club's title may be another edition's, or in another language. */
+    @Test
+    fun findsMyCopyByItsIsbnWhateverItsTitle() = runTest {
+        val current = current(opened = false).let { it.copy(book = it.book.copy(isbn = "9780099561545")) }
+        clubs = FakeClubs(club(current))
+        opened(Library(Book(id = 3, isbn = "9780099561545", title = "Um homem bom", authors = "J. Williams")))
+        assertTrue("openBook 5 uuid-3" in clubs.calls)
+    }
+
     @Test
     fun opensTheBookWithoutACopyWhenMyLibraryHasNone() = runTest {
         clubs = FakeClubs(club(current(opened = false)), club(current()))

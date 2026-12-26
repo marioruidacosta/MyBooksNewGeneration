@@ -141,6 +141,9 @@ import com.mcosta.mybooks.ui.notifications.NoticesBell
 import com.mcosta.mybooks.ui.notifications.NoticesScreen
 import com.mcosta.mybooks.ui.social.ActivityEntryScreen
 import com.mcosta.mybooks.ui.social.ActivityEntryViewModel
+import com.mcosta.mybooks.ui.social.clubs.ClubScreen
+import com.mcosta.mybooks.ui.social.clubs.ClubViewModel
+import com.mcosta.mybooks.ui.social.clubs.ClubsViewModel
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
 import com.mcosta.mybooks.notifications.NoticeTarget
 import com.mcosta.mybooks.ui.settings.SettingsViewModel
@@ -249,6 +252,8 @@ object Routes {
     const val NOTIFICATIONS = "notifications"
     const val FRIENDS = "friends?tab={tab}"
     const val ACTIVITY = "activity"
+    const val CLUB = "club/{id}"
+    fun club(id: Long) = "club/$id"
     const val RELEASES = "releases"
     const val NEWS = "news"
     const val RELEASE_GENRE = "releases/{month}/{genre}"
@@ -930,7 +935,22 @@ fun MyBooksNavHost(
                         onOpenPerson = { nav.navigate(Routes.profile(it)) },
                         focusEntry = feedFocus,
                         onOpenBrainshelf = brainshelf?.let { { nav.navigate(Routes.BRAINSHELF) } },
+                        clubs = social.clubs?.let { clubs -> viewModel(key = "clubs") { ClubsViewModel(clubs, social.friends, social.auth) } },
+                        onOpenClub = { nav.navigate(Routes.club(it)) },
                     )
+                }
+                social.clubs?.let { clubs ->
+                    screen(Routes.CLUB, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
+                        val id = entry.savedStateHandle.get<Long>("id")!!
+                        ClubScreen(
+                            viewModel {
+                                val me = (social.auth.session.value as? SessionState.SignedIn)?.userId
+                                ClubViewModel(clubs, social.friends, container.clubLibrary(), container.publicSearch::search, me, id)
+                            },
+                            onBack = { nav.popBackStack() },
+                            onOpenPerson = { nav.navigate(Routes.profile(it)) },
+                        )
+                    }
                 }
                 screen(Routes.ACTIVITY_ENTRY, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                     val id = entry.savedStateHandle.get<Long>("id")!!
