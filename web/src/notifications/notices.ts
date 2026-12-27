@@ -1,4 +1,5 @@
 import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
+import type { ClubNews } from '../clubs/model'
 import { publisherName } from '../releases/releases'
 import { shownCover, type ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
@@ -6,7 +7,7 @@ import { authorKey, libraryIndex, publisherMatchKey, searchKey } from '../text/k
 
 export type NoticeKind =
   | 'year-review' | 'suggestion' | 'friend-request' | 'request-accepted' | 'like' | 'friends-activity' | 'stalled' | 'lent' | 'favourite-author'
-  | 'favourite-publisher' | 'edition'
+  | 'favourite-publisher' | 'edition' | 'club-invite' | 'club-suggested' | 'club-started'
 
 /** Where tapping a notice goes. */
 export type NoticeTarget =
@@ -21,6 +22,9 @@ export type NoticeTarget =
   | { to: 'releases'; month: string }
   /** One book of New in Portugal. */
   | { to: 'release'; month: string; id: string }
+  /** Book clubs, where an invitation is answered. */
+  | { to: 'clubs' }
+  | { to: 'club'; id: number }
 
 /** Who a notice is about (their avatar on the row), and which book (its cover); `id`: the library's copy, when it is one. */
 export type NoticePerson = { name: string; avatarUrl: string | null }
@@ -30,6 +34,8 @@ export type NoticeBook = { id: string | null; title: string; authors: string; co
 export type Notice = {
   id: string; kind: NoticeKind; text: string; at: number; target: NoticeTarget; phone: boolean
   who: NoticePerson | null; book: NoticeBook | null
+  /** The name of the book club it is about. */
+  club?: string
 }
 
 /** What notices are made from. `releases`: New in Portugal's books by month ("2026-11"). */
@@ -38,6 +44,7 @@ export type NoticeInputs = {
   suggestions: BookSuggestion[]
   requests: Person[]
   news: CommunityNews[]
+  clubNews: ClubNews[]
   friendsFeed: FeedEntry[]
   me: string | null
   releases: Record<string, ReleaseBook[]>
@@ -76,13 +83,14 @@ const likedBook = (title: string, library: Book[]): NoticeBook => {
   return same.length === 1 ? libraryBook(same[0]) : bookOf(title, '', null)
 }
 
-/** The row's text in pieces: the person's name (leading) and the book's title (in quotes, shown without) are bold. */
-export function noticeParts(n: Pick<Notice, 'text' | 'who' | 'book'>): { text: string; strong: boolean }[] {
+/** The row's text in pieces: the person's or the club's name (leading), the book's title (in quotes, shown without) and the club's name (last) are bold. */
+export function noticeParts(n: Pick<Notice, 'text' | 'who' | 'book' | 'club'>): { text: string; strong: boolean }[] {
   const out: { text: string; strong: boolean }[] = []
   let rest = n.text
-  if (n.who && rest.startsWith(n.who.name)) {
-    out.push({ text: n.who.name, strong: true })
-    rest = rest.slice(n.who.name.length)
+  const first = n.who?.name ?? n.club
+  if (first !== undefined && rest.startsWith(first)) {
+    out.push({ text: first, strong: true })
+    rest = rest.slice(first.length)
   }
   const quoted = n.book ? `"${n.book.title}"` : null
   const at = quoted ? rest.indexOf(quoted) : -1
@@ -91,7 +99,9 @@ export function noticeParts(n: Pick<Notice, 'text' | 'who' | 'book'>): { text: s
     out.push({ text: n.book.title, strong: true })
     rest = rest.slice(at + quoted.length)
   }
-  if (rest) out.push({ text: rest, strong: false })
+  const last = n.club !== undefined && rest.endsWith(n.club) ? n.club : ''
+  if (rest.length > last.length) out.push({ text: rest.slice(0, rest.length - last.length), strong: false })
+  if (last) out.push({ text: last, strong: true })
   return out
 }
 
@@ -175,8 +185,8 @@ export function shown(all: Notice[], now: number): Notice[] {
 export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number, opts: { timeZone?: string } = {}): Notice[] {
   const out: Notice[] = []
   const add = (id: string, kind: NoticeKind, text: string, at: number | null, target: NoticeTarget, phone: boolean,
-    who: NoticePerson | null = null, book: NoticeBook | null = null) => {
-    out.push({ id, kind, text, at: at ?? state.firstSeen[id] ?? now, target, phone, who, book })
+    who: NoticePerson | null = null, book: NoticeBook | null = null, club?: string) => {
+    out.push({ id, kind, text, at: at ?? state.firstSeen[id] ?? now, target, phone, who, book, club })
   }
 
   const today = localDay(now, opts.timeZone)
@@ -201,6 +211,20 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
       const target: NoticeTarget = n.activityId !== null ? { to: 'activity', id: n.activityId } : { to: 'feed' }
       add(`like:${String(n.activityId)}:${n.person.id}`, 'like', `${n.person.displayName} liked ${what}`, n.at, target, true,
         personOf(n.person), n.title !== null ? likedBook(n.title, inputs.library) : null)
+    }
+  }
+
+  for (const n of inputs.clubNews) {
+    const book = n.book && bookOf(n.book.title, n.book.authors, n.book.coverUrl)
+    const club: NoticeTarget = { to: 'club', id: n.club }
+    if (n.kind === 'invited') {
+      add(`club-invite:${String(n.club)}:${String(n.at)}`, 'club-invite', n.person ? `${n.person.name} invited you to ${n.clubName}` : `You're invited to ${n.clubName}`,
+        n.at, { to: 'clubs' }, true, n.person, null, n.clubName)
+    } else if (n.book && n.kind === 'started') {
+      add(`club-started:${String(n.book.id)}:${String(n.at)}`, 'club-started', `${n.clubName} started "${n.book.title}"`, n.at, club, true, null, book, n.clubName)
+    } else if (n.book && n.person) {
+      // One suggestion is told once, also when it was read for a while and put off.
+      add(`club-suggested:${String(n.book.id)}`, 'club-suggested', `${n.person.name} suggested "${n.book.title}" in ${n.clubName}`, n.at, club, true, n.person, book, n.clubName)
     }
   }
 

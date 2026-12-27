@@ -3,6 +3,7 @@ package com.mcosta.mybooks.social.supabase
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubMember
+import com.mcosta.mybooks.social.model.ClubNews
 import com.mcosta.mybooks.social.model.ClubProgress
 import com.mcosta.mybooks.social.model.ClubSuggestion
 import com.mcosta.mybooks.social.model.ClubSummary
@@ -71,7 +72,9 @@ internal data class ClubReadingRow(
 )
 
 @Serializable
-internal data class ClubSuggestionRow(val id: Long, val book: ClubBookRow, val by: ProfileRow? = null)
+internal data class ClubSuggestionRow(
+    val id: Long, val book: ClubBookRow, val by: ProfileRow? = null, val likes: Int = 0, val dislikes: Int = 0, @SerialName("my_vote") val myVote: Boolean? = null,
+)
 
 @Serializable
 internal data class ClubEarlierRow(val id: Long, val book: ClubBookRow, @SerialName("ended_at") val endedAt: Instant)
@@ -100,8 +103,35 @@ internal data class ClubRow(
                     it.progress.mapValues { (_, row) -> row.toProgress() },
                 )
             },
-            suggestions = suggestions.map { ClubSuggestion(it.id, book(it.book, it.id), it.by?.toPerson(avatarUrl)) },
+            suggestions = suggestions.map { ClubSuggestion(it.id, book(it.book, it.id), it.by?.toPerson(avatarUrl), it.likes, it.dislikes, it.myVote) },
             earlier = earlier.map { EarlierBook(it.id, book(it.book, it.id), it.endedAt) },
         )
     }
+}
+
+/** What club_news returns. */
+@Serializable
+internal data class ClubNewsRow(
+    val kind: String,
+    val club: Long,
+    @SerialName("club_name") val clubName: String,
+    @SerialName("person_name") val personName: String? = null,
+    @SerialName("avatar_path") val avatarPath: String? = null,
+    val book: Long? = null,
+    val title: String? = null,
+    val authors: String? = null,
+    @SerialName("cover_url") val coverUrl: String? = null,
+    val at: Instant,
+) {
+    /** Null for a kind this version doesn't show. */
+    fun toNews(avatarUrl: (String?) -> String?, coverLink: (String?) -> String?): ClubNews? = ClubNews(
+        kind = ClubNews.Kind.entries.find { it.name.lowercase() == kind } ?: return null,
+        club = club,
+        clubName = clubName,
+        person = personName,
+        avatarUrl = avatarUrl(avatarPath),
+        bookId = book,
+        book = title?.let { CoverBook(it, authors.orEmpty(), coverLink(coverUrl)) },
+        at = at,
+    )
 }

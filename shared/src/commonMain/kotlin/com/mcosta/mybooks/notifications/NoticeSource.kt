@@ -39,6 +39,7 @@ class NoticeSource(
             favouriteAuthors = authors,
             favouritePublishers = publishers,
             lentDays = lentDays(),
+            clubNews = s?.clubs?.let { orElse(emptyList()) { it.news(now - KEEP_DAYS.days) } }.orEmpty(),
         )
     }
 

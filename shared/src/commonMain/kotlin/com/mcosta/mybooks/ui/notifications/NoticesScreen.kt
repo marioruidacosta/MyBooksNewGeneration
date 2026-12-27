@@ -35,7 +35,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -57,6 +56,7 @@ import com.mcosta.mybooks.notifications.ago
 import com.mcosta.mybooks.notifications.noticeParts
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.social.PersonAvatar
+import com.mcosta.mybooks.ui.social.clubs.ClubIcons
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
@@ -76,7 +76,7 @@ fun NoticesScreen(
     val notices by viewModel.notices.collectAsStateWithLifecycle()
     val read by viewModel.read.collectAsStateWithLifecycle()
     val loaded by viewModel.loaded.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { viewModel.refresh() }
+    KeepNoticesFresh(viewModel)
     val at = remember(notices) { now() }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -131,6 +131,7 @@ private fun NoticeKind.icon(): ImageVector = when (this) {
     NoticeKind.STALLED -> Icons.Filled.AutoStories
     NoticeKind.LENT -> Icons.Outlined.Handshake
     NoticeKind.FAVOURITE_AUTHOR, NoticeKind.FAVOURITE_PUBLISHER, NoticeKind.EDITION -> Icons.Filled.NewReleases
+    NoticeKind.CLUB_INVITE, NoticeKind.CLUB_STARTED -> ClubIcons.people
     else -> Icons.Outlined.Notifications
 }
 
@@ -160,7 +161,7 @@ private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> U
             Column(Modifier.weight(1f)) {
                 Text(
                     buildAnnotatedString {
-                        for (p in noticeParts(n.text, n.who, n.book)) {
+                        for (p in noticeParts(n.text, n.who, n.book, n.club)) {
                             if (p.strong) withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(p.text) } else append(p.text)
                         }
                     },

@@ -2,6 +2,7 @@ package com.mcosta.mybooks.social.supabase
 
 import com.mcosta.mybooks.social.ClubsService
 import com.mcosta.mybooks.social.model.Club
+import com.mcosta.mybooks.social.model.ClubNews
 import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.MyClubs
@@ -15,6 +16,7 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Instant
 
 /** The book clubs on the server. */
 internal class SupabaseClubs(
@@ -75,6 +77,11 @@ internal class SupabaseClubs(
 
     override suspend fun removeSuggestion(bookId: Long) = act("remove_club_suggestion") { put("p_book", bookId) }
 
+    override suspend fun vote(bookId: Long, like: Boolean?) = act("vote_club_suggestion") {
+        put("p_book", bookId)
+        put("p_like", like)
+    }
+
     override suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long = socialCall {
         rpc("start_club_book") {
             put("p_club", id)
@@ -101,6 +108,10 @@ internal class SupabaseClubs(
     override suspend fun showProgress(bookId: Long, show: Boolean) = act("show_club_progress") {
         put("p_book", bookId)
         put("p_show", show)
+    }
+
+    override suspend fun news(since: Instant): List<ClubNews> = socialCall {
+        rpc("club_news") { put("p_since", since.toString()) }.decodeList<ClubNewsRow>().mapNotNull { it.toNews(avatarUrl, coverLink) }
     }
 
     /** A call whose answer says nothing. */

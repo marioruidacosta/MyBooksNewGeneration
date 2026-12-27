@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BookSuggestion, CommunityNews, FeedEntry, Person } from '../community/model'
+import type { ClubNews } from '../clubs/model'
 import type { ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
 import { loadState, refreshNotices, remindLater, type NoticeStorage } from './noticeCenter'
@@ -23,7 +24,7 @@ function book(id: string, over: Partial<Book> = {}): Book {
 }
 const read2026 = book('1', { title: 'Stoner', status: 'READ', dateRead: at('2026-03-01T12:00') })
 const inputs = (over: Partial<NoticeInputs> = {}): NoticeInputs => ({
-  library: [], suggestions: [], requests: [], news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], lentDays: null, ...over,
+  library: [], suggestions: [], requests: [], news: [], clubNews: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], lentDays: null, ...over,
 })
 const opts = { timeZone: 'UTC' }
 
@@ -64,6 +65,39 @@ describe('the bell', () => {
     ])
     expect(all.map((n) => n.phone)).toEqual([true, true, true, true, false])
     expect(all.map((n) => n.target)).toEqual([{ to: 'people' }, { to: 'person', id: 'eva' }, { to: 'activity', id: 8 }, { to: 'activity', id: 7 }, { to: 'suggestions' }])
+  })
+
+  it('whatHappensInMyClubs', () => {
+    const club = { club: 3, clubName: 'Tuesday readers' }
+    const from = { name: 'Rui', avatarUrl: null }
+    const solaris = { id: 6, title: 'Solaris', authors: 'Stanisław Lem', coverUrl: 'https://c/s.jpg' }
+    const clubNews: ClubNews[] = [
+      { ...club, kind: 'started', person: from, book: { ...solaris, id: 5, title: 'Emma' }, at: at('2026-12-02T10:00') },
+      { ...club, kind: 'suggested', person: from, book: solaris, at: at('2026-12-03T10:00') },
+      { ...club, kind: 'invited', person: from, book: null, at: at('2026-12-04T10:00') },
+      { ...club, kind: 'invited', club: 4, person: null, book: null, at: at('2026-12-01T10:00') },
+    ]
+    const all = notices(inputs({ clubNews }), emptyState, at('2026-12-06T10:00'), opts)
+    expect(all.map((n) => [n.id, n.kind, n.text])).toEqual([
+      [`club-invite:3:${String(at('2026-12-04T10:00'))}`, 'club-invite', 'Rui invited you to Tuesday readers'],
+      ['club-suggested:6', 'club-suggested', 'Rui suggested "Solaris" in Tuesday readers'],
+      [`club-started:5:${String(at('2026-12-02T10:00'))}`, 'club-started', 'Tuesday readers started "Emma"'],
+      [`club-invite:4:${String(at('2026-12-01T10:00'))}`, 'club-invite', "You're invited to Tuesday readers"],
+    ])
+    expect(all.map((n) => n.target)).toEqual([{ to: 'clubs' }, { to: 'club', id: 3 }, { to: 'club', id: 3 }, { to: 'clubs' }])
+    expect(all.map((n) => n.phone)).toEqual([true, true, true, true])
+    // A reading that starts is the club's news, not a person's.
+    expect(all.map((n) => n.who?.name ?? null)).toEqual(['Rui', 'Rui', null, null])
+    expect(all.map((n) => n.book)).toEqual([
+      null, { id: null, title: 'Solaris', authors: 'Stanisław Lem', cover: 'https://c/s.jpg' },
+      { id: null, title: 'Emma', authors: 'Stanisław Lem', cover: 'https://c/s.jpg' }, null,
+    ])
+    expect(all.map((n) => noticeParts(n).filter((p) => p.strong).map((p) => p.text))).toEqual([
+      ['Rui', 'Tuesday readers'], ['Rui', 'Solaris', 'Tuesday readers'], ['Tuesday readers', 'Emma'], ['Tuesday readers'],
+    ])
+    expect(all.map((n) => noticeParts(n).map((p) => p.text).join(''))).toEqual([
+      'Rui invited you to Tuesday readers', 'Rui suggested Solaris in Tuesday readers', 'Tuesday readers started Emma', "You're invited to Tuesday readers",
+    ])
   })
 
   const entry = (id: number, who: Person, time: string): FeedEntry => ({

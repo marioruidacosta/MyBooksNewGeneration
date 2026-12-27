@@ -399,4 +399,6 @@ class FakeSocial {
     val sync = com.mcosta.mybooks.sync.FakeSyncServer()
 
     val services = SocialServices(auth, profileService, friendsService, safetyService, activityService, sync)
+
+    fun servicesWith(clubs: ClubsService) = SocialServices(auth, profileService, friendsService, safetyService, activityService, sync, clubs = clubs)
 }

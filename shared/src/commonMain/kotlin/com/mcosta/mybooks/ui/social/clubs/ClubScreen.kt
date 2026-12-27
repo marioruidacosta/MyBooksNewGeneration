@@ -4,6 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,13 +65,14 @@ import com.mcosta.mybooks.social.model.ClubSuggestion
 import com.mcosta.mybooks.social.model.EarlierBook
 import com.mcosta.mybooks.social.model.MAX_CLUB_READINGS
 import com.mcosta.mybooks.social.monthText
+import com.mcosta.mybooks.social.suggestedText
 import com.mcosta.mybooks.ui.components.OwlMascot
 import com.mcosta.mybooks.ui.theme.LocalLook
 
 /** One club: the books it reads and how far each member is, its suggestions, what it has read and its members. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ClubScreen(viewModel: ClubViewModel, onBack: () -> Unit, onOpenPerson: (String) -> Unit) {
+fun ClubScreen(viewModel: ClubViewModel, onBack: () -> Unit, onOpenPerson: (String) -> Unit, onOpenBook: (Long) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val club = state.club
@@ -102,7 +105,7 @@ fun ClubScreen(viewModel: ClubViewModel, onBack: () -> Unit, onOpenPerson: (Stri
             }
         }
     }
-    club?.let { ClubSheets(viewModel, state, it) }
+    club?.let { ClubSheets(viewModel, state, it, onOpenBook) }
 }
 
 private fun clubMenu(club: Club, open: (ClubSheet) -> Unit) = listOfNotNull(
@@ -134,8 +137,9 @@ private fun ClubPage(club: Club, state: ClubState, viewModel: ClubViewModel, onO
             section("Reading now") { Soft(PROGRESS_SEEN, Modifier.offset(y = (-8).dp)) }
             items(club.readings, key = { "reading${it.id}" }, contentType = { "reading" }) { reading ->
                 ReadingCard(
-                    reading, joined, viewModel.me, state.copyTitles[reading.id], alone = club.readings.size == 1, enabled,
+                    reading, joined, viewModel.me, state.copies[reading.id]?.title, alone = club.readings.size == 1, enabled,
                     problem = state.copyProblem?.takeIf { it.reading == reading.id }?.text,
+                    onOpen = { open(ClubSheet.Details(reading.id)) },
                     onEdit = { open(ClubSheet.EditReading(reading)) }.takeIf { club.organiser },
                     onAdd = { viewModel.addToLibrary(reading) }, onChooseCopy = { open(ClubSheet.ChooseCopy(reading)) },
                     onShow = { viewModel.showProgress(reading.id, it) }, Modifier.padding(bottom = 14.dp),
@@ -154,17 +158,16 @@ private fun ClubPage(club: Club, state: ClubState, viewModel: ClubViewModel, onO
         if (club.suggestions.isNotEmpty()) {
             section("Suggested books")
             items(club.suggestions, key = { "suggestion${it.id}" }, contentType = { "suggestion" }) { suggestion ->
-                val mine = suggestion.by != null && suggestion.by.id == viewModel.me
                 SuggestionCard(
-                    suggestion, mine, enabled, canStart = !full,
-                    onStart = { open(ClubSheet.Start(suggestion.book, ClubPick.Suggested(suggestion.id))) }.takeIf { club.organiser },
-                    onRemove = { viewModel.removeSuggestion(suggestion.id) }.takeIf { club.organiser || mine },
+                    suggestion, viewModel.me, club.organiser, enabled, canStart = !full,
+                    onOpen = { open(ClubSheet.Details(suggestion.id)) }, onVote = { viewModel.vote(suggestion, it) },
+                    onStart = { open(ClubSheet.Start(suggestion.book, ClubPick.Suggested(suggestion.id))) },
                 )
             }
         }
         if (club.earlier.isNotEmpty()) {
             section("Read together")
-            item(key = "shelf", contentType = "shelf") { Shelf(club.earlier) }
+            item(key = "shelf", contentType = "shelf") { Shelf(club.earlier) { open(ClubSheet.Details(it)) } }
         }
         section("Members")
         items(club.members, key = { "member${it.person.id}" }, contentType = { "member" }) { member ->
@@ -203,45 +206,58 @@ private fun FirstBook(club: Club, enabled: Boolean, open: (ClubSheet) -> Unit) =
     }
 }
 
+/** A suggested book, which opens its details; under it my vote or, for the organiser and whoever suggested it, the totals. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun SuggestionCard(
-    suggestion: ClubSuggestion, mine: Boolean, enabled: Boolean, canStart: Boolean, onStart: (() -> Unit)?, onRemove: (() -> Unit)?,
+    suggestion: ClubSuggestion, me: String?, organiser: Boolean, enabled: Boolean, canStart: Boolean,
+    onOpen: () -> Unit, onVote: (Boolean?) -> Unit, onStart: () -> Unit,
 ) = ClubCard(Modifier.padding(bottom = 10.dp)) {
     val book = suggestion.book
-    Row(Modifier.padding(start = 12.dp)) {
-        ClubCover(book, 58.dp, Modifier.padding(vertical = 12.dp))
-        Column(Modifier.weight(1f).padding(14.dp, 12.dp, 4.dp, 12.dp)) {
-            Text(book.title, style = ClubType.part, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (book.authors.isNotBlank()) Soft(book.authors, maxLines = 2)
-            suggestion.by?.let { by ->
-                Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Face(by, 20.dp)
-                    Soft("Suggested by ${if (mine) "you" else by.displayName}", style = ClubType.tiny)
+    Column {
+        Row(
+            Modifier.clickable(onClickLabel = "Show details", role = Role.Button, onClick = onOpen).padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            ClubCover(book, 58.dp)
+            Column(Modifier.weight(1f)) {
+                Text(book.title, style = ClubType.part, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                if (book.authors.isNotBlank()) Soft(book.authors, maxLines = 2)
+                suggestion.by?.let { by ->
+                    Row(Modifier.padding(top = 7.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Face(by, 20.dp)
+                        Soft(suggestedText(by, me), style = ClubType.tiny)
+                    }
                 }
             }
-            if (onStart != null) {
-                ClubButton("Start reading", onStart, Modifier.padding(top = 9.dp).named("Start reading ${book.title}"), enabled && canStart, small = true)
-            }
+            Icon(ClubIcons.forward, contentDescription = null, Modifier.align(Alignment.CenterVertically).size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (onRemove != null) {
-            IconButton(onClick = onRemove, enabled = enabled) {
-                Icon(ClubIcons.close, "Remove ${book.title}", Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        HorizontalDivider()
+        if (organiser || suggestion.isBy(me)) {
+            FlowRow(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(12.dp, 8.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+                Alignment.CenterVertically,
+            ) {
+                Totals(suggestion, Modifier.padding(end = 14.dp))
+                if (organiser) ClubButton("Start reading", onStart, Modifier.named("Start reading ${book.title}"), enabled && canStart, primary = true, small = true)
             }
+        } else {
+            VoteButtons(suggestion, enabled, onVote)
         }
     }
 }
 
-/** The books read together, standing on a plank that stays while they slide along it. */
+/** The books read together, standing on a plank that stays while they slide along it. Each opens its details. */
 @Composable
-private fun Shelf(books: List<EarlierBook>) {
+private fun Shelf(books: List<EarlierBook>, onOpen: (Long) -> Unit) {
     val plank = if (LocalLook.current == Look.NIGHT) Color(0xFF5A3A22) else Color(0xFF8A6844)
     LazyRow(
         Modifier.fillMaxWidth().drawBehind { drawRect(plank, Offset(0f, 105.dp.toPx()), Size(size.width, 9.dp.toPx())) },
         contentPadding = PaddingValues(10.dp, 12.dp, 10.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        items(books, key = { it.id }, contentType = { "book" }) { (_, book, endedAt) ->
+        items(books, key = { it.id }, contentType = { "book" }) { (id, book, endedAt) ->
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ClubCover(book, 62.dp, name = "Cover of ${book.title}")
+                Box(Modifier.clickable(onClickLabel = "Show details", role = Role.Button) { onOpen(id) }.named(book.title)) { ClubCover(book, 62.dp) }
                 Soft(monthText(endedAt), Modifier.padding(top = 15.dp), ClubType.tiny, maxLines = 1)
             }
         }

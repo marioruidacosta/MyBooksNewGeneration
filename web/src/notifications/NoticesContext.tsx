@@ -4,9 +4,9 @@ import type { Notice, NoticeInputs } from './notices'
 import { NoticesContext } from './useNotices'
 
 /** How often the open tab looks again. */
-const EVERY = 15 * 60_000
+const EVERY = 5 * 60_000
 
-/** The list, for the bell's badge and the notifications page alike: on load, when the tab shows, and every 15 minutes. */
+/** The list, for the bell's badge and the notifications page alike: on load, when the tab shows, and every 5 minutes while it does. */
 export function NoticesProvider({ source, storage = browserStorage, children }: {
   source: (now: number) => Promise<NoticeInputs>; storage?: NoticeStorage; children: ReactNode
 }) {
@@ -24,13 +24,13 @@ export function NoticesProvider({ source, storage = browserStorage, children }: 
 
   useEffect(() => {
     void refresh()
-    const onShow = () => {
+    const ifShown = () => {
       if (document.visibilityState === 'visible') void refresh()
     }
-    document.addEventListener('visibilitychange', onShow)
-    const timer = setInterval(() => void refresh(), EVERY)
+    document.addEventListener('visibilitychange', ifShown)
+    const timer = setInterval(ifShown, EVERY)
     return () => {
-      document.removeEventListener('visibilitychange', onShow)
+      document.removeEventListener('visibilitychange', ifShown)
       clearInterval(timer)
     }
   }, [refresh])

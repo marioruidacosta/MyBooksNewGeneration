@@ -1,3 +1,4 @@
+import type { ClubsApi } from '../clubs/api'
 import type { CommunityApi } from '../community/api'
 import type { ReleaseBook, ReleasesClient } from '../releases/releasesClient'
 import type { LibraryStore } from '../sync/store'
@@ -78,15 +79,18 @@ export async function latestFinished(client: ReleasesClient): Promise<{ month: s
  */
 export async function gatherInputs(
   store: Pick<LibraryStore, 'books' | 'pref'>, api: CommunityApi | null, me: string | null, releases: ReleasesClient | null, now: number,
+  clubs: Pick<ClubsApi, 'news'> | null = null,
 ): Promise<NoticeInputs> {
   const library = store.books()
   const authors = favouriteAuthors(store)
   const publishers = favouritePublishers(store)
   const wanted = library.some((b) => !b.deleted) || authors.length > 0 || publishers.length > 0
-  const [suggestions, requests, news, feed, latest] = await Promise.all([
+  const since = now - KEEP_DAYS * 86_400_000
+  const [suggestions, requests, news, clubNews, feed, latest] = await Promise.all([
     api ? orElse([], () => api.bookSuggestions()) : [],
     api ? orElse([], () => api.incomingRequests()) : [],
-    api ? orElse([], () => api.communityNews(now - KEEP_DAYS * 86_400_000)) : [],
+    api ? orElse([], () => api.communityNews(since)) : [],
+    clubs ? orElse([], () => clubs.news(since)) : [],
     api ? orElse([], async () => (await api.feed('friends')).entries) : [],
     wanted && releases ? orElse({}, async () => {
       const found = await latestFinished(releases)
@@ -94,7 +98,7 @@ export async function gatherInputs(
     }) : {},
   ])
   return {
-    library: store.books(), suggestions, requests, news, friendsFeed: feed, me: api ? me : null, releases: latest, favouriteAuthors: authors,
+    library: store.books(), suggestions, requests, news, clubNews, friendsFeed: feed, me: api ? me : null, releases: latest, favouriteAuthors: authors,
     favouritePublishers: publishers, lentDays: lentDays(store),
   }
 }

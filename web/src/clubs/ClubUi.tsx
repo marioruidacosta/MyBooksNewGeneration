@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import type { Person } from '../community/model'
 import { Avatar } from '../community/ui'
 
+const THUMB = 'M7.5 11v9H4.3a.8.8 0 0 1-.8-.8v-7.4a.8.8 0 0 1 .8-.8zM7.5 11l4-7.5c1.5 0 2.5 1 2.5 2.5V9.5h4.7a1.8 1.8 0 0 1 1.8 2.1l-1.2 7a1.8 1.8 0 0 1-1.8 1.4h-10'
 const ICONS = {
   back: 'M19 12H5M11 6l-6 6 6 6',
   calendar: 'M6 5.5h12a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2zM4 10h16M8.5 3.5v4M15.5 3.5v4',
@@ -11,11 +12,14 @@ const ICONS = {
   people: 'M9 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 19.5c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.3c2.2.7 3.5 2.5 3.5 5.2',
   undo: 'M9 6L4.5 10.5 9 15M4.5 10.5H15a4.5 4.5 0 0 1 0 9h-3',
   close: 'M6 6l12 12M18 6L6 18',
+  forward: 'M9 5l7 7-7 7',
+  like: THUMB,
+  dislike: THUMB,
   book: 'M5 5.5A2 2 0 0 1 7 3.5h12v14H7a2 2 0 0 0-2 2zM5 19.5a2 2 0 0 0 2 1h12v-3',
 }
 
 export function Icon({ name }: { name: keyof typeof ICONS }) {
-  return <svg className="club-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ICONS[name]} /></svg>
+  return <svg className="club-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d={ICONS[name]} transform={name === 'dislike' ? 'rotate(180 12 12)' : undefined} /></svg>
 }
 
 /** Colours for the pictures of people without a photo, so that they can be told apart on a line. ClubFaces.kt has the same. */

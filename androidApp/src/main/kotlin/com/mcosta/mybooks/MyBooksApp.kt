@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Application
 import android.os.Bundle
 import com.mcosta.mybooks.alerts.BookSuggestionWorker
+import com.mcosta.mybooks.alerts.ClubNewsWorker
 import com.mcosta.mybooks.alerts.NoticeWorker
 import com.mcosta.mybooks.alerts.ReleaseAlertWorker
 import com.mcosta.mybooks.social.SocialConfig
@@ -44,7 +45,26 @@ class MyBooksApp : Application(), ContainerOwner {
         container.suggestionAlerts?.let { alerts ->
             val scope = MainScope()
             scope.launch { alerts.shouldRun.filter { it }.collect { BookSuggestionWorker.schedule(this@MyBooksApp) } }
-            scope.launch { alerts.accountEnded.collect { BookSuggestionWorker.clearNotification(this@MyBooksApp) } }
+            scope.launch {
+                alerts.accountEnded.collect {
+                    BookSuggestionWorker.clearNotification(this@MyBooksApp)
+                    ClubNewsWorker.clearNotifications(this@MyBooksApp)
+                    container.noticeCenter.forget()
+                }
+            }
+            // The book clubs' news, while someone is signed in. The check itself looks whether the app may notify.
+            container.clubAlerts?.let { clubs ->
+                scope.launch {
+                    clubs.signedIn.collect { yes ->
+                        if (yes) {
+                            ClubNewsWorker.schedule(this@MyBooksApp)
+                        } else {
+                            ClubNewsWorker.cancel(this@MyBooksApp)
+                            clubs.ended()
+                        }
+                    }
+                }
+            }
         }
         ReadingWidget.follow(this, container)
         // The network is back: the active library's sync retries, and a session left idle while offline ends.

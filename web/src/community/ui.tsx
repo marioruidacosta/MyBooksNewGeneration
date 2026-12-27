@@ -87,7 +87,14 @@ const FOCUSABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:
  * A small dialog: takes focus, keeps Tab inside, closes on Escape or a tap outside, and gives focus back. As a [sheet],
  * it stands at the bottom of a phone's screen.
  */
-export function Dialog({ title, onClose, sheet = false, children }: { title: string; onClose: () => void; sheet?: boolean; children: ReactNode }) {
+export function Dialog({ title, onClose, sheet = false, head = (heading) => heading, children }: {
+  title: string
+  onClose: () => void
+  sheet?: boolean
+  /** What stands around the heading. */
+  head?: (heading: ReactNode) => ReactNode
+  children: ReactNode
+}) {
   const panel = useRef<HTMLDivElement>(null)
   const titleId = useId()
   const close = useRef(onClose)
@@ -133,7 +140,7 @@ export function Dialog({ title, onClose, sheet = false, children }: { title: str
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id={titleId}>{title}</h2>
+        {head(<h2 id={titleId}>{title}</h2>)}
         {children}
       </div>
     </div>,

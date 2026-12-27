@@ -54,7 +54,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -126,12 +125,13 @@ internal fun RowScope.half(): Modifier = Modifier.weight(1f).fillMaxHeight()
 
 /**
  * A club's button: filled when it is [primary] (in the error colour when it is [danger]), else a line around it. One
- * that is [small] is only as wide as its words, on a line of its own or beside a title.
+ * that is [small] is only as wide as its words, on a line of its own or beside a title. On a coloured band a line alone
+ * is hard to see: [container] fills it.
  */
 @Composable
 internal fun ClubButton(
     text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, primary: Boolean = false, danger: Boolean = false, small: Boolean = false,
-    icon: ImageVector? = null,
+    icon: ImageVector? = null, container: Color = Color.Transparent,
 ) {
     val label = @Composable {
         if (icon != null) Icon(icon, contentDescription = null, Modifier.padding(end = 6.dp).size(19.dp))
@@ -143,7 +143,7 @@ internal fun ClubButton(
         val colors = with(MaterialTheme.colorScheme) { if (danger) ButtonDefaults.buttonColors(error, onError) else ButtonDefaults.buttonColors() }
         Button(onClick, size, enabled, clubFieldShape, colors, contentPadding = padding) { label() }
     } else {
-        val ink = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+        val ink = ButtonDefaults.outlinedButtonColors(container, contentColor = MaterialTheme.colorScheme.onSurface)
         val line = MaterialTheme.colorScheme.outline
         OutlinedButton(onClick, size, enabled, clubFieldShape, ink, border = BorderStroke(1.dp, if (enabled) line else line.copy(alpha = 0.4f)), contentPadding = padding) { label() }
     }
@@ -191,28 +191,23 @@ private val coverShape = RoundedCornerShape(4.dp)
 private val nearShadow = Shadow(1.dp, Color.Black.copy(alpha = 0.2f), offset = DpOffset(0.dp, 1.dp))
 private val farShadow = Shadow(18.dp, Color.Black.copy(alpha = 0.55f), spread = (-8).dp, offset = DpOffset(3.dp, 8.dp))
 
-/** A cover [width] wide, standing a little off the page. Its title is beside it, unless it has a [name] of its own. */
+/** A cover [width] wide, standing a little off the page. It says nothing itself: its title is beside it. */
 @Composable
-internal fun ClubCover(book: CoverBook, width: Dp, modifier: Modifier = Modifier, name: String? = null) {
+internal fun ClubCover(book: CoverBook, width: Dp, modifier: Modifier = Modifier) {
     // A cover doesn't grow with the text size, so its words don't either; a small one's are smaller, as on the website.
     val words = Density(LocalDensity.current.density, if (width < 70.dp) 0.88f else 1.08f)
     CompositionLocalProvider(LocalDensity provides words) {
         BookCover(
             book.coverUrl,
-            modifier.clearAndSetSemantics {
-                if (name != null) {
-                    contentDescription = name
-                    role = Role.Image
-                }
-            }.dropShadow(coverShape, nearShadow).then(if (width < 50.dp) Modifier else Modifier.dropShadow(coverShape, farShadow)).size(width, width * 1.5f).clip(coverShape),
+            modifier.clearAndSetSemantics {}.dropShadow(coverShape, nearShadow).then(if (width < 50.dp) Modifier else Modifier.dropShadow(coverShape, farShadow)).size(width, width * 1.5f).clip(coverShape),
             title = book.title, authors = book.authors,
         )
     }
 }
 
 @Composable
-internal fun ClubCover(book: FeedBook, width: Dp, modifier: Modifier = Modifier, name: String? = null) =
-    ClubCover(CoverBook(book.title, book.authors, book.coverUrl), width, modifier, name)
+internal fun ClubCover(book: FeedBook, width: Dp, modifier: Modifier = Modifier) =
+    ClubCover(CoverBook(book.title, book.authors, book.coverUrl), width, modifier)
 
 /** A dashed line around something not there yet. */
 internal fun Modifier.dashed(color: Color, corner: Dp): Modifier = drawBehind {

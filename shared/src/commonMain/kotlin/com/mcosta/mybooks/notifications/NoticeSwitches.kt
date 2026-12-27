@@ -10,6 +10,10 @@ class NoticeSwitches(private val prefs: Preferences?) {
             "notify.friends", "Friends", "Friend requests, accepted requests and likes on your activity.",
             setOf(NoticeKind.FRIEND_REQUEST, NoticeKind.REQUEST_ACCEPTED, NoticeKind.LIKE),
         ),
+        CLUBS(
+            "notify.clubs", "Book clubs", "Invitations, suggested books and readings that start.",
+            setOf(NoticeKind.CLUB_INVITE, NoticeKind.CLUB_SUGGESTED, NoticeKind.CLUB_STARTED),
+        ),
         STALLED("notify.stalled", "Reading reminders", "When a book you're reading has had no progress for two weeks.", setOf(NoticeKind.STALLED)),
         AUTHORS("notify.authors", "Favourite authors", "New books in Portugal by your favourite authors.", setOf(NoticeKind.FAVOURITE_AUTHOR)),
         EDITIONS("notify.editions", "New editions", "When a book in your library has a new edition in Portugal.", setOf(NoticeKind.EDITION)),

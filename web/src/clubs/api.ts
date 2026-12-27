@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { bookArg, personFrom, run, wellFormed, type PersonFields } from '../community/api'
 import { coverLink } from '../community/coverLink'
 import type { FeedBook } from '../community/model'
-import { progressOfClub, type Club, type ClubInvitation, type MyClubs } from './model'
+import { progressOfClub, type Club, type ClubInvitation, type ClubNews, type MyClubs } from './model'
 
 type ProgressJson = { kind: string; percent: number | null }
 type PersonJson = PersonFields & { id: string }
@@ -20,9 +20,17 @@ type ClubJson = {
     id: number; book: BookJson; finish_by: string | null; started_at: string; opened: boolean; copy: string | null; excluded: boolean; shown: boolean
     progress: Record<string, ProgressJson>
   }[]
-  suggestions: { id: number; book: BookJson; by: PersonJson | null }[]
+  suggestions: { id: number; book: BookJson; by: PersonJson | null; likes?: number; dislikes?: number; my_vote?: boolean | null }[]
   earlier: { id: number; book: BookJson; ended_at: string }[]
 }
+
+type NewsRow = {
+  kind: string; club: number; club_name: string; person_id: string | null; person_name: string | null; avatar_path: string | null
+  /** Missing on a server without votes and news. */
+  book?: number | null; title: string | null; authors: string | null; cover_url: string | null; at: string
+}
+
+const NEWS = ['invited', 'suggested', 'started'] as const
 
 /** The book clubs on the server, the same calls the phone makes (`SupabaseClubs.kt`). They throw only CommunityError. */
 export function createClubsApi(client: SupabaseClient) {
@@ -56,9 +64,26 @@ export function createClubsApi(client: SupabaseClient) {
           id: r.id, book: book(r.book), finishBy: r.finish_by, startedAt: r.started_at, opened: r.opened, copy: r.copy, excluded: r.excluded, shown: r.shown,
           progress: Object.fromEntries(Object.entries(r.progress).map(([id, p]) => [id, progressOfClub(p)])),
         })),
-        suggestions: c.suggestions.map((s) => ({ id: s.id, book: book(s.book), by: s.by && person(s.by.id, s.by) })),
+        suggestions: c.suggestions.map((s) => ({
+          id: s.id, book: book(s.book), by: s.by && person(s.by.id, s.by), likes: s.likes ?? 0, dislikes: s.dislikes ?? 0, myVote: s.my_vote ?? null,
+        })),
         earlier: c.earlier.map((e) => ({ id: e.id, book: book(e.book), endedAt: e.ended_at })),
       }
+    },
+
+    /** What happened in my clubs after [since] (ms), done by others. A kind this version doesn't know is left out. */
+    async news(since: number): Promise<ClubNews[]> {
+      const rows = (await run(() => client.rpc('club_news', { p_since: new Date(since).toISOString() }))) as NewsRow[]
+      return rows.flatMap((r): ClubNews[] => {
+        const kind = NEWS.find((k) => k === r.kind)
+        if (!kind || r.book === undefined) return []
+        const by = r.person_id === null ? null : person(r.person_id, { username: '', display_name: r.person_name ?? '', avatar_path: r.avatar_path })
+        return [{
+          kind, club: r.club, clubName: r.club_name, at: Date.parse(r.at),
+          person: by && { name: by.displayName, avatarUrl: by.avatarUrl },
+          book: r.book === null ? null : { id: r.book, title: r.title ?? '', authors: r.authors ?? '', coverUrl: coverLink(r.cover_url) },
+        }]
+      })
     },
 
     /** The new club's id. */
@@ -99,6 +124,11 @@ export function createClubsApi(client: SupabaseClient) {
 
     async removeSuggestion(bookId: number): Promise<void> {
       await run(() => client.rpc('remove_club_suggestion', { p_book: bookId }))
+    },
+
+    /** Whether I like a suggested book; null takes my vote back. */
+    async vote(bookId: number, like: boolean | null): Promise<void> {
+      await run(() => client.rpc('vote_club_suggestion', { p_book: bookId, p_like: like }))
     },
 
     /** Starts one of the suggestions or another book, to finish by [finish] ("2027-01-31") if given. Returns its id. */

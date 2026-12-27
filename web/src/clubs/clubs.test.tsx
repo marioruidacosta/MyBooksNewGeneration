@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import type { ReactNode } from 'react'
@@ -20,7 +20,7 @@ import { ToastContext } from '../ui/toastContext'
 import type { ClubsApi } from './api'
 import { ClubPage } from './ClubPage'
 import { ClubsPage } from './ClubsPage'
-import type { Club, ClubMember, ClubProgress, MyClubs, Reading } from './model'
+import type { Club, ClubMember, ClubProgress, ClubSuggestion, MyClubs, Reading } from './model'
 import { addMonths, localDay } from './text'
 
 const syncApi: SyncApi = {
@@ -39,6 +39,9 @@ const reading = (over: Partial<Reading> = {}, title = 'Stoner'): Reading => ({
   progress: { me: { kind: 'reading', percent: 47 } }, ...over,
 })
 const emma = (over: Partial<Reading> = {}) => reading({ id: 6, ...over }, 'Emma')
+const suggestion = (id: number, title: string, by: Person | null, over: Partial<ClubSuggestion> = {}): ClubSuggestion => ({
+  id, book: feedBook(title), by, likes: 0, dislikes: 0, myVote: null, ...over,
+})
 const cover = (title: string) => ({ title, authors: 'Someone', coverUrl: null })
 /** A club I organise, unless told otherwise. */
 const club = (over: Partial<Club> = {}): Club => ({
@@ -70,6 +73,8 @@ function fakeClubs(now: { club?: Club; mine?: MyClubs }, over: Partial<ClubsApi>
     close: vi.fn(async () => {}),
     suggest: vi.fn(async () => true),
     removeSuggestion: vi.fn(async () => {}),
+    vote: vi.fn(async () => {}),
+    news: vi.fn(async () => []),
     startBook: vi.fn(async () => 9),
     finishBook: vi.fn(async () => {}),
     readLater: vi.fn(async () => {}),
@@ -282,7 +287,7 @@ describe('the Book clubs page', () => {
 })
 
 describe('the club page without a book', () => {
-  const suggestions = [{ id: 6, book: feedBook('Emma'), by: rui }, { id: 7, book: feedBook('Solaris'), by: me }, { id: 8, book: feedBook('Walden'), by: null }]
+  const suggestions = [suggestion(6, 'Emma', rui), suggestion(7, 'Solaris', me), suggestion(8, 'Walden', null)]
 
   it('asks the organiser for the first book', async () => {
     page(fakeClubs({ club: club() }))
@@ -296,14 +301,20 @@ describe('the club page without a book', () => {
   })
 
   it('shows the suggestions, for the organiser to start or remove', async () => {
-    page(fakeClubs({ club: club({ suggestions }) }))
+    const clubs = fakeClubs({ club: club({ suggestions }) })
+    page(clubs)
     await loaded()
     expect(screen.getByRole('heading', { name: 'Suggested books' })).toBeInTheDocument()
     expect(screen.getByText('Suggested by Rui')).toBeInTheDocument()
     expect(screen.getByText('Suggested by you')).toBeInTheDocument()
     expect(screen.getAllByText(/^Suggested by/)).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: /^Start reading/ })).toHaveLength(3)
-    expect(screen.getAllByRole('button', { name: /^Remove (Emma|Solaris|Walden)/ })).toHaveLength(3)
+    // Removing is in the book's details, away from the votes and the start.
+    expect(screen.queryByRole('button', { name: /^Remove/ })).not.toBeInTheDocument()
+    await click('Emma')
+    await click('Remove suggestion', dialog())
+    expect(clubs.removeSuggestion).toHaveBeenCalledWith(6)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
   it('lets a member only suggest, and remove what they suggested', async () => {
@@ -312,8 +323,11 @@ describe('the club page without a book', () => {
     await loaded()
     expect(screen.getByText('Suggest a book. Ana chooses when to start.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Start/ })).not.toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Remove/ })).toHaveLength(1)
-    await click('Remove Solaris')
+    await click('Emma')
+    expect(within(dialog()).queryByRole('button', { name: 'Remove suggestion' })).not.toBeInTheDocument()
+    await click('Close', dialog())
+    await click('Solaris')
+    await click('Remove suggestion', dialog())
     expect(clubs.removeSuggestion).toHaveBeenCalledWith(7)
   })
 
@@ -481,6 +495,184 @@ describe('the club page without a book', () => {
   })
 })
 
+describe('voting on a suggested book', () => {
+  const solaris = (over: Partial<ClubSuggestion> = {}) => suggestion(6, 'Solaris', rui, { likes: 3, dislikes: 1, ...over })
+  const vote = (name: string) => screen.getByRole('button', { name })
+
+  it('takes my vote, changes it and takes it back', async () => {
+    const clubs = fakeClubs({ club: anas({ suggestions: [solaris()] }) })
+    page(clubs)
+    await loaded()
+    await click('Like Solaris: 3')
+    expect(clubs.vote).toHaveBeenLastCalledWith(6, true)
+    expect(vote('Like Solaris: 4')).toHaveAttribute('aria-pressed', 'true')
+    expect(vote("Don't like Solaris: 1")).toHaveAttribute('aria-pressed', 'false')
+    await click("Don't like Solaris: 1")
+    expect(clubs.vote).toHaveBeenLastCalledWith(6, false)
+    expect(vote('Like Solaris: 3')).toHaveAttribute('aria-pressed', 'false')
+    await click("Don't like Solaris: 2")
+    expect(clubs.vote).toHaveBeenLastCalledWith(6, null)
+    expect(vote("Don't like Solaris: 1")).toHaveAttribute('aria-pressed', 'false')
+    // The page isn't loaded again for a vote.
+    expect(clubs.page).toHaveBeenCalledTimes(1)
+  })
+
+  it('puts the vote back when it could not be sent', async () => {
+    page(fakeClubs({ club: anas({ suggestions: [solaris({ myVote: false })] }) }, {
+      vote: async () => {
+        throw new CommunityError('offline', '')
+      },
+    }))
+    await loaded()
+    await click('Like Solaris: 3')
+    await waitFor(() => expect(toast.show).toHaveBeenCalled())
+    expect(vote('Like Solaris: 3')).toHaveAttribute('aria-pressed', 'false')
+    expect(vote("Don't like Solaris: 1")).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('says in the open details why the vote could not be sent', async () => {
+    let offline = true
+    page(fakeClubs({ club: anas({ suggestions: [solaris()] }) }, {
+      vote: async () => {
+        if (offline) throw new CommunityError('offline', '')
+      },
+    }))
+    await loaded()
+    await click('Solaris')
+    await click('Like Solaris: 3', dialog())
+    expect(await within(dialog()).findByRole('alert')).toHaveTextContent("You're offline")
+    expect(within(dialog()).getByRole('button', { name: 'Like Solaris: 3' })).toHaveAttribute('aria-pressed', 'false')
+    expect(toast.show).not.toHaveBeenCalled()
+    offline = false
+    await click('Like Solaris: 3', dialog())
+    expect(within(dialog()).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('sends the last of several quick taps, on each book', async () => {
+    const waiting: (() => void)[] = []
+    const vote_ = vi.fn(() => new Promise<void>((done) => waiting.push(done)))
+    page(fakeClubs({ club: anas({ suggestions: [solaris(), suggestion(7, 'Emma', rui)] }) }, { vote: vote_ }))
+    await loaded()
+    await click('Like Solaris: 3')
+    await click("Don't like Solaris: 1")
+    await click('Like Emma: 0')
+    expect(vote_.mock.calls).toEqual([[6, true], [7, true]])
+    expect(vote("Don't like Solaris: 2")).toHaveAttribute('aria-pressed', 'true')
+    await act(async () => waiting.splice(0).forEach((done) => done()))
+    expect(vote_.mock.calls.slice(2)).toEqual([[6, false]])
+    await act(async () => waiting.splice(0).forEach((done) => done()))
+    expect(vote_).toHaveBeenCalledTimes(3)
+    expect(vote("Don't like Solaris: 2")).toHaveAttribute('aria-pressed', 'true')
+    expect(vote('Like Emma: 1')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps my vote when a page asked for before it arrives after it', async () => {
+    const reads = { readings: [reading({ excluded: true })] }
+    const before = anas({ ...reads, suggestions: [solaris()] })
+    const now = { club: before }
+    const clubs = fakeClubs(now, {
+      vote: vi.fn(async () => {
+        now.club = anas({ ...reads, suggestions: [solaris({ likes: 4, myVote: true })] })
+      }),
+    })
+    page(clubs)
+    await loaded()
+    let answer = () => {}
+    vi.mocked(clubs.page).mockImplementationOnce(() => new Promise((done) => {
+      answer = () => done(before)
+    }))
+    await click('Show my progress')
+    await waitFor(() => expect(clubs.page).toHaveBeenCalledTimes(2))
+    await click('Like Solaris: 3')
+    await act(async () => answer())
+    expect(vote('Like Solaris: 4')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('shows the club as it is now when the book was started or removed meanwhile', async () => {
+    const now = { club: anas({ suggestions: [solaris()] }) }
+    page(fakeClubs(now, {
+      vote: async () => {
+        now.club = anas()
+        return gone()
+      },
+    }))
+    await loaded()
+    await click('Like Solaris: 3')
+    await waitFor(() => expect(toast.show).toHaveBeenCalledWith('The club changed. Here is how it is now.'))
+    expect(screen.queryByText('Solaris')).not.toBeInTheDocument()
+  })
+
+  it('shows only the totals on my own suggestion and to the organiser', async () => {
+    const own = page(fakeClubs({ club: anas({ suggestions: [suggestion(7, 'Emma', me, { likes: 2 })] }) }))
+    await loaded()
+    expect(screen.queryByRole('button', { name: /^(Like|Don't like)/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Suggested books' })).toHaveTextContent("Like 2Don't like 0")
+    own.unmount()
+    page(fakeClubs({ club: club({ suggestions: [solaris()] }) }))
+    await loaded()
+    expect(screen.queryByRole('button', { name: /^(Like|Don't like)/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Suggested books' })).toHaveTextContent("Like 3Don't like 1")
+    await click('Solaris')
+    expect(within(dialog()).getByRole('heading', { name: 'What members think' })).toBeInTheDocument()
+    await click('Start reading', dialog())
+    expect(within(dialog()).getByLabelText('Finish by (optional)')).toBeInTheDocument()
+  })
+})
+
+describe('the details of a book', () => {
+  const book = { ...feedBook('Solaris'), blurb: 'A living ocean.' }
+  const solaris = suggestion(6, 'Solaris', rui, { book, likes: 3 })
+
+  it('shows a suggested book, to vote on and to add to my library', async () => {
+    const clubs = fakeClubs({ club: anas({ suggestions: [solaris] }) })
+    page(clubs)
+    await loaded()
+    await click('Solaris')
+    expect(within(dialog()).getByRole('heading', { name: 'Solaris' })).toBeInTheDocument()
+    for (const text of ['300 pages', 'Suggested by Rui', 'A living ocean.']) expect(within(dialog()).getByText(text)).toBeInTheDocument()
+    expect(within(dialog()).getByRole('heading', { name: 'Should the club read it?' })).toBeInTheDocument()
+    await click('Like Solaris: 3', dialog())
+    expect(within(dialog()).getByRole('button', { name: 'Like Solaris: 4' })).toHaveAttribute('aria-pressed', 'true')
+    await click('To buy', dialog())
+    expect(store.books()).toMatchObject([{ title: 'Solaris', authors: 'Someone', status: 'WISHLIST', description: 'A living ocean.' }])
+    // The button pressed is gone: what replaced it takes the focus, and says that the book is there.
+    expect(within(dialog()).getByRole('button', { name: 'Open' })).toHaveFocus()
+    expect(within(dialog()).getByRole('button', { name: 'Open' })).toHaveAccessibleDescription('In your library · To buy')
+    await click('Open', dialog())
+    expect(nav.openBook).toHaveBeenCalledWith(store.books()[0].id)
+  })
+
+  it('shows a book being read, which has no vote, and links the copy I add', async () => {
+    const clubs = fakeClubs({ club: anas({ readings: [reading({ copy: null, finishBy: '2099-01-31', progress: {} })] }) })
+    page(clubs)
+    await loaded()
+    await click('Stoner', card())
+    expect(within(dialog()).getByText('The club is reading it until 31 January 2099')).toBeInTheDocument()
+    expect(within(dialog()).queryByRole('heading', { name: 'Should the club read it?' })).not.toBeInTheDocument()
+    await click('To read', dialog())
+    await waitFor(() => expect(clubs.openBook).toHaveBeenLastCalledWith(5, store.books()[0].id))
+  })
+
+  it('says a linked copy is in my library, whatever its title', async () => {
+    store.create({ ...libraryBook('mine', 'Stoner, a novel'), authors: 'Another', status: 'READ' })
+    page(fakeClubs({ club: anas({ readings: [reading()] }) }))
+    await loaded()
+    await click('Stoner', card())
+    expect(within(dialog()).getByText('In your library · Read')).toBeInTheDocument()
+    expect(within(dialog()).getByRole('button', { name: 'Open' })).not.toHaveFocus()
+  })
+
+  it('shows a book read together', async () => {
+    page(fakeClubs({ club: club({ earlier: [{ id: 5, book: feedBook('Stoner'), endedAt: '2026-11-15T12:00:00Z' }] }) }))
+    await loaded()
+    await click('Stoner')
+    expect(within(dialog()).getByText('Read together in Nov 2026')).toBeInTheDocument()
+    expect(within(dialog()).queryByRole('button', { name: 'Start reading' })).not.toBeInTheDocument()
+    await click('Close', dialog())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+})
+
 describe('the club page while reading', () => {
   const everyKind: Record<string, ClubProgress> = {
     me: { kind: 'reading', percent: 47 }, p0: { kind: 'reading', percent: null }, p1: { kind: 'not_started', percent: null }, p2: { kind: 'finished', percent: 100 },
@@ -640,7 +832,7 @@ describe('the club page while reading', () => {
   })
 
   it('starts another book beside the ones being read', async () => {
-    const clubs = fakeClubs({ club: club({ readings: [reading()], suggestions: [{ id: 6, book: feedBook('Emma'), by: rui }] }) })
+    const clubs = fakeClubs({ club: club({ readings: [reading()], suggestions: [suggestion(6, 'Emma', rui)] }) })
     page(clubs)
     await loaded()
     expect(screen.getByRole('button', { name: 'Start another book' })).toBeEnabled()
@@ -665,7 +857,7 @@ describe('the club page while reading', () => {
 
   it('starts no sixth book', async () => {
     const five = ['A', 'B', 'C', 'D', 'E'].map((t, i) => reading({ id: 10 + i }, t))
-    page(fakeClubs({ club: club({ readings: five, suggestions: [{ id: 6, book: feedBook('Emma'), by: rui }] }) }))
+    page(fakeClubs({ club: club({ readings: five, suggestions: [suggestion(6, 'Emma', rui)] }) }))
     await loaded()
     expect(screen.getByText('The club is reading five books, the most at a time. Finish one before starting another.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Start another book' })).toBeDisabled()
@@ -874,11 +1066,12 @@ describe('the menu of a club', () => {
 
 describe('when something changed meanwhile', () => {
   it('says the club is gone only when it is', async () => {
-    const clubs = fakeClubs({ club: anas({ suggestions: [{ id: 7, book: feedBook('Solaris'), by: me }] }) }, { removeSuggestion: gone })
+    const clubs = fakeClubs({ club: anas({ suggestions: [suggestion(7, 'Solaris', me)] }) }, { removeSuggestion: gone })
     page(clubs)
     await loaded()
     clubs.page = gone
-    await click('Remove Solaris')
+    await click('Solaris')
+    await click('Remove suggestion', dialog())
     expect(await screen.findByText("This club isn't available.")).toBeInTheDocument()
     expect(toast.show).not.toHaveBeenCalled()
     expect(screen.queryByText('Solaris')).not.toBeInTheDocument()
@@ -887,11 +1080,12 @@ describe('when something changed meanwhile', () => {
   })
 
   it('shows the club as it is now', async () => {
-    const now = { club: anas({ suggestions: [{ id: 7, book: feedBook('Solaris'), by: me }] }) }
+    const now = { club: anas({ suggestions: [suggestion(7, 'Solaris', me)] }) }
     page(fakeClubs(now, { removeSuggestion: gone }))
     await loaded()
     now.club = anas({ name: 'Wednesday' })
-    await click('Remove Solaris')
+    await click('Solaris')
+    await click('Remove suggestion', dialog())
     await waitFor(() => expect(toast.show).toHaveBeenCalledWith('The club changed. Here is how it is now.'))
     expect(await loaded('Wednesday')).toBeInTheDocument()
     expect(screen.queryByText('Solaris')).not.toBeInTheDocument()

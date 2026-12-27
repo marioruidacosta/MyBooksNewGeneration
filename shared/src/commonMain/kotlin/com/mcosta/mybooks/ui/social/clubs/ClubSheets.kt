@@ -66,12 +66,13 @@ private val dateSaver = Saver<LocalDate?, String>(save = { it?.toString().orEmpt
 
 /** Whatever is open over [club]'s page. */
 @Composable
-internal fun ClubSheets(viewModel: ClubViewModel, state: ClubState, club: Club) {
+internal fun ClubSheets(viewModel: ClubViewModel, state: ClubState, club: Club, onOpenBook: (Long) -> Unit) {
     val sheet = state.sheet ?: return
     val close = viewModel::closeSheet
     val busy = state.busy
     val problem = state.sheetProblem
     when (sheet) {
+        is ClubSheet.Details -> ClubBookDetails(viewModel, state, club, sheet.id, onOpenBook)
         ClubSheet.Suggest -> PickSheet("Suggest a book", viewModel, viewModel::suggest, close, all = true, busy = busy, problem = problem)
         ClubSheet.ChooseBook -> PickSheet(
             if (club.readings.isEmpty()) "Start a book" else "Start another book", viewModel,

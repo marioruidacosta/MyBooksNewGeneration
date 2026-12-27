@@ -5,8 +5,10 @@ import com.mcosta.mybooks.social.ClubsService
 import com.mcosta.mybooks.social.SocialConfig
 import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.model.ClubInvitation
+import com.mcosta.mybooks.social.model.ClubNews
 import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.ClubProgress
+import com.mcosta.mybooks.social.model.ClubSuggestion
 import com.mcosta.mybooks.social.model.ClubSummary
 import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.FeedBook
@@ -84,7 +86,8 @@ class ClubRowsTest : MainDispatcherTest() {
                   "excluded":true,"shown":false,"mine":{"kind":"finished","percent":100},
                   "progress":{"a":{"kind":"finished","percent":100,"added_later":1},"b":{"kind":"something new","percent":12}}}],
                 "current":null,
-                "suggestions":[{"id":6,"book":$stoner,"by":${person("a")}},{"id":7,"book":$stoner,"by":null}],
+                "suggestions":[{"id":6,"book":$stoner,"by":${person("a")},"likes":3,"dislikes":1,"my_vote":false},
+                  {"id":7,"book":$stoner,"by":null,"likes":0,"dislikes":0,"my_vote":null}],
                 "earlier":[{"id":8,"book":$stoner,"ended_at":"2026-12-01T00:00:00Z"}]}""",
         )
         val club = clubs.page(1)
@@ -99,7 +102,7 @@ class ClubRowsTest : MainDispatcherTest() {
             5, book(5), LocalDate(2027, 1, 31), Instant.parse("2026-12-01T10:00:00.123456Z"), opened = true, copy = "mine", excluded = true, shown = false, progress,
         )
         assertEquals(listOf(reading), club.readings)
-        assertEquals(listOf(book(6) to ana, book(7) to null), club.suggestions.map { it.book to it.by })
+        assertEquals(listOf(ClubSuggestion(6, book(6), ana, 3, 1, myVote = false), ClubSuggestion(7, book(7), null)), club.suggestions)
         assertEquals(listOf(book(8) to Instant.parse("2026-12-01T00:00:00Z")), club.earlier.map { it.book to it.endedAt })
     }
 
@@ -128,6 +131,10 @@ class ClubRowsTest : MainDispatcherTest() {
         assertCalled("close_club", """{"p_club":1}""")
         clubs.removeSuggestion(6)
         assertCalled("remove_club_suggestion", """{"p_book":6}""")
+        clubs.vote(6, true)
+        assertCalled("vote_club_suggestion", """{"p_book":6,"p_like":true}""")
+        clubs.vote(6, null)
+        assertCalled("vote_club_suggestion", """{"p_book":6,"p_like":null}""")
         assertEquals(9L, clubs.startBook(1, ClubPick.Suggested(6), LocalDate(2027, 1, 31)))
         assertCalled("start_club_book", """{"p_club":1,"p_suggestion":6,"p_book":null,"p_finish":"2027-01-31"}""")
         clubs.startBook(1, ClubPick.Other(book(1)), null)
@@ -142,6 +149,26 @@ class ClubRowsTest : MainDispatcherTest() {
         assertCalled("open_club_book", """{"p_book":5,"p_copy":null}""")
         clubs.showProgress(5, true)
         assertCalled("show_club_progress", """{"p_book":5,"p_show":true}""")
+    }
+
+    @Test
+    fun readsTheNewsOfMyClubsWithoutWhatThisVersionDoesNotShow() = runTest {
+        fun row(kind: String, from: Boolean, about: Boolean) = """{"kind":"$kind","club":1,"club_name":"Tuesday","at":"2026-12-27T10:00:00.5+00:00",
+            "person_id":${if (from) "\"a\"" else null},"person_name":${if (from) "\"Ana\"" else null},"avatar_path":${if (from) "\"a/1.jpg\"" else null},
+            "book":${if (about) 5 else null},"title":${if (about) "\"Stoner\"" else null},"authors":${if (about) "\"John Williams\"" else null},
+            "cover_url":${if (about) "\"https://covers/1.jpg\"" else null},"notes":3,"added_later":1}"""
+        val rows = listOf(
+            row("invited", from = true, about = false), row("invited", from = false, about = false), row("suggested", from = true, about = true),
+            row("started", from = true, about = true), row("notes", from = false, about = false),
+        )
+        val clubs = clubs("[${rows.joinToString()}]")
+        val invited = ClubNews(ClubNews.Kind.INVITED, 1, "Tuesday", ana.displayName, ana.avatarUrl, null, null, Instant.parse("2026-12-27T10:00:00.5Z"))
+        val suggested = invited.copy(kind = ClubNews.Kind.SUGGESTED, bookId = 5, book = CoverBook("Stoner", "John Williams", "https://covers/1.jpg"))
+        assertEquals(
+            listOf(invited, invited.copy(person = null, avatarUrl = null), suggested, suggested.copy(kind = ClubNews.Kind.STARTED)),
+            clubs.news(Instant.parse("2026-12-20T10:00:00Z")),
+        )
+        assertCalled("club_news", """{"p_since":"2026-12-20T10:00:00Z"}""")
     }
 
     @Test

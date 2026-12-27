@@ -309,6 +309,11 @@ class AppContainer(
     /** Which notices also go to the phone's notification bar (this device). */
     val noticeSwitches = com.mcosta.mybooks.notifications.NoticeSwitches(preferences)
 
+    private val noticeStore = com.mcosta.mybooks.notifications.NoticeStore(preferences)
+
+    /** The check for the book clubs' news while the app is closed; null without the community. */
+    val clubAlerts = social?.takeIf { it.clubs != null }?.let { com.mcosta.mybooks.notifications.ClubAlerts(it, noticeStore, noticeSwitches, preferences) }
+
     /** The bell's list, made from the library (the open one), the community and New in Portugal. */
     val noticeCenter by lazy {
         val source = com.mcosta.mybooks.notifications.NoticeSource(
@@ -319,7 +324,7 @@ class AppContainer(
             favouritePublishers = { favouritePublishers.names.value },
             lentDays = { loanReminder.days.value },
         )
-        com.mcosta.mybooks.notifications.NoticeCenter(source::load, com.mcosta.mybooks.notifications.NoticeStore(preferences))
+        com.mcosta.mybooks.notifications.NoticeCenter(source::load, noticeStore)
     }
 
     /** The bookcases of the physical library. */
@@ -380,7 +385,7 @@ class AppContainer(
     }
 
     /** The active library, as the book clubs use it. */
-    fun clubLibrary(): ClubLibrary = space.let { DeviceClubLibrary(it.repository, it::bookUuid, it::bookTitle, ::syncNow, it::photoCopyPath) }
+    fun clubLibrary(): ClubLibrary = space.let { DeviceClubLibrary(it.repository, it::bookUuid, it::bookByUuid, ::syncNow, it::photoCopyPath) }
 
     /** The network is back: the active library's sync retries now, and a session left idle while offline ends now. */
     fun connectivityRestored() {

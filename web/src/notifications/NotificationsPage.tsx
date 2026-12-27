@@ -17,6 +17,7 @@ const ICONS: Partial<Record<NoticeKind, string>> = {
   'favourite-author': SPARK,
   'favourite-publisher': SPARK,
   edition: SPARK,
+  'club-started': 'M9 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 19.5c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.3c2.2.7 3.5 2.5 3.5 5.2',
 }
 const BELL = 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9'
 

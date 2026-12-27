@@ -52,7 +52,7 @@ describe('the club calls', () => {
         mine: { kind: 'finished', percent: 100 }, progress: { a: { kind: 'finished', percent: 100 }, b: { kind: 'something new', percent: 12 } },
       }],
       current: null,
-      suggestions: [{ id: 6, book: stoner, by: ana }, { id: 7, book: stoner, by: null }],
+      suggestions: [{ id: 6, book: stoner, by: ana, likes: 3, dislikes: 1, my_vote: false }, { id: 7, book: stoner, by: null, likes: 0, dislikes: 0, my_vote: null }],
       earlier: [{ id: 8, book: stoner, ended_at: '2026-12-01T00:00:00Z' }],
     })
     const club = await api.page(1)
@@ -64,7 +64,9 @@ describe('the club calls', () => {
       // A kind this version doesn't know must not say more than the server meant.
       progress: { a: { kind: 'finished', percent: 100 }, b: { kind: 'hidden', percent: null } },
     }])
-    expect(club.suggestions).toEqual([{ id: 6, book: feedBook, by: anaRead }, { id: 7, book: feedBook, by: null }])
+    expect(club.suggestions).toEqual([
+      { id: 6, book: feedBook, by: anaRead, likes: 3, dislikes: 1, myVote: false }, { id: 7, book: feedBook, by: null, likes: 0, dislikes: 0, myVote: null },
+    ])
     expect(club.earlier).toEqual([{ id: 8, book: feedBook, endedAt: '2026-12-01T00:00:00Z' }])
   })
 
@@ -93,6 +95,10 @@ describe('the club calls', () => {
     expect(rpc).toHaveBeenLastCalledWith('close_club', { p_club: 1 })
     await api.removeSuggestion(6)
     expect(rpc).toHaveBeenLastCalledWith('remove_club_suggestion', { p_book: 6 })
+    await api.vote(6, true)
+    expect(rpc).toHaveBeenLastCalledWith('vote_club_suggestion', { p_book: 6, p_like: true })
+    await api.vote(6, null)
+    expect(rpc).toHaveBeenLastCalledWith('vote_club_suggestion', { p_book: 6, p_like: null })
     expect(await api.startBook(1, { suggestion: 6 }, '2027-01-31')).toBe(9)
     expect(rpc).toHaveBeenLastCalledWith('start_club_book', { p_club: 1, p_suggestion: 6, p_book: null, p_finish: '2027-01-31' })
     await api.startBook(1, { book: feedBook }, null)
@@ -107,6 +113,33 @@ describe('the club calls', () => {
     expect(rpc).toHaveBeenLastCalledWith('open_club_book', { p_book: 5, p_copy: null })
     await api.showProgress(5, true)
     expect(rpc).toHaveBeenLastCalledWith('show_club_progress', { p_book: 5, p_show: true })
+  })
+
+  it('reads the news of my clubs, without what this version does not show', async () => {
+    const none = { person_id: null, person_name: null, avatar_path: null, book: null, title: null, authors: null, cover_url: null, notes: null }
+    const club = { club: 1, club_name: 'Tuesday', at: '2026-12-27T10:00:00Z' }
+    const from = { person_id: 'a', person_name: 'Ana', avatar_path: 'a/1.jpg' }
+    const about = { book: 5, title: 'Stoner', authors: 'John Williams', cover_url: 'https://covers/1.jpg' }
+    const { api, rpc } = server([
+      { ...none, ...club, ...from, kind: 'invited' }, { ...none, ...club, kind: 'invited' }, { ...none, ...club, ...from, ...about, kind: 'suggested' },
+      { ...none, ...club, ...from, ...about, kind: 'started' }, { ...none, ...club, kind: 'notes', notes: 3 },
+    ])
+    const at = Date.parse('2026-12-27T10:00:00Z')
+    const read = { club: 1, clubName: 'Tuesday', at }
+    const by = { name: 'Ana', avatarUrl: 'https://photos/a/1.jpg' }
+    const book = { id: 5, title: 'Stoner', authors: 'John Williams', coverUrl: 'https://covers/1.jpg' }
+    expect(await api.news(Date.parse('2026-12-20T10:00:00Z'))).toEqual([
+      { ...read, kind: 'invited', person: by, book: null }, { ...read, kind: 'invited', person: null, book: null }, { ...read, kind: 'suggested', person: by, book },
+      { ...read, kind: 'started', person: by, book },
+    ])
+    expect(rpc).toHaveBeenCalledWith('club_news', { p_since: '2026-12-20T10:00:00.000Z' })
+  })
+
+  it('works with a server that knows nothing of votes and news yet', async () => {
+    const book = { isbn: null, title: 'Stoner', authors: '', cover_url: null, pages: null, blurb: null }
+    const old = { id: 1, name: 'Tuesday', organiser: false, members: [], readings: [], earlier: [], suggestions: [{ id: 6, book, by: null }] }
+    expect((await server(old).api.page(1)).suggestions).toMatchObject([{ likes: 0, dislikes: 0, myVote: null }])
+    expect(await server([{ kind: 'started', club: 1, club_name: 'Tuesday', at: '2026-12-27T10:00:00Z' }]).api.news(0)).toEqual([])
   })
 
   it('says what kind of failure it was', async () => {

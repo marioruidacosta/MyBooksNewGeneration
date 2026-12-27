@@ -186,6 +186,8 @@ fun noticeRoute(target: NoticeTarget): String = when (target) {
     is NoticeTarget.Book -> Routes.book(target.id)
     is NoticeTarget.Releases -> Routes.RELEASES
     is NoticeTarget.Release -> Routes.releaseBook(target.month, target.id)
+    NoticeTarget.Clubs -> Routes.CLUBS
+    is NoticeTarget.Club -> Routes.club(target.id)
 }
 
 object Routes {
@@ -958,6 +960,7 @@ fun MyBooksNavHost(
                             },
                             onBack = { nav.popBackStack() },
                             onOpenPerson = { nav.navigate(Routes.profile(it)) },
+                            onOpenBook = { nav.navigate(Routes.book(it)) },
                         )
                     }
                 }
@@ -1067,4 +1070,4 @@ internal fun bookBackLabel(previousRoute: String?): String = when (previousRoute
 }
 
 /** The community's screens exist only where it's configured; an intent for one must not crash the others. */
-internal fun canOpenRoute(route: String, community: Boolean): Boolean = community || route != Routes.ACTIVITY
+internal fun canOpenRoute(route: String, community: Boolean): Boolean = community || (route != Routes.ACTIVITY && !route.startsWith("club"))
