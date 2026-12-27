@@ -1011,8 +1011,8 @@ fun MyBooksNavHost(
         CelebrationDialog(
             c,
             onRate = celebrations::rate,
-            onSetGoal = { celebrations.dismiss(); nav.navigate(Routes.READING_ACTIVITY) },
-            onDismiss = celebrations::dismiss,
+            onSetGoal = { celebrations.finish(it); nav.navigate(Routes.READING_ACTIVITY) },
+            onFinish = celebrations::finish,
         )
     }
 }

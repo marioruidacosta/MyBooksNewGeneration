@@ -12,7 +12,7 @@ export type ScanResultKind =
   | 'looking' | 'added' | 'have' | 'notFound' | 'failed' | 'undone' | 'placed' | 'onShelf'
   /** An ebook of the library, scanned onto a shelf: left as it is (shelves hold paper books). */
   | 'ebook'
-  /** Found in a catalogue and not in the library: waits for Add or Skip (a scan never adds a book by itself). */
+  /** Found in a catalogue and not in the library: waits for a choice or Skip (a scan never adds a book by itself). */
   | 'found'
   /** Left out with Skip. */
   | 'skipped'
@@ -89,7 +89,7 @@ export class ScanSession {
   /** Add the book found, to [status] (the reader's choice for it; onto a shelf, To read). */
   confirm(isbn: string, status: Status = this.status): void {
     const item = this.item(isbn)
-    if (item?.result === 'found' && item.found) this.addFound(isbn, item.found, this.opts.shelfId === undefined ? status : 'TO_READ')
+    if (item?.result === 'found' && item.found) this.addFound(isbn, item.found, this.placed(status))
   }
 
   /** Skip: the book found is left out. */
@@ -112,7 +112,7 @@ export class ScanSession {
     const key = `cover-${++this.covers}`
     this.push(key)
     const shelf = this.opts.shelfId
-    const status = shelf === undefined ? chosen : 'TO_READ'
+    const status = this.placed(chosen)
     const add = async () => {
       const found = { isbn: null, title: title.trim(), authors: authors.split(',').map((a) => a.trim()).filter(Boolean), publisher: null, year: null, pages: null, coverUrl: null, description: null }
       const r = addBook(this.store, found, Date.now(), status)
@@ -224,7 +224,7 @@ export class ScanSession {
     return next
   }
 
-  /** The library's copy (this edition or another), or the book looked up, waiting for Add or Skip. */
+  /** The library's copy (this edition or another), or the book looked up, waiting for a choice or Skip. */
   private async find(isbn: string, shelf?: string): Promise<void> {
     const mine = this.owned(isbn)
     if (mine) {
@@ -249,6 +249,11 @@ export class ScanSession {
       return
     }
     this.set(isbn, { result: 'found', found: book })
+  }
+
+  /** A book put onto a shelf is in your hands, so not To buy. */
+  private placed(status: Status): Status {
+    return this.opts.shelfId !== undefined && status === 'WISHLIST' ? 'TO_READ' : status
   }
 
   private addFound(isbn: string, found: Found, status: Status): void {

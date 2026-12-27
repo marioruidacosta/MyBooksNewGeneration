@@ -654,6 +654,64 @@ describe('BookPage', () => {
     expect(screen.queryByRole('button', { name: 'Mark as read' })).not.toBeInTheDocument()
   }, T)
 
+  it('finishingABookAsksForTheScoreAndWhatToRemember', async () => {
+    const store = await open(book({ status: 'READING', notes: 'Lent by Ana.' }))
+    const user = userEvent.setup({ delay: null })
+    show(store)
+
+    await user.click(screen.getByRole('button', { name: 'Mark as read' }))
+    const done = screen.getByRole('dialog', { name: 'Finished!' })
+    expect(done).toHaveTextContent('Blindness')
+    expect(done).toHaveTextContent(`That's 1 book in ${String(new Date().getFullYear())}`)
+    await user.click(within(done).getByRole('button', { name: '4 stars' }))
+    await user.type(within(done).getByLabelText('What will you remember?'), 'The white blindness.')
+    await user.click(within(done).getByRole('button', { name: 'Done' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(store.book('1')).toMatchObject({ status: 'READ', rating: 4, notes: 'Lent by Ana.\n\nThe white blindness.' })
+  }, T)
+
+  it('theScoreAndTheNoteOfAFinishedBookCanBeLeftEmpty', async () => {
+    const store = await open(book({ status: 'READING', notes: 'Lent by Ana.' }))
+    const user = userEvent.setup({ delay: null })
+    show(store)
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Read')
+    await user.click(within(screen.getByRole('dialog', { name: 'Finished!' })).getByRole('button', { name: 'Done' }))
+    expect(store.book('1')).toMatchObject({ status: 'READ', rating: null, notes: 'Lent by Ana.' })
+  }, T)
+
+  it('whatWasTypedIsKeptWhenTheFinishedDialogIsClosed', async () => {
+    const store = await open(book({ status: 'READING' }))
+    const user = userEvent.setup({ delay: null })
+    show(store)
+
+    await user.click(screen.getByRole('button', { name: 'Mark as read' }))
+    await user.type(screen.getByLabelText('What will you remember?'), 'The rain{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(store.book('1')?.notes).toBe('The rain')
+  }, T)
+
+  it('readingABookAgainAsksBeforeItsFinishDateGoes', async () => {
+    const read = { status: 'READ', dateStarted: 100, dateRead: new Date(2024, 2, 12).getTime(), currentPage: 300, progressPercent: 100 } as const
+    const store = await open(book(read))
+    vi.spyOn(Date, 'now').mockReturnValue(9_000_000)
+    const user = userEvent.setup({ delay: null })
+    show(store)
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Reading')
+    const asked = screen.getByRole('dialog', { name: 'Read Blindness again?' })
+    expect(asked).toHaveTextContent('Its finish date, 12 Mar 2024, will be erased.')
+    await user.click(within(asked).getByRole('button', { name: 'Cancel' }))
+    expect(store.book('1')).toMatchObject(read)
+    expect(screen.getByLabelText('Status')).toHaveValue('READ')
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'Reading')
+    await user.click(screen.getByRole('button', { name: 'Read again' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(store.book('1')).toMatchObject({ status: 'READING', dateStarted: 9_000_000, dateRead: null, currentPage: null, progressPercent: 0 })
+  }, T)
+
   it('theCurrentPageAlsoSetsThePercentage', async () => {
     const store = await open(book({ status: 'READING', pageCount: 200 }))
     const user = userEvent.setup({ delay: null })

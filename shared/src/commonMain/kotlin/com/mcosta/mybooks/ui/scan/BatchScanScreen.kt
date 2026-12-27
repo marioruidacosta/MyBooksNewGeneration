@@ -236,7 +236,7 @@ fun BatchScanScreen(
                     }
                     Text(
                         when {
-                            state.items.isEmpty() && live -> if (viewModel.scanningOntoShelf) "Each book read waits for Add or Skip." else "Choose To read, To buy or Skip for each book."
+                            state.items.isEmpty() && live -> if (viewModel.scanningOntoShelf) "Choose To read, Read or Skip for each book." else "Choose To read, To buy, Read or Skip for each book."
                             state.items.isEmpty() -> "The scanner opens again after each book. Press Back in the scanner to stop."
                             viewModel.scanningOntoShelf && state.placed == 1 -> "1 book placed"
                             viewModel.scanningOntoShelf -> "${state.placed} books placed"

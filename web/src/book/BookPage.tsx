@@ -32,7 +32,7 @@ import { FinishDialog } from './FinishDialog'
 import { Field } from './Field'
 import { parseWhole } from './parse'
 import { atTheEnd, progressChange } from './progress'
-import { statusChange } from './status'
+import { useStatusMove } from './useStatusMove'
 import { QuoteList } from './QuoteList'
 import { shelfFor, type EbookShelf } from '../ebooks/shelf'
 import { isInstalled } from '../pwa/installed'
@@ -66,6 +66,8 @@ type Props = {
   shelf?: Promise<EbookShelf | null>
   /** Opens the book's ebook in the reader. */
   onRead?: () => void
+  /** Opens the Challenges page, from "Finished!". */
+  onSetGoal?: () => void
 }
 
 /** Pasting a picture anywhere but in a text box sets it as the cover. */
@@ -90,7 +92,7 @@ const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).inclu
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
 /** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
-export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, onAddToSeries, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup, installed = isInstalled(), shelf, onRead = () => {} }: Props) {
+export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, onAddToSeries, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup, installed = isInstalled(), shelf, onRead = () => {}, onSetGoal }: Props) {
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const phone = usePhone()
@@ -100,6 +102,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   const [busy, setBusy] = useState(false)
   // The progress just reached the end: "Finished?".
   const [finishing, setFinishing] = useState(false)
+  const { move, dialogs } = useStatusMove(store, onSetGoal)
   const [typingIsbn, setTypingIsbn] = useState(false)
   const shared = useIsShared(id)
 
@@ -273,10 +276,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                   <select
                     id="book-status"
                     value={book.status}
-                    onChange={(e) => {
-                      const status = e.target.value as Status
-                      if (status !== book.status) edit(statusChange(book, status, Date.now()))
-                    }}
+                    onChange={(e) => move([book], e.target.value as Status)}
                   >
                     {STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -346,7 +346,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                 <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
               </div>
               {book.status !== 'READ' && (
-                <button type="button" className="primary reading-done" onClick={() => edit(statusChange(book, 'READ', Date.now()))}>
+                <button type="button" className="primary reading-done" onClick={() => move([book], 'READ')}>
                   Mark as read
                 </button>
               )}
@@ -468,8 +468,9 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
           </div>
         </div>
         {finishing && (
-          <FinishDialog title={book.title} onFinish={() => edit(statusChange(book, 'READ', Date.now()))} onClose={() => setFinishing(false)} />
+          <FinishDialog title={book.title} onFinish={() => move([book], 'READ')} onClose={() => setFinishing(false)} />
         )}
+        {dialogs}
       </main>
     </CoverContext.Provider>
   )

@@ -202,6 +202,41 @@ class BookRepositoryTest {
     }
 
     @Test
+    fun aBookReadAgainStartsFromTheBeginningToday() = runTest {
+        val id = saveOk(Book(title = "Dune", status = ReadingStatus.READ, pageCount = 300, currentPage = 300, progressPercent = 100, dateStarted = 5, dateRead = 42))
+        now = 3000L
+        repo.setStatus(id, ReadingStatus.READING)
+        val again = get(id)
+        assertEquals(listOf<Any?>(3000L, null, null, 0), listOf(again.dateStarted, again.dateRead, again.currentPage, again.progressPercent))
+    }
+
+    @Test
+    fun aBookReadAgainFromTheFormStartsFromTheBeginningToo() = runTest {
+        val id = saveOk(Book(title = "Dune", status = ReadingStatus.READ, currentPage = 300, progressPercent = 100, dateStarted = 5, dateRead = 42))
+        val base = get(id)
+        now = 3000L
+        repo.save(base.copy(status = ReadingStatus.READING), base = base)
+        val again = get(id)
+        assertEquals(listOf<Any?>(3000L, null, null, 0), listOf(again.dateStarted, again.dateRead, again.currentPage, again.progressPercent))
+    }
+
+    @Test
+    fun whatIsRememberedGoesBelowTheNotes() = runTest {
+        val id = saveOk(Book(title = "Dune", notes = "Lent by Ana."))
+        repo.addToNotes(id, "  ")
+        assertEquals("Lent by Ana.", get(id).notes)
+        repo.addToNotes(id, " The worms. ")
+        assertEquals("Lent by Ana.\n\nThe worms.", get(id).notes)
+        repo.setNotes(id, "")
+        repo.addToNotes(id, "The worms.")
+        assertEquals("The worms.", get(id).notes)
+        // The account keeps 20 000 characters of notes: a longer text would set the whole book aside.
+        repo.setNotes(id, "a".repeat(19_995))
+        repo.addToNotes(id, "The worms.")
+        assertEquals("a".repeat(19_995) + "\n\nThe", get(id).notes)
+    }
+
+    @Test
     fun savingAsReadingSetsDateStarted() = runTest {
         val id = saveOk(Book(title = "Dune", status = ReadingStatus.READING))
         assertEquals(1000L, get(id).dateStarted)

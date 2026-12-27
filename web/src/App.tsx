@@ -549,6 +549,7 @@ function BookRoute() {
       onOpenBook={(other) => void navigate({ to: '/book/$id', params: { id: other }, search: from ? { from } : {} })}
       onAddToSeries={(start) => void navigate({ to: '/add/manual', search: start })}
       onRead={() => void navigate({ to: '/book/$id/read', params: { id } })}
+      onSetGoal={() => void navigate({ to: '/challenges' })}
     />
   )
 }

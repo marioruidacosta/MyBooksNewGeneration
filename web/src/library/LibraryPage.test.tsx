@@ -366,6 +366,30 @@ describe('LibraryPage', () => {
     expect(store.book('a')).toMatchObject({ status: 'TO_READ', dateRead: null })
   }, T)
 
+  it('bulkReadingAgainAsksOnceAndFinishingManyAsksNothing', async () => {
+    const store = await open([
+      book('a', { title: 'Alpha', status: 'READ', dateRead: 700, dateAdded: 3 }),
+      book('b', { title: 'Bravo', status: 'READ', dateRead: 800, dateAdded: 2 }),
+    ])
+    const user = userEvent.setup({ delay: null })
+    show(store)
+    await user.click(screen.getByRole('checkbox', { name: 'Select Alpha' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Select Bravo' }))
+
+    await user.selectOptions(screen.getByLabelText('Set status'), 'READING')
+    const asked = screen.getByRole('dialog', { name: 'Read 2 books again?' })
+    expect(asked).toHaveTextContent('Their finish dates will be erased.')
+    expect(store.book('a')?.status).toBe('READ')
+    await user.click(within(asked).getByRole('button', { name: 'Read again' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(store.book('a')).toMatchObject({ status: 'READING', dateRead: null, progressPercent: 0 })
+    expect(store.book('b')).toMatchObject({ status: 'READING', dateRead: null, progressPercent: 0 })
+
+    await user.selectOptions(screen.getByLabelText('Set status'), 'READ')
+    expect(store.book('a')?.status).toBe('READ')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  }, T)
+
   it('bulkAddTagKeepsExistingTags', async () => {
     const store = await open([
       book('a', { title: 'Alpha', tags: ['x'], dateAdded: 3 }),
@@ -802,6 +826,13 @@ describe('LibraryPage', () => {
     expect(store.book('a')?.progressPercent).toBe(100)
     await user.click(within(screen.getByRole('dialog', { name: 'Finished?' })).getByRole('button', { name: 'Mark as read' }))
     expect(store.book('a')).toMatchObject({ status: 'READ', dateRead: 9_000_000, progressPercent: 100 })
+
+    // Then its score and what to remember of it.
+    const done = screen.getByRole('dialog', { name: 'Finished!' })
+    await user.click(within(done).getByRole('button', { name: '5 stars' }))
+    await user.type(within(done).getByLabelText('What will you remember?'), 'The sea')
+    await user.click(within(done).getByRole('button', { name: 'Done' }))
+    expect(store.book('a')).toMatchObject({ rating: 5, notes: 'The sea' })
   }, T)
 
   it('escapeLeavesProgressUnchanged', async () => {
@@ -864,6 +895,29 @@ describe('LibraryPage', () => {
     await user.selectOptions(screen.getByRole('combobox', { name: 'Status of Bravo by Author' }), 'TO_READ')
     expect(store.book('b')).toMatchObject({ status: 'TO_READ', dateStarted: null, dateRead: null, currentPage: null, progressPercent: null })
     expect(screen.getByRole('combobox', { name: 'Status of Bravo by Author' })).toHaveValue('TO_READ')
+  }, T)
+
+  it('readingABookOfTheTableAgainAsksFirst', async () => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READ', dateRead: new Date(2024, 2, 12).getTime() })])
+    const user = userEvent.setup({ delay: null })
+    show(store)
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status of Alpha by Author' }), 'READING')
+    expect(store.book('a')?.status).toBe('READ')
+    await user.click(within(screen.getByRole('dialog', { name: 'Read Alpha again?' })).getByRole('button', { name: 'Read again' }))
+    await waitFor(() => expect(store.book('a')).toMatchObject({ status: 'READING', dateRead: null, progressPercent: 0 }))
+    expect(screen.getByRole('status')).toHaveTextContent('Status changed to Reading.')
+  }, T)
+
+  it('undoingAFinishedBookClosesItsDialog', async () => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READING', dateStarted: 5 })])
+    const user = userEvent.setup({ delay: null })
+    show(store)
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status of Alpha by Author' }), 'READ')
+    expect(screen.getByRole('dialog', { name: 'Finished!' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.book('a')?.status).toBe('READING')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   }, T)
 
   it('arrowKeysOnTheTableStatusDoNotChangeItUntilChosen', async () => {

@@ -347,12 +347,13 @@ class ScreenshotTest {
         val book = Book(id = 1, title = "Memorial do Convento", authors = "José Saramago", status = ReadingStatus.READ, rating = 5)
         val celebration = com.mcosta.mybooks.ui.celebrate.Celebration(book, 2026, readThisYear = 22, challenge = null, pace = null)
         compose.mainClock.autoAdvance = false
+        measureDialogs()
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         compose.setContent {
             CompositionLocalProvider(
                 LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers"),
                 LocalPlatformServices provides services,
-            ) { MyBooksTheme { com.mcosta.mybooks.ui.celebrate.CelebrationDialog(celebration, onRate = {}, onSetGoal = {}, onDismiss = {}) } }
+            ) { MyBooksTheme { com.mcosta.mybooks.ui.celebrate.CelebrationDialog(celebration, onRate = {}, onSetGoal = {}, onFinish = {}) } }
         }
         compose.mainClock.advanceTimeBy(400)
         val bitmap = compose.onNode(androidx.compose.ui.test.isDialog()).captureToImage().asAndroidBitmap()

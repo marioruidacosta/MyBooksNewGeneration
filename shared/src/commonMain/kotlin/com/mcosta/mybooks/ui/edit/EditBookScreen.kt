@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.ui.components.AddToChoices
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
+import com.mcosta.mybooks.ui.components.ReadAgainDialog
 import com.mcosta.mybooks.ui.components.StatusSelector
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
@@ -152,7 +153,8 @@ fun EditBookScreen(
                     Field("Authors", f.authors) { v -> viewModel.update { it.copy(authors = v) } }
                 }
             }
-            if (!isNew) StatusSelector(f.status, { s -> viewModel.update { it.copy(status = s) } }, Modifier.fillMaxWidth())
+            if (!isNew) StatusSelector(f.status, viewModel::setStatus, Modifier.fillMaxWidth())
+            state.readAgain?.let { ReadAgainDialog(it, onReadAgain = viewModel::startAgain, onCancel = viewModel::keepRead) }
             RatingStars(f.rating, onRate = { r -> viewModel.update { it.copy(rating = r) } })
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Field("ISBN", f.isbn, modifier = Modifier.weight(1f), keyboardOptions = isbnKeyboardOptions) { v -> viewModel.isbnChanged(v) }

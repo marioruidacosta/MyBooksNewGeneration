@@ -89,6 +89,31 @@ class LibraryViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun recentlyReadIsOfferedOnTheReadTabOnlyAndStartsNewestFirst() = runTest {
+        val vm = LibraryViewModel(repo, MemoryPreferences(), ReadingStatus.READ)
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        assertEquals(SortChoice(), vm.state.value.sort)                // the order each reader has stays
+        assertEquals("Recently read", LibrarySort.DATE_READ.label)
+        vm.setSort(LibrarySort.DATE_READ)
+        assertEquals(SortChoice(LibrarySort.DATE_READ, descending = true), vm.state.value.sort)
+        vm.selectTab(ReadingStatus.TO_READ)
+        vm.setSort(LibrarySort.DATE_READ)                              // not offered: ignored
+        assertEquals(SortChoice(), vm.state.value.sort)
+    }
+
+    @Test
+    fun undoingASwipeKeepsTheScoreAndTheNoteGivenMeanwhile() = runTest {
+        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READING, dateStarted = 5, currentPage = 40, progressPercent = 20)) as SaveResult.Saved).id
+        val before = repo.getBook(id)!!
+        val vm = LibraryViewModel(repo)
+        vm.swipeStatus(before)
+        repo.setRating(id, 5)
+        repo.addToNotes(id, "The worms.")
+        vm.undoStatus(before)
+        assertEquals(before.copy(rating = 5, notes = "The worms."), repo.getBook(id))
+    }
+
+    @Test
     fun publisherSortWithSearch() = runTest {
         repo.save(Book(title = "Persuasion", authors = "Jane Austen", publisher = "Penguin"))
         repo.save(Book(title = "Emma", authors = "Jane Austen", publisher = "Bantam"))

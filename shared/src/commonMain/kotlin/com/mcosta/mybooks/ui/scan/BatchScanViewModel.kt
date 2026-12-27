@@ -31,7 +31,7 @@ sealed interface ScanResult {
      * title and first author, offered with "Use details" (publisher, year, ISBN).
      */
     data class CoverAdded(val book: Book, val match: AuthorBook? = null) : ScanResult
-    /** Found in a book database and not in the library: waits for Add or Skip (a scan never adds a book by itself). */
+    /** Found in a book database and not in the library: waits for a choice (a scan never adds a book by itself). */
     data class Found(val book: Book) : ScanResult
     /** Left out with Skip. */
     data object Skipped : ScanResult
@@ -69,7 +69,7 @@ data class BatchScanState(
 }
 
 /**
- * Scanning several books in a row: each barcode is looked up, and a book not in the library waits for Add or Skip (the
+ * Scanning several books in a row: each barcode is looked up, and a book not in the library waits for a choice (the
  * reader chooses; nothing is added by itself), with Undo per book added. One already in the library is handled at once.
  */
 class BatchScanViewModel(
@@ -169,7 +169,7 @@ class BatchScanViewModel(
         else -> found
     }
 
-    /** The library's copy (this edition or another), or the book looked up, waiting for Add or Skip. */
+    /** The library's copy (this edition or another), or the book looked up, waiting for a choice. */
     private suspend fun find(isbn: String): ScanResult {
         repo.findByIsbn(isbn)?.let { return ScanResult.AlreadyHave(it) }
         return when (val found = repo.lookup(isbn)) {

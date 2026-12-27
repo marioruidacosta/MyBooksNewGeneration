@@ -94,6 +94,18 @@ describe('the scan page', () => {
     expect(store.books().find((b) => b.isbn === DUNE)?.status).toBe('WISHLIST')
   })
 
+  it('aBookAlreadyReadIsAddedToReadWithNoReadDate', async () => {
+    const user = userEvent.setup()
+    show(fakeDevices({ codes: [DUNE] }))
+    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    // The same choices in the same order as Android and as adding by hand.
+    expect(within(within(row).getByRole('group', { name: 'Add to' })).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['To read', 'To buy', 'Read', 'Skip'])
+    await user.click(within(row).getByRole('button', { name: 'Read' }))
+    expect(await within(row).findByText('Added to Read')).toBeInTheDocument()
+    expect(store.books().find((b) => b.isbn === DUNE)).toMatchObject({ status: 'READ', dateRead: null })
+  })
+
   it('skipLeavesAScannedBookOut', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }))
@@ -180,13 +192,13 @@ describe('the scan page', () => {
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2))
   })
 
-  it('onAShelfTheDetailsOfferAddAndSkip', async () => {
+  it('onAShelfTheDetailsOfferToReadReadAndSkip', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }), { shelfId: 's1', title: 'Shelf A1' })
     const details = await openDetails(user)
-    expect(within(details).getAllByRole('button').map((b) => b.textContent)).toEqual(['Add', 'Skip', 'Close'])
-    await user.click(within(details).getByRole('button', { name: 'Add' }))
-    await waitFor(() => expect(store.books().find((b) => b.isbn === DUNE)?.shelfId).toBe('s1'))
+    expect(within(details).getAllByRole('button').map((b) => b.textContent)).toEqual(['To read', 'Read', 'Skip', 'Close'])
+    await user.click(within(details).getByRole('button', { name: 'Read' }))
+    await waitFor(() => expect(store.books().find((b) => b.isbn === DUNE)).toMatchObject({ shelfId: 's1', status: 'READ', dateRead: null }))
   })
 
   it('aPrintedIsbnReadOnceIsNotListed', async () => {
@@ -319,7 +331,7 @@ describe('the scan page', () => {
     show(fakeDevices({ codes: [DUNE] }), { shelfId: 's1', title: 'Shelf A1' })
     expect(screen.getByRole('heading', { name: 'Scan onto Shelf A1' })).toBeInTheDocument()
     const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Add' }))
+    await user.click(within(row).getByRole('button', { name: 'To read' }))
     await waitFor(() => expect(store.books().find((b) => b.isbn === DUNE)?.shelfId).toBe('s1'))
   })
 })
