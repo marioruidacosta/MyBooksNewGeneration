@@ -7,6 +7,8 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.Isbn
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.searchKey
+import com.mcosta.mybooks.share.ClubGone
+import com.mcosta.mybooks.share.ClubPhotos
 import com.mcosta.mybooks.social.ClubsService
 import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.model.Club
@@ -21,7 +23,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
 
 /** What a club needs from the reader's own library: their progress is read from it, on the server. */
-interface ClubLibrary {
+interface ClubLibrary : ClubPhotos {
     /** Sends what changed here to the server, and returns when that's done. */
     suspend fun sync()
     suspend fun books(): List<Book>
@@ -34,9 +36,6 @@ interface ClubLibrary {
 
     /** The id of the copy already there, or of the one saved now with [status]; null when it can't be saved. */
     suspend fun add(book: FeedBook, status: ReadingStatus): Long?
-
-    /** The shared copy of this book's cover photo, made now if there is none; null when it isn't shared or can't be made. */
-    suspend fun coverCopy(id: Long): String?
 }
 
 /** The library open on this device. */
@@ -45,7 +44,8 @@ class DeviceClubLibrary(
     private val uuid: suspend (Long) -> String?,
     private val byUuid: suspend (String) -> Book?,
     private val syncNow: suspend () -> Unit,
-    private val photoCopy: suspend (Long) -> String?,
+    /** Null for a library that shares nothing. */
+    private val photos: ClubPhotos?,
 ) : ClubLibrary {
     override suspend fun sync() = syncNow()
 
@@ -67,7 +67,13 @@ class DeviceClubLibrary(
     }
 
     /** A slow upload doesn't hold the book back: it goes without its cover then. */
-    override suspend fun coverCopy(id: Long): String? = withTimeoutOrNull(COVER_WAIT) { photoCopy(id) }
+    override suspend fun coverCopy(id: Long): String? = withTimeoutOrNull(COVER_WAIT) { photos?.coverCopy(id) }
+
+    override suspend fun holdsCoverBack(id: Long): Boolean = photos?.holdsCoverBack(id) == true
+
+    override suspend fun privateCoverCopy(id: Long, club: Long): String? = withTimeoutOrNull(COVER_WAIT) { photos?.privateCoverCopy(id, club) }
+
+    override suspend fun tidyCovers(account: String, gone: ClubGone) = photos?.tidyCovers(account, gone) ?: Unit
 }
 
 /** What follows the colon of a title, which can be a subtitle or name a volume. */
@@ -132,6 +138,12 @@ internal suspend fun openClub(clubs: ClubsService, library: ClubLibrary, id: Lon
     val club = clubs.page(id)
     val opened = coroutineScope { club.readings.map { async { openReading(clubs, library, it) } }.awaitAll() }
     return if (true in opened) clubs.page(id) else club
+}
+
+/** By the club's page: which of my books it shows without my photo, or not at all. */
+internal fun Club.lacks(): ClubGone {
+    val covers = (readings.map { it.book } + suggestions.map { it.book } + earlier.map { it.book }).mapNotNull { it.coverUrl }
+    return { club, uuid -> club == id && covers.none { it.endsWith("/$uuid.jpg") } }
 }
 
 /** Makes [copy] (its uuid) the one the club reads my progress from. */

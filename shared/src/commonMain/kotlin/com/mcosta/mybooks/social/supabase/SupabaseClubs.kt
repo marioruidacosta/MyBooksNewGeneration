@@ -23,6 +23,7 @@ internal class SupabaseClubs(
     private val client: SupabaseClient,
     private val avatarUrl: (String?) -> String?,
     private val coverLink: (String?) -> String?,
+    private val coverToSend: (String?) -> String?,
 ) : ClubsService {
     private suspend fun rpc(function: String, args: JsonObjectBuilder.() -> Unit = {}): PostgrestResult =
         client.postgrest.rpc(function, buildJsonObject(args))
@@ -71,7 +72,7 @@ internal class SupabaseClubs(
     override suspend fun suggest(id: Long, book: FeedBook): Boolean = socialCall {
         rpc("suggest_club_book") {
             put("p_club", id)
-            put("p_book", book.toBookArg())
+            put("p_book", book.toBookArg(coverToSend))
         }.decodeAs<Boolean>()
     }
 
@@ -86,7 +87,7 @@ internal class SupabaseClubs(
         rpc("start_club_book") {
             put("p_club", id)
             put("p_suggestion", (what as? ClubPick.Suggested)?.id)
-            put("p_book", (what as? ClubPick.Other)?.book?.toBookArg() ?: JsonNull)
+            put("p_book", (what as? ClubPick.Other)?.book?.toBookArg(coverToSend) ?: JsonNull)
             put("p_finish", finish?.toString())
         }.decodeAs<Long>()
     }

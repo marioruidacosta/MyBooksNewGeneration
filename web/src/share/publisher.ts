@@ -253,6 +253,26 @@ export class Publisher {
     return this.photoCopy(id)
   }
 
+  /** Whether a club gets book [id] without its cover photo only because it is marked "Don't share": its reader is asked. */
+  holdsCoverBack(id: string): boolean {
+    return this.sharing !== false && this.isExcluded(id) && this.store.book(id)?.coverUrl === 'photo'
+  }
+
+  /**
+   * The public copy of the cover photo of a "Don't share" book, for a club its reader chose to show it to; null when it
+   * can't be made. Made anew: another device may have taken the last one down.
+   */
+  async privatePhotoCopy(id: string): Promise<string | null> {
+    if (!this.holdsCoverBack(id)) return null
+    await this.unsharePhoto?.(id).catch(() => {})
+    return this.photoCopy(id)
+  }
+
+  /** Takes that copy down, unless the book is shared by now and the feed shows it. Throws when it can't. */
+  async removePrivateCopy(id: string): Promise<void> {
+    if (this.isExcluded(id)) await this.unsharePhoto?.(id)
+  }
+
   /** Reads what the server has shared again (sharing was just turned on or off). */
   async refresh(): Promise<void> {
     await this.refreshSharing()

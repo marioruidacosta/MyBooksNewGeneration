@@ -21,6 +21,7 @@ import type { ClubsApi } from './api'
 import { ClubPage } from './ClubPage'
 import { ClubsPage } from './ClubsPage'
 import type { Club, ClubMember, ClubProgress, ClubSuggestion, MyClubs, Reading } from './model'
+import { notIn, tidyCovers } from './privateCovers'
 import { addMonths, localDay } from './text'
 
 const syncApi: SyncApi = {
@@ -430,21 +431,140 @@ describe('the club page without a book', () => {
     await waitFor(() => expect(dialog().querySelector('img')).toHaveAttribute('src', 'https://signed.example/me/w.jpg'))
   })
 
-  it('sends the shared copy of my cover photo, and none for a book not shared', async () => {
+  /** Walden is shared; Solaris is marked "Don't share this book". Both covers are photos. */
+  function withPhotos(clubs: ClubsApi, ui: ReactNode = <ClubPage id={1} lookup={lookup} />) {
     store.create({ ...libraryBook('w', 'Walden'), coverUrl: 'photo' })
     store.create({ ...libraryBook('s', 'Solaris'), coverUrl: 'photo' })
-    const publisher = { reviewPhotoCopy: async (id: string) => (id === 'w' ? 'shared-covers/me/w.jpg' : null) } as unknown as Publisher
-    const clubs = fakeClubs({ club: club() })
-    show(clubs, <SharingContext.Provider value={publisher}><ClubPage id={1} lookup={lookup} /></SharingContext.Provider>)
+    const copy = (id: string) => `shared-covers/me/${id}.jpg`
+    const publisher = {
+      holdsCoverBack: (id: string) => id === 's',
+      reviewPhotoCopy: vi.fn(async (id: string) => (id === 'w' ? copy(id) : null)),
+      privatePhotoCopy: vi.fn(async (id: string) => copy(id)),
+      removePrivateCopy: vi.fn(async () => {}),
+    }
+    show(clubs, <SharingContext.Provider value={publisher as unknown as Publisher}>{ui}</SharingContext.Provider>)
+    return publisher
+  }
+  const NOTE = 'club_cover.s'
+  const question = () => within(dialog()).queryByRole('switch', { name: 'Show its cover to the club' })
+  /** Solaris as the club has it, with my photo. */
+  const solaris = (): FeedBook => ({ ...feedBook('Solaris'), coverUrl: 'https://server.example/storage/v1/object/public/shared-covers/me/s.jpg' })
+
+  it('sends the shared copy of my cover photo without asking', async () => {
+    const clubs = fakeClubs({ club: anas() })
+    withPhotos(clubs)
     await loaded()
     await click('Suggest a book')
     await click(/Walden/, dialog())
     await waitFor(() => expect(clubs.suggest).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Walden', coverUrl: 'shared-covers/me/w.jpg' })))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(store.prefKeys('club_cover.')).toEqual([])
+  })
+
+  it('asks before the club sees the cover of a book not shared', async () => {
+    const now = { club: anas() }
+    const clubs = fakeClubs(now, {
+      suggest: vi.fn(async () => {
+        now.club = anas({ suggestions: [{ ...suggestion(7, 'Solaris', me), book: solaris() }] })
+        return true
+      }),
+    })
+    const publisher = withPhotos(clubs)
+    await loaded()
+    await click('Suggest a book')
+    await click(/Solaris/, dialog())
+    expect(clubs.suggest).not.toHaveBeenCalled()
+    expect(within(dialog()).getByText(`This book is marked "Don't share".`)).toBeInTheDocument()
+    expect(within(dialog()).getByRole('heading', { name: 'Solaris' })).toBeInTheDocument()
+    expect(question()).toBeChecked()
+    await click('Suggest', dialog())
+    await waitFor(() => expect(clubs.suggest).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Solaris', coverUrl: 'shared-covers/me/s.jpg' })))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    // Noted, for every device, so that the copy can go when the club no longer has the book.
+    await screen.findByRole('button', { name: 'Solaris' })
+    expect(store.pref(NOTE)).toBe('1')
+    expect(publisher.removePrivateCopy).not.toHaveBeenCalled()
+  })
+
+  it('suggests it without its cover when I say so', async () => {
+    const clubs = fakeClubs({ club: anas() })
+    const publisher = withPhotos(clubs)
+    await loaded()
+    await click('Suggest a book')
+    await click(/Solaris/, dialog())
+    await userEvent.click(question()!)
+    await click('Suggest', dialog())
+    await waitFor(() => expect(clubs.suggest).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Solaris', coverUrl: null })))
+    expect(publisher.privatePhotoCopy).not.toHaveBeenCalled()
+    expect(store.pref(NOTE)).toBeNull()
+  })
+
+  it('asks the same while I start one of my books', async () => {
+    const clubs = fakeClubs({ club: club() })
+    withPhotos(clubs)
+    await loaded()
+    await click('Start a book')
+    await click(/Walden/, dialog())
+    expect(question()).not.toBeInTheDocument()
+    await click('Cancel', dialog())
     await click('Start a book')
     await click(/Solaris/, dialog())
+    expect(question()).toBeChecked()
     await click('Start reading', dialog())
-    expect(clubs.startBook).toHaveBeenCalledWith(1, { book: expect.objectContaining({ title: 'Solaris', coverUrl: null }) }, null)
+    expect(clubs.startBook).toHaveBeenCalledWith(1, { book: expect.objectContaining({ title: 'Solaris', coverUrl: 'shared-covers/me/s.jpg' }) }, null)
+  })
+
+  it('takes the copy down once no club has the book', async () => {
+    const now = { club: club({ suggestions: [{ ...suggestion(7, 'Solaris', me), book: solaris() }] }) }
+    store.setPref(NOTE, '1,2')
+    const publisher = withPhotos(fakeClubs(now, { removeSuggestion: vi.fn(async () => void (now.club = club())) }))
+    await loaded()
+    await click('Solaris')
+    await click('Remove suggestion', dialog())
+    // The other club may still have it.
+    await waitFor(() => expect(store.pref(NOTE)).toBe('2'))
+    expect(publisher.removePrivateCopy).not.toHaveBeenCalled()
+  })
+
+  it('keeps the copy of a book on its way to the club when the page changes meanwhile', async () => {
+    let voted = () => {}
+    let suggested = () => {}
+    const emma = suggestion(6, 'Emma', ana)
+    const now = { club: anas({ suggestions: [emma] }) }
+    const clubs = fakeClubs(now, {
+      vote: () => new Promise<void>((done) => (voted = done)),
+      suggest: vi.fn(() => new Promise<boolean>((done) => {
+        suggested = () => {
+          now.club = anas({ suggestions: [emma, { ...suggestion(7, 'Solaris', me), book: solaris() }] })
+          done(true)
+        }
+      })),
+    })
+    const publisher = withPhotos(clubs)
+    await loaded()
+    await click('Like Emma: 0')
+    await click('Suggest a book')
+    await click(/Solaris/, dialog())
+    await click('Suggest', dialog())
+    await waitFor(() => expect(clubs.suggest).toHaveBeenCalled())
+    // The page shows the vote now, and not yet the book.
+    await act(async () => voted())
+    await act(async () => suggested())
+    await screen.findByRole('button', { name: 'Solaris' })
+    expect(publisher.removePrivateCopy).not.toHaveBeenCalled()
+    expect(store.pref(NOTE)).toBe('1')
+  })
+
+  it('takes down the copies of clubs I am no longer in, and tries again when that fails', async () => {
+    store.setPref(NOTE, '2')
+    const clubs = fakeClubs({ mine: { clubs: [{ id: 1, name: 'Tuesday', members: 1, books: [], people: [me] }], invitations: [] } })
+    const publisher = withPhotos(clubs, <ClubsPage />)
+    publisher.removePrivateCopy.mockRejectedValue(new Error('offline'))
+    await screen.findByText('Tuesday')
+    await waitFor(() => expect(publisher.removePrivateCopy).toHaveBeenCalledWith('s'))
+    expect(store.pref(NOTE)).toBe('2')
+    await tidyCovers(store, { removePrivateCopy: async () => {} }, notIn([]))
+    expect(store.pref(NOTE)).toBeNull()
   })
 
   const titles = () => within(within(dialog()).getByRole('list', { name: 'Your books' })).getAllByRole('button').map((b) => b.querySelector('.club-pick__title')?.textContent)
@@ -639,7 +759,7 @@ describe('the details of a book', () => {
     expect(within(dialog()).getByRole('button', { name: 'Open' })).toHaveFocus()
     expect(within(dialog()).getByRole('button', { name: 'Open' })).toHaveAccessibleDescription('In your library · To buy')
     await click('Open', dialog())
-    expect(nav.openBook).toHaveBeenCalledWith(store.books()[0].id)
+    expect(nav.openBook).toHaveBeenCalledWith(store.books()[0].id, 'club:1')
   })
 
   it('shows a book being read, which has no vote, and links the copy I add', async () => {

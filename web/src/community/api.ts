@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { coverLink } from './coverLink'
+import { coverLink, coverToSend } from './coverLink'
 import { parseCardData, withCoverLinks, type ReviewCardData } from '../year/reviewCard'
 import type { Status } from '../sync/model'
 import {
@@ -143,7 +143,7 @@ export function personFrom(client: SupabaseClient) {
 /** A book as the server takes one. */
 export function bookArg(book: FeedBook) {
   return {
-    isbn: book.isbn, title: wellFormed(book.title), authors: wellFormed(book.authors), cover_url: book.coverUrl,
+    isbn: book.isbn, title: wellFormed(book.title), authors: wellFormed(book.authors), cover_url: coverToSend(book.coverUrl),
     pages: book.pages, blurb: book.blurb === null ? null : wellFormed(book.blurb),
   }
 }

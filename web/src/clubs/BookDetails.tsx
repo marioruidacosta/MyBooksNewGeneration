@@ -76,7 +76,7 @@ export function BookDetails({ club, id, waiting, problem, onVote, onStart, onRem
           {club.organiser && club.readings.length >= MAX_CLUB_READINGS && <p className="club-soft club-details__full">{FIVE_BOOKS}</p>}
         </section>
       )}
-      {mine ? <InMyLibrary book={mine} focus={added} onOpen={() => nav.openBook(mine.id)} /> : (
+      {mine ? <InMyLibrary book={mine} focus={added} onOpen={() => nav.openBook(mine.id, `club:${club.id}`)} /> : (
         <section className="club-details__part">
           <h3>Add to my library</h3>
           <div className="club-pair">

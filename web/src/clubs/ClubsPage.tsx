@@ -1,11 +1,14 @@
-import { useState, type CSSProperties } from 'react'
+import { useContext, useEffect, useState, type CSSProperties } from 'react'
 import { NeedsProfile } from '../community/CommunityPage'
 import { CommunityCover, LoadError } from '../community/ui'
 import { useCommunity } from '../community/useCommunity'
 import { useLoaded } from '../community/useLoaded'
+import { SharingContext } from '../share/SharingContext'
+import { useStore } from '../sync/StoreContext'
 import type { ClubsApi } from './api'
 import { Face, Faces, Icon } from './ClubUi'
 import type { ClubInvitation, CoverBook } from './model'
+import { notIn, tidyCovers } from './privateCovers'
 import { StartClub } from './StartClub'
 import { booksText, clubMessage, invitationNote, invitationText, membersText, NO_CLUBS } from './text'
 
@@ -55,6 +58,11 @@ function Fan({ books }: { books: CoverBook[] }) {
 function Clubs({ clubs }: { clubs: ClubsApi }) {
   const { nav } = useCommunity()
   const { data, error, loading, reload } = useLoaded(() => clubs.mine(), 'clubs', (e) => clubMessage(e, 'open'))
+  const store = useStore()
+  const publisher = useContext(SharingContext)
+  useEffect(() => {
+    if (data && !loading && publisher) void tidyCovers(store, publisher, notIn(data.clubs))
+  }, [data, loading, publisher, store])
   const [starting, setStarting] = useState(false)
   const start = <button type="button" onClick={() => setStarting(true)}>Start a club</button>
   const none = data !== null && data.clubs.length === 0

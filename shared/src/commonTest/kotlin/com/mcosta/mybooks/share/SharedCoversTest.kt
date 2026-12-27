@@ -2,17 +2,25 @@ package com.mcosta.mybooks.share
 
 import com.mcosta.mybooks.data.FakeBookDao
 import com.mcosta.mybooks.data.FakeShareStateDao
+import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.ShareStateEntity
 import com.mcosta.mybooks.data.db.toBook
 import com.mcosta.mybooks.data.db.toEntity
+import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.library.MemoryPreferences
 import com.mcosta.mybooks.social.FakeSocial
+import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.supabase.coverLink
+import com.mcosta.mybooks.social.supabase.coverToSend
+import com.mcosta.mybooks.social.supabase.toBookArg
+import com.mcosta.mybooks.sync.LibraryPrefs
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonPrimitive
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
@@ -40,6 +48,7 @@ class SharedCoversTest {
             return "shared-covers/$ana/$shareId.jpg"
         }
         override suspend fun remove(shareId: String) {
+            if (fail) error("offline")
             removed += shareId
         }
     }
@@ -162,5 +171,102 @@ class SharedCoversTest {
         )
         assertEquals("https://covers.openlibrary.org/b/id/1-M.jpg", coverLink("https://covers.openlibrary.org/b/id/1-M.jpg", "https://x.supabase.co"))
         assertNull(coverLink(null, "https://x.supabase.co"))
+    }
+
+    @Test
+    fun aSharedPhotoOfThisServerIsSentAsItsPath() {
+        val server = "https://x.supabase.co"
+        val book = FeedBook("", null, "Dune", "", coverLink("shared-covers/u1/b1.jpg", server))
+        assertEquals("shared-covers/u1/b1.jpg", book.toBookArg { coverToSend(it, server) }["cover_url"]?.jsonPrimitive?.contentOrNull)
+        for (url in listOf(null, "shared-covers/u1/b1.jpg", "https://covers.openlibrary.org/b/id/1-M.jpg", "https://y.example/storage/v1/object/public/shared-covers/u1/b1.jpg")) {
+            assertEquals(url, coverToSend(url, server))
+        }
+    }
+
+    // ---- a "Don't share" book, for a club its reader chose to show its cover to ----
+
+    private val changed = mutableListOf<String>()
+    private val exclusions = ShareExclusions(prefs, { prefs.values.keys.toList() }, {})
+
+    private fun TestScope.clubCovers(publisher: Publisher = publisher()) =
+        ClubCovers(prefs, { prefs.values.keys.toList() }, { changed += it }, publisher = publisher, exclusions = exclusions, uuidOf = { "u$it" }, account = ana)
+
+    private suspend fun kept(cover: String? = null): Long {
+        val id = book(cover ?: coverStore.save(byteArrayOf(5)))
+        shares.upsert(row(id, pending = false).copy(excluded = true))
+        exclusions.mark("u$id", true)
+        return id
+    }
+
+    @Test
+    fun onlyThePhotoOfABookNotSharedIsHeldBack() = runTest {
+        val shared = book(coverStore.save(byteArrayOf(1)))
+        val covers = clubCovers()
+        assertTrue(covers.holdsCoverBack(kept()))
+        assertTrue(!covers.holdsCoverBack(kept("https://covers.example/dune.jpg")))
+        assertTrue(!covers.holdsCoverBack(shared))
+    }
+
+    @Test
+    fun itsCopyIsNotedForEveryDeviceAndMadeAnew() = runTest {
+        val id = kept()
+        val clubCovers = clubCovers()
+        // Under its uuid, where the website looks for it too.
+        assertEquals("shared-covers/$ana/u$id.jpg", clubCovers.privateCoverCopy(id, 3))
+        assertEquals("3", clubCovers.value("club_cover.u$id"))
+        assertEquals(listOf("club_cover.u$id"), changed)
+        // Another device may have taken the last one down.
+        clubCovers.privateCoverCopy(id, 4)
+        assertEquals(listOf("u$id", "u$id"), covers.uploaded)
+        assertEquals("3,4", clubCovers.value("club_cover.u$id"))
+        // Every other use still leaves the book out.
+        assertNull(clubCovers.coverCopy(id))
+    }
+
+    @Test
+    fun itsCopyGoesOnceNoClubHasTheBook() = runTest {
+        val id = kept()
+        val clubCovers = clubCovers()
+        clubCovers.privateCoverCopy(id, 3)
+        clubCovers.privateCoverCopy(id, 4)
+        clubCovers.tidyCovers(ana) { club, uuid -> club == 3L && uuid == "u$id" }
+        assertEquals("4", clubCovers.value("club_cover.u$id"))
+        assertEquals(emptyList(), covers.removed)
+        // Another account's clubs say nothing about this library.
+        clubCovers.tidyCovers("someone else") { _, _ -> true }
+        assertEquals(emptyList(), covers.removed)
+        // Offline: tried again the next time.
+        covers.fail = true
+        clubCovers.tidyCovers(ana) { _, _ -> true }
+        assertEquals("4", clubCovers.value("club_cover.u$id"))
+        covers.fail = false
+        clubCovers.tidyCovers(ana) { _, _ -> true }
+        assertEquals(listOf("u$id"), covers.removed)
+        assertNull(clubCovers.value("club_cover.u$id"))
+        // The removal reaches the other devices.
+        assertTrue("club_cover.u$id" in clubCovers.keys)
+    }
+
+    @Test
+    fun aBookSharedMeanwhileKeepsItsCopy() = runTest {
+        val id = kept()
+        val clubCovers = clubCovers()
+        clubCovers.privateCoverCopy(id, 3)
+        exclusions.mark("u$id", false)
+        clubCovers.tidyCovers(ana) { _, _ -> true }
+        assertEquals(emptyList(), covers.removed)
+        assertNull(clubCovers.value("club_cover.u$id"))
+    }
+
+    @Test
+    fun theNotesSync() = runTest {
+        val clubCovers = clubCovers()
+        val synced = LibraryPrefs(PinnedTags(MemoryPreferences()), HiddenSuggestions(MemoryPreferences()), clubCovers = clubCovers)
+        synced.set("club_cover.x", "3,4")
+        assertEquals("3,4", synced.get("club_cover.x"))
+        assertTrue("club_cover.x" in synced.keys)
+        assertEquals(emptyList(), changed)
+        synced.set("club_cover.x", null)
+        assertNull(synced.get("club_cover.x"))
     }
 }

@@ -8,7 +8,8 @@ import type { Profile } from './model'
 export type CommunityNav = {
   personHref: (id: string) => string
   openPerson: (id: string) => void
-  openBook: (id: string) => void
+  /** [from] is where its Back returns to: `community`, or `club:<id>`. */
+  openBook: (id: string, from: 'community' | `club:${number}`) => void
   openPeople: () => void
   openAccount: () => void
   openFeed: () => void

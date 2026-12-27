@@ -318,13 +318,14 @@ class ClubsShotTest {
         compose.setContent { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) } }
         val book = aBook("Solaris", "Stanisław Lem", pages = 204)
         val sheets = mapOf(
-            "start" to ClubSheet.Start(book, ClubPick.Suggested(7)), "edit" to ClubSheet.EditReading(stoner), "finish" to ClubSheet.Finish(stoner),
+            "start" to ClubSheet.Start(book, ClubPick.Suggested(7)), "ask" to ClubSheet.SuggestPrivate(book, 1),
+            "start-ask" to ClubSheet.Start(book, ClubPick.Other(book), 1, asksCover = true), "edit" to ClubSheet.EditReading(stoner), "finish" to ClubSheet.Finish(stoner),
             "suggest" to ClubSheet.Suggest, "copy" to ClubSheet.ChooseCopy(emma), "invite" to ClubSheet.Invite, "rename" to ClubSheet.Rename, "close" to ClubSheet.Close,
         )
         for (l in Look.entries) {
             look = l
             for ((name, sheet) in sheets) {
-                if (l != Look.PAPER && l != Look.NIGHT && name != "start" && name != "edit") continue
+                if (l != Look.PAPER && l != Look.NIGHT && "start" !in name && name != "ask" && name != "edit") continue
                 compose.waitForIdle()
                 vm.open(sheet)
                 compose.waitForIdle()

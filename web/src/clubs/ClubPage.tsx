@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import { defaultLookup, type Lookup } from '../add/lookup'
 import { CommunityError } from '../community/api'
 import { NeedsProfile } from '../community/CommunityPage'
@@ -17,6 +17,7 @@ import { ChooseMine, EditReading, InviteFriends, RenameClub, StartReading, Sugge
 import { Face, Faces, Icon, MoreMenu, Section, type MenuItem } from './ClubUi'
 import { MAX_CLUB_READINGS, type Club, type ClubSuggestion, type Reading } from './model'
 import { addForClub, linkCopy, openClub } from './openClub'
+import { noteCover, notOn, tidyCovers } from './privateCovers'
 import { ReadingCard } from './ReadingCard'
 import {
   CLOSE_CLUB, CLUB_CHANGED, clubMessage, FINISH_READING, firstBookText, FIVE_BOOKS, invitedText, leaveText, membersText, monthText, PROGRESS_SEEN, READ_LATER, removeText, suggestedText,
@@ -34,7 +35,7 @@ type Open =
   /** Any of the club's books, by its id there. */
   | { name: 'details'; id: number }
 
-function View({ club, clubs, lookup, reload, onChanged, sendVote, busy }: {
+function View({ club, clubs, lookup, reload, onChanged, sendVote, busy, coverOnItsWay }: {
   club: Club
   clubs: ClubsApi
   lookup: Lookup
@@ -44,6 +45,8 @@ function View({ club, clubs, lookup, reload, onChanged, sendVote, busy }: {
   /** Shows and sends my vote on a suggestion; throws when it can't be sent. */
   sendVote: (id: number, like: boolean | null) => Promise<void>
   busy: boolean
+  /** The cover of a "Don't share" book is being sent: the club doesn't have it yet, but its copy must stay. */
+  coverOnItsWay: MutableRefObject<boolean>
 }) {
   const { api, nav } = useCommunity()
   const store = useStore()
@@ -64,9 +67,19 @@ function View({ club, clubs, lookup, reload, onChanged, sendVote, busy }: {
   const full = readings.length >= MAX_CLUB_READINGS
   const [question, answer] = firstBookText(club)
 
-  /** [book] as members get it: a cover photo of my library ([id] is its id there) goes as its shared copy, or not at all. */
-  const toShare = async (book: FeedBook, id: string | null | undefined): Promise<FeedBook> =>
-    id && book.coverUrl === null && publisher ? { ...book, coverUrl: await publisher.reviewPhotoCopy(id) } : book
+  const asksCover = (id: string | null | undefined): boolean => !!id && publisher?.holdsCoverBack(id) === true
+  /**
+   * [book] as members get it: a cover photo of my library ([id] is its id there) goes as its shared copy, or not at all.
+   * That of a "Don't share" book goes only when I said so with [showCover].
+   */
+  const toShare = async (book: FeedBook, id: string | null | undefined, showCover: boolean): Promise<FeedBook> => {
+    if (!id || book.coverUrl !== null || !publisher) return book
+    if (!asksCover(id)) return { ...book, coverUrl: await publisher.reviewPhotoCopy(id) }
+    if (!showCover) return book
+    coverOnItsWay.current = true
+    noteCover(store, id, club.id)
+    return { ...book, coverUrl: await publisher.privatePhotoCopy(id) }
+  }
 
   /** Runs an action and shows the club after it. False when what it was about is gone; other failures are thrown. */
   const act = async (run: () => Promise<unknown>): Promise<boolean> => {
@@ -77,6 +90,8 @@ function View({ club, clubs, lookup, reload, onChanged, sendVote, busy }: {
       close()
       onChanged()
       return false
+    } finally {
+      coverOnItsWay.current = false
     }
     reload()
     return true
@@ -248,10 +263,11 @@ function View({ club, clubs, lookup, reload, onChanged, sendVote, busy }: {
         <SuggestBook
           store={store}
           lookup={lookup}
-          suggest={async (book, id) => {
+          asksCover={asksCover}
+          suggest={async (book, id, showCover) => {
             let added = true
             await act(async () => {
-              added = await clubs.suggest(club.id, await toShare(book, id))
+              added = await clubs.suggest(club.id, await toShare(book, id, showCover))
             })
             return added
           }}
@@ -278,11 +294,11 @@ function View({ club, clubs, lookup, reload, onChanged, sendVote, busy }: {
       )}
       {open?.name === 'start' && (
         <StartReading
-          book={open.book} mine={store.books().find((b) => b.id === open.mine)} others={readings} onClose={close}
-          start={async (day) => {
+          book={open.book} mine={store.books().find((b) => b.id === open.mine)} asksCover={asksCover(open.mine)} others={readings} onClose={close}
+          start={async (day, showCover) => {
             let started = 0
             const done = await act(async () => {
-              const what = 'book' in open.what ? { book: await toShare(open.what.book, open.mine) } : open.what
+              const what = 'book' in open.what ? { book: await toShare(open.what.book, open.mine, showCover) } : open.what
               started = await clubs.startBook(club.id, what, day)
             })
             // The server leaves a book being read as it is, and answers with its reading.
@@ -354,7 +370,12 @@ function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Look
   const store = useStore()
   const toast = useToast()
   const page = useLoaded(() => openClub(clubs, store, id), `club:${id}`, (e) => clubMessage(e, 'open'))
-  const { error, kind, loading, reload } = page
+  const { data, error, kind, loading, reload } = page
+  const publisher = useContext(SharingContext)
+  const coverOnItsWay = useRef(false)
+  useEffect(() => {
+    if (data && !loading && publisher && !coverOnItsWay.current) void tidyCovers(store, publisher, notOn(data))
+  }, [data, loading, publisher, store])
   const votes = useVotes(clubs, page)
   const [changed, setChanged] = useState(false)
   // Said once the page shows the club as it is now; a club that is gone says that instead.
@@ -374,7 +395,7 @@ function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Look
       {kind === 'not_available' && <p className="empty">{error}</p>}
       {error && kind !== 'not_available' && <LoadError message={error} onRetry={reload} />}
       {!club && loading && <p className="loading-inline">Loading…</p>}
-      {club && <View club={club} clubs={clubs} lookup={lookup} reload={reload} onChanged={onChanged} sendVote={votes.vote} busy={loading} />}
+      {club && <View club={club} clubs={clubs} lookup={lookup} reload={reload} onChanged={onChanged} sendVote={votes.vote} busy={loading} coverOnItsWay={coverOnItsWay} />}
     </main>
   )
 }

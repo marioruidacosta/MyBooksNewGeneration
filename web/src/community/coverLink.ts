@@ -11,3 +11,9 @@ export function coverLink(url: string | null, server: string = SUPABASE_URL): st
   if (url !== null && url.startsWith(`${SHARED_COVERS}/`)) return `${server}/storage/v1/object/public/${url}`
   return url
 }
+
+/** The reverse, for a cover sent to the server: it takes this server's shared photos only as their path. */
+export function coverToSend(url: string | null, server: string = SUPABASE_URL): string | null {
+  const start = coverLink(`${SHARED_COVERS}/`, server)!
+  return url !== null && url.startsWith(start) ? `${SHARED_COVERS}/${url.slice(start.length)}` : url
+}

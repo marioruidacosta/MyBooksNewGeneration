@@ -7,9 +7,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
@@ -343,6 +343,32 @@ class ClubsUiTest {
         answer("Start reading").performClick()
         compose.waitForIdle()
         assertEquals("Solaris", clubs.sent?.title)
+        assertEquals(null, clubs.sent?.coverUrl)
+    }
+
+    @Test
+    fun asksBeforeTheClubSeesTheCoverOfABookNotShared() {
+        val library = TestClubLibrary(listOf(Book(id = 1, title = "Walden", authors = "Someone", coverUrl = "cover:w.jpg")))
+        library.heldBack = setOf(1)
+        val clubs = TestClubs()
+        page(clubs, library)
+        text("Suggest a book").performClick()
+        text("Walden").performClick()
+        compose.waitForIdle()
+        assertEquals(null, clubs.sent)
+        text("This book is marked \"Don't share\".").assertExists()
+        text("Show its cover to the club").assertIsOn()
+        answer("Suggest").performClick()
+        compose.waitForIdle()
+        assertEquals("shared-covers/me/1.jpg", clubs.sent?.coverUrl)
+        noDialog()
+        // The same while starting it, and members don't get it when I say so.
+        text("Start a book").performClick()
+        text("Walden").performClick()
+        text("Show its cover to the club").assertIsOn().performClick().assertIsOff()
+        answer("Start reading").performClick()
+        compose.waitForIdle()
+        assertEquals("startBook Walden null", clubs.calls.last())
         assertEquals(null, clubs.sent?.coverUrl)
     }
 

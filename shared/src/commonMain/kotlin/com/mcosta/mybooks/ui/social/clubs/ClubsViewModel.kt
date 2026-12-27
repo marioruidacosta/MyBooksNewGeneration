@@ -2,6 +2,8 @@ package com.mcosta.mybooks.ui.social.clubs
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mcosta.mybooks.share.ClubGone
+import com.mcosta.mybooks.share.ClubPhotos
 import com.mcosta.mybooks.social.AuthService
 import com.mcosta.mybooks.social.ClubAction
 import com.mcosta.mybooks.social.ClubsService
@@ -36,7 +38,13 @@ data class ClubsState(
 )
 
 /** The Book clubs page: my clubs, invitations, and starting one. Community counts its invitations. */
-class ClubsViewModel(private val clubs: ClubsService, private val friends: FriendsService, auth: AuthService) : ViewModel() {
+class ClubsViewModel(
+    private val clubs: ClubsService,
+    private val friends: FriendsService,
+    auth: AuthService,
+    /** Takes down the covers shown to clubs that are gone; see [ClubPhotos.tidyCovers]. */
+    private val tidyCovers: suspend (account: String, gone: ClubGone) -> Unit = { _, _ -> },
+) : ViewModel() {
     private val _state = MutableStateFlow(ClubsState())
     val state: StateFlow<ClubsState> = _state.asStateFlow()
     private var loading: Job? = null
@@ -57,13 +65,14 @@ class ClubsViewModel(private val clubs: ClubsService, private val friends: Frien
     }
 
     fun load() {
-        if (account == null) return
+        val me = account ?: return
         loading?.cancel()
         _state.update { it.copy(loading = true) }
         loading = viewModelScope.launch {
             try {
                 val mine = clubs.mine()
                 _state.update { it.copy(mine = mine, error = null, loading = false) }
+                tidyCovers(me) { club, _ -> mine.clubs.none { it.id == club } }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

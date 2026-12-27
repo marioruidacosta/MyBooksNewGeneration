@@ -186,6 +186,7 @@ internal class SupabaseSocial(
     private fun avatarUrl(path: String?): String? = path?.let { "$avatarBase/storage/v1/object/public/avatars/$it" }
 
     private fun coverLink(url: String?): String? = coverLink(url, avatarBase)
+    private fun coverToSend(url: String?): String? = coverToSend(url, avatarBase)
 
     private fun me(): String = currentUserId() ?: throw SocialException(SocialException.Kind.OTHER, "not signed in")
 
@@ -517,7 +518,7 @@ internal class SupabaseSocial(
 
         override suspend fun suggestBook(book: FeedBook, recipients: List<String>, note: String): Int = call {
             client.postgrest.rpc("suggest_book", buildJsonObject {
-                put("p_book", book.toBookArg())
+                put("p_book", book.toBookArg(::coverToSend))
                 put("p_recipients", JsonArray(recipients.map { JsonPrimitive(it) }))
                 put("p_note", note.trim())
             }).decodeAs<Int>()
@@ -559,6 +560,6 @@ internal class SupabaseSocial(
     val services = SocialServices(
         auth, profiles, friends, safety, activity, SupabaseSync(client), sharedCovers,
         brainshelf = brainshelfEngine?.let { SupabaseBrainshelf(client, it, ::avatarUrl) },
-        clubs = SupabaseClubs(client, ::avatarUrl, ::coverLink),
+        clubs = SupabaseClubs(client, ::avatarUrl, ::coverLink, ::coverToSend),
     )
 }

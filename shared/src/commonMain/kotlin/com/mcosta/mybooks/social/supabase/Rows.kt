@@ -137,12 +137,12 @@ internal fun PublicBookState.toBookJson(): JsonObject = buildJsonObject {
     put("current_page", currentPage)
 }
 
-/** A book sent to a friend or a club: the `p_book` argument of suggest_book and the club functions. */
-internal fun FeedBook.toBookArg(): JsonObject = buildJsonObject {
+/** A book sent to a friend or a club: the `p_book` argument of suggest_book and the club functions. [cover]: as the server takes it. */
+internal fun FeedBook.toBookArg(cover: (String?) -> String?): JsonObject = buildJsonObject {
     put("isbn", isbn)
     put("title", title)
     put("authors", authors)
-    put("cover_url", coverUrl)
+    put("cover_url", cover(coverUrl))
     put("pages", pages)
     put("blurb", blurb)
 }

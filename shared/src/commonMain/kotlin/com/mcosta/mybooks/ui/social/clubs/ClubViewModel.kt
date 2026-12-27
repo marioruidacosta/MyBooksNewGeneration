@@ -35,11 +35,14 @@ sealed interface ClubSheet {
     /** What any of the club's books is, by its id there. */
     data class Details(val id: Long) : ClubSheet
     data object Suggest : ClubSheet
+
+    /** Suggesting [book], [mine] in my library and marked "Don't share": does the club see its cover? */
+    data class SuggestPrivate(val book: FeedBook, val mine: Long) : ClubSheet
     data object ChooseBook : ClubSheet
     data class ChooseCopy(val reading: Reading) : ClubSheet
 
-    /** Starting [book]; [mine] is its id in my library when it was chosen there. */
-    data class Start(val book: FeedBook, val pick: ClubPick, val mine: Long? = null) : ClubSheet
+    /** Starting [book]; [mine] is its id in my library when it was chosen there. [asksCover]: as [SuggestPrivate]. */
+    data class Start(val book: FeedBook, val pick: ClubPick, val mine: Long? = null, val asksCover: Boolean = false) : ClubSheet
 
     /** The organiser's choices about a reading: its date, or ending it. Never the book itself. */
     data class EditReading(val reading: Reading) : ClubSheet
@@ -135,6 +138,7 @@ class ClubViewModel(
                     sheet = it.sheet.takeUnless { open -> open is ClubSheet.Details && club.book(open.id) == null },
                 )
             }
+            if (me != null) viewModelScope.launch { library.tidyCovers(me, club.lacks()) }
             return true
         } catch (e: CancellationException) {
             throw e
@@ -237,12 +241,33 @@ class ClubViewModel(
 
     fun showProgress(reading: Long, show: Boolean) = act { clubs.showProgress(reading, show) }
 
-    /** [book] as members get it: a cover photo of my library ([mine] is its id there) goes as its shared copy, or not at all. */
-    private suspend fun toShare(book: FeedBook, mine: Long?): FeedBook =
-        if (mine == null || book.coverUrl == null || book.coverUrl.startsWith("https://")) book else book.copy(coverUrl = library.coverCopy(mine))
+    /**
+     * [book] as members get it: a cover photo of my library ([mine] is its id there) goes as its shared copy, or not at all.
+     * That of a "Don't share" book goes only when I said so with [showCover].
+     */
+    private suspend fun toShare(book: FeedBook, mine: Long?, showCover: Boolean): FeedBook = when {
+        mine == null || book.coverUrl == null || book.coverUrl.startsWith("https://") -> book
+        !library.holdsCoverBack(mine) -> book.copy(coverUrl = library.coverCopy(mine))
+        else -> book.copy(coverUrl = if (showCover) library.privateCoverCopy(mine, id) else null)
+    }
 
-    fun suggest(book: FeedBook, mine: Long?) = attempt(ClubAction.SUGGEST, run = {
-        if (clubs.suggest(id, toShare(book, mine))) {
+    /** A book was chosen in the open sheet: [then] learns whether to ask about its cover, unless that sheet is closed by then. */
+    private fun chosen(mine: Long?, then: (asksCover: Boolean) -> Unit) {
+        val from = _state.value.sheet
+        viewModelScope.launch {
+            val asks = mine != null && library.holdsCoverBack(mine)
+            if (_state.value.sheet == from) then(asks)
+        }
+    }
+
+    fun pickToSuggest(book: FeedBook, mine: Long?) =
+        chosen(mine) { asks -> if (asks && mine != null) open(ClubSheet.SuggestPrivate(book, mine)) else suggest(book, mine) }
+
+    fun pickToStart(book: FeedBook, mine: Long?) =
+        chosen(mine) { asks -> open(ClubSheet.Start(book, ClubPick.Other(book), mine, asks)) }
+
+    fun suggest(book: FeedBook, mine: Long?, showCover: Boolean = false) = attempt(ClubAction.SUGGEST, run = {
+        if (clubs.suggest(id, toShare(book, mine, showCover))) {
             null
         } else {
             // Someone else may have suggested it just now, and then this page doesn't show it yet.
@@ -298,9 +323,9 @@ class ClubViewModel(
 
     fun removeSuggestion(bookId: Long) = act { clubs.removeSuggestion(bookId) }
 
-    fun startBook(pick: ClubPick, finish: LocalDate?, mine: Long? = null) = attempt(ClubAction.READ, run = {
+    fun startBook(pick: ClubPick, finish: LocalDate?, mine: Long? = null, showCover: Boolean = false) = attempt(ClubAction.READ, run = {
         // The server leaves a book being read as it is, and answers with its reading.
-        val started = clubs.startBook(id, if (pick is ClubPick.Other) ClubPick.Other(toShare(pick.book, mine)) else pick, finish)
+        val started = clubs.startBook(id, if (pick is ClubPick.Other) ClubPick.Other(toShare(pick.book, mine, showCover)) else pick, finish)
         if (_state.value.club?.readings.orEmpty().any { it.id == started }) ALREADY_READING else null
     })
 

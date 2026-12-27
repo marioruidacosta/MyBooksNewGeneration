@@ -40,6 +40,7 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   with a finish date if wanted. Tap a club's book for its details and to add it to your library. Invitations, suggestions and
   new readings appear in the bell, and as notifications on Android within about 15 minutes (can be turned off in Settings).
   Each member's progress comes from their own library, and a book marked *Don't share* stays hidden until they choose to show it.
+  Suggesting or starting such a book with a cover photo asks first whether the club may see its cover.
 - **Physical library** (More → Physical library, also on the website): draw the real bookcases in your
   home, room by room, with columns that can have different numbers of shelves, and put each paper book
   on a shelf, optionally in left-to-right order. Pick books from your library on all three; on Android

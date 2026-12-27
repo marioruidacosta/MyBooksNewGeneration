@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.ui.social.clubs
 
 import com.mcosta.mybooks.MainDispatcherTest
+import com.mcosta.mybooks.share.ClubGone
 import com.mcosta.mybooks.social.FakeClubs
 import com.mcosta.mybooks.social.FakeSocial
 import com.mcosta.mybooks.social.SocialException.Kind
@@ -32,6 +33,18 @@ class ClubsViewModelTest : MainDispatcherTest() {
         assertNull(vm.now().mine)
         fake.signInAs(ana)
         assertEquals(listOf(night), vm.now().mine?.clubs)
+    }
+
+    @Test
+    fun theListSaysWhichClubsIAmNoLongerIn() = runTest {
+        clubs.mine = MyClubs(listOf(night))
+        fake.signInAs(ana)
+        var told: Pair<String, ClubGone>? = null
+        ClubsViewModel(clubs, fake.services.friends, fake.services.auth) { account, gone -> told = account to gone }
+        val (account, gone) = told!!
+        assertEquals(ana, account)
+        assertTrue(!gone(3, "any book"))
+        assertTrue(gone(4, "any book"))
     }
 
     @Test
