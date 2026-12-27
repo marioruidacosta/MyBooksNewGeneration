@@ -34,6 +34,9 @@ interface ClubLibrary {
 
     /** The id of the copy already there, or of the one saved now as To read; null when it can't be saved. */
     suspend fun add(book: FeedBook): Long?
+
+    /** The shared copy of this book's cover photo, made now if there is none; null when it isn't shared or can't be made. */
+    suspend fun coverCopy(id: Long): String?
 }
 
 /** The library open on this device. */
@@ -42,6 +45,7 @@ class DeviceClubLibrary(
     private val uuid: suspend (Long) -> String?,
     private val title: suspend (String) -> String?,
     private val syncNow: suspend () -> Unit,
+    private val photoCopy: suspend (Long) -> String?,
 ) : ClubLibrary {
     override suspend fun sync() = syncNow()
 
@@ -61,6 +65,9 @@ class DeviceClubLibrary(
         )
         return (saved as? SaveResult.Saved)?.id
     }
+
+    /** A slow upload doesn't hold the book back: it goes without its cover then. */
+    override suspend fun coverCopy(id: Long): String? = withTimeoutOrNull(COVER_WAIT) { photoCopy(id) }
 }
 
 /** What follows the colon of a title, which can be a subtitle or name a volume. */
@@ -80,6 +87,7 @@ internal fun List<Book>.clubCopy(book: FeedBook): Book? {
 }
 
 private val SAVE_WAIT = 5.seconds
+private val COVER_WAIT = 15.seconds
 
 /** Waits for the library to reach the server, but never long: a slow or failed save must not keep the club closed. */
 private suspend fun save(library: ClubLibrary) {

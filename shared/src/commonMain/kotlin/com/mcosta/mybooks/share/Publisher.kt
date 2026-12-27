@@ -142,14 +142,16 @@ class Publisher(
     }
 
     /**
-     * The public copy of [bookId]'s cover photo, for the year in review published to friends: uploaded now if it isn't
-     * there yet, a book never shared included (no activity is posted for it). Null for a web cover (it goes as its
+     * The public copy of [bookId]'s cover photo, for a club or the year in review published to friends: uploaded now if
+     * it isn't there yet, a book never shared included (no activity is posted for it). Null for a web cover (it goes as its
      * link), a book kept private ("Don't share"), or when the upload fails (the card shows its title cover).
      */
     suspend fun photoCopyPath(bookId: Long): String? = running.withLock {
         val owner = activeOwner() ?: return null
-        val row = dao.get(bookId)?.takeIf { it.owner == owner }
-        if (row != null && (row.excluded || row.deleted)) return null
+        val known = dao.get(bookId)
+        // "Don't share" counts whosever row it is: chosen while sharing was off, it has no owner yet.
+        if (known != null && (known.excluded || known.deleted)) return null
+        val row = known?.takeIf { it.owner == owner }
         val book = loadBook(bookId)?.takeIf { coverStore?.isLocal(it.coverUrl) == true } ?: return null
         // Sharing the book later gives it this same id (its uuid), so it keeps this one copy.
         val shareId = row?.shareId ?: uuidOf(bookId) ?: return null

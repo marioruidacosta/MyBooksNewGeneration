@@ -27,6 +27,9 @@ class TestClubs(var club: Club = aClub(), var mine: MyClubs = MyClubs()) : Clubs
     val fails = mutableMapOf<String, SocialException.Kind>()
     var suggested = true
 
+    /** The book last suggested or started, as it was sent. */
+    var sent: FeedBook? = null
+
     private fun note(name: String, vararg what: Any?) {
         calls += (listOf(name) + what).joinToString(" ")
         fails[name]?.let { throw SocialException(it, "") }
@@ -41,9 +44,10 @@ class TestClubs(var club: Club = aClub(), var mine: MyClubs = MyClubs()) : Clubs
     override suspend fun remove(id: Long, personId: String) = note("remove", personId)
     override suspend fun leave(id: Long) = note("leave")
     override suspend fun close(id: Long) = note("close")
-    override suspend fun suggest(id: Long, book: FeedBook): Boolean = suggested.also { note("suggest", book.title) }
+    override suspend fun suggest(id: Long, book: FeedBook): Boolean = suggested.also { sent = book; note("suggest", book.title) }
     override suspend fun removeSuggestion(bookId: Long) = note("removeSuggestion", bookId)
     override suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long = 9L.also {
+        sent = (what as? ClubPick.Other)?.book
         note("startBook", if (what is ClubPick.Other) what.book.title else (what as ClubPick.Suggested).id, finish)
     }
     override suspend fun finishBook(bookId: Long) = note("finishBook", bookId)
@@ -83,6 +87,10 @@ class TestClubLibrary(private val books: List<Book>) : ClubLibrary {
     override suspend fun uuidOf(id: Long): String = "uuid$id"
     override suspend fun titleOf(uuid: String): String? = books.find { "uuid${it.id}" == uuid }?.title
     override suspend fun add(book: FeedBook): Long = 77
+
+    /** The shared copies of my cover photos, by the book's id; a book marked "Don't share this book" has none. */
+    var coverCopies: Map<Long, String> = emptyMap()
+    override suspend fun coverCopy(id: Long): String? = coverCopies[id]
 }
 
 private fun friends(vararg people: Person) = fake<FriendsService> { name -> if (name == "friends") people.toList() else throw IllegalStateException("offline") }

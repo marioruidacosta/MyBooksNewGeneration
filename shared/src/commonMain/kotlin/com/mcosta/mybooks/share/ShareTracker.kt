@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.share
 
 import com.mcosta.mybooks.data.backup.BackupShare
+import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.ShareStateDao
 import com.mcosta.mybooks.data.db.ShareStateEntity
 import com.mcosta.mybooks.domain.Book
@@ -51,9 +52,15 @@ class ShareTracker(
         if (marked) onPending()
     }
 
-    suspend fun deleted(book: Book) {
+    /** [book], known to the server by [uuid], is gone from the library. */
+    suspend fun deleted(book: Book, uuid: String) {
+        val owner = activeOwner()
         val marked = lock.mutex.withLock {
-            val row = dao.get(book.id) ?: return@withLock false
+            val row = dao.get(book.id) ?: run {
+                // Never shared, but a club or the year in review may have made a public copy of its photo, under its uuid.
+                if (owner == null || book.coverUrl?.startsWith(CoverStore.PREFIX) != true) return@withLock false
+                newRow(book.id, owner).copy(shareId = uuid)
+            }
             dao.upsert(row.copy(deleted = true, pending = true))
             true
         }

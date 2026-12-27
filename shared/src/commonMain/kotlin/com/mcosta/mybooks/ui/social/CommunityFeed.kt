@@ -57,7 +57,7 @@ fun CommunityFeed(
         val at = items.indexOfFirst { it.has(focusEntry) }
         when {
             at >= 0 -> {
-                val above = (if (header != null) 1 else 0) + (if (state.scope == FeedScope.FRIENDS && state.reading.isNotEmpty()) 1 else 0)
+                val above = (if (header != null) 1 else 0) + (if (state.scope == FeedScope.FRIENDS && state.reading.isNotEmpty()) 1 else 0) + 1   // "Feed"
                 list.scrollToItem(above + at)
                 onFocused()
             }
@@ -74,6 +74,7 @@ fun CommunityFeed(
                 HorizontalDivider()
             }
         }
+        if (items.isNotEmpty()) item(key = "feed", contentType = "heading") { CommunityHeading("Feed", Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)) }
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             // Keyed on the number of entries too: a new page can join the last (grouped) card without changing its key.
             if (index == items.lastIndex) LaunchedEffect(item.key, state.entries.size) { callbacks.onLoadMore() }

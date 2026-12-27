@@ -145,6 +145,15 @@ class SharedCoversTest {
         assertEquals(1, covers.uploaded.size)
     }
 
+    /** "Don't share" chosen while sharing was off has no owner yet, and it counts all the same. */
+    @Test
+    fun aBookKeptPrivateWhileSharingWasOffHasNoPublicCopy() = runTest {
+        val kept = book(coverStore.save(byteArrayOf(5)))
+        shares.upsert(row(kept, pending = false).copy(owner = "", excluded = true))
+        assertNull(publisher().photoCopyPath(kept))
+        assertTrue(covers.uploaded.isEmpty())
+    }
+
     @Test
     fun aSharedCoverPhotoIsServedFromThisServer() {
         assertEquals(

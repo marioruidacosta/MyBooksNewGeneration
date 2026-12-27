@@ -1,22 +1,11 @@
+import { inOrder, type BookOrder } from '../library/order'
 import type { Book } from '../sync/model'
 import { authorKey, catalogTitleKey, firstAuthor, firstAuthorKey, libraryAuthors, searchKey } from '../text/keys'
 import { GENRES, type Genre, type ReleaseBook } from './releasesClient'
 
 // The rules of New in Portugal, with the app's results (`ReleaseSort`, `ReleaseGroups`, `releaseAlert`).
 
-export type ReleaseSort = 'title' | 'author' | 'publisher'
-
-const ARTICLE = /^(o|a|os|as|um|uma|the|an)\s+/
-
-/** A title to order by: case, accents, leading marks (quotes, «) and a leading article aside. */
-const titleKey = (title: string): string => searchKey(title.trim()).replace(/^[^\p{L}\p{N}]+/u, '').replace(ARTICLE, '')
-
-/** The first author by surname ("José Saramago" under S), or null without one. */
-function surnameKey(authors: string[]): string | null {
-  // The National Library sometimes puts several people in one entry.
-  const first = authors.flatMap((a) => a.split(',')).map((a) => a.trim()).find((a) => a !== '')
-  return first === undefined ? null : searchKey(`${first.slice(first.lastIndexOf(' ') + 1)} ${first}`)
-}
+export type ReleaseSort = BookOrder
 
 /** A publisher as listed, without the cataloguers' brackets; null for none ("[s.n.]": the book names no publisher). */
 export function cleanPublisher(raw: string | null): string | null {
@@ -26,24 +15,9 @@ export function cleanPublisher(raw: string | null): string | null {
 
 export const publisherName = (b: ReleaseBook): string | null => cleanPublisher(b.publisher)
 
-const compare = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0)
-
 /** The books in order; those without an author or publisher last, ties by title. */
-export function sorted(books: ReleaseBook[], sort: ReleaseSort): ReleaseBook[] {
-  // Keys worked out once per book, not per comparison.
-  const keyed = books.map((book) => {
-    const name = publisherName(book)
-    return {
-      book, title: titleKey(book.title),
-      key: sort === 'author' ? surnameKey(book.authors) : sort === 'publisher' ? (name === null ? null : searchKey(name)) : '',
-    }
-  })
-  keyed.sort((a, b) => {
-    if ((a.key === null) !== (b.key === null)) return a.key === null ? 1 : -1
-    return compare(a.key ?? '', b.key ?? '') || compare(a.title, b.title) || compare(a.book.id, b.book.id)
-  })
-  return keyed.map((k) => k.book)
-}
+export const sorted = (books: ReleaseBook[], sort: ReleaseSort): ReleaseBook[] =>
+  inOrder(books, sort, (b) => ({ title: b.title, authors: b.authors, publisher: publisherName(b) }))
 
 /** Searches [books]: every word in the title, authors, translators or publisher. Nothing typed is all of them. */
 export function searcher(books: ReleaseBook[]): (query: string) => ReleaseBook[] {

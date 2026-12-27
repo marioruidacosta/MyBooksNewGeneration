@@ -33,7 +33,9 @@ sealed interface ClubSheet {
     data object Suggest : ClubSheet
     data object ChooseBook : ClubSheet
     data class ChooseCopy(val reading: Reading) : ClubSheet
-    data class Start(val book: FeedBook, val pick: ClubPick) : ClubSheet
+
+    /** Starting [book]; [mine] is its id in my library when it was chosen there. */
+    data class Start(val book: FeedBook, val pick: ClubPick, val mine: Long? = null) : ClubSheet
 
     /** The organiser's choices about a reading: its date, or ending it. Never the book itself. */
     data class EditReading(val reading: Reading) : ClubSheet
@@ -188,8 +190,12 @@ class ClubViewModel(
 
     fun showProgress(reading: Long, show: Boolean) = act { clubs.showProgress(reading, show) }
 
-    fun suggest(book: FeedBook) = attempt(ClubAction.SUGGEST, run = {
-        if (clubs.suggest(id, book)) {
+    /** [book] as members get it: a cover photo of my library ([mine] is its id there) goes as its shared copy, or not at all. */
+    private suspend fun toShare(book: FeedBook, mine: Long?): FeedBook =
+        if (mine == null || book.coverUrl == null || book.coverUrl.startsWith("https://")) book else book.copy(coverUrl = library.coverCopy(mine))
+
+    fun suggest(book: FeedBook, mine: Long?) = attempt(ClubAction.SUGGEST, run = {
+        if (clubs.suggest(id, toShare(book, mine))) {
             null
         } else {
             // Someone else may have suggested it just now, and then this page doesn't show it yet.
@@ -200,9 +206,9 @@ class ClubViewModel(
 
     fun removeSuggestion(bookId: Long) = act { clubs.removeSuggestion(bookId) }
 
-    fun startBook(pick: ClubPick, finish: LocalDate?) = attempt(ClubAction.READ, run = {
+    fun startBook(pick: ClubPick, finish: LocalDate?, mine: Long? = null) = attempt(ClubAction.READ, run = {
         // The server leaves a book being read as it is, and answers with its reading.
-        val started = clubs.startBook(id, pick, finish)
+        val started = clubs.startBook(id, if (pick is ClubPick.Other) ClubPick.Other(toShare(pick.book, mine)) else pick, finish)
         if (_state.value.club?.readings.orEmpty().any { it.id == started }) ALREADY_READING else null
     })
 

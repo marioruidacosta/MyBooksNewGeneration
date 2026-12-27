@@ -91,6 +91,7 @@ describe('the browser tab', () => {
       '/add/manual': 'Add a book · Libravio',
       '/releases': 'New books in Portugal · Libravio',
       '/community': 'Community · Libravio',
+      '/community/clubs': 'Book clubs · Libravio',
       '/community/club/7': 'Book club · Libravio',
       '/community/person/p1': 'Community · Libravio',
       '/physical/shelf/s1/scan': 'Physical library · Libravio',

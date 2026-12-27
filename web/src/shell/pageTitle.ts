@@ -18,10 +18,11 @@ const PAGES: Record<string, string> = {
   releases: 'New books in Portugal',
   brainshelf: 'Brainshelf',
 }
+const COMMUNITY_PAGES: Record<string, string> = { clubs: 'Book clubs', club: 'Book club' }
 
 /** The browser tab's title for [pathname]: "Stoner · Libravio" on a book's page ([titleOf] gives a book's title). */
 export function pageTitle(pathname: string, titleOf: (bookId: string) => string | undefined): string {
   const [, page = '', id = ''] = pathname.split('/')
-  const name = page === 'book' ? titleOf(id) : page === 'community' && id === 'club' ? 'Book club' : PAGES[page]
+  const name = page === 'book' ? titleOf(id) : (page === 'community' && COMMUNITY_PAGES[id]) || PAGES[page]
   return name ? `${name} · ${APP_NAME}` : APP_NAME
 }

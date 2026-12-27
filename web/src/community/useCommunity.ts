@@ -12,6 +12,7 @@ export type CommunityNav = {
   openPeople: () => void
   openAccount: () => void
   openFeed: () => void
+  openClubs: () => void
   openClub: (id: number) => void
   /** Opens Brainshelf from a posted day; absent hides the button. */
   openBrainshelf?: () => void

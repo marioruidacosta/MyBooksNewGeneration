@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { defaultLookup, type Lookup } from '../add/lookup'
 import { CommunityError } from '../community/api'
 import { NeedsProfile } from '../community/CommunityPage'
@@ -8,6 +8,7 @@ import { OwlPicture } from '../brand/OwlPicture'
 import { CommunityCover, ConfirmDialog, LoadError, PersonLink } from '../community/ui'
 import { useCommunity } from '../community/useCommunity'
 import { useLoaded } from '../community/useLoaded'
+import { SharingContext } from '../share/SharingContext'
 import { useStore } from '../sync/StoreContext'
 import { useToast } from '../ui/toastContext'
 import type { ClubsApi } from './api'
@@ -24,7 +25,8 @@ type Start = { suggestion: number } | { book: FeedBook }
 type Open =
   | { name: 'suggest' | 'choose-start' | 'invite' | 'rename' | 'leave' | 'close' }
   | { name: 'choose-copy' | 'edit' | 'finish' | 'later'; reading: Reading }
-  | { name: 'start'; book: FeedBook; what: Start }
+  /** [mine]: its id in my library, when it was chosen there. */
+  | { name: 'start'; book: FeedBook; what: Start; mine?: string }
   | { name: 'remove'; person: Person }
 
 function View({ club, clubs, lookup, reload, onChanged, busy }: {
@@ -39,6 +41,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
   const { api, nav } = useCommunity()
   const store = useStore()
   const toast = useToast()
+  const publisher = useContext(SharingContext)
   const [open, setOpen] = useState<Open | null>(null)
   const [acting, setActing] = useState(false)
   /** Said until the page shows the club again. */
@@ -49,6 +52,10 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
   const waiting = busy || acting
   const full = readings.length >= MAX_CLUB_READINGS
   const [question, answer] = firstBookText(club)
+
+  /** [book] as members get it: a cover photo of my library ([id] is its id there) goes as its shared copy, or not at all. */
+  const toShare = async (book: FeedBook, id: string | null | undefined): Promise<FeedBook> =>
+    id && book.coverUrl === null && publisher ? { ...book, coverUrl: await publisher.reviewPhotoCopy(id) } : book
 
   /** Runs an action and shows the club after it. False when what it was about is gone; other failures are thrown. */
   const act = async (run: () => Promise<unknown>): Promise<boolean> => {
@@ -90,7 +97,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
       onChanged()
       return
     }
-    nav.openFeed()
+    nav.openClubs()
   }
 
   const menu: MenuItem[] = [
@@ -207,10 +214,10 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
         <SuggestBook
           store={store}
           lookup={lookup}
-          suggest={async (book) => {
+          suggest={async (book, id) => {
             let added = true
             await act(async () => {
-              added = await clubs.suggest(club.id, book)
+              added = await clubs.suggest(club.id, await toShare(book, id))
             })
             return added
           }}
@@ -220,7 +227,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
       {open?.name === 'choose-start' && (
         <ChooseMine
           title={readings.length === 0 ? 'Start a book' : 'Start another book'} store={store}
-          onPick={(book) => setOpen({ name: 'start', book, what: { book } })} onClose={close}
+          onPick={(book, mine) => setOpen({ name: 'start', book, what: { book }, mine })} onClose={close}
         />
       )}
       {open?.name === 'choose-copy' && (
@@ -237,11 +244,12 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
       )}
       {open?.name === 'start' && (
         <StartReading
-          book={open.book} others={readings} onClose={close}
+          book={open.book} mine={store.books().find((b) => b.id === open.mine)} others={readings} onClose={close}
           start={async (day) => {
             let started = 0
             const done = await act(async () => {
-              started = await clubs.startBook(club.id, open.what, day)
+              const what = 'book' in open.what ? { book: await toShare(open.what.book, open.mine) } : open.what
+              started = await clubs.startBook(club.id, what, day)
             })
             // The server leaves a book being read as it is, and answers with its reading.
             if (readings.some((r) => r.id === started)) return false
@@ -302,7 +310,7 @@ function TopBar({ children }: { children?: ReactNode }) {
   const { nav } = useCommunity()
   return (
     <div className="club-top">
-      <button type="button" className="club-icon-button" aria-label="Back to the community" onClick={nav.openFeed}><Icon name="back" /></button>
+      <button type="button" className="club-icon-button" aria-label="Back to Book clubs" onClick={nav.openClubs}><Icon name="back" /></button>
       {children}
     </div>
   )

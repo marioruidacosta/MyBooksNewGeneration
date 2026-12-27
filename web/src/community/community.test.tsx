@@ -110,6 +110,7 @@ const nav: CommunityNav = {
   openPeople: vi.fn(),
   openAccount: vi.fn(),
   openFeed: vi.fn(),
+  openClubs: vi.fn(),
   openClub: vi.fn(),
   openBrainshelf: vi.fn(),
   back: vi.fn(),
@@ -388,6 +389,21 @@ describe('the feed', () => {
     expect(screen.getByRole('button', { name: 'Ana is reading Dune' })).toHaveTextContent('Ana· 53%')
     await user.click(screen.getByRole('button', { name: 'Everyone' }))
     expect(screen.queryByRole('heading', { name: 'Friends are reading' })).not.toBeInTheDocument()
+  })
+
+  it('feedHasAHeadingOnlyWhenThereIsSomethingInIt', async () => {
+    const api = fakeApi({ feed: vi.fn(async (scope: string) => ({ entries: scope === 'friends' ? [entry()] : [], next: null })) })
+    show(api, <CommunityPage />)
+    expect(await screen.findByRole('heading', { level: 2, name: 'Feed' })).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Everyone' }))
+    expect(await screen.findByText('Nobody has shared anything yet.')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Feed' })).not.toBeInTheDocument()
+  })
+
+  it('yourProfileIsOnlyInTheAccountMenu', async () => {
+    show(fakeApi(), <CommunityPage />)
+    expect(await screen.findByRole('button', { name: 'People' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Your profile' })).not.toBeInTheDocument()
   })
 
   it('reviewsAndNamesAreShownAsPlainText', async () => {

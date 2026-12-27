@@ -1,6 +1,7 @@
 package com.mcosta.mybooks
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.runtime.getValue
@@ -42,10 +43,11 @@ class FeedFocusUiTest {
         var focused = 0
         val more = { state = state.copy(entries = (1L..40).map(::entry), next = null) }
         compose.setContent {
-            MyBooksTheme { CommunityFeed(state, FeedCallbacks(onLoadMore = more), focusEntry = 35, onFocused = { focused++ }) }
+            MyBooksTheme { CommunityFeed(state, FeedCallbacks(onLoadMore = more), header = {}, focusEntry = 35, onFocused = { focused++ }) }
         }
         compose.waitUntil(5_000) { focused == 1 }
         compose.onNodeWithText("Book 35", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Book 34", substring = true).assertIsNotDisplayed()   // 35 is at the top
         assertEquals(1, focused)
     }
 }

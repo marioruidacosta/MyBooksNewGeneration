@@ -24,8 +24,9 @@ class ShareTrackerTest {
     private var pendingCalls = 0
     private var ids = 0
     private val tracker = ShareTracker(shares, activeOwner = { owner }, onPending = { pendingCalls++ }, newShareId = { "share-${++ids}" })
+    private val books = FakeBookDao()
     private val repo = BookRepository(
-        FakeBookDao(),
+        books,
         object : BookLookupService { override suspend fun lookup(isbn: String) = LookupResult.NotFound },
         clock = { 1000L },
         shareTracker = tracker,
@@ -147,6 +148,19 @@ class ShareTrackerTest {
         val id = oldBook(Book(title = "Dune"))
         repo.delete(id)
         assertNull(shares.get(id))
+    }
+
+    /** A club or the year in review may have made a public copy of its photo, under its uuid: nothing says so here. */
+    @Test
+    fun deletingAnUnsharedBookWithAPhotoTakesItsPublicCopyDown() = runTest {
+        val id = oldBook(Book(title = "Dune", coverUrl = "cover:d.jpg"))
+        val uuid = books.getById(id)!!.uuid
+        repo.delete(id)
+        val row = shares.get(id)!!
+        assertEquals(uuid, row.shareId)
+        assertEquals("ana", row.owner)
+        assertTrue(row.deleted)
+        assertTrue(row.pending)
     }
 
     @Test
