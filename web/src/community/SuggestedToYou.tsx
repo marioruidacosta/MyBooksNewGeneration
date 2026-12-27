@@ -26,7 +26,7 @@ function SuggestionCard({ suggestion, onReport }: { suggestion: BookSuggestion; 
     // The ISBN came from another person's device: one the library can't use mustn't be stored.
     const found = foundFrom({ ...book, isbn: book.isbn ? normalizeIsbn(book.isbn) : null })
     const { id, added } = addBook(store, found, Date.now(), status)
-    toast.show(added ? `Added to ${STATUS_LABELS[status]}` : 'Already in your library', { label: 'Open', run: () => nav.openBook(id) })
+    toast.show(added ? `Added to ${STATUS_LABELS[status]}` : 'Already in your library', { label: 'Open', run: () => nav.openBook(id, 'community') })
     await inbox.close(suggestion.id)
     setBusy(false)
   }

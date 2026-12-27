@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type RefObject } from 'react'
+import { useId, useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Lookup } from '../add/lookup'
 import { FriendPicker } from '../community/FriendPicker'
 import type { FeedBook } from '../community/model'
@@ -10,7 +10,7 @@ import type { LibraryStore } from '../sync/store'
 import { BookPicker } from './BookPicker'
 import { Icon } from './ClubUi'
 import { MAX_CLUB_NAME, MAX_CLUB_PEOPLE, type Club, type Reading } from './model'
-import { addDays, addMonths, ALREADY_LISTED, ALREADY_READING, CLUB_FULL, clubMessage, goesOnText, HALF_DATE, localDay, membersText, startedText } from './text'
+import { addDays, addMonths, ALREADY_LISTED, ALREADY_READING, CLUB_FULL, clubMessage, goesOnText, HALF_DATE, localDay, membersText, NOT_SHARED, SHOW_COVER, startedText } from './text'
 import { useChosen } from './useChosen'
 
 type Doing = Parameters<typeof clubMessage>[1]
@@ -37,11 +37,66 @@ const Problem = ({ text }: { text: string | null }) => text && <p className="err
 /** The dates the server takes. */
 const validDay = (day: string) => day >= '2000-01-01' && day <= '2200-01-01'
 
-/** Suggests a book from my library or from a search. [suggest] answers false when it is already on the list. */
-export function SuggestBook({
-  store, lookup, suggest, onClose,
-}: { store: LibraryStore; lookup: Lookup; suggest: (book: FeedBook, id: string | null) => Promise<boolean>; onClose: () => void }) {
+/** The book a dialog is about, with my library's cover when it is [mine]. */
+function SheetBook({ book, mine, children }: { book: FeedBook; mine?: Book; children?: ReactNode }) {
+  return (
+    <div className="club-sheet-book">
+      {mine
+        ? <CoverImage book={mine} className="community-cover club-cover club-cover--sheet" />
+        : <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--sheet" />}
+      <div>
+        <h3>{book.title}</h3>
+        {book.authors && <p className="club-soft">{book.authors}</p>}
+        {children}
+      </div>
+    </div>
+  )
+}
+
+/** A book marked "Don't share" keeps its cover photo to itself, unless its reader lets the club see it. */
+function AskCover({ show, onChange }: { show: boolean; onChange: (show: boolean) => void }) {
+  return (
+    <div className="club-ask-cover">
+      <p>{NOT_SHARED}</p>
+      <label className="switch-row">
+        <span>{SHOW_COVER}</span>
+        <input type="checkbox" role="switch" checked={show} onChange={(e) => onChange(e.target.checked)} />
+      </label>
+    </div>
+  )
+}
+
+/**
+ * Suggests a book from my library or from a search. [suggest] answers false when it is already on the list. For a book of
+ * mine that [asksCover], a step more asks whether the club sees its cover.
+ */
+export function SuggestBook({ store, lookup, asksCover, suggest, onClose }: {
+  store: LibraryStore
+  lookup: Lookup
+  asksCover: (id: string) => boolean
+  suggest: (book: FeedBook, id: string | null, showCover: boolean) => Promise<boolean>
+  onClose: () => void
+}) {
   const { busy, error, setError, send } = useSend('suggest')
+  const [asking, setAsking] = useState<{ book: FeedBook; mine: Book } | null>(null)
+  const [showCover, setShowCover] = useState(true)
+  const go = (book: FeedBook, id: string | null, show = false) => void send(async () => {
+    if (await suggest(book, id, show)) onClose()
+    else setError(ALREADY_LISTED)
+  })
+  if (asking) {
+    return (
+      <Dialog title="Suggest a book" onClose={onClose} sheet>
+        <SheetBook {...asking} />
+        <AskCover show={showCover} onChange={setShowCover} />
+        <Problem text={error} />
+        <div className="dialog__actions">
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="button" className="primary" disabled={busy} onClick={() => go(asking.book, asking.mine.id, showCover)}>Suggest</button>
+        </div>
+      </Dialog>
+    )
+  }
   return (
     <Dialog title="Suggest a book" onClose={onClose} sheet>
       <Problem text={error} />
@@ -49,10 +104,11 @@ export function SuggestBook({
         store={store}
         lookup={lookup}
         disabled={busy}
-        onPick={(book, id) => void send(async () => {
-          if (await suggest(book, id)) onClose()
-          else setError(ALREADY_LISTED)
-        })}
+        onPick={(book, id) => {
+          const mine = id !== null && asksCover(id) ? store.book(id) : null
+          if (mine) setAsking({ book, mine })
+          else go(book, id)
+        }}
       />
       <div className="dialog__actions"><button type="button" onClick={onClose}>Cancel</button></div>
     </Dialog>
@@ -99,17 +155,26 @@ function FinishField({ field, label, day, onChange, steps }: {
   )
 }
 
-/** Starts reading [book] ([mine] in my library), with a date if wanted, beside the [others] being read. [start] answers false when it is one of them. */
-export function StartReading({
-  book, mine, others, start, onClose,
-}: { book: FeedBook; mine?: Book; others: Reading[]; start: (finish: string | null) => Promise<boolean>; onClose: () => void }) {
+/**
+ * Starts reading [book] ([mine] in my library), with a date if wanted, beside the [others] being read. [start] answers
+ * false when it is one of them. With [asksCover], it also asks whether the club sees the book's cover.
+ */
+export function StartReading({ book, mine, asksCover, others, start, onClose }: {
+  book: FeedBook
+  mine?: Book
+  asksCover: boolean
+  others: Reading[]
+  start: (finish: string | null, showCover: boolean) => Promise<boolean>
+  onClose: () => void
+}) {
   const [day, setDay] = useState('')
+  const [showCover, setShowCover] = useState(true)
   const field = useRef<HTMLInputElement>(null)
   const { busy, error, setError, send } = useSend('read')
   const confirm = () => {
     if (halfTyped(field)) return setError(HALF_DATE)
     void send(async () => {
-      if (!(await start(day === '' ? null : day))) setError(ALREADY_READING)
+      if (!(await start(day === '' ? null : day, showCover))) setError(ALREADY_READING)
     })
   }
   const today = localDay(new Date())
@@ -117,16 +182,9 @@ export function StartReading({
   const steps = [['2 weeks', addDays(today, 14)], ['1 month', addMonths(today, 1)], ['2 months', addMonths(today, 2)]]
   return (
     <Dialog title="Start reading" onClose={onClose} sheet>
-      <div className="club-sheet-book">
-        {mine
-          ? <CoverImage book={mine} className="community-cover club-cover club-cover--sheet" />
-          : <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--sheet" />}
-        <div>
-          <h3>{book.title}</h3>
-          {book.authors && <p className="club-soft">{book.authors}</p>}
-          {book.pages !== null && <p className="club-soft club-sheet-book__pages">{book.pages} pages</p>}
-        </div>
-      </div>
+      <SheetBook book={book} mine={mine}>
+        {book.pages !== null && <p className="club-soft club-sheet-book__pages">{book.pages} pages</p>}
+      </SheetBook>
       <FinishField field={field} label="Finish by (optional)" day={day} onChange={setDay} steps={steps.map(([label, d]) => ({ label, day: d, chosen: d === day }))} />
       {goesOn && (
         <div className="club-goes-on">
@@ -134,6 +192,7 @@ export function StartReading({
           <p>{goesOn}</p>
         </div>
       )}
+      {asksCover && <AskCover show={showCover} onChange={setShowCover} />}
       <Problem text={error} />
       <div className="dialog__actions">
         <button type="button" onClick={onClose}>Cancel</button>

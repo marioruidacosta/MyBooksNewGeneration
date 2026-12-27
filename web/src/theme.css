@@ -1909,6 +1909,12 @@ button.club-invite:hover:not(:disabled) { background: none; text-decoration: und
 .club-date .club-link { flex: none; padding-left: 0.75rem; }
 .club-steps { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.625rem; }
 .club-steps button.chip { min-height: 2.25rem; padding: 0 0.8125rem; border-radius: 99px; font-size: 0.875rem; }
+.club-ask-cover { margin-top: 1.125rem; padding: 0.625rem 0.75rem 0.25rem; background: var(--paper-deep); border-radius: 10px; }
+.club-ask-cover p { margin: 0; font-size: 0.875rem; color: var(--ink-soft); }
+.club-ask-cover .switch-row { justify-content: space-between; color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
+.club-ask-cover input { appearance: none; flex: none; width: 3.25rem; height: 2rem; margin: 0; padding: 0; border: 2px solid var(--ink-soft); border-radius: 1rem; background: radial-gradient(circle at 0.875rem 50%, var(--ink-soft) 0.5rem, transparent 0.53rem) var(--paper); outline-offset: 2px; cursor: pointer; }
+.club-ask-cover input:checked { border-color: var(--teal); background: radial-gradient(circle at calc(100% - 0.875rem) 50%, var(--on-teal) 0.75rem, transparent 0.78rem) var(--teal); }
+@media (forced-colors: active) { .club-ask-cover input { appearance: auto; } }
 .club-goes-on { display: flex; align-items: center; gap: 0.75rem; margin-top: 1.125rem; padding: 0.625rem 0.75rem; background: var(--paper-deep); border-radius: 10px; font-size: 0.875rem; }
 .club-goes-on p { margin: 0; min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .club-options { margin-top: 1.25rem; border-top: 1px solid var(--rule); }

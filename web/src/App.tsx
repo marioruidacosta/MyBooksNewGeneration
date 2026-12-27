@@ -174,7 +174,7 @@ function WithCommunity({ children }: { children: ReactNode }) {
   const nav = useMemo<CommunityNav>(() => ({
     personHref: (id) => `${import.meta.env.BASE_URL}community/person/${id}`,
     openPerson: (id) => void navigate({ to: '/community/person/$id', params: { id } }),
-    openBook: (id) => void navigate({ to: '/book/$id', params: { id } }),
+    openBook: (id, from) => void navigate({ to: '/book/$id', params: { id }, search: { from } }),
     openPeople: () => void navigate({ to: '/community/people' }),
     openAccount: () => void navigate({ to: '/community/account' }),
     openFeed: () => void navigate({ to: '/community' }),
@@ -521,6 +521,7 @@ function BookRoute() {
   const navigate = useNavigate()
   const { from } = bookRoute.useSearch()
   const shelfId = from?.startsWith('shelf:') ? from.slice('shelf:'.length) : null
+  const clubId = from?.startsWith('club:') ? from.slice('club:'.length) : null
   const back = shelfId !== null
     ? { label: 'Back to the shelf', go: () => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } }) }
     : from === 'unplaced'
@@ -531,7 +532,11 @@ function BookRoute() {
           ? { label: 'Back to Tidy up', go: () => void navigate({ to: '/tidy' }) }
           : from === 'quotes'
             ? { label: 'Back to Quotes', go: () => void navigate({ to: '/quotes' }) }
-            : { label: 'Back to the library', go: () => void navigate({ to: '/' }) }
+            : clubId !== null
+              ? { label: 'Back to the club', go: () => void navigate({ to: '/community/club/$id', params: { id: clubId } }) }
+              : from === 'community'
+                ? { label: 'Back to the community', go: () => void navigate({ to: '/community' }) }
+                : { label: 'Back to the library', go: () => void navigate({ to: '/' }) }
   return (
     <BookPage
       store={store}
@@ -680,7 +685,7 @@ const libraryRoute = createRoute({
 /** Where a book's Back returns to. Only these kinds, so a link can't make it go anywhere else. */
 function bookSearch(search: Record<string, unknown>): { from?: string } {
   const { from } = search
-  return typeof from === 'string' && (from === 'physical' || from === 'unplaced' || from === 'tidy' || from === 'quotes' || /^shelf:[A-Za-z0-9_-]{1,40}$/.test(from)) ? { from } : {}
+  return typeof from === 'string' && (from === 'physical' || from === 'unplaced' || from === 'tidy' || from === 'quotes' || from === 'community' || /^shelf:[A-Za-z0-9_-]{1,40}$/.test(from) || /^club:[0-9]{1,18}$/.test(from)) ? { from } : {}
 }
 
 const bookRoute = createRoute({

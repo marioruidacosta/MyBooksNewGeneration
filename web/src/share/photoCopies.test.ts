@@ -49,4 +49,9 @@ describe('photoCopies', () => {
     await photoCopies(storage, 'u1', () => 1).unsharePhoto('b1')
     expect(calls).toEqual(['remove shared-covers u1/b1.jpg'])
   })
+
+  it('saysWhenTheCopyCouldNotBeRemoved', async () => {
+    const storage: CopyStorage = { from: () => ({ remove: async () => ({ error: new Error('offline') }), copy: async () => ({ error: null }) }) }
+    await expect(photoCopies(storage, 'u1', () => 1).unsharePhoto('b1')).rejects.toThrow('offline')
+  })
 })

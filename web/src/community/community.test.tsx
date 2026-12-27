@@ -336,7 +336,7 @@ describe('the feed', () => {
     expect(added).toHaveLength(1)
     expect(added[0]).toMatchObject({ title: 'Dune', status: 'TO_READ', isbn: '9780441172719' })
     await user.click(await screen.findByRole('button', { name: /In your library · To read/ }))
-    expect(nav.openBook).toHaveBeenCalledWith(added[0].id)
+    expect(nav.openBook).toHaveBeenCalledWith(added[0].id, 'community')
   })
 
   it('toBuyAddsItToTheWishlist', async () => {

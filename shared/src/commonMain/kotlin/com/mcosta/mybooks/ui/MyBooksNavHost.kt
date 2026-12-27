@@ -939,14 +939,14 @@ fun MyBooksNavHost(
                         onOpenPerson = { nav.navigate(Routes.profile(it)) },
                         focusEntry = feedFocus,
                         onOpenBrainshelf = brainshelf?.let { { nav.navigate(Routes.BRAINSHELF) } },
-                        clubs = social.clubs?.let { clubs -> viewModel(key = "clubs") { ClubsViewModel(clubs, social.friends, social.auth) } },
+                        clubs = social.clubs?.let { clubs -> viewModel(key = "clubs") { ClubsViewModel(clubs, social.friends, social.auth) { me, gone -> container.clubLibrary().tidyCovers(me, gone) } } },
                         onOpenClubs = { nav.navigate(Routes.CLUBS) },
                     )
                 }
                 social.clubs?.let { clubs ->
                     screen(Routes.CLUBS) {
                         ClubsScreen(
-                            viewModel { ClubsViewModel(clubs, social.friends, social.auth) },
+                            viewModel { ClubsViewModel(clubs, social.friends, social.auth) { me, gone -> container.clubLibrary().tidyCovers(me, gone) } },
                             onBack = { nav.popBackStack() },
                             onOpen = { nav.navigate(Routes.club(it)) },
                         )
@@ -1066,7 +1066,10 @@ internal fun bookBackLabel(previousRoute: String?): String = when (previousRoute
     Routes.UNPLACED -> "Back to Without a place"
     Routes.PHYSICAL, Routes.BOOKCASE -> "Back to Physical library"
     Routes.QUOTES -> "Back to Quotes"
-    else -> "Back to the library"
+    Routes.CLUB -> "Back to the club"
+    Routes.ACTIVITY -> "Back to the community"
+    Routes.LIBRARY, Routes.SHELF, null -> "Back to the library"
+    else -> "Back"
 }
 
 /** The community's screens exist only where it's configured; an intent for one must not crash the others. */

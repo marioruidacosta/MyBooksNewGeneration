@@ -140,9 +140,18 @@ Members
   library's own covers, 30 at a time with "Show more", ordered by title, author (surname) or publisher. Ordered by
   publisher, each book also says its publisher; books without an author or publisher come last.
 - A book chosen from the library whose cover is a private photo goes to the club with a shared copy of it, as shared
-  books do in Community. It is made only when the book is suggested or started. A book marked "Don't share this book"
-  goes without its photo, and so do all books while "Share my reading activity" is off, and books already in a club.
-  Marking a book "Don't share", or deleting it, removes its shared copy.
+  books do in Community. It is made only when the book is suggested or started. All books go without their photo while
+  "Share my reading activity" is off, and books already in a club aren't changed. Marking a book "Don't share", or
+  deleting it, removes its shared copy.
+- **A "Don't share" book with a cover photo:** suggesting it or starting it asks first. The sheet says "This book is
+  marked "Don't share"." and has a switch, "Show its cover to the club", on at first. On, a shared copy of the photo is
+  made and sent; off, the book goes without its cover. Nothing else changes: the book stays out of the feed.
+- That copy is removed once no club shows it: the book was taken off the list, or its reader left the club or the club
+  was closed. The library notes, in a synced setting (`club_cover.<book id>`), which clubs a cover was shown to, and the
+  app checks it when the clubs or a club's page load. A finished book keeps its cover on the "Read together" shelf.
+- A book added to the library from a friend's or the club's book keeps the cover it came with when it is suggested or
+  started in turn.
+- **Back** from a book opened in a club goes to that club, and from one opened in the feed to Community, and says so.
 - Notes come with the second pull request, inside the card of their book.
 
 ### Suggesting, voting and starting

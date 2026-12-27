@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { describe, expect, it, vi } from 'vitest'
+import { coverLink } from '../community/coverLink'
 import type { FeedBook } from '../community/model'
 import { suggestedBook } from '../community/suggestedBook'
 import type { Book } from '../sync/model'
@@ -68,6 +69,16 @@ describe('the club calls', () => {
       { id: 6, book: feedBook, by: anaRead, likes: 3, dislikes: 1, myVote: false }, { id: 7, book: feedBook, by: null, likes: 0, dislikes: 0, myVote: null },
     ])
     expect(club.earlier).toEqual([{ id: 8, book: feedBook, endedAt: '2026-12-01T00:00:00Z' }])
+  })
+
+  it('keeps the cover of a book added from a friend or a club', async () => {
+    const { api, rpc } = server(true)
+    const book = { ...feedBook, coverUrl: coverLink('shared-covers/a/1.jpg') }
+    await api.suggest(1, book)
+    await api.startBook(1, { book }, null)
+    for (const call of ['suggest_club_book', 'start_club_book']) {
+      expect(rpc).toHaveBeenCalledWith(call, expect.objectContaining({ p_book: expect.objectContaining({ cover_url: 'shared-covers/a/1.jpg' }) }))
+    }
   })
 
   it('suggests a book without its private cover photo', async () => {

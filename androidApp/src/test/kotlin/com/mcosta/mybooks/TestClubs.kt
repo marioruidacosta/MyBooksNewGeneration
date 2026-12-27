@@ -3,6 +3,7 @@ package com.mcosta.mybooks
 import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.share.ClubGone
 import com.mcosta.mybooks.social.ClubsService
 import com.mcosta.mybooks.social.FriendsService
 import com.mcosta.mybooks.social.SocialException
@@ -97,6 +98,12 @@ class TestClubLibrary(private var books: List<Book>) : ClubLibrary {
     /** The shared copies of my cover photos, by the book's id; a book marked "Don't share this book" has none. */
     var coverCopies: Map<Long, String> = emptyMap()
     override suspend fun coverCopy(id: Long): String? = coverCopies[id]
+
+    /** Books marked "Don't share this book" whose cover is a photo. */
+    var heldBack: Set<Long> = emptySet()
+    override suspend fun holdsCoverBack(id: Long): Boolean = id in heldBack
+    override suspend fun privateCoverCopy(id: Long, club: Long): String = "shared-covers/me/$id.jpg"
+    override suspend fun tidyCovers(account: String, gone: ClubGone) = Unit
 }
 
 private fun friends(vararg people: Person) = fake<FriendsService> { name -> if (name == "friends") people.toList() else throw IllegalStateException("offline") }

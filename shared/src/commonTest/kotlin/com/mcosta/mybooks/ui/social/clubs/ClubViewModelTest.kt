@@ -3,6 +3,7 @@ package com.mcosta.mybooks.ui.social.clubs
 import com.mcosta.mybooks.MainDispatcherTest
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.share.ClubGone
 import com.mcosta.mybooks.social.FakeClubs
 import com.mcosta.mybooks.social.FakeSocial
 import com.mcosta.mybooks.social.SocialException.Kind
@@ -60,6 +61,18 @@ class ClubViewModelTest : MainDispatcherTest() {
         override suspend fun coverCopy(id: Long): String? {
             clubs.calls += "copy $id"
             return null
+        }
+
+        /** The books marked "Don't share" with a cover photo. */
+        var heldBack = emptySet<Long>()
+        var tidied: Pair<String, ClubGone>? = null
+        override suspend fun holdsCoverBack(id: Long) = id in heldBack
+        override suspend fun privateCoverCopy(id: Long, club: Long): String {
+            clubs.calls += "private copy $id for $club"
+            return "shared-covers/me/uuid-$id.jpg"
+        }
+        override suspend fun tidyCovers(account: String, gone: ClubGone) {
+            tidied = account to gone
         }
     }
 
@@ -620,5 +633,66 @@ class ClubViewModelTest : MainDispatcherTest() {
         assertNull(vm.now().message)
         assertNull(vm.now().club)
         assertNull(vm.now().sheet)
+    }
+
+    // ---- the cover of a "Don't share" book ----
+
+    private val photo = stoner.copy(coverUrl = "file:photo")
+    private fun held(what: ClubSheet): ClubViewModel {
+        clubs = FakeClubs(club())
+        return opened(Library(mine).apply { heldBack = setOf(7) }).also { it.open(what) }
+    }
+
+    @Test
+    fun suggestingABookNotSharedAsksAboutItsCoverFirst() = runTest {
+        val vm = held(ClubSheet.Suggest)
+        vm.pickToSuggest(photo, 7)
+        assertEquals(ClubSheet.SuggestPrivate(photo, 7), vm.now().sheet)
+        assertTrue(clubs.calls.none { "suggest" in it })
+        vm.suggest(photo, 7, showCover = true)
+        assertTrue("private copy 7 for 1" in clubs.calls)
+        assertNull(vm.now().sheet)
+    }
+
+    @Test
+    fun itGoesWithoutItsCoverWhenISaySo() = runTest {
+        val vm = held(ClubSheet.Suggest)
+        vm.suggest(photo, 7, showCover = false)
+        assertTrue(clubs.calls.none { "copy" in it })
+    }
+
+    @Test
+    fun anyOtherBookIsSuggestedAtOnce() = runTest {
+        val vm = held(ClubSheet.Suggest)
+        vm.pickToSuggest(photo, 9)
+        assertTrue("copy 9" in clubs.calls)
+        assertNull(vm.now().sheet)
+    }
+
+    @Test
+    fun startingABookNotSharedAsksToo() = runTest {
+        val vm = held(ClubSheet.ChooseBook)
+        vm.pickToStart(photo, 7)
+        val pick = ClubPick.Other(photo)
+        assertEquals(ClubSheet.Start(photo, pick, 7, asksCover = true), vm.now().sheet)
+        vm.startBook(pick, null, 7, showCover = true)
+        assertTrue("private copy 7 for 1" in clubs.calls)
+        vm.open(ClubSheet.ChooseBook)
+        vm.pickToStart(photo, 9)
+        assertEquals(ClubSheet.Start(photo, pick, 9), vm.now().sheet)
+    }
+
+    @Test
+    fun thePageSaysWhichCoversTheClubNoLongerHas() = runTest {
+        val cover = "https://x.example/storage/v1/object/public/shared-covers/me/uuid-7.jpg"
+        clubs = FakeClubs(club(reading(book = stoner.copy(coverUrl = cover))))
+        val library = Library(mine)
+        opened(library)
+        val (account, gone) = library.tidied!!
+        assertEquals("me", account)
+        assertTrue(!gone(1, "uuid-7"))
+        assertTrue(gone(1, "uuid-8"))
+        // What another club has isn't known here.
+        assertTrue(!gone(2, "uuid-8"))
     }
 }

@@ -158,6 +158,28 @@ class Publisher(
         sharedPhoto(shareId, book)
     }
 
+    /** Whether [bookId] has a cover photo that isn't shared only because the book is marked "Don't share". */
+    suspend fun holdsCoverBack(bookId: Long): Boolean =
+        activeOwner() != null && dao.get(bookId)?.excluded == true && coverStore?.isLocal(loadBook(bookId)?.coverUrl) == true
+
+    /**
+     * The public copy of such a photo, for a club its reader chose to show it to; null when it can't be made. Uploaded anew:
+     * another device may have taken the last one down. It goes under the book's uuid, where every device looks for it.
+     */
+    suspend fun privatePhotoCopy(bookId: Long): String? = running.withLock {
+        if (!holdsCoverBack(bookId)) return null
+        val uuid = uuidOf(bookId) ?: return null
+        copies.remove(uuid)
+        sharedPhoto(uuid, loadBook(bookId) ?: return null)
+    }
+
+    /** Takes that copy down; throws when it can't. */
+    suspend fun removePrivateCopy(uuid: String) = running.withLock {
+        copies.remove(uuid)
+        covers?.remove(uuid)
+        Unit
+    }
+
     /** Takes down the public copy of an unpublished book's photo; one left behind is only reachable by its link. */
     private suspend fun removeCopy(shareId: String) {
         copies.remove(shareId)

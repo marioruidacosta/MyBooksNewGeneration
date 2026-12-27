@@ -186,3 +186,6 @@ export function clubMessage(e: unknown, doing: 'open' | 'join' | 'start' | 'invi
 export const membersText = (members: number): string => (members === 1 ? '1 member' : `${members} members`)
 
 export const removeText = (name: string): string => `${name} stops seeing the club, and members stop seeing their progress.`
+
+export const NOT_SHARED = 'This book is marked "Don\'t share".'
+export const SHOW_COVER = 'Show its cover to the club'

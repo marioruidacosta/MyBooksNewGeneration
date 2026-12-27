@@ -31,7 +31,8 @@ export function photoCopies(storage: CopyStorage, owner: string, coverTime: (id:
     },
     unsharePhoto: async (id: string): Promise<void> => {
       copied.delete(id)
-      await storage.from(SHARED_COVERS).remove([photoPath(owner, id)])
+      const { error } = await storage.from(SHARED_COVERS).remove([photoPath(owner, id)])
+      if (error) throw error instanceof Error ? error : new Error(String(error))
     },
   }
 }

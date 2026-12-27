@@ -234,6 +234,43 @@ describe('cover photos (shared copies)', () => {
     expect(rpc.of('unpublish_book')).toHaveLength(0)
   }, T)
 
+  it('aBookNotSharedGetsACopyForAClubOnlyWhenItsReaderSaysSo', async () => {
+    const done: string[] = []
+    const sharePhoto = async (id: string) => {
+      done.push(`share ${id}`)
+      return `shared-covers/u1/${id}.jpg`
+    }
+    const unsharePhoto = async (id: string) => void done.push(`unshare ${id}`)
+    const books = [book('b1', { coverUrl: 'photo' }), book('kept', { coverUrl: 'photo' }), book('web', { coverUrl: 'https://covers.example/w.jpg' })]
+    const { rpc, store, publisher } = await setup({ books, sharePhoto, unsharePhoto })
+    store.setPref('share_excluded.kept', '1')
+    store.setPref('share_excluded.web', '1')
+    await publisher.idle()
+    const before = rpc.of('publish_book').length
+    done.length = 0
+    // Only a photo of a book not shared is held back; any other cover goes by itself.
+    expect(['b1', 'kept', 'web', 'nope'].filter((id) => publisher.holdsCoverBack(id))).toEqual(['kept'])
+    expect(await publisher.privatePhotoCopy('kept')).toBe('shared-covers/u1/kept.jpg')
+    // Made anew each time: another device may have taken the last one down.
+    expect(done).toEqual(['unshare kept', 'share kept'])
+    // Every other use still leaves the book out.
+    expect(await publisher.reviewPhotoCopy('kept')).toBeNull()
+    done.length = 0
+    await publisher.removePrivateCopy('kept')
+    // Shared again meanwhile: the feed shows this copy.
+    store.setPref('share_excluded.kept', null)
+    await publisher.removePrivateCopy('kept')
+    expect(done).toEqual(['unshare kept'])
+    await publisher.idle()
+    expect(rpc.of('publish_book')).toHaveLength(before)
+  }, T)
+
+  it('anAccountThatSharesNothingIsNotAskedAboutACover', async () => {
+    const { store, publisher } = await setup({ books: [book('kept', { coverUrl: 'photo' })], readSharing: async () => false, sharePhoto: async () => 'x' })
+    store.setPref('share_excluded.kept', '1')
+    expect(publisher.holdsCoverBack('kept')).toBe(false)
+  }, T)
+
   it('booksSharedBeforeGetTheirPhotoCoversOnce', async () => {
     const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
     const { rpc, store, publisher } = await setup({

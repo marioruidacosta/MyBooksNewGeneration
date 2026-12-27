@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,13 +39,14 @@ import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.social.CLOSE_CLUB
 import com.mcosta.mybooks.social.CLUB_FULL
 import com.mcosta.mybooks.social.FINISH_READING
+import com.mcosta.mybooks.social.NOT_SHARED
 import com.mcosta.mybooks.social.READ_LATER
+import com.mcosta.mybooks.social.SHOW_COVER
 import com.mcosta.mybooks.social.goesOnText
 import com.mcosta.mybooks.social.leaveText
 import com.mcosta.mybooks.social.longDate
 import com.mcosta.mybooks.social.membersText
 import com.mcosta.mybooks.social.model.Club
-import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.MAX_CLUB_PEOPLE
 import com.mcosta.mybooks.social.model.Person
@@ -73,15 +76,17 @@ internal fun ClubSheets(viewModel: ClubViewModel, state: ClubState, club: Club, 
     val problem = state.sheetProblem
     when (sheet) {
         is ClubSheet.Details -> ClubBookDetails(viewModel, state, club, sheet.id, onOpenBook)
-        ClubSheet.Suggest -> PickSheet("Suggest a book", viewModel, viewModel::suggest, close, all = true, busy = busy, problem = problem)
+        ClubSheet.Suggest -> PickSheet("Suggest a book", viewModel, viewModel::pickToSuggest, close, all = true, busy = busy, problem = problem)
+        is ClubSheet.SuggestPrivate -> SuggestPrivateSheet(sheet.book, busy, problem, { viewModel.suggest(sheet.book, sheet.mine, it) }, close)
         ClubSheet.ChooseBook -> PickSheet(
-            if (club.readings.isEmpty()) "Start a book" else "Start another book", viewModel,
-            { book, mine -> viewModel.open(ClubSheet.Start(book, ClubPick.Other(book), mine)) }, close,
+            if (club.readings.isEmpty()) "Start a book" else "Start another book", viewModel, viewModel::pickToStart, close,
         )
         is ClubSheet.ChooseCopy ->
             PickSheet("Choose my copy", viewModel, { _, id -> if (id != null) viewModel.useCopy(sheet.reading, id) }, close, details = true)
         // Each book has its own date: one kept while Android ended the app must not turn up for another book.
-        is ClubSheet.Start -> key(sheet.pick) { StartSheet(sheet.book, club.readings, busy, problem, { viewModel.startBook(sheet.pick, it, sheet.mine) }, close) }
+        is ClubSheet.Start -> key(sheet.pick) {
+            StartSheet(sheet.book, club.readings, sheet.asksCover, busy, problem, { day, cover -> viewModel.startBook(sheet.pick, day, sheet.mine, cover) }, close)
+        }
         is ClubSheet.EditReading -> key(sheet.reading.id) {
             val reading = sheet.reading
             EditSheet(
@@ -144,6 +149,33 @@ private fun SheetBook(book: FeedBook, width: Dp, vararg lines: String?) =
         }
     }
 
+/** A book marked "Don't share" keeps its cover photo to itself, unless its reader lets the club see it. */
+@Composable
+private fun AskCover(show: Boolean, onChange: (Boolean) -> Unit) = ClubNote {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(NOT_SHARED, style = ClubType.small)
+        Row(
+            Modifier.fillMaxWidth().toggleable(show, role = Role.Switch, onValueChange = onChange),
+            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(SHOW_COVER, Modifier.weight(1f), style = ClubType.strong)
+            Switch(show, onCheckedChange = null, Modifier.padding(vertical = 8.dp))
+        }
+    }
+}
+
+/** Suggests a "Don't share" book of mine, once it is said whether the club sees its cover. */
+@Composable
+private fun SuggestPrivateSheet(book: FeedBook, busy: Boolean, problem: String?, onSuggest: (showCover: Boolean) -> Unit, onDismiss: () -> Unit) {
+    var showCover by rememberSaveable { mutableStateOf(true) }
+    ClubBottomSheet("Suggest a book", onDismiss) {
+        SheetBook(book, 84.dp, book.authors)
+        AskCover(showCover) { showCover = it }
+        Problem(problem)
+        SheetButtons("Suggest", !busy, { onSuggest(showCover) }, onDismiss)
+    }
+}
+
 /** What a button sets the date to; one that is a choice, not a step, says when it is the one chosen. */
 private class DateStep(val label: String, val date: LocalDate, val chosen: Boolean? = null)
 
@@ -181,9 +213,13 @@ private fun FinishField(label: String, date: LocalDate?, onDate: (LocalDate?) ->
     if (picking) DayPicker(date ?: today(), FINISH_YEARS, onPicked = { onDate(it); picking = false }, onDismiss = { picking = false })
 }
 
-/** Starts reading [book], with a date if wanted, beside the [others] being read. */
+/** Starts reading [book], with a date if wanted, beside the [others] being read. With [asksCover], it also asks whether the club sees its cover. */
 @Composable
-private fun StartSheet(book: FeedBook, others: List<Reading>, busy: Boolean, problem: String?, onStart: (LocalDate?) -> Unit, onDismiss: () -> Unit) {
+private fun StartSheet(
+    book: FeedBook, others: List<Reading>, asksCover: Boolean, busy: Boolean, problem: String?,
+    onStart: (LocalDate?, showCover: Boolean) -> Unit, onDismiss: () -> Unit,
+) {
+    var showCover by rememberSaveable { mutableStateOf(true) }
     var date by rememberSaveable(stateSaver = dateSaver) { mutableStateOf(null) }
     val today = today()
     fun choice(label: String, day: LocalDate) = DateStep(label, day, chosen = day == date)
@@ -204,8 +240,9 @@ private fun StartSheet(book: FeedBook, others: List<Reading>, busy: Boolean, pro
                 }
             }
         }
+        if (asksCover) AskCover(showCover) { showCover = it }
         Problem(problem)
-        SheetButtons("Start reading", !busy, { onStart(date) }, onDismiss)
+        SheetButtons("Start reading", !busy, { onStart(date, asksCover && showCover) }, onDismiss)
     }
 }
 

@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -358,6 +358,17 @@ describe('going back from a book', () => {
     await user.click(await screen.findByRole('button', { name: 'Stoner' }))
     await user.click(await screen.findByRole('button', { name: 'Back to Quotes' }))
     expect(await screen.findByRole('searchbox', { name: 'Search words, book or author' })).toHaveValue('quiet')
+  })
+
+  it.each([
+    ['club:3', 'Back to the club', '/community/club/3'],
+    ['community', 'Back to the community', '/community'],
+  ])('aBookOpenedFrom %s GoesBackThere', async (from, label, path) => {
+    window.history.pushState({}, '', `/MyBooksNewGeneration/app/book/b1?from=${from}`)
+    const user = userEvent.setup({ delay: null })
+    render(<App createApi={() => apiWith(stoner)} />)
+    await user.click(await screen.findByRole('button', { name: label }))
+    await waitFor(() => expect(window.location.pathname).toBe(`/MyBooksNewGeneration/app${path}`))
   })
 
   it('anUnknownOriginGoesBackToTheLibrary', async () => {

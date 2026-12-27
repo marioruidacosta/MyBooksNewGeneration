@@ -34,6 +34,7 @@ import com.mcosta.mybooks.domain.ReadingSummary
 import com.mcosta.mybooks.domain.readingSummary
 import com.mcosta.mybooks.physical.BookcaseStore
 import com.mcosta.mybooks.physical.findShelf
+import com.mcosta.mybooks.share.ClubCovers
 import com.mcosta.mybooks.share.ShareExclusions
 import com.mcosta.mybooks.share.SharingStatus
 import com.mcosta.mybooks.sharingFor
@@ -154,13 +155,15 @@ class LibrarySpace(
         persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
     )
 
+    private val shareExclusions = ShareExclusions(
+        libraryPrefs, libraryPrefs::keys, prefChanged,
+        persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
+    )
+
     private val sharing: Sharing? = sharingFor(
         id, device.social, database.shareStateDao(), spaceScope,
         uuidOf = { bookId -> database.bookDao().getById(bookId)?.uuid },
-        exclusions = ShareExclusions(
-            libraryPrefs, libraryPrefs::keys, prefChanged,
-            persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
-        ),
+        exclusions = shareExclusions,
         bookIdOf = { uuid -> database.bookDao().getByUuid(uuid)?.id },
         coverStore = coverStore,
         prefs = libraryPrefs,
@@ -171,6 +174,17 @@ class LibrarySpace(
 
     /** The public copy of a shared book's cover photo ("shared-covers/…"); null when it has none. */
     suspend fun photoCopyPath(bookId: Long): String? = sharing?.publisher?.photoCopyPath(bookId)
+
+    /** The copies for the book clubs; null where nothing is shared. */
+    val clubCovers: ClubCovers? = (id as? LibraryId.Account)?.let { account ->
+        sharing?.let {
+            ClubCovers(
+                libraryPrefs, libraryPrefs::keys, prefChanged,
+                persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
+                publisher = it.publisher, exclusions = shareExclusions, uuidOf = ::bookUuid, account = account.userId,
+            )
+        }
+    }
 
     /** The id the server knows a book by; null when there is no such book. */
     suspend fun bookUuid(id: Long): String? = database.bookDao().getById(id)?.uuid
@@ -278,7 +292,7 @@ class LibrarySpace(
             challenges = database.challengeDao(),
             queue = database.syncQueueDao(),
             state = database.syncStateDao(),
-            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors, favouritePublishers, loanReminder),
+            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors, favouritePublishers, loanReminder, clubCovers),
             shareState = database.shareStateDao(),
         ),
         syncRecorder, spaceScope, device.clock, sharing?.tracker, coverStore, ebookFiles,

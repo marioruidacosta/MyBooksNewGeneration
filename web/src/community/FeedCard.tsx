@@ -29,14 +29,14 @@ function BookAction({ book }: { book: FeedBook }) {
   const mine = findInLibrary({ isbn: book.isbn, title: book.title, authors: book.authors }, books)
   if (mine) {
     return (
-      <button type="button" className="feed-book__mine" onClick={() => nav.openBook(mine.id)}>
+      <button type="button" className="feed-book__mine" onClick={() => nav.openBook(mine.id, 'community')}>
         ✓ In your library · {STATUS_LABELS[mine.status]}
       </button>
     )
   }
   const add = (status: Status) => {
     const { id } = addBook(store, foundFrom(book), Date.now(), status)
-    toast.show(`Added to ${STATUS_LABELS[status]}`, { label: 'Open', run: () => nav.openBook(id) })
+    toast.show(`Added to ${STATUS_LABELS[status]}`, { label: 'Open', run: () => nav.openBook(id, 'community') })
   }
   return (
     <span className="feed-book__add">
