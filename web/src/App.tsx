@@ -119,9 +119,11 @@ function NoticesRoot({ store, children }: { store: Store | null; children: React
 }
 
 function NoticesFor({ store, children }: { store: Store; children: ReactNode }) {
-  const api = useContext(CommunityContext)?.api ?? null
+  const community = useContext(CommunityContext)
+  const api = community?.api ?? null
+  const clubs = community?.clubs ?? null
   const owner = useContext(CoverContext)?.owner ?? null
-  const source = useCallback((now: number) => gatherInputs(store, api, owner, releasesClient(), now), [store, api, owner])
+  const source = useCallback((now: number) => gatherInputs(store, api, owner, releasesClient(), now, clubs), [store, api, owner, clubs])
   return <NoticesProvider source={source}>{children}</NoticesProvider>
 }
 
@@ -141,6 +143,8 @@ function NotificationsRoute() {
       case 'book': return void navigate({ to: '/book/$id', params: { id: t.id } })
       case 'release': return void navigate({ to: '/releases', search: { month: t.month, book: t.id } })
       case 'releases': return void navigate({ to: '/releases' })
+      case 'clubs': return void navigate({ to: '/community/clubs' })
+      case 'club': return void navigate({ to: '/community/club/$id', params: { id: String(t.id) } })
     }
   }
   return (

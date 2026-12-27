@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { ClubNews } from '../clubs/model'
 import { ReleasesClient, type ReleaseBook } from '../releases/releasesClient'
 import type { Book } from '../sync/model'
 import { publisherMatchKey } from '../text/keys'
@@ -32,6 +33,14 @@ describe('noticeCenter', () => {
     const without = await gatherInputs(store([ulysses]), null, null, client, now)
     expect(without.releases).toEqual({})
     expect(without.library).toEqual([ulysses])
+  })
+
+  it('theNewsOfMyClubsComesFromTheLastWeek', async () => {
+    const news: ClubNews[] = [{ kind: 'invited', club: 3, clubName: 'Tuesday', person: null, book: null, at: now }]
+    const clubs = { news: vi.fn(async () => news) }
+    expect((await gatherInputs(store([]), null, null, null, now, clubs)).clubNews).toEqual(news)
+    expect(clubs.news).toHaveBeenCalledWith(now - 7 * 86_400_000)
+    expect((await gatherInputs(store([]), null, null, null, now, { news: () => Promise.reject(new Error('no network')) })).clubNews).toEqual([])
   })
 
   it('publisherNamesAreListedOnce', () => {

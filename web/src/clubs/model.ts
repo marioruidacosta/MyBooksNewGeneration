@@ -38,7 +38,28 @@ export type Reading = {
   progress: Record<string, ClubProgress>
 }
 
-export type ClubSuggestion = { id: number; book: FeedBook; by: Person | null }
+/** A book to read later. The organiser and whoever suggested it don't vote on it. */
+export type ClubSuggestion = {
+  id: number
+  book: FeedBook
+  by: Person | null
+  likes: number
+  dislikes: number
+  /** Whether I like it; null when I haven't said. */
+  myVote: boolean | null
+}
+
+/** Something that happened in one of my clubs, done by [person]; null when they are gone. */
+export type ClubNews = {
+  kind: 'invited' | 'suggested' | 'started'
+  club: number
+  clubName: string
+  person: { name: string; avatarUrl: string | null } | null
+  /** Null for an invitation. */
+  book: (CoverBook & { id: number }) | null
+  /** In ms. */
+  at: number
+}
 
 export type Club = {
   id: number
@@ -57,6 +78,12 @@ export type Club = {
 export const MAX_CLUB_NAME = 60
 export const MAX_CLUB_PEOPLE = 15
 export const MAX_CLUB_READINGS = 5
+
+/** [s] once my vote is [like]; null takes it back. */
+export function withVote(s: ClubSuggestion, like: boolean | null): ClubSuggestion {
+  const change = (which: boolean) => Number(like === which) - Number(s.myVote === which)
+  return { ...s, likes: s.likes + change(true), dislikes: s.dislikes + change(false), myVote: like }
+}
 
 /** Progress as the server sends it. A kind this version doesn't know shows nothing about the reader. */
 export function progressOfClub(raw: { kind: string; percent: number | null }): ClubProgress {

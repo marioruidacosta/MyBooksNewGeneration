@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { CommunityError } from '../community/api'
 import type { Person } from '../community/model'
-import type { Club, ClubMember, ClubProgress } from './model'
+import { withVote, type Club, type ClubMember, type ClubProgress } from './model'
 import {
+  clubReadsText, togetherText,
   addDays, addMonths, booksText, clubMessage, copyText, daysLeftText, finishText, firstBookText, goesOnText, invitationNote, invitationText, invitedText, leaveText, longDate,
   monthText, notStartedText, pinPlaces, progressText, startedText,
 } from './text'
@@ -117,6 +118,25 @@ describe('the texts of a club', () => {
     expect(firstBookText(club(members, false))).toEqual(['What shall we read first?', 'Suggest a book. Ana chooses when to start.'])
     const book = { shareId: '', isbn: null, title: 'Stoner', authors: '', coverUrl: null, blurb: null, pages: null, currentPage: null }
     expect(firstBookText(club(members, true, { earlier: [{ id: 1, book, endedAt: '2026-11-01T00:00:00Z' }] }))[0]).toBe('What shall we read next?')
+  })
+
+  it('says what a book is to the club', () => {
+    const today = new Date(2026, 11, 27)
+    expect(clubReadsText('2027-01-31', today)).toBe('The club is reading it until 31 January')
+    expect(clubReadsText('2026-12-27', today)).toBe('The club is reading it until 27 December')
+    // The day is only shown: nothing happens when it passes.
+    expect(clubReadsText('2026-12-26', today)).toBe('The club is reading it')
+    expect(clubReadsText(null, today)).toBe('The club is reading it')
+    expect(togetherText('2026-11-15T12:00:00Z')).toBe('Read together in Nov 2026')
+  })
+
+  it('counts my vote with the others', () => {
+    const book = { shareId: '', isbn: null, title: 'Stoner', authors: '', coverUrl: null, blurb: null, pages: null, currentPage: null }
+    const s = { id: 1, book, by: null, likes: 3, dislikes: 1, myVote: null }
+    expect(withVote(s, true)).toEqual({ ...s, likes: 4, myVote: true })
+    expect(withVote({ ...s, myVote: true }, false)).toEqual({ ...s, likes: 2, dislikes: 2, myVote: false })
+    expect(withVote({ ...s, myVote: false }, null)).toEqual({ ...s, dislikes: 0, myVote: null })
+    expect(withVote({ ...s, myVote: true }, true)).toEqual({ ...s, myVote: true })
   })
 
   it('says what leaving does', () => {

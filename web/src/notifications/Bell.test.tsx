@@ -26,7 +26,7 @@ const memory = (): NoticeStorage => {
 }
 const person = (i: number): Person => ({ id: `p${String(i)}`, username: `p${String(i)}`, displayName: `Person ${String(i)}`, avatarUrl: null, visibility: 'friends' })
 const inputs = (requests: Person[]): NoticeInputs =>
-  ({ library: [], suggestions: [], requests, news: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], lentDays: null })
+  ({ library: [], suggestions: [], requests, news: [], clubNews: [], friendsFeed: [], me: 'me', releases: {}, favouriteAuthors: [], favouritePublishers: [], lentDays: null })
 
 describe('Bell and the notifications page', () => {
   it('theBellCountsUnreadAndOpensThePage', async () => {
@@ -78,6 +78,21 @@ describe('Bell and the notifications page', () => {
     expect(onFavouritePublishers).not.toHaveBeenCalled()
     await user.click(screen.getByRole('button', { name: 'Favourite publishers' }))
     expect(onFavouritePublishers).toHaveBeenCalled()
+  })
+
+  it('looksAgainEveryFiveMinutes', async () => {
+    vi.useFakeTimers()
+    try {
+      const source = vi.fn(async () => inputs([]))
+      const { unmount } = render(<NoticesProvider source={source} storage={memory()}><p>page</p></NoticesProvider>)
+      await act(() => vi.advanceTimersByTimeAsync(4 * 60_000))
+      expect(source).toHaveBeenCalledTimes(1)
+      await act(() => vi.advanceTimersByTimeAsync(60_000))
+      expect(source).toHaveBeenCalledTimes(2)
+      unmount()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('anEmptyPageSaysNothingNew', async () => {
@@ -132,6 +147,6 @@ describe('Bell and the notifications page', () => {
   it('signedOutTheInputsAreOnlyTheLibrarys', async () => {
     const store = { books: () => [], pref: () => null }
     const got = await gatherInputs(store, null, 'me', null, Date.now())
-    expect(got).toMatchObject({ suggestions: [], requests: [], news: [], friendsFeed: [], me: null, releases: {} })
+    expect(got).toMatchObject({ suggestions: [], requests: [], news: [], clubNews: [], friendsFeed: [], me: null, releases: {} })
   })
 })

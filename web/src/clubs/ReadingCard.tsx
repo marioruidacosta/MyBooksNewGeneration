@@ -30,7 +30,7 @@ function Track({ readers }: { readers: Reader[] }) {
 }
 
 /** One book the club is reading: its date, my copy, and where everyone is. */
-export function ReadingCard({ reading, members, me, copyTitle, alone, waiting, problem, onEdit, onAdd, onChooseCopy, onShow }: {
+export function ReadingCard({ reading, members, me, copyTitle, alone, waiting, problem, onOpen, onEdit, onAdd, onChooseCopy, onShow }: {
   reading: Reading
   /** Those who joined. */
   members: ClubMember[]
@@ -43,6 +43,8 @@ export function ReadingCard({ reading, members, me, copyTitle, alone, waiting, p
   waiting: boolean
   /** Why linking my copy failed. */
   problem: string | null
+  /** Shows the book's details. */
+  onOpen: () => void
   /** Null for a member who isn't the organiser. */
   onEdit: (() => void) | null
   onAdd: () => void
@@ -66,7 +68,7 @@ export function ReadingCard({ reading, members, me, copyTitle, alone, waiting, p
       <div className="club-card__book">
         <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--large" />
         <div className="club-card__text">
-          <h3>{book.title}</h3>
+          <h3><button type="button" className="club-open" onClick={onOpen}>{book.title}</button></h3>
           {book.authors && <p className="club-soft">{book.authors}</p>}
           <div className="club-due">
             <Icon name="calendar" />

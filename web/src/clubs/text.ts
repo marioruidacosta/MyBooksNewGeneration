@@ -1,5 +1,6 @@
 import { CommunityError, communityMessage } from '../community/api'
 import { searchKey } from '../text/keys'
+import type { Person } from '../community/model'
 import type { Club, ClubInvitation, ClubProgress } from './model'
 
 // Android says the same, letter for letter (ClubText.kt).
@@ -104,6 +105,15 @@ export function monthText(moment: string): string {
   const date = new Date(moment)
   return `${MONTHS[date.getMonth()].slice(0, 3)} ${date.getFullYear()}`
 }
+
+/** [me] is my id. */
+export const suggestedText = (by: Person, me: string): string => `Suggested by ${by.id === me ? 'you' : by.displayName}`
+
+/** About a book being read, with the day to finish by until it passes. */
+export const clubReadsText = (finishBy: string | null, today: Date): string =>
+  finishBy === null || daysFrom(today, finishBy) < 0 ? 'The club is reading it' : `The club is reading it until ${shortDate(finishBy, today)}`
+
+export const togetherText = (endedAt: string): string => `Read together in ${monthText(endedAt)}`
 
 /** The books a club in the list is reading. */
 export const booksText = (titles: string[]): string => (titles.length === 0 ? NO_BOOK : titles.join(', '))
