@@ -22,6 +22,7 @@ import com.mcosta.mybooks.domain.seriesOrder
 import com.mcosta.mybooks.physical.isEbook
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -35,6 +36,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The header's author panel: [name] (blank without an author), their biography if found, the library's other books by them. */
 data class AuthorPanel(
@@ -197,8 +199,34 @@ class BookDetailViewModel(
         viewModelScope.launch { repo.setShareExcluded(id, excluded) }
     }
 
+    private val _readAgain = MutableStateFlow<Book?>(null)
+    /** The Read book about to go back to Reading, asked about first: its finish date goes. */
+    val readAgain: StateFlow<Book?> = _readAgain.asStateFlow()
+
     fun setStatus(status: ReadingStatus) {
-        viewModelScope.launch { repo.setStatus(id, status) }
+        val b = book.value
+        if (status == ReadingStatus.READING && b?.status == ReadingStatus.READ) _readAgain.value = b else moveTo(status)
+    }
+
+    fun startAgain() {
+        _readAgain.value = null
+        moveTo(ReadingStatus.READING)
+    }
+
+    fun keepRead() {
+        _readAgain.value = null
+    }
+
+    private fun moveTo(status: ReadingStatus) {
+        val notes = takeUnsavedNotes()
+        viewModelScope.launch {
+            // One after the other: each writes the whole book. What "Finished!" adds then goes below the notes being
+            // typed. Leaving the screen meanwhile loses neither.
+            withContext(NonCancellable) {
+                if (notes != null) repo.setNotes(id, notes)
+                repo.setStatus(id, status)
+            }
+        }
     }
 
     fun rate(rating: Int?) {
@@ -291,7 +319,7 @@ class BookDetailViewModel(
     /** "Mark as Read": the read date is today, and the progress goes to the end. */
     fun markFinished() {
         _finishPrompt.value = false
-        viewModelScope.launch { repo.setStatus(id, ReadingStatus.READ) }
+        moveTo(ReadingStatus.READ)
     }
 
     fun dismissFinish() {
@@ -315,10 +343,14 @@ class BookDetailViewModel(
     }
 
     fun saveNotes() {
-        if (_deleted.value || !hasUnsavedNotes) return
-        val draft = _notesDraft.value
-        syncedNotes = draft
+        val draft = takeUnsavedNotes() ?: return
         saveScope.launch { repo.setNotes(id, draft) }
+    }
+
+    /** The notes typed since they were last saved, for the caller to save; null without any. */
+    private fun takeUnsavedNotes(): String? {
+        if (_deleted.value || !hasUnsavedNotes) return null
+        return _notesDraft.value.also { syncedNotes = it }
     }
 
     fun editReview(text: String) {

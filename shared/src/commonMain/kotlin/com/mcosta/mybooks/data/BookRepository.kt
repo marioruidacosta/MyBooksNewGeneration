@@ -73,6 +73,9 @@ sealed interface SaveResult {
 /** The longest review the community server accepts. */
 const val MAX_REVIEW_LENGTH = 2000
 
+/** The longest private notes the account keeps (longer ones would be refused with the whole book). */
+private const val MAX_NOTES_LENGTH = 20_000
+
 data class ImportSummary(val added: Int, val updated: Int, val failed: Int)
 
 /** A tag and how many books have it. */
@@ -227,7 +230,10 @@ class BookRepository(
         } else {
             val stored = dao.getById(validated.id)
             val merged = validated.copy(dateAdded = stored?.dateAdded ?: validated.dateAdded)
-            val updated = withStatusDates(merged, stored?.status)
+            val dated = withStatusDates(merged, stored?.status)
+            // Set back to Reading in the form (a save without [base], as Undo's, puts a book back as it was).
+            val again = base != null && stored?.status == ReadingStatus.READ && dated.status == ReadingStatus.READING
+            val updated = if (again) dated.startedAgain() else dated
             dao.update(updated.toEntity())
             shareTracker?.changed(stored?.toBook(), updated)
             if (stored != null && stored.coverUrl != merged.coverUrl) coverStore?.delete(stored.coverUrl)
@@ -261,12 +267,17 @@ class BookRepository(
             // A book marked Read has been read to the end: its last page, and 100%.
             if (status == ReadingStatus.READ && stored.status != ReadingStatus.READ) {
                 dated.copy(currentPage = dated.pageCount?.takeIf { it > 0 } ?: dated.currentPage, progressPercent = 100)
+            } else if (status == ReadingStatus.READING && stored.status == ReadingStatus.READ) {
+                dated.startedAgain()
             } else {
                 dated
             }
         }
         dao.getById(id)?.toBook()?.let { announceIfFinished(before, it) }
     }
+
+    /** A Read book being read again: from the beginning, today. */
+    private fun Book.startedAgain(): Book = copy(dateStarted = clock(), currentPage = null, progressPercent = 0)
 
     /** A book that just became Read is worth celebrating (new, imported and restored books aren't). */
     private fun announceIfFinished(before: ReadingStatus, after: Book) {
@@ -279,6 +290,12 @@ class BookRepository(
     }
 
     suspend fun setNotes(id: Long, notes: String) = modify(id) { it.copy(notes = notes) }
+
+    /** [more] below the notes already there, up to the length the account keeps; nothing when it's blank. */
+    suspend fun addToNotes(id: Long, more: String) {
+        val text = more.trim().ifEmpty { return }
+        modify(id) { it.copy(notes = (if (it.notes.isBlank()) text else "${it.notes}\n\n$text").take(MAX_NOTES_LENGTH)) }
+    }
 
     /** The public review (at most [MAX_REVIEW_LENGTH] characters). */
     suspend fun setReview(id: Long, review: String) {

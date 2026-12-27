@@ -4,7 +4,7 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.searchKey
 
 /**
- * How the library lists books; [SCORE] is offered on the Read tab only. [ascending]/[descending] name the
+ * How the library lists books; [DATE_READ] and [SCORE] are offered on the Read tab only. [ascending]/[descending] name the
  * directions; choosing an order starts descending when [newestOrHighestFirst].
  */
 enum class LibrarySort(val label: String, val ascending: String, val descending: String, val newestOrHighestFirst: Boolean = false) {
@@ -12,6 +12,7 @@ enum class LibrarySort(val label: String, val ascending: String, val descending:
     AUTHOR("Author", "A to Z", "Z to A"),
     PUBLISHER("Publisher", "A to Z", "Z to A"),
     DATE_ADDED("Date added", "Oldest first", "Newest first", newestOrHighestFirst = true),
+    DATE_READ("Recently read", "Oldest first", "Newest first", newestOrHighestFirst = true),
     SCORE("Score", "Lowest first", "Highest first", newestOrHighestFirst = true),
 }
 
@@ -42,7 +43,7 @@ data class SortChoice(val order: LibrarySort = LibrarySort.TITLE, val descending
 }
 
 /**
- * The books in [choice] order. Books without an author, publisher or score stay last in either direction;
+ * The books in [choice] order. Books without an author, publisher, finish date or score stay last in either direction;
  * ties go A to Z by title.
  */
 fun List<Book>.sortedFor(choice: SortChoice): List<Book> {
@@ -59,6 +60,7 @@ fun List<Book>.sortedFor(choice: SortChoice): List<Book> {
         LibrarySort.AUTHOR -> by { authorKey(it.book.authors) }
         LibrarySort.PUBLISHER -> by { it.book.publisher?.takeIf(String::isNotBlank)?.let(::searchKey) }
         LibrarySort.DATE_ADDED -> by { it.book.dateAdded }
+        LibrarySort.DATE_READ -> by { it.book.dateRead }
         LibrarySort.SCORE -> by { it.book.rating }
     }
     return keyed.sortedWith(order).map { it.book }

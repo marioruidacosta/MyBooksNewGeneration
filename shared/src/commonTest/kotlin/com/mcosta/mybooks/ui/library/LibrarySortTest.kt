@@ -60,6 +60,17 @@ class LibrarySortTest {
     }
 
     @Test
+    fun recentlyReadNewestFirstAndBooksWithNoFinishDateLast() {
+        val books = listOf(
+            Book(id = 1, title = "No date"),
+            Book(id = 2, title = "March", dateRead = 200),
+            Book(id = 3, title = "December", dateRead = 300),
+        )
+        assertEquals(listOf("December", "March", "No date"), books.sortedFor(SortChoice(LibrarySort.DATE_READ, descending = true)).titles())
+        assertEquals(listOf("March", "December", "No date"), books.sortedFor(SortChoice(LibrarySort.DATE_READ)).titles())
+    }
+
+    @Test
     fun dateAddedNewestOrOldestFirst() {
         val books = listOf(
             Book(id = 1, title = "Middle", dateAdded = 200),

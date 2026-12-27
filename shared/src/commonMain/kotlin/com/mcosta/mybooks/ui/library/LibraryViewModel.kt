@@ -36,12 +36,15 @@ data class LibraryState(
     /** A tag's books are shown as a row on the home screen. */
     val pinned: Boolean = false,
 ) {
-    /** The orders offered on this tab: Score only for Read books. */
-    val sorts: List<LibrarySort> get() = if (tab == ReadingStatus.READ) LibrarySort.entries else LibrarySort.entries - LibrarySort.SCORE
+    /** The orders offered on this tab: Recently read and Score only for Read books. */
+    val sorts: List<LibrarySort> get() = sortsOn(tab)
 
     /** A series is always in its own order. */
     val sortable: Boolean get() = filter !is BookFilter.Series
 }
+
+private fun sortsOn(tab: ReadingStatus?): List<LibrarySort> =
+    if (tab == ReadingStatus.READ) LibrarySort.entries else LibrarySort.entries - setOf(LibrarySort.DATE_READ, LibrarySort.SCORE)
 
 /** Where swiping a book to the right moves it: Read, or To read for a book already Read. */
 fun swipeTarget(book: Book): ReadingStatus = if (book.status == ReadingStatus.READ) ReadingStatus.TO_READ else ReadingStatus.READ
@@ -117,7 +120,7 @@ class LibraryViewModel(
 
     /** Sorts this tab by [order], in its usual direction: A to Z, or newest or highest score first. */
     fun setSort(order: LibrarySort) {
-        if (order == LibrarySort.SCORE && tab.value != ReadingStatus.READ) return
+        if (order !in sortsOn(tab.value)) return
         save(SortChoice(order, descending = order.newestOrHighestFirst))
     }
 
@@ -133,9 +136,12 @@ class LibraryViewModel(
         viewModelScope.launch { repo.setStatus(book.id, swipeTarget(book)) }
     }
 
-    /** Puts a swiped book back exactly as it was, dates and progress included. */
+    /** Puts a swiped book back where it was, dates and progress included; a score or note given since ("Finished!") stays. */
     fun undoStatus(before: Book) {
-        viewModelScope.launch { repo.save(before) }
+        viewModelScope.launch {
+            val now = repo.getBook(before.id) ?: return@launch
+            repo.save(before.copy(rating = now.rating, notes = now.notes))
+        }
     }
 
     /** Swiped left: hidden now, deleted by [delete] unless [undoDelete] comes first. */

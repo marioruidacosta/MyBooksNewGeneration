@@ -123,6 +123,36 @@ class BookDetailViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aBookReadAgainAsksFirst() = runTest {
+        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READ, dateRead = 42, progressPercent = 100)) as SaveResult.Saved).id
+        val (vm, _) = inStore(id)
+        vm.setStatus(ReadingStatus.READING)
+        assertEquals(42L, vm.readAgain.value?.dateRead)
+        vm.keepRead()
+        assertNull(vm.readAgain.value)
+        assertEquals(ReadingStatus.READ, dao.getById(id)?.status)
+
+        vm.setStatus(ReadingStatus.READING)
+        vm.startAgain()
+        assertNull(vm.readAgain.value)
+        assertEquals(listOf<Any?>(ReadingStatus.READING, null, 0), dao.getById(id)!!.let { listOf(it.status, it.dateRead, it.progressPercent) })
+    }
+
+    /** Notes still being typed when the book is finished are saved first, so what is remembered goes below them. */
+    @Test
+    fun finishingSavesTheNotesBeingTyped() = runTest {
+        val id = newBook(notes = "a")
+        val (vm, store) = inStore(id, saveScope = this)
+        vm.editNotes("a and b")
+        vm.setStatus(ReadingStatus.READ)
+        advanceUntilIdle()
+        repo.addToNotes(id, "The worms.")
+        store.clear()
+        advanceUntilIdle()
+        assertEquals("a and b\n\nThe worms.", dao.getById(id)?.notes)
+    }
+
+    @Test
     fun unsavedDraftIsKeptWhenBookChangesElsewhere() = runTest {
         val id = newBook(notes = "a")
         val (vm, _) = inStore(id, saveScope = this)

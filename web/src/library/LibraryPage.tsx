@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-table'
 import { FinishDialog } from '../book/FinishDialog'
 import { atTheEnd, progressChange } from '../book/progress'
-import { statusChange } from '../book/status'
+import { useStatusMove } from '../book/useStatusMove'
 import { bookToFields } from '../sync/codec'
 import { STATUSES, type Book, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
@@ -110,12 +110,11 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
     return { filters: f.tag === '' || store.books().some((b) => b.tags.includes(f.tag)) ? f : { ...f, tag: '' }, sorting: s }
   })
   const [filters, setFilters] = useState<Filters>(kept.filters)
+  const { move, dialogs } = useStatusMove(store, onOpenChallenges)
   const cellActions = useMemo<CellActions>(
     () => ({
       // The status and the dates it goes with, exactly as the book page and the bulk bar do.
-      setStatus: (b: Book, status: Status) => {
-        const change = statusChange(b, status, Date.now())
-        if (b.status === status || Object.keys(change).length === 0) return
+      setStatus: (chosen: Book, status: Status) => move([chosen], status, (b, change) => {
         store.edit('books', b.id, change)
         toast.show(`Status changed to ${STATUS_LABELS[status]}.`, {
           label: 'Undo',
@@ -131,11 +130,11 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
             if (Object.keys(back).length > 0) store.edit('books', b.id, back)
           },
         })
-      },
+      }),
       setRating: (b, rating) => store.edit('books', b.id, { rating }),
       filterByTag: (tag) => setFilters((f) => ({ ...f, tag })),
     }),
-    [store, toast],
+    [store, toast, move],
   )
   const columns = useMemo(() => makeColumns(onOpen, cellActions), [onOpen, cellActions])
 
@@ -216,10 +215,7 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
   const bulkEdit = (id: string, fields: Record<string, unknown>) => store.edit('books', id, fields, { origin: 'bulk' })
   const bulk: BulkActions = {
     // The status and the dates it goes with, as the book page does (Read finishes now, To read forgets the dates).
-    setStatus: (status) => {
-      const now = Date.now()
-      for (const b of selected) if (b.status !== status) bulkEdit(b.id, statusChange(b, status, now))
-    },
+    setStatus: (status) => move(selected, status, (b, change) => bulkEdit(b.id, change)),
     addTag: (raw) => {
       const tag = raw.trim()
       if (tag === '' || tag.includes('\n')) return
@@ -374,11 +370,12 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
         return done ? (
           <FinishDialog
             title={done.title}
-            onFinish={() => store.edit('books', done.id, statusChange(done, 'READ', Date.now()))}
+            onFinish={() => move([done], 'READ')}
             onClose={() => setFinishing(null)}
           />
         ) : null
       })()}
+      {dialogs}
       </div>
 
       <div className="toolbar">

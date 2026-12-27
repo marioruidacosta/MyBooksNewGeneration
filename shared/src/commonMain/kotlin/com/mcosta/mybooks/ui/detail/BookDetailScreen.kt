@@ -81,6 +81,7 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.share.SharingState
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
+import com.mcosta.mybooks.ui.components.ReadAgainDialog
 import com.mcosta.mybooks.ui.components.StatusSelector
 import com.mcosta.mybooks.ui.ebooks.EbookOptions
 import com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel
@@ -207,6 +208,8 @@ fun BookDetailScreen(
                     suggestion?.let { SuggestedCoverCard(it, b.title, b.authors, suggestionError, viewModel::useSuggestedCover) }
                 }
                 StatusSelector(b.status, viewModel::setStatus, Modifier.fillMaxWidth())
+                val again by viewModel.readAgain.collectAsStateWithLifecycle()
+                again?.let { ReadAgainDialog(it, onReadAgain = viewModel::startAgain, onCancel = viewModel::keepRead) }
                 val isEbook by viewModel.isEbook.collectAsStateWithLifecycle()
                 isEbook?.let { asEbook ->
                     WhereItIsCard(

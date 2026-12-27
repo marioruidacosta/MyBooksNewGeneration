@@ -56,7 +56,7 @@ type Props = {
 
 /**
  * Scan books with the camera (as the app's Scan books): a wide frame; a book read (barcode or printed ISBN) that isn't
- * in the library waits on its row for To read, To buy or Skip (onto a shelf: Add or Skip), and opens its details from
+ * in the library waits on its row for To read, To buy, Read or Skip (no To buy onto a shelf), and opens its details from
  * there; or Enter manually. The camera stays on while the page is open and visible.
  */
 
@@ -249,14 +249,9 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
             <input value={review.authors} onChange={(e) => setReview({ ...review, authors: e.target.value })} />
           </label>
           <div className="scan-actions">
-            {shelfId ? (
-              <button type="submit" className="primary" disabled={review.title.trim() === ''}>Add</button>
-            ) : (
-              <>
-                <button type="submit" className="primary" disabled={review.title.trim() === ''}>To read</button>
-                <button type="button" disabled={review.title.trim() === ''} onClick={() => addCover('WISHLIST')}>To buy</button>
-              </>
-            )}
+            <button type="submit" className="primary" disabled={review.title.trim() === ''}>To read</button>
+            {!shelfId && <button type="button" disabled={review.title.trim() === ''} onClick={() => addCover('WISHLIST')}>To buy</button>}
+            <button type="button" disabled={review.title.trim() === ''} onClick={() => addCover('READ')}>Read</button>
             <button type="button" onClick={() => setReview(null)}>Retake</button>
           </div>
         </form>

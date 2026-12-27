@@ -45,8 +45,18 @@ class CelebrationViewModelTest : MainDispatcherTest() {
         vm.rate(5)
         assertEquals(5, repo.getBook(id)!!.rating)
         assertEquals(5, vm.celebration.value!!.book.rating)
-        vm.dismiss()
+        vm.finish("")
         assertNull(vm.celebration.value)
+    }
+
+    @Test
+    fun whatIsRememberedGoesToTheBooksNotes() = runTest {
+        val vm = vm()
+        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READING, notes = "Lent by Ana.")) as SaveResult.Saved).id
+        repo.setStatus(id, ReadingStatus.READ)
+        vm.finish("The worms.")
+        assertNull(vm.celebration.value)
+        assertEquals("Lent by Ana.\n\nThe worms.", repo.getBook(id)!!.notes)
     }
 
     @Test

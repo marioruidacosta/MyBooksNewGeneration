@@ -69,7 +69,10 @@ class CelebrationViewModel(
         viewModelScope.launch { repo.setRating(c.book.id, rating) }
     }
 
-    fun dismiss() {
+    /** Closes the celebration; what the reader wants to [remember] of the book goes to its private notes. */
+    fun finish(remember: String) {
+        val c = _celebration.value ?: return
         _celebration.value = null
+        viewModelScope.launch { repo.addToNotes(c.book.id, remember) }
     }
 }
