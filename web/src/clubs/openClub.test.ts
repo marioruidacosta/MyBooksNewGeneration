@@ -146,6 +146,14 @@ describe('opening a club', () => {
     expect(calls.slice(2)).toEqual(['page', 'open 5 mine', 'open 6 null', 'page'])
   })
 
+  it('asks for the page again when a book was put off just now', async () => {
+    const { api, store } = setUp([club(current({ opened: false })), club()], [mine], undefined, async () => {
+      throw new CommunityError('not_available', '')
+    })
+    expect((await openClub(api, store, 1)).readings).toEqual([])
+    expect(calls.slice(2)).toEqual(['page', 'open 5 mine', 'page'])
+  })
+
   it('passes on any other failure', async () => {
     const { api, store } = setUp([club(current({ opened: false }))], [mine], undefined, async () => {
       throw new CommunityError('offline', '')

@@ -41,7 +41,8 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
   const toast = useToast()
   const [open, setOpen] = useState<Open | null>(null)
   const [acting, setActing] = useState(false)
-  const [copyProblem, setCopyProblem] = useState<{ reading: number; text: string } | null>(null)
+  /** Said until the page shows the club again. */
+  const [copyProblem, setCopyProblem] = useState<{ club: Club; reading: number; text: string } | null>(null)
   const { readings, organiser } = club
   const joined = club.members.filter((m) => m.joined)
   const close = () => setOpen(null)
@@ -78,7 +79,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
   }
   const link = (reading: Reading, run: () => Promise<void>) => {
     setCopyProblem(null)
-    void tap(run, (e) => setCopyProblem({ reading: reading.id, text: clubMessage(e, 'link') }))
+    void tap(run, (e) => setCopyProblem({ club, reading: reading.id, text: clubMessage(e, 'link') }))
   }
   /** Leaving or closing: there is no club to show after it. */
   const goAway = async (run: () => Promise<void>) => {
@@ -113,7 +114,7 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
             <ReadingCard
               key={r.id} reading={r} members={joined} me={api.me} alone={readings.length === 1} waiting={waiting}
               copyTitle={store.books().find((b) => b.id === r.copy)?.title}
-              problem={copyProblem?.reading === r.id ? copyProblem.text : null}
+              problem={copyProblem?.club === club && copyProblem.reading === r.id ? copyProblem.text : null}
               onEdit={organiser ? () => setOpen({ name: 'edit', reading: r }) : null}
               onAdd={() => link(r, () => addForClub(clubs, store, r))}
               onChooseCopy={() => setOpen({ name: 'choose-copy', reading: r })}
@@ -235,7 +236,19 @@ function View({ club, clubs, lookup, reload, onChanged, busy }: {
         />
       )}
       {open?.name === 'start' && (
-        <StartReading book={open.book} others={readings} start={(day) => finish(() => clubs.startBook(club.id, open.what, day))} onClose={close} />
+        <StartReading
+          book={open.book} others={readings} onClose={close}
+          start={async (day) => {
+            let started = 0
+            const done = await act(async () => {
+              started = await clubs.startBook(club.id, open.what, day)
+            })
+            // The server leaves a book being read as it is, and answers with its reading.
+            if (readings.some((r) => r.id === started)) return false
+            if (done) close()
+            return true
+          }}
+        />
       )}
       {open?.name === 'edit' && (
         <EditReading

@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState, type RefObject } from 'react'
 import type { Lookup } from '../add/lookup'
 import { FriendPicker } from '../community/FriendPicker'
 import type { FeedBook } from '../community/model'
@@ -8,7 +8,7 @@ import type { LibraryStore } from '../sync/store'
 import { BookPicker } from './BookPicker'
 import { Icon } from './ClubUi'
 import { MAX_CLUB_NAME, MAX_CLUB_PEOPLE, type Club, type Reading } from './model'
-import { addDays, addMonths, ALREADY_LISTED, CLUB_FULL, clubMessage, goesOnText, localDay, membersText, startedText } from './text'
+import { addDays, addMonths, ALREADY_LISTED, ALREADY_READING, CLUB_FULL, clubMessage, goesOnText, HALF_DATE, localDay, membersText, startedText } from './text'
 import { useChosen } from './useChosen'
 
 type Doing = Parameters<typeof clubMessage>[1]
@@ -69,8 +69,12 @@ export function ChooseMine({
   )
 }
 
+/** A browser gives "" also for a date with an empty day, month or year; that is not the same as no date. */
+const halfTyped = (field: RefObject<HTMLInputElement>) => field.current?.validity.badInput === true
+
 /** The day to finish by, with ways to set it without the calendar. "" is no day. */
-function FinishField({ label, day, onChange, steps }: {
+function FinishField({ field, label, day, onChange, steps }: {
+  field: RefObject<HTMLInputElement>
   label: string
   day: string
   onChange: (day: string) => void
@@ -83,7 +87,7 @@ function FinishField({ label, day, onChange, steps }: {
       <label htmlFor={id}>{label}</label>
       <div className="club-date">
         <Icon name="calendar" />
-        <input id={id} type="date" value={day} onChange={(e) => onChange(e.target.value)} />
+        <input ref={field} id={id} type="date" value={day} onChange={(e) => onChange(e.target.value)} />
         {day !== '' && <button type="button" className="club-link" onClick={() => onChange('')}>Remove</button>}
       </div>
       <div className="club-steps">
@@ -93,12 +97,19 @@ function FinishField({ label, day, onChange, steps }: {
   )
 }
 
-/** Starts reading [book], with a date if wanted, beside the [others] being read. */
+/** Starts reading [book], with a date if wanted, beside the [others] being read. [start] answers false when it is one of them. */
 export function StartReading({
   book, others, start, onClose,
-}: { book: FeedBook; others: Reading[]; start: (finish: string | null) => Promise<void>; onClose: () => void }) {
+}: { book: FeedBook; others: Reading[]; start: (finish: string | null) => Promise<boolean>; onClose: () => void }) {
   const [day, setDay] = useState('')
-  const { busy, error, send } = useSend('read')
+  const field = useRef<HTMLInputElement>(null)
+  const { busy, error, setError, send } = useSend('read')
+  const confirm = () => {
+    if (halfTyped(field)) return setError(HALF_DATE)
+    void send(async () => {
+      if (!(await start(day === '' ? null : day))) setError(ALREADY_READING)
+    })
+  }
   const today = localDay(new Date())
   const goesOn = goesOnText(others.map((r) => r.book.title))
   const steps = [['2 weeks', addDays(today, 14)], ['1 month', addMonths(today, 1)], ['2 months', addMonths(today, 2)]]
@@ -112,7 +123,7 @@ export function StartReading({
           {book.pages !== null && <p className="club-soft club-sheet-book__pages">{book.pages} pages</p>}
         </div>
       </div>
-      <FinishField label="Finish by (optional)" day={day} onChange={setDay} steps={steps.map(([label, d]) => ({ label, day: d, chosen: d === day }))} />
+      <FinishField field={field} label="Finish by (optional)" day={day} onChange={setDay} steps={steps.map(([label, d]) => ({ label, day: d, chosen: d === day }))} />
       {goesOn && (
         <div className="club-goes-on">
           <CommunityCover title={others[0].book.title} authors="" url={others[0].book.coverUrl} className="club-cover club-cover--tiny" />
@@ -122,7 +133,7 @@ export function StartReading({
       <Problem text={error} />
       <div className="dialog__actions">
         <button type="button" onClick={onClose}>Cancel</button>
-        <button type="button" className="primary" disabled={busy || (day !== '' && !validDay(day))} onClick={() => void send(() => start(day === '' ? null : day))}>
+        <button type="button" className="primary" disabled={busy || (day !== '' && !validDay(day))} onClick={confirm}>
           Start reading
         </button>
       </div>
@@ -141,7 +152,13 @@ export function EditReading({ reading, members, save, onFinish, onLater, onClose
 }) {
   const before = reading.finishBy ?? ''
   const [day, setDay] = useState(before)
-  const { busy, error, send } = useSend('open')
+  const field = useRef<HTMLInputElement>(null)
+  const { busy, error, setError, send } = useSend('open')
+  const confirm = () => {
+    if (halfTyped(field)) setError(HALF_DATE)
+    else if (day === before) onClose()
+    else void send(() => save(day === '' ? null : day))
+  }
   const { title, authors, coverUrl } = reading.book
   const today = new Date()
   const from = validDay(day) ? day : localDay(today)
@@ -155,18 +172,13 @@ export function EditReading({ reading, members, save, onFinish, onLater, onClose
         </div>
       </div>
       <FinishField
-        label="Finish by" day={day} onChange={setDay}
+        field={field} label="Finish by" day={day} onChange={setDay}
         steps={[{ label: '+ 1 week', day: addDays(from, 7) }, { label: '+ 2 weeks', day: addDays(from, 14) }, { label: '+ 1 month', day: addMonths(from, 1) }]}
       />
       <Problem text={error} />
       <div className="dialog__actions">
         <button type="button" onClick={onClose}>Cancel</button>
-        <button
-          type="button" className="primary" disabled={busy || (day !== '' && !validDay(day))}
-          onClick={() => (day === before ? onClose() : void send(() => save(day === '' ? null : day)))}
-        >
-          Save
-        </button>
+        <button type="button" className="primary" disabled={busy || (day !== '' && !validDay(day))} onClick={confirm}>Save</button>
       </div>
       <div className="club-options">
         <button type="button" disabled={busy} onClick={onFinish}>

@@ -66,7 +66,7 @@ function fakeClubs(now: { club?: Club; mine?: MyClubs }, over: Partial<ClubsApi>
     close: vi.fn(async () => {}),
     suggest: vi.fn(async () => true),
     removeSuggestion: vi.fn(async () => {}),
-    startBook: vi.fn(async () => 5),
+    startBook: vi.fn(async () => 9),
     finishBook: vi.fn(async () => {}),
     readLater: vi.fn(async () => {}),
     setFinish: vi.fn(async () => {}),
@@ -472,6 +472,26 @@ describe('the club page while reading', () => {
     expect(screen.queryByText("This club isn't available.")).not.toBeInTheDocument()
   })
 
+  it('no longer says so once the page shows the club again', async () => {
+    const now = { club: anas({ readings: [reading({ copy: null })] }) }
+    const clubs = fakeClubs(now, {
+      openBook: async (_id, copy) => {
+        if (copy !== null) throw new CommunityError('rejected', '')
+      },
+    })
+    page(clubs)
+    await loaded()
+    await click('Add to my library')
+    await screen.findByText("Your library isn't saved online yet. Try again in a moment.")
+    now.club = anas({ readings: [reading()] })
+    await click('Suggest a book')
+    await userEvent.type(within(dialog()).getByLabelText('Title, author or ISBN'), 'Sto')
+    await click(/Stoner/, dialog())
+    await waitFor(() => expect(clubs.suggest).toHaveBeenCalled())
+    expect(await screen.findByRole('button', { name: 'Change copy' })).toBeInTheDocument()
+    expect(screen.queryByText("Your library isn't saved online yet. Try again in a moment.")).not.toBeInTheDocument()
+  })
+
   it('uses another copy', async () => {
     store.create(libraryBook('w', 'Walden'))
     const clubs = fakeClubs({ club: anas({ readings: [reading()] }) })
@@ -511,6 +531,18 @@ describe('the club page while reading', () => {
     await click('Cancel', dialog())
     expect(clubs.startBook).not.toHaveBeenCalled()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('says when the book to start is already being read', async () => {
+    store.create(libraryBook('s', 'Stoner'))
+    const clubs = fakeClubs({ club: club({ readings: [reading()] }) }, { startBook: vi.fn(async () => 5) })
+    page(clubs)
+    await loaded()
+    await click('Start another book')
+    await click(/Stoner/, dialog())
+    await click('1 month', dialog())
+    await click('Start reading', dialog())
+    expect(await within(dialog()).findByText('The club is already reading this book. To change its date, use "Edit reading".')).toBeInTheDocument()
   })
 
   it('starts no sixth book', async () => {
@@ -584,6 +616,23 @@ describe('the club page while reading', () => {
     await click('Save', dialog())
     expect(clubs.setFinish).toHaveBeenLastCalledWith(5, null)
     expect(await screen.findByText('No finish date')).toBeInTheDocument()
+  })
+
+  it('does not take a date that is only half typed for no date', async () => {
+    const clubs = fakeClubs({ club: club({ readings: [reading({ finishBy: '2099-01-31' })] }) })
+    page(clubs)
+    await loaded()
+    await click('Edit reading')
+    const date = within(dialog()).getByLabelText<HTMLInputElement>('Finish by')
+    await userEvent.clear(date)
+    // What a browser answers while the day, the month or the year is empty.
+    const half = vi.spyOn(date.validity, 'badInput', 'get').mockReturnValue(true)
+    await click('Save', dialog())
+    expect(within(dialog()).getByText("The date isn't complete. Finish it, or clear all of it.")).toBeInTheDocument()
+    expect(clubs.setFinish).not.toHaveBeenCalled()
+    half.mockRestore()
+    await click('Save', dialog())
+    expect(clubs.setFinish).toHaveBeenCalledWith(5, null)
   })
 
   it('counts from today when there was no date, and saves nothing that did not change', async () => {

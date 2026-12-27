@@ -48,10 +48,13 @@ async function openReading(api: ClubsApi, books: Book[], reading: Reading): Prom
   try {
     await api.openBook(reading.id, copy)
   } catch (e) {
+    const kind = e instanceof CommunityError ? e.kind : null
+    // Put off or finished just now, or the club itself is gone: the page tells which, asked for again.
+    if (kind === 'not_available') return true
     // The server doesn't have this copy yet; it is linked the next time.
-    if (copy === null || !(e instanceof CommunityError) || e.kind !== 'rejected') throw e
+    if (copy === null || kind !== 'rejected') throw e
     if (reading.opened) return false
-    await api.openBook(reading.id, null)
+    return openReading(api, [], reading)
   }
   return true
 }

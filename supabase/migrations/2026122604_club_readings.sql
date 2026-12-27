@@ -49,8 +49,8 @@ end;
 $$;
 
 -- Puts a book being read back on the list, as the organiser's suggestion. Everyone opens it again when it starts, so
--- nobody's progress shows without them knowing. Their notes stay with the book. The limit of 50 suggestions doesn't
--- count here: it is for new ones.
+-- nobody's progress shows without them knowing. Their notes stay with the book as long as it is on the list: removing
+-- the suggestion removes them too. The limit of 50 suggestions doesn't count here: it is for new ones.
 create function read_club_book_later(p_book bigint) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
