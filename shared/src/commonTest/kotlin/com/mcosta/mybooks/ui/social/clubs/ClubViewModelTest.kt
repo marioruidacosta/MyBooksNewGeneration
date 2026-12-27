@@ -8,6 +8,8 @@ import com.mcosta.mybooks.social.FakeSocial
 import com.mcosta.mybooks.social.SocialException.Kind
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubPick
+import com.mcosta.mybooks.social.model.ClubSuggestion
+import com.mcosta.mybooks.social.model.EarlierBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.Reading
 import com.mcosta.mybooks.social.socialFailure
@@ -45,13 +47,13 @@ class ClubViewModelTest : MainDispatcherTest() {
             sync.invoke()
         }
 
-        override suspend fun books() = books
+        override suspend fun books() = books.toList()
         override suspend fun uuidOf(id: Long) = if (noUuids) null else "uuid-$id"
-        override suspend fun titleOf(uuid: String) = books.find { "uuid-${it.id}" == uuid }?.title
-        override suspend fun add(book: FeedBook): Long? {
+        override suspend fun copyOf(uuid: String) = books.find { "uuid-${it.id}" == uuid }
+        override suspend fun add(book: FeedBook, status: ReadingStatus): Long? {
             if (addFails) return null
-            clubs.calls += "add ${book.title}"
-            books += Book(id = 8, title = book.title, authors = book.authors, status = ReadingStatus.TO_READ)
+            clubs.calls += "add ${book.title} $status"
+            books += Book(id = 8, title = book.title, authors = book.authors, status = status)
             return 8
         }
 
@@ -131,9 +133,9 @@ class ClubViewModelTest : MainDispatcherTest() {
     fun namesTheCopyThatIsLinked() = runTest {
         clubs = FakeClubs(club(reading(copy = "uuid-7")), club(reading(copy = "other")))
         val vm = opened(Library(mine.copy(title = "Stoner: a novel")))
-        assertEquals("Stoner: a novel", vm.now().copyTitles[5])
+        assertEquals("Stoner: a novel", vm.now().copies[5]?.title)
         vm.load()
-        assertNull(vm.now().copyTitles[5])
+        assertNull(vm.now().copies[5])
     }
 
     @Test
@@ -221,7 +223,7 @@ class ClubViewModelTest : MainDispatcherTest() {
         val vm = opened()
         clubs.calls.clear()
         vm.addToLibrary(vm.now().club!!.readings.first())
-        assertEquals(listOf("add Stoner", "sync", "openBook 5 uuid-8"), clubs.calls.take(3))
+        assertEquals(listOf("add Stoner TO_READ", "sync", "openBook 5 uuid-8"), clubs.calls.take(3))
         assertNull(vm.now().copyProblem?.text)
     }
 
@@ -422,6 +424,127 @@ class ClubViewModelTest : MainDispatcherTest() {
         assertTrue(vm.now().left)
         // There is no page to ask for any more.
         assertEquals(listOf("leave"), clubs.calls)
+    }
+
+    // ---- votes ----
+
+    private val solaris = ClubSuggestion(6, stoner.copy(title = "Solaris"), null, likes = 3, dislikes = 1)
+    private fun voting(suggestion: ClubSuggestion = solaris) = club().copy(suggestions = listOf(suggestion))
+    private fun ClubViewModel.solaris() = now().club!!.suggestions.single()
+
+    /** At once, without asking for the page again. */
+    @Test
+    fun takesMyVoteChangesItAndTakesItBack() = runTest {
+        clubs = FakeClubs(voting())
+        val vm = opened()
+        clubs.calls.clear()
+        val gate = CompletableDeferred<Unit>()
+        clubs.on["vote"] = { gate.await() }
+        vm.vote(vm.solaris(), true)
+        assertEquals(solaris.copy(likes = 4, myVote = true), vm.solaris())
+        // One at a time, so that the last tap is the vote that counts.
+        vm.vote(vm.solaris(), false)
+        gate.complete(Unit)
+        vm.vote(vm.solaris(), false)
+        assertEquals(solaris.copy(dislikes = 2, myVote = false), vm.solaris())
+        vm.vote(vm.solaris(), null)
+        assertEquals(solaris, vm.solaris())
+        assertEquals(listOf("vote 6 true", "vote 6 false", "vote 6 null"), clubs.calls)
+    }
+
+    @Test
+    fun putsMyVoteBackWhenItCouldNotBeSent() = runTest {
+        clubs = FakeClubs(voting(solaris.copy(myVote = false)))
+        val vm = opened()
+        clubs.on["vote"] = { socialFailure(Kind.OFFLINE) }
+        vm.vote(vm.solaris(), true)
+        assertEquals(solaris.copy(myVote = false), vm.solaris())
+        assertEquals("You're offline", vm.now().message)
+        // Under an open sheet nobody would see it.
+        vm.dismissMessage()
+        vm.open(ClubSheet.Details(6))
+        vm.vote(vm.solaris(), true)
+        assertEquals("You're offline", vm.now().sheetProblem)
+        assertNull(vm.now().message)
+        clubs.on.clear()
+        vm.vote(vm.solaris(), true)
+        assertNull(vm.now().sheetProblem)
+    }
+
+    @Test
+    fun showsTheClubAsItIsWhenTheBookVotedOnIsGone() = runTest {
+        clubs = FakeClubs(voting(), club(name = "Wednesday"))
+        val vm = opened()
+        vm.open(ClubSheet.Details(6))
+        clubs.on["vote"] = { socialFailure(Kind.NOT_AVAILABLE) }
+        vm.vote(vm.solaris(), true)
+        assertEquals("Wednesday", vm.now().club?.name)
+        assertEquals("The club changed. Here is how it is now.", vm.now().message)
+        assertNull(vm.now().sheet)
+    }
+
+    /** A page asked for before my vote would show the club without it. */
+    @Test
+    fun aPageAskedForBeforeMyVoteIsAskedForAgain() = runTest {
+        clubs = FakeClubs(voting(), voting(solaris.withVote(true)))
+        val vm = opened()
+        val gate = CompletableDeferred<Unit>()
+        clubs.on["page"] = { gate.await() }
+        vm.load()
+        clubs.on.clear()
+        vm.vote(vm.solaris(), true)
+        gate.complete(Unit)
+        assertEquals(true, vm.solaris().myVote)
+        assertEquals(listOf("page", "vote 6 true", "sync", "page"), clubs.calls.takeLast(4))
+        assertFalse(vm.now().loading)
+    }
+
+    // ---- a book's details ----
+
+    @Test
+    fun addsASuggestedBookToMyLibraryAndStaysOnItsDetails() = runTest {
+        clubs = FakeClubs(voting())
+        val vm = opened()
+        assertNull(vm.now().copyOf(6))
+        vm.open(ClubSheet.Details(6))
+        vm.addBook(6, ReadingStatus.WISHLIST)
+        assertTrue("add Solaris WISHLIST" in clubs.calls)
+        assertEquals(ReadingStatus.WISHLIST, vm.now().copyOf(6)?.status)
+        assertEquals(ClubSheet.Details(6), vm.now().sheet)
+        assertFalse(vm.now().busy)
+    }
+
+    @Test
+    fun linksABookBeingReadThatIAddFromItsDetails() = runTest {
+        clubs = FakeClubs(club(reading()), club(reading()), club(reading(copy = "uuid-8")))
+        val vm = opened()
+        clubs.calls.clear()
+        vm.open(ClubSheet.Details(5))
+        vm.addBook(5, ReadingStatus.TO_READ)
+        assertEquals(listOf("add Stoner TO_READ", "sync", "page", "openBook 5 uuid-8", "page"), clubs.calls)
+        assertEquals(8, vm.now().copyOf(5)?.id)
+    }
+
+    @Test
+    fun saysInTheDetailsWhenTheBookCannotBeSaved() = runTest {
+        clubs = FakeClubs(voting())
+        val vm = opened(Library().apply { addFails = true })
+        vm.open(ClubSheet.Details(6))
+        vm.addBook(6, ReadingStatus.TO_READ)
+        assertEquals("Couldn't add the book. Try again.", vm.now().sheetProblem)
+        assertEquals(ClubSheet.Details(6), vm.now().sheet)
+    }
+
+    /** The copy the club reads my progress from may have another title; the others are found by theirs. */
+    @Test
+    fun knowsWhichOfItsBooksAreInMyLibrary() = runTest {
+        val earlier = EarlierBook(9, stoner.copy(title = "Emma"), Instant.parse("2026-11-01T00:00:00Z"))
+        clubs = FakeClubs(voting().copy(readings = listOf(reading(copy = "uuid-7")), earlier = listOf(earlier)))
+        val vm = opened(Library(mine.copy(title = "Um homem bom"), Book(id = 4, title = "Emma", authors = "John Williams", status = ReadingStatus.READ)))
+        assertEquals(7, vm.now().copyOf(5)?.id)
+        assertEquals(4, vm.now().copyOf(9)?.id)
+        assertNull(vm.now().copyOf(6))
+        assertNull(vm.now().copyOf(99))
     }
 
     // ---- changed by someone else ----

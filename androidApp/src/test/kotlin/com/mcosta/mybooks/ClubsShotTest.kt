@@ -39,6 +39,7 @@ import com.mcosta.mybooks.social.ProfileService
 import com.mcosta.mybooks.social.SafetyService
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.ActivityKind
+import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubMember
 import com.mcosta.mybooks.social.model.ClubPick
@@ -122,7 +123,16 @@ class ClubsShotTest {
 
     private val club = aClub(stoner, emma, members = people.map { ClubMember(it, true, it == me) } + ClubMember(zoe, false, false)).copy(
         name = "Tuesday readers",
-        suggestions = listOf(ClubSuggestion(7, aBook("Solaris", "Stanisław Lem"), ana), ClubSuggestion(8, aBook("Walden", "Henry David Thoreau"), me)),
+        suggestions = listOf(
+            ClubSuggestion(
+                7,
+                aBook("Solaris", "Stanisław Lem", pages = 214).copy(
+                    blurb = "Kris Kelvin arrives at a station above the planet Solaris, whose ocean is alive. It answers the crew with visitors made from their own memories.",
+                ),
+                ana, likes = 3, dislikes = 1,
+            ),
+            ClubSuggestion(8, aBook("Walden", "Henry David Thoreau"), me, likes = 1),
+        ),
         earlier = listOf("Persuasion", "The Remains of the Day", "Ubik").mapIndexed { i, title ->
             EarlierBook(20L + i, aBook(title, "Jane Austen"), Instant.parse("2026-${listOf("11", "10", "09")[i]}-15T12:00:00Z"))
         },
@@ -208,7 +218,7 @@ class ClubsShotTest {
             ) + List(40) { Book(id = 3L + it, title = "Volume ${it + 1}", authors = "Someone Else") }
             val vm = clubViewModel(TestClubs(club), TestClubLibrary(books))
             compose.setContent {
-                CompositionLocalProvider(LocalCoverStore provides covers) { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}) } }
+                CompositionLocalProvider(LocalCoverStore provides covers) { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) } }
             }
             compose.waitForIdle()
             vm.open(ClubSheet.ChooseBook)
@@ -234,19 +244,62 @@ class ClubsShotTest {
     @Test
     fun theClub() {
         val vm = clubViewModel(TestClubs(club), library)
-        everyLook("club") { ClubScreen(vm, onBack = {}, onOpenPerson = {}) }
+        everyLook("club") { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) }
+    }
+
+    /** As a member, who votes; the books are in no library but one. */
+    private val asMember = club.copy(organiser = false, suggestions = club.suggestions.map { if (it.id == 7L) it.withVote(true) else it })
+
+    @Test
+    fun theClubToAMember() {
+        val vm = clubViewModel(TestClubs(asMember), library)
+        everyLook("member") { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) }
+    }
+
+    private fun details(who: String, of: Club, books: Map<String, Long>) {
+        val vm = clubViewModel(TestClubs(of), library)
+        compose.setContent { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) } }
+        for (l in Look.entries) {
+            look = l
+            for ((name, id) in books) {
+                compose.waitForIdle()
+                vm.open(ClubSheet.Details(id))
+                compose.waitForIdle()
+                shoot("${l.name.lowercase()}-details-$who$name", compose.onNode(isDialog()))
+                vm.closeSheet()
+            }
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun theDetailsToAMember() = details("member", asMember, mapOf("" to 7L, "-reading" to 5L))
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun theDetailsToTheOrganiser() = details("organiser", club, mapOf("" to 7L))
+
+    @Test
+    @Config(qualifiers = "w360dp-h1600dp-xhdpi")
+    fun theDetailsInLargeText() {
+        RuntimeEnvironment.setFontScale(2f)
+        val vm = clubViewModel(TestClubs(asMember), library)
+        compose.setContent { MyBooksTheme(Look.entries.first()) { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) } }
+        compose.waitForIdle()
+        vm.open(ClubSheet.Details(7))
+        shoot("large-text-details", compose.onNode(isDialog()))
     }
 
     @Test
     fun theClubReadingOneBook() {
         val vm = clubViewModel(TestClubs(club.copy(readings = listOf(stoner), suggestions = emptyList(), earlier = emptyList())), library)
-        everyLook("one") { ClubScreen(vm, onBack = {}, onOpenPerson = {}) }
+        everyLook("one") { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) }
     }
 
     @Test
     fun theClubWithoutABook() {
         val vm = clubViewModel(TestClubs(aClub()))
-        everyLook("empty") { ClubScreen(vm, onBack = {}, onOpenPerson = {}) }
+        everyLook("empty") { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) }
     }
 
     @Test
@@ -254,7 +307,7 @@ class ClubsShotTest {
     fun theClubInLargeText() {
         RuntimeEnvironment.setFontScale(2f)
         val vm = clubViewModel(TestClubs(club.copy(readings = listOf(stoner.copy(copy = null, excluded = true)))))
-        compose.setContent { MyBooksTheme(Look.entries.first()) { ClubScreen(vm, onBack = {}, onOpenPerson = {}) } }
+        compose.setContent { MyBooksTheme(Look.entries.first()) { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) } }
         shoot("large-text-club")
     }
 
@@ -262,7 +315,7 @@ class ClubsShotTest {
     @Config(qualifiers = "w360dp-h780dp-xhdpi")
     fun theSheets() {
         val vm = clubViewModel(TestClubs(club), library, ana, rui, Person("eva2", "eva2", "Eva", null))
-        compose.setContent { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}) } }
+        compose.setContent { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) } }
         val book = aBook("Solaris", "Stanisław Lem", pages = 204)
         val sheets = mapOf(
             "start" to ClubSheet.Start(book, ClubPick.Suggested(7)), "edit" to ClubSheet.EditReading(stoner), "finish" to ClubSheet.Finish(stoner),

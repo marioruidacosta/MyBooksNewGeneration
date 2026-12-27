@@ -41,7 +41,18 @@ data class Reading(
     val progress: Map<String, ClubProgress>,
 )
 
-data class ClubSuggestion(val id: Long, val book: FeedBook, val by: Person?)
+/** A book to vote on: the totals, never who. The organiser and whoever suggested it don't vote. */
+data class ClubSuggestion(
+    val id: Long, val book: FeedBook, val by: Person?, val likes: Int = 0, val dislikes: Int = 0,
+    /** Whether I like it; null when I haven't voted. */
+    val myVote: Boolean? = null,
+) {
+    /** With my vote changed to [like], and the totals with it. */
+    fun withVote(like: Boolean?): ClubSuggestion {
+        fun change(which: Boolean) = (if (like == which) 1 else 0) - (if (myVote == which) 1 else 0)
+        return copy(likes = likes + change(true), dislikes = dislikes + change(false), myVote = like)
+    }
+}
 
 data class EarlierBook(val id: Long, val book: FeedBook, val endedAt: Instant)
 
@@ -56,7 +67,22 @@ data class Club(
     val readings: List<Reading> = emptyList(),
     val suggestions: List<ClubSuggestion> = emptyList(),
     val earlier: List<EarlierBook> = emptyList(),
-)
+) {
+    /** Any of its books, by its id here. */
+    fun book(id: Long): FeedBook? =
+        suggestions.find { it.id == id }?.book ?: readings.find { it.id == id }?.book ?: earlier.find { it.id == id }?.book
+}
+
+/** Something that happened in one of my clubs, not done by me. */
+data class ClubNews(
+    val kind: Kind, val club: Long, val clubName: String,
+    /** The name of who did it; null when they are gone. */
+    val person: String?, val avatarUrl: String?,
+    /** The book's id in the club; null for an invitation. */
+    val bookId: Long?, val book: CoverBook?, val at: Instant,
+) {
+    enum class Kind { INVITED, SUGGESTED, STARTED }
+}
 
 /** What the organiser starts: one of the suggestions, or another book. */
 sealed interface ClubPick {

@@ -4,6 +4,7 @@ import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubProgress
+import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.model.ProgressKind
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -159,3 +160,11 @@ fun clubMessage(e: Throwable, doing: ClubAction): String = when ((e as? SocialEx
     SocialException.Kind.REJECTED if doing == ClubAction.LINK -> NOT_SAVED_YET
     else -> socialMessage(e)
 }
+
+fun suggestedText(by: Person, me: String?): String = "Suggested by ${if (by.id == me) "you" else by.displayName}"
+
+/** The day is only shown: a day that passed says nothing about the reading. */
+fun clubReadsText(finishBy: LocalDate?, today: LocalDate): String =
+    if (finishBy == null || finishBy < today) "The club is reading it" else "The club is reading it until ${shortDate(finishBy, today)}"
+
+fun togetherText(endedAt: Instant): String = "Read together in ${monthText(endedAt)}"

@@ -2,11 +2,13 @@ package com.mcosta.mybooks
 
 import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.ClubsService
 import com.mcosta.mybooks.social.FriendsService
 import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubMember
+import com.mcosta.mybooks.social.model.ClubNews
 import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.ClubProgress
 import com.mcosta.mybooks.social.model.FeedBook
@@ -46,6 +48,8 @@ class TestClubs(var club: Club = aClub(), var mine: MyClubs = MyClubs()) : Clubs
     override suspend fun close(id: Long) = note("close")
     override suspend fun suggest(id: Long, book: FeedBook): Boolean = suggested.also { sent = book; note("suggest", book.title) }
     override suspend fun removeSuggestion(bookId: Long) = note("removeSuggestion", bookId)
+    override suspend fun vote(bookId: Long, like: Boolean?) = note("vote", bookId, like)
+    override suspend fun news(since: Instant): List<ClubNews> = emptyList()
     override suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long = 9L.also {
         sent = (what as? ClubPick.Other)?.book
         note("startBook", if (what is ClubPick.Other) what.book.title else (what as ClubPick.Suggested).id, finish)
@@ -78,15 +82,17 @@ fun reading(
 fun emma(copy: String? = "mine", progress: Map<String, ClubProgress> = emptyMap()) = reading("Emma", 6, copy = copy, progress = progress)
 
 /** My library, all saved on the server. */
-class TestClubLibrary(private val books: List<Book>) : ClubLibrary {
+class TestClubLibrary(private var books: List<Book>) : ClubLibrary {
     /** Books with these [titles], numbered from 1. */
     constructor(vararg titles: String) : this(titles.mapIndexed { i, title -> Book(id = i + 1L, title = title, authors = "Someone") })
 
     override suspend fun sync() = Unit
     override suspend fun books(): List<Book> = books
     override suspend fun uuidOf(id: Long): String = "uuid$id"
-    override suspend fun titleOf(uuid: String): String? = books.find { "uuid${it.id}" == uuid }?.title
-    override suspend fun add(book: FeedBook): Long = 77
+    override suspend fun copyOf(uuid: String): Book? = books.find { "uuid${it.id}" == uuid }
+    override suspend fun add(book: FeedBook, status: ReadingStatus): Long = 77L.also {
+        books += Book(id = it, title = book.title, authors = book.authors, status = status)
+    }
 
     /** The shared copies of my cover photos, by the book's id; a book marked "Don't share this book" has none. */
     var coverCopies: Map<Long, String> = emptyMap()

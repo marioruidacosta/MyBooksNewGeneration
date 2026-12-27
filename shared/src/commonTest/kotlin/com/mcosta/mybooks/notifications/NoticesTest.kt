@@ -6,7 +6,9 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.social.model.ActivityKind
 import com.mcosta.mybooks.social.model.BookSuggestion
+import com.mcosta.mybooks.social.model.ClubNews
 import com.mcosta.mybooks.social.model.CommunityNews
+import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.Person
@@ -47,6 +49,54 @@ class NoticesTest {
         assertTrue(n.phone)
         // A year with no books read: nothing to review.
         assertTrue(notices(inputs(), empty, at("2026-12-28T08:00"), zone).isEmpty())
+    }
+
+    @Test
+    fun whatHappensInMyClubs() {
+        val invited = ClubNews(ClubNews.Kind.INVITED, 3, "Tuesday readers", "Rui", null, null, null, at("2026-12-04T10:00"))
+        val solaris = CoverBook("Solaris", "Stanisław Lem", "https://c/s.jpg")
+        val suggested = invited.copy(kind = ClubNews.Kind.SUGGESTED, bookId = 6, book = solaris, at = at("2026-12-03T10:00"))
+        val news = listOf(
+            suggested.copy(kind = ClubNews.Kind.STARTED, bookId = 5, book = solaris.copy(title = "Emma"), at = at("2026-12-02T10:00")), suggested, invited,
+            invited.copy(club = 4, person = null, at = at("2026-12-01T10:00")),
+        )
+        val all = notices(inputs().copy(clubNews = news), empty, at("2026-12-06T10:00"), zone)
+        fun ms(text: String) = at(text).toEpochMilliseconds()
+        assertEquals(
+            listOf(
+                Triple("club-invite:3:${ms("2026-12-04T10:00")}", NoticeKind.CLUB_INVITE, "Rui invited you to Tuesday readers"),
+                Triple("club-suggested:6", NoticeKind.CLUB_SUGGESTED, "Rui suggested \"Solaris\" in Tuesday readers"),
+                Triple("club-started:5:${ms("2026-12-02T10:00")}", NoticeKind.CLUB_STARTED, "Tuesday readers started \"Emma\""),
+                Triple("club-invite:4:${ms("2026-12-01T10:00")}", NoticeKind.CLUB_INVITE, "You're invited to Tuesday readers"),
+            ),
+            all.map { Triple(it.id, it.kind, it.text) },
+        )
+        assertEquals(listOf(NoticeTarget.Clubs, NoticeTarget.Club(3), NoticeTarget.Club(3), NoticeTarget.Clubs), all.map { it.target })
+        assertTrue(all.all { it.phone })
+        // A reading that starts is the club's news, not a person's.
+        assertEquals(listOf("Rui", "Rui", null, null), all.map { it.who?.name })
+        assertEquals(listOf(null, "Solaris", "Emma", null), all.map { it.book?.title })
+        assertEquals("https://c/s.jpg", all[1].book?.cover)
+        fun parts(n: Notice) = noticeParts(n.text, n.who, n.book, n.club)
+        assertEquals(
+            listOf(listOf("Rui", "Tuesday readers"), listOf("Rui", "Solaris", "Tuesday readers"), listOf("Tuesday readers", "Emma"), listOf("Tuesday readers")),
+            all.map { n -> parts(n).filter { it.strong }.map { it.text } },
+        )
+        assertEquals(
+            listOf("Rui invited you to Tuesday readers", "Rui suggested Solaris in Tuesday readers", "Tuesday readers started Emma", "You're invited to Tuesday readers"),
+            all.map { n -> parts(n).joinToString("") { it.text } },
+        )
+        // On the phone the club's name stands above the text.
+        assertEquals(
+            listOf("Rui invited you to this book club", "Rui suggested Solaris", "The club started Emma", "You're invited to this book club").map { "Tuesday readers" to it },
+            all.map { it.phoneWords() },
+        )
+    }
+
+    @Test
+    fun onThePhoneOtherNoticesStandUnderTheAppsName() {
+        val request = notices(inputs(requests = listOf(ana)), empty, at("2026-12-06T10:00"), zone).single()
+        assertEquals("Libravio" to "Ana wants to be friends", request.phoneWords())
     }
 
     @Test

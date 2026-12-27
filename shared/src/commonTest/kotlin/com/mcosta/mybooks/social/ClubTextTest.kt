@@ -4,6 +4,7 @@ import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubMember
 import com.mcosta.mybooks.social.model.ClubProgress
+import com.mcosta.mybooks.social.model.ClubSuggestion
 import com.mcosta.mybooks.social.model.EarlierBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.Person
@@ -81,6 +82,28 @@ class ClubTextTest {
         assertEquals("Started 20 December 2025", startedText(Instant.parse("2025-12-20T10:00:00Z"), today, TimeZone.UTC))
         assertEquals("Nov 2026", monthText(Instant.parse("2026-11-30T23:00:00Z"), TimeZone.UTC))
         assertEquals("Dec 2026", monthText(Instant.parse("2026-11-30T23:00:00Z"), auckland))
+    }
+
+    @Test
+    fun saysWhatABookIsToTheClub() {
+        val today = LocalDate(2026, 12, 27)
+        assertEquals("The club is reading it until 31 January", clubReadsText(LocalDate(2027, 1, 31), today))
+        assertEquals("The club is reading it until 27 December", clubReadsText(today, today))
+        // The day is only shown: nothing happens when it passes.
+        assertEquals("The club is reading it", clubReadsText(LocalDate(2026, 12, 26), today))
+        assertEquals("The club is reading it", clubReadsText(null, today))
+        assertEquals("Read together in Nov 2026", togetherText(Instant.parse("2026-11-15T12:00:00Z")))
+        assertEquals("Suggested by Ana", suggestedText(member("ana").person, "me"))
+        assertEquals("Suggested by you", suggestedText(member("me").person, "me"))
+    }
+
+    @Test
+    fun countsMyVoteWithTheOthers() {
+        val s = ClubSuggestion(1, FeedBook("", null, "Stoner", "", null), null, likes = 3, dislikes = 1)
+        assertEquals(s.copy(likes = 4, myVote = true), s.withVote(true))
+        assertEquals(s.copy(likes = 2, dislikes = 2, myVote = false), s.copy(myVote = true).withVote(false))
+        assertEquals(s.copy(dislikes = 0), s.copy(myVote = false).withVote(null))
+        assertEquals(s.copy(myVote = true), s.copy(myVote = true).withVote(true))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.notifications
 
+import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.social.model.ActivityKind
 import com.mcosta.mybooks.data.authors.LibraryIndex
 import com.mcosta.mybooks.data.releases.NOT_STATED
@@ -11,6 +12,7 @@ import com.mcosta.mybooks.domain.authorKey
 import com.mcosta.mybooks.domain.publisherMatchKey
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.model.BookSuggestion
+import com.mcosta.mybooks.social.model.ClubNews
 import com.mcosta.mybooks.social.model.CommunityNews
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.Person
@@ -20,7 +22,10 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
-enum class NoticeKind { YEAR_REVIEW, SUGGESTION, FRIEND_REQUEST, REQUEST_ACCEPTED, LIKE, FRIENDS_ACTIVITY, STALLED, LENT, FAVOURITE_AUTHOR, FAVOURITE_PUBLISHER, EDITION }
+enum class NoticeKind {
+    YEAR_REVIEW, SUGGESTION, FRIEND_REQUEST, REQUEST_ACCEPTED, LIKE, FRIENDS_ACTIVITY, STALLED, LENT, FAVOURITE_AUTHOR, FAVOURITE_PUBLISHER, EDITION,
+    CLUB_INVITE, CLUB_SUGGESTED, CLUB_STARTED,
+}
 
 /** Where tapping a notice goes. */
 sealed interface NoticeTarget {
@@ -37,6 +42,9 @@ sealed interface NoticeTarget {
     data class Releases(val month: String) : NoticeTarget
     /** One book of New in Portugal, on its own page. */
     data class Release(val month: String, val id: String) : NoticeTarget
+    /** The Book clubs page, where an invitation is answered. */
+    data object Clubs : NoticeTarget
+    data class Club(val id: Long) : NoticeTarget
 }
 
 /** Who a notice is about (their avatar on the row). */
@@ -49,19 +57,27 @@ data class NoticeBook(val title: String, val authors: String, val cover: String?
 data class Notice(
     val id: String, val kind: NoticeKind, val text: String, val at: Instant, val target: NoticeTarget, val phone: Boolean,
     val who: NoticePerson? = null, val book: NoticeBook? = null,
+    /** The name of the book club it is about. */
+    val club: String? = null,
 )
 
-/** A piece of a row's text; the person's name and the book's title are [strong]. */
+/** A piece of a row's text; the names of the person and the club, and the book's title, are [strong]. */
 data class NoticePart(val text: String, val strong: Boolean)
 
-/** [text] in pieces: [who]'s name (leading) and [book]'s title (in quotes, shown without) bold. As the webapp's. */
-fun noticeParts(text: String, who: NoticePerson?, book: NoticeBook?): List<NoticePart> {
+/**
+ * [text] in pieces: the name it starts with ([who]'s, else the [club]'s), [book]'s title (in quotes, shown without) and
+ * the [club]'s name at the end bold. As the webapp's.
+ */
+fun noticeParts(text: String, who: NoticePerson?, book: NoticeBook?, club: String? = null): List<NoticePart> {
     val out = mutableListOf<NoticePart>()
     var rest = text
-    if (who != null && rest.startsWith(who.name)) {
-        out += NoticePart(who.name, true)
-        rest = rest.removePrefix(who.name)
+    val first = who?.name ?: club
+    if (first != null && rest.startsWith(first)) {
+        out += NoticePart(first, true)
+        rest = rest.removePrefix(first)
     }
+    val last = club?.takeIf { rest.endsWith(it) }
+    if (last != null) rest = rest.removeSuffix(last)
     val quoted = book?.let { "\"${it.title}\"" }
     val at = quoted?.let { rest.indexOf(it) } ?: -1
     if (book != null && quoted != null && at >= 0) {
@@ -70,7 +86,20 @@ fun noticeParts(text: String, who: NoticePerson?, book: NoticeBook?): List<Notic
         rest = rest.drop(at + quoted.length)
     }
     if (rest.isNotEmpty()) out += NoticePart(rest, false)
+    if (last != null) out += NoticePart(last, true)
     return out
+}
+
+/** The title and text of the phone's notification: a club's stands under the club's name, every other under the app's. */
+fun Notice.phoneWords(): Pair<String, String> {
+    val who = who?.name
+    val book = book?.title
+    return when (kind) {
+        NoticeKind.CLUB_INVITE -> club.orEmpty() to if (who != null) "$who invited you to this book club" else "You're invited to this book club"
+        NoticeKind.CLUB_SUGGESTED -> club.orEmpty() to "$who suggested $book"
+        NoticeKind.CLUB_STARTED -> club.orEmpty() to "The club started $book"
+        else -> APP_NAME to text
+    }
 }
 
 /** When, in words: "Just now", "5 minutes ago", "3 hours ago", "Yesterday", "4 days ago". As the webapp's. */
@@ -108,6 +137,7 @@ data class NoticeInputs(
     val favouritePublishers: List<String> = emptyList(),
     /** After how many days a lent book is asked about; null: never. */
     val lentDays: Int? = null,
+    val clubNews: List<ClubNews> = emptyList(),
 )
 
 /** A reading book's progress as last seen ("120", "40%", or "-" without either) and since when it has been so. */
@@ -183,6 +213,27 @@ fun shown(all: List<Notice>, now: Instant): List<Notice> = all.filter { now - it
 private fun isNewEdition(listed: ReleaseBook, copies: List<Book>): Boolean = copies.isNotEmpty() &&
     (copies.any { it.isbn != null } || copies.all { copy -> listed.year != null && copy.publishedYear != null && listed.year > copy.publishedYear })
 
+/** What others did in my book clubs. */
+fun clubNotices(news: List<ClubNews>): List<Notice> = news.mapNotNull { n ->
+    val who = n.person?.let { NoticePerson(it, n.avatarUrl) }
+    val book = n.book?.let { noticeBook(it.title, it.authors, it.coverUrl) }
+    when (n.kind) {
+        ClubNews.Kind.INVITED -> Notice(
+            "club-invite:${n.club}:${n.at.toEpochMilliseconds()}", NoticeKind.CLUB_INVITE,
+            if (who != null) "${who.name} invited you to ${n.clubName}" else "You're invited to ${n.clubName}", n.at, NoticeTarget.Clubs, true, who, club = n.clubName,
+        )
+        ClubNews.Kind.SUGGESTED -> if (who == null || book == null) null else Notice(
+            "club-suggested:${n.bookId}", NoticeKind.CLUB_SUGGESTED,
+            "${who.name} suggested \"${book.title}\" in ${n.clubName}", n.at, NoticeTarget.Club(n.club), true, who, book, n.clubName,
+        )
+        // Put off and started again, a book is news again.
+        ClubNews.Kind.STARTED -> if (book == null) null else Notice(
+            "club-started:${n.bookId}:${n.at.toEpochMilliseconds()}", NoticeKind.CLUB_STARTED,
+            "${n.clubName} started \"${book.title}\"", n.at, NoticeTarget.Club(n.club), true, null, book, n.clubName,
+        )
+    }
+}
+
 /** Every notice the inputs make, however old, in no order. */
 fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: TimeZone): List<Notice> {
     val out = mutableListOf<Notice>()
@@ -217,6 +268,8 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
                 n.person.asNoticePerson(), n.title?.let { likedBook(it, inputs.library) })
         }
     }
+
+    out += clubNotices(inputs.clubNews)
 
     inputs.friendsFeed.filter { it.actor.id != inputs.me }.sortedByDescending { it.createdAt }
         .groupBy { it.createdAt.toLocalDateTime(zone).date }

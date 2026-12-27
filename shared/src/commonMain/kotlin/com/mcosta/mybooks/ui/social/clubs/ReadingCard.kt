@@ -68,12 +68,12 @@ private class Reader(val person: Person, val name: String, val mine: Boolean, va
  * One book the club is reading: its date, my copy, and where everyone is. [members] are those who joined, [me] is my id
  * and [copyTitle] the title of my linked copy, when this device has it. [alone]: it is the only book being read, so
  * everyone's list starts open. [problem] is why linking my copy failed. [onEdit] is null for a member who isn't the
- * organiser.
+ * organiser. [onOpen] shows the book's details.
  */
 @Composable
 internal fun ReadingCard(
     reading: Reading, members: List<ClubMember>, me: String?, copyTitle: String?, alone: Boolean, enabled: Boolean, problem: String?,
-    onEdit: (() -> Unit)?, onAdd: () -> Unit, onChooseCopy: () -> Unit, onShow: (Boolean) -> Unit, modifier: Modifier = Modifier,
+    onOpen: () -> Unit, onEdit: (() -> Unit)?, onAdd: () -> Unit, onChooseCopy: () -> Unit, onShow: (Boolean) -> Unit, modifier: Modifier = Modifier,
 ) = ClubCard(modifier) {
     var asked by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val open = asked ?: alone
@@ -83,11 +83,11 @@ internal fun ReadingCard(
         Reader(member.person, if (mine) "You" else member.person.displayName, mine, reading.progress[member.person.id] ?: ClubProgress(ProgressKind.UNOPENED))
     }.sortedByDescending { it.mine }
     Column {
-        Column(Modifier.padding(16.dp, 16.dp, 16.dp, 0.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                ClubCover(reading.book, 116.dp)
-                About(reading, copyText(title, copyTitle), enabled, onChooseCopy)
-            }
+        Row(Modifier.clickable(onClickLabel = "Show details", role = Role.Button, onClick = onOpen).padding(16.dp), Arrangement.spacedBy(16.dp)) {
+            ClubCover(reading.book, 116.dp)
+            About(reading, copyText(title, copyTitle), enabled, onChooseCopy)
+        }
+        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             if (reading.copy == null) {
                 ClubNote {
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

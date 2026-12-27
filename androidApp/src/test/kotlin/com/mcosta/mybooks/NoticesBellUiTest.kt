@@ -29,11 +29,14 @@ import com.mcosta.mybooks.notifications.NoticeCenter
 import com.mcosta.mybooks.notifications.NoticeInputs
 import com.mcosta.mybooks.notifications.NoticeStore
 import com.mcosta.mybooks.notifications.NoticeTarget
+import com.mcosta.mybooks.social.model.ClubNews
+import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.ui.notifications.NoticesBell
 import com.mcosta.mybooks.ui.notifications.NoticesScreen
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
+import java.time.Duration
 import kotlin.time.Instant
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
@@ -78,6 +81,47 @@ class NoticesBellUiTest {
         compose.waitForIdle()
         assertEquals(2, opened)
         assertEquals(1, asked)                                      // the first opening asks to notify
+    }
+
+    /** While the app is on screen; [the page][NoticesScreen] too. */
+    @Test
+    fun theBellLooksAgainEveryFiveMinutes() {
+        var asked = 0
+        val vm = NoticesViewModel(NoticeCenter(
+            source = { asked++; NoticeInputs(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "me", emptyMap(), emptyList()) },
+            store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
+        ))
+        compose.mainClock.autoAdvance = false
+        compose.setContent { MyBooksTheme { NoticesBell(vm, onOpenList = {}) } }
+        fun pass(minutes: Long) {
+            compose.mainClock.advanceTimeBy(minutes * 60_000)
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(minutes))
+        }
+        pass(1)
+        assertEquals(1, asked)
+        pass(5)
+        assertEquals(2, asked)
+        pass(5)
+        assertEquals(3, asked)
+    }
+
+    @Test
+    fun aClubsNoticeOpensTheClub() {
+        val at = Instant.parse("2026-12-08T10:00:00Z")
+        val news = listOf(
+            ClubNews(ClubNews.Kind.STARTED, 3, "Tuesday readers", "Rui", null, 5, CoverBook("Emma", "Jane Austen", null), at),
+            ClubNews(ClubNews.Kind.INVITED, 4, "Crime on Fridays", "Ana", null, null, null, at),
+        )
+        val vm = NoticesViewModel(NoticeCenter(
+            source = { NoticeInputs(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "me", emptyMap(), emptyList(), clubNews = news) },
+            store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
+        ))
+        val opened = mutableListOf<NoticeTarget>()
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = { opened += it }, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}, now = { now }) } }
+        compose.onNodeWithText("Tuesday readers started Emma").performClick()
+        compose.onNodeWithText("Ana invited you to Crime on Fridays").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("club/3", "clubs"), opened.map { noticeRoute(it) })
     }
 
     @Test

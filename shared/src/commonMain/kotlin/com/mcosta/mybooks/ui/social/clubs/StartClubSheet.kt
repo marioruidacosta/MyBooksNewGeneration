@@ -36,12 +36,15 @@ import com.mcosta.mybooks.ui.social.toggled
 internal val chosenSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
 /**
- * A sheet from the bottom, open to its full height at once, with [title] at the top. What is taller than the screen
- * scrolls, unless it [scrolls] by itself.
+ * A sheet from the bottom, open to its full height at once, with [title] at the top, or another [head]. What is taller than
+ * the screen scrolls, unless it [scrolls] by itself.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ClubBottomSheet(title: String, onDismiss: () -> Unit, scrolls: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun ClubBottomSheet(
+    title: String, onDismiss: () -> Unit, scrolls: Boolean = false, head: @Composable () -> Unit = { ClubHeading(title, style = ClubType.sheet) },
+    content: @Composable ColumnScope.() -> Unit,
+) {
     ModalBottomSheet(
         onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.background,
@@ -51,7 +54,7 @@ internal fun ClubBottomSheet(title: String, onDismiss: () -> Unit, scrolls: Bool
             whole.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            ClubHeading(title, style = ClubType.sheet)
+            head()
             content()
         }
     }

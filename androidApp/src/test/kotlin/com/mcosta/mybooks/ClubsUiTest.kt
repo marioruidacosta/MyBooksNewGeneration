@@ -9,11 +9,13 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -83,6 +85,7 @@ class ClubsUiTest {
     val compose = createComposeRule()
 
     private val opened = mutableListOf<Long>()
+    private val openedBooks = mutableListOf<Long>()
     private var left = 0
 
     private fun clubsPage(clubs: TestClubs, vararg people: Person) {
@@ -99,7 +102,7 @@ class ClubsUiTest {
         val vm = clubViewModel(clubs, library, *people)
         val covers = CoverStore(FileSystem.SYSTEM, ApplicationProvider.getApplicationContext<Application>().filesDir.toOkioPath() / "covers")
         compose.setContent {
-            CompositionLocalProvider(LocalCoverStore provides covers) { MyBooksTheme { ClubScreen(vm, onBack = { left++ }, onOpenPerson = {}) } }
+            CompositionLocalProvider(LocalCoverStore provides covers) { MyBooksTheme { ClubScreen(vm, onBack = { left++ }, onOpenPerson = {}, onOpenBook = { openedBooks += it }) } }
         }
         compose.waitForIdle()
     }
@@ -110,6 +113,9 @@ class ClubsUiTest {
     /** A button of the open dialog or sheet. */
     private fun answer(text: String) =
         compose.onNode(hasText(text) and hasClickAction() and (hasAnyAncestor(isDialog()) or hasAnyAncestor(isPopup())))
+
+    /** Says [text] in the open sheet. */
+    private fun inSheet(text: String) = compose.onNode(hasText(text) and hasAnyAncestor(isDialog()))
 
     /** Takes [item] from the menu called [menu]. */
     private fun choose(menu: String, item: String) {
@@ -228,13 +234,20 @@ class ClubsUiTest {
 
     @Test
     fun theOrganiserMayStartOrRemoveEverySuggestion() {
-        page(TestClubs(aClub().copy(suggestions = suggestions)))
+        val clubs = TestClubs(aClub().copy(suggestions = suggestions))
+        page(clubs)
         text("Suggested books").assertExists()
         text("Suggested by Rui").assertExists()
         text("Suggested by you").assertExists()
         compose.onAllNodesWithText("Suggested by", substring = true).assertCountEquals(2)
         compose.onAllNodesWithContentDescription("Start reading", substring = true).assertCountEquals(3)
-        for (title in listOf("Emma", "Solaris", "Walden")) named("Remove $title").assertExists()
+        // Removing is in the book's details, away from the votes and the start.
+        compose.onAllNodesWithText("Remove suggestion").assertCountEquals(0)
+        text("Emma").performClick()
+        answer("Remove suggestion").performClick()
+        compose.waitForIdle()
+        assertEquals("removeSuggestion 6", clubs.calls.last())
+        noDialog()
     }
 
     @Test
@@ -243,10 +256,14 @@ class ClubsUiTest {
         page(clubs)
         text("Suggest a book. Ana chooses when to start.").assertExists()
         compose.onAllNodes(hasText("Start", substring = true) and hasClickAction()).assertCountEquals(0)
-        compose.onAllNodesWithContentDescription("Remove", substring = true).assertCountEquals(1)
         compose.onAllNodesWithText("Invite friends").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("Options for", substring = true).assertCountEquals(0)
-        named("Remove Solaris").performClick()
+        text("Emma").performClick()
+        compose.onAllNodesWithText("Remove suggestion").assertCountEquals(0)
+        named("Close").performClick()
+        text("Solaris").performClick()
+        answer("Remove suggestion").performClick()
+        compose.waitForIdle()
         assertEquals("removeSuggestion 7", clubs.calls.last())
         named("Club options").performClick()
         text("Leave club").assertExists()
@@ -384,6 +401,99 @@ class ClubsUiTest {
         text("It's already on the list").assertExists()
     }
 
+    // ---- votes and details ----
+
+    private val solaris = ClubSuggestion(6, aBook("Solaris", pages = 300).copy(blurb = "A living ocean."), rui, likes = 3, dislikes = 1)
+    private fun suggested(vararg suggestions: ClubSuggestion, organiser: Boolean = false) =
+        TestClubs(aClub(organiser = organiser).copy(suggestions = suggestions.toList()))
+
+    @Test
+    fun takesMyVoteChangesItAndTakesItBack() {
+        val clubs = suggested(solaris)
+        page(clubs)
+        named("Like Solaris: 3").assertIsNotSelected().performClick()
+        named("Like Solaris: 4").assertIsSelected()
+        named("Don't like Solaris: 1").assertIsNotSelected().performClick()
+        named("Like Solaris: 3").assertIsNotSelected()
+        named("Don't like Solaris: 2").assertIsSelected().performClick()
+        named("Don't like Solaris: 1").assertIsNotSelected()
+        assertEquals(listOf("vote 6 true", "vote 6 false", "vote 6 null"), clubs.calls)
+    }
+
+    @Test
+    fun showsOnlyTheTotalsOnMyOwnSuggestionAndToTheOrganiser() {
+        page(suggested(solaris.copy(by = me)))
+        text("Like 3").assertExists()
+        text("Don't like 1").assertExists()
+        compose.onAllNodesWithContentDescription("ike Solaris", substring = true).assertCountEquals(0)
+        text("Solaris").performClick()
+        inSheet("What members think").assertExists()
+        answer("Remove suggestion").assertExists()
+        compose.onAllNodes(hasText("Start reading")).assertCountEquals(0)
+    }
+
+    @Test
+    fun theOrganiserStartsFromTheDetails() {
+        val clubs = suggested(solaris, organiser = true)
+        page(clubs)
+        text("Like 3").assertExists()
+        compose.onAllNodesWithContentDescription("ike Solaris", substring = true).assertCountEquals(0)
+        text("Solaris").performClick()
+        inSheet("What members think").assertExists()
+        answer("Start reading").performClick()
+        named("Finish by (optional): Choose a date").assertExists()
+        answer("Start reading").performClick()
+        compose.waitForIdle()
+        assertEquals("startBook 6 null", clubs.calls.last())
+    }
+
+    @Test
+    fun showsASuggestedBookToVoteOnAndToAddToMyLibrary() {
+        val clubs = suggested(solaris)
+        page(clubs)
+        text("Solaris").performClick()
+        for (what in listOf("Solaris", "300 pages", "Suggested by Rui", "A living ocean.", "Should the club read it?")) inSheet(what).assertExists()
+        compose.onNode(hasContentDescription("Like Solaris: 3") and hasAnyAncestor(isDialog())).performClick()
+        compose.onNode(hasContentDescription("Like Solaris: 4") and hasAnyAncestor(isDialog())).assertIsSelected()
+        answer("To buy").performClick()
+        compose.waitForIdle()
+        inSheet("In your library · To buy").assertExists()
+        compose.onAllNodesWithText("Add to my library").assertCountEquals(0)
+        answer("Open").performClick()
+        assertEquals(listOf(77L), openedBooks)
+    }
+
+    @Test
+    fun showsABookBeingReadWhichHasNoVoteAndLinksTheCopyIAdd() {
+        val clubs = TestClubs(aClub(reading(finishBy = LocalDate(2099, 1, 31), copy = null), organiser = false))
+        page(clubs)
+        text("Stoner").performClick()
+        inSheet("The club is reading it until 31 January 2099").assertExists()
+        for (theirs in listOf("Should the club read it?", "What members think", "Remove suggestion")) compose.onAllNodesWithText(theirs).assertCountEquals(0)
+        answer("To read").performClick()
+        compose.waitForIdle()
+        assertTrue("${clubs.calls}", "openBook 5 uuid77" in clubs.calls)
+        inSheet("In your library · To read").assertExists()
+    }
+
+    @Test
+    fun saysALinkedCopyIsInMyLibraryWhateverItsTitle() {
+        val copy = Book(id = 1, title = "Um homem bom", authors = "Another", status = ReadingStatus.READ)
+        page(TestClubs(aClub(reading(copy = "uuid1"))), TestClubLibrary(listOf(copy)))
+        text("Stoner").performClick()
+        inSheet("In your library · Read").assertExists()
+    }
+
+    @Test
+    fun saysInTheDetailsThatFiveBooksAreTheMost() {
+        val five = listOf("A", "B", "C", "D", "E").mapIndexed { i, title -> reading(title, 10L + i) }
+        page(TestClubs(aClub(*five.toTypedArray()).copy(suggestions = listOf(solaris))))
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Solaris"))
+        text("Solaris").performClick()
+        answer("Start reading").assertIsNotEnabled()
+        inSheet(FIVE_BOOKS).assertExists()
+    }
+
     // ---- a club reading ----
 
     /** Android may end the app behind an open sheet; what was chosen there is not for the next book. */
@@ -393,7 +503,7 @@ class ClubsUiTest {
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             val vm = remember { clubViewModel(clubs) }
-            MyBooksTheme { ClubScreen(vm, onBack = {}, onOpenPerson = {}) }
+            MyBooksTheme { ClubScreen(vm, onBack = {}, onOpenPerson = {}, onOpenBook = {}) }
         }
         named("Edit reading, Stoner").performClick()
         answer("+ 1 week").performClick()
@@ -584,8 +694,13 @@ class ClubsUiTest {
     fun showsWhatWasReadTogether() {
         page(TestClubs(aClub(reading()).copy(earlier = listOf(EarlierBook(2, aBook("Persuasion"), Instant.parse("2026-11-15T12:00:00Z"))))))
         text("Read together").assertExists()
-        named("Cover of Persuasion").assertExists()
         text("Nov 2026").assertExists()
+        named("Persuasion").performClick()
+        inSheet("Read together in Nov 2026").assertExists()
+        for (theirs in listOf("Start reading", "What members think")) compose.onAllNodesWithText(theirs).assertCountEquals(0)
+        named("Close").performClick()
+        compose.waitForIdle()
+        noDialog()
     }
 
     @Test
@@ -713,11 +828,16 @@ class ClubsUiTest {
         val clubs = TestClubs(aClub().copy(suggestions = suggestions))
         page(clubs)
         clubs.fails["removeSuggestion"] = Kind.NOT_AVAILABLE
-        named("Remove Emma").performClick()
+        fun removeEmma() {
+            text("Emma").performClick()
+            answer("Remove suggestion").performClick()
+            compose.waitForIdle()
+        }
+        removeEmma()
         text(CLUB_CHANGED).assertExists()
         text("Tuesday").assertExists()
         clubs.fails["page"] = Kind.NOT_AVAILABLE
-        named("Remove Emma").performClick()
+        removeEmma()
         text(CLUB_GONE).assertExists()
         compose.onAllNodesWithText("Tuesday").assertCountEquals(0)
     }

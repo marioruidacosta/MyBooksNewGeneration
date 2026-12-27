@@ -21,6 +21,7 @@ class BottomTabsTest {
     fun theCommunityRouteOpensOnlyWhereTheCommunityExists() {
         kotlin.test.assertFalse(canOpenRoute(Routes.ACTIVITY, community = false))
         kotlin.test.assertTrue(canOpenRoute(Routes.ACTIVITY, community = true))
+        for (club in listOf(Routes.CLUBS, Routes.club(3))) kotlin.test.assertFalse(canOpenRoute(club, community = false))
         kotlin.test.assertTrue(canOpenRoute(Routes.RELEASES, community = false))
     }
 

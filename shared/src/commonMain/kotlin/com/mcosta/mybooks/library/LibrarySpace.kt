@@ -29,6 +29,7 @@ import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import com.mcosta.mybooks.data.suggestions.SubjectSearch
 import com.mcosta.mybooks.data.suggestions.SuggestionEngine
+import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingSummary
 import com.mcosta.mybooks.domain.readingSummary
 import com.mcosta.mybooks.physical.BookcaseStore
@@ -174,8 +175,8 @@ class LibrarySpace(
     /** The id the server knows a book by; null when there is no such book. */
     suspend fun bookUuid(id: Long): String? = database.bookDao().getById(id)?.uuid
 
-    /** The title of the book the server knows by [uuid]; null when it isn't here. */
-    suspend fun bookTitle(uuid: String): String? = database.bookDao().getByUuid(uuid)?.title
+    /** The book the server knows by [uuid]; null when it isn't here. */
+    suspend fun bookByUuid(uuid: String): Book? = database.bookDao().getByUuid(uuid)?.let { repository.getBook(it.id) }
 
     /** Books marked "Not interested" in suggestions. */
     val hiddenSuggestions = HiddenSuggestions(libraryPrefs, prefChanged, prefScope)

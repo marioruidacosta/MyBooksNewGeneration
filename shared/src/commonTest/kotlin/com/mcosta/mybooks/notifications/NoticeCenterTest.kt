@@ -5,10 +5,17 @@ import com.mcosta.mybooks.data.releases.ReleasesClient
 import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.social.FakeClubs
+import com.mcosta.mybooks.social.FakeSocial
+import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.model.ActivityKind
+import com.mcosta.mybooks.social.model.Club
+import com.mcosta.mybooks.social.model.ClubNews
+import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.Person
+import com.mcosta.mybooks.social.socialFailure
 import com.mcosta.mybooks.testing.fixture
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -178,5 +185,53 @@ class NoticeCenterTest {
         days = 30
         assertEquals(listOf(NoticeKind.LENT), c.tellPhone(NoticeSwitches(prefs)).map { it.kind })
         assertTrue(c.tellPhone(NoticeSwitches(prefs)).isEmpty())
+    }
+
+    // ---- book clubs ----
+
+    private val clubs = FakeClubs(Club(3, "Tuesday", false, emptyList()))
+    private fun news(book: Long, at: Instant = now) =
+        ClubNews(ClubNews.Kind.SUGGESTED, 3, "Tuesday", "Rui", null, book, CoverBook("Solaris", "", null), at)
+
+    @Test
+    fun theNewsOfMyClubsComesFromTheLastWeek() = runTest {
+        clubs.news = listOf(news(6))
+        val social = FakeSocial().apply { signInAs(addUser("ana")) }.servicesWith(clubs)
+        suspend fun load() = NoticeSource({ emptyList() }, social, favouriteAuthors = { emptyList() }, releases = null).load(now)
+        assertEquals(clubs.news, load().clubNews)
+        assertEquals(listOf("news 2026-11-24T10:00:00Z"), clubs.calls)
+        clubs.on["news"] = { socialFailure(SocialException.Kind.OFFLINE) }
+        assertTrue(load().clubNews.isEmpty())
+    }
+
+    /** They have a check of their own, every 15 minutes; the daily one would say the same again. */
+    @Test
+    fun theDailyCheckLeavesTheClubsAlone() = runTest {
+        var clubNews = emptyList<ClubNews>()
+        val c = NoticeCenter(
+            source = { NoticeInputs(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "me", emptyMap(), emptyList(), clubNews = clubNews) },
+            store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC },
+        )
+        c.tellPhone(NoticeSwitches(prefs))
+        clubNews = listOf(news(6))
+        assertTrue(c.tellPhone(NoticeSwitches(prefs)).isEmpty())
+        assertTrue(NoticeStore(prefs).load().told.isEmpty())
+        assertEquals(listOf("club-suggested:6"), c.last?.map { it.id })
+    }
+
+    /** The checks run beside each other: what one told or read while the list was made must stay so. */
+    @Test
+    fun whatIsToldWhileTheListIsMadeStaysTold() = runTest {
+        val store = NoticeStore(prefs)
+        val c = NoticeCenter(
+            source = {
+                store.save(store.load().copy(firstSeen = mapOf("club-suggested:6" to now), told = setOf("club-suggested:6"), read = setOf("club-suggested:6")))
+                NoticeInputs(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "me", emptyMap(), emptyList())
+            },
+            store = store, clock = { now }, zone = { TimeZone.UTC },
+        )
+        c.refresh()
+        assertEquals(setOf("club-suggested:6"), store.load().told)
+        assertEquals(setOf("club-suggested:6"), store.load().read)
     }
 }

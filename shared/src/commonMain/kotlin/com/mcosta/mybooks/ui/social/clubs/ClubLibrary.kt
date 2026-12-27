@@ -29,11 +29,11 @@ interface ClubLibrary {
     /** The id the server knows this book by. */
     suspend fun uuidOf(id: Long): String?
 
-    /** The title of the book the server knows by [uuid]; null when this device doesn't have it. */
-    suspend fun titleOf(uuid: String): String?
+    /** The book the server knows by [uuid]; null when this device doesn't have it. */
+    suspend fun copyOf(uuid: String): Book?
 
-    /** The id of the copy already there, or of the one saved now as To read; null when it can't be saved. */
-    suspend fun add(book: FeedBook): Long?
+    /** The id of the copy already there, or of the one saved now with [status]; null when it can't be saved. */
+    suspend fun add(book: FeedBook, status: ReadingStatus): Long?
 
     /** The shared copy of this book's cover photo, made now if there is none; null when it isn't shared or can't be made. */
     suspend fun coverCopy(id: Long): String?
@@ -43,7 +43,7 @@ interface ClubLibrary {
 class DeviceClubLibrary(
     private val repository: BookRepository,
     private val uuid: suspend (Long) -> String?,
-    private val title: suspend (String) -> String?,
+    private val byUuid: suspend (String) -> Book?,
     private val syncNow: suspend () -> Unit,
     private val photoCopy: suspend (Long) -> String?,
 ) : ClubLibrary {
@@ -53,14 +53,14 @@ class DeviceClubLibrary(
 
     override suspend fun uuidOf(id: Long): String? = uuid(id)
 
-    override suspend fun titleOf(uuid: String): String? = title(uuid)
+    override suspend fun copyOf(uuid: String): Book? = byUuid(uuid)
 
-    override suspend fun add(book: FeedBook): Long? {
+    override suspend fun add(book: FeedBook, status: ReadingStatus): Long? {
         books().clubCopy(book)?.let { return it.id }
         val saved = repository.save(
             Book(
                 isbn = book.isbn, title = book.title, authors = book.authors, coverUrl = book.coverUrl,
-                pageCount = book.pages, description = book.blurb, status = ReadingStatus.TO_READ,
+                pageCount = book.pages, description = book.blurb, status = status,
             ),
         )
         return (saved as? SaveResult.Saved)?.id

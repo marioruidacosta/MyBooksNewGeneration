@@ -24,6 +24,8 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.notifications.NoticeCenter
 import com.mcosta.mybooks.notifications.NoticeInputs
 import com.mcosta.mybooks.notifications.NoticeStore
+import com.mcosta.mybooks.social.model.ClubNews
+import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.ui.notifications.FavouritePublishersScreen
 import com.mcosta.mybooks.ui.notifications.NoticesScreen
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
@@ -38,12 +40,15 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /** The notifications and Favourite publishers pages in every look, saved as images under build/screenshots/notices. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w360dp-h640dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w360dp-h1000dp-xhdpi")
 class NoticesScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -67,6 +72,11 @@ class NoticesScreenshotTest {
             Book(id = 5, title = "Dune", authors = "Frank Herbert", lentTo = "Ana", lentOn = Instant.parse("2026-10-20T09:00:00Z").toEpochMilliseconds())),
         suggestions = emptyList(), requests = emptyList(), news = emptyList(), friendsFeed = emptyList(), me = "me", releases = mapOf("2026-11" to month),
         favouriteAuthors = listOf("Afonso Cruz"), favouritePublishers = listOf("Tinta-da-china", "Antígona", "Relógio D'Água"), lentDays = 30,
+        clubNews = listOf(
+            ClubNews(ClubNews.Kind.INVITED, 4, "Crime on Fridays", "Ana", null, null, null, now - 5.minutes),
+            ClubNews(ClubNews.Kind.SUGGESTED, 3, "Tuesday readers", "Rui", null, 6, CoverBook("Solaris", "Stanisław Lem", null), now - 3.hours),
+            ClubNews(ClubNews.Kind.STARTED, 3, "Tuesday readers", "Rui", null, 5, CoverBook("Emma", "Jane Austen", null), now - 1.days),
+        ),
     )
 
     @Test

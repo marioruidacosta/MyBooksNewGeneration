@@ -1,15 +1,18 @@
 package com.mcosta.mybooks.social
 
 import com.mcosta.mybooks.social.model.Club
+import com.mcosta.mybooks.social.model.ClubNews
 import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.MyClubs
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /** A server that answers with [mine] and [pages] (in turn; the last one stays) and notes every call but `mine` in [calls]. */
 class FakeClubs(vararg pages: Club) : ClubsService {
     val pages = ArrayDeque(pages.toList())
     var mine = MyClubs()
+    var news = emptyList<ClubNews>()
     val calls = mutableListOf<String>()
 
     /** Runs inside a call before it answers, by the call's name: to fail it, hold it, or change what comes after. */
@@ -56,6 +59,11 @@ class FakeClubs(vararg pages: Club) : ClubsService {
     }
 
     override suspend fun removeSuggestion(bookId: Long) = note("removeSuggestion $bookId")
+    override suspend fun vote(bookId: Long, like: Boolean?) = note("vote $bookId $like")
+    override suspend fun news(since: Instant): List<ClubNews> {
+        note("news $since")
+        return news
+    }
 
     override suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long {
         val book = when (what) {

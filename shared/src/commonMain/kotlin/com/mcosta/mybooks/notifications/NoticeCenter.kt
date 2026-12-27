@@ -23,7 +23,12 @@ class NoticeCenter(
         val before = store.load()
         val tracked = before.copy(progress = trackProgress(inputs.library, before.progress, now), later = trackLater(inputs.library, before.later))
         val all = withContext(dispatcher) { allNotices(inputs, tracked, now, zone()) }
-        store.save(tracked.remember(all, now).trimmed(now, all.map { it.id }.toSet()))
+        // As it is now: something may have been read, or told by the clubs' own check, while the list was made.
+        val current = store.load()
+        store.save(
+            current.copy(progress = tracked.progress, later = trackLater(inputs.library, current.later))
+                .remember(all, now).trimmed(now, all.map { it.id }.toSet()),
+        )
         return shown(all, now).also { last = it }
     }
 
@@ -36,12 +41,12 @@ class NoticeCenter(
     /**
      * The new notices for the phone's notification bar: worth it ([Notice.phone]), their switch on, not read in the bell
      * and not told before. They are marked told (and saved) before they are returned. The first run only takes note of
-     * what already is, so an update doesn't post a month of old likes.
+     * what already is, so an update doesn't post a month of old likes. The book clubs have their own check ([ClubAlerts]).
      */
     suspend fun tellPhone(switches: NoticeSwitches): List<Notice> {
         val list = refresh()
         val state = store.load()
-        val fresh = list.filter { it.phone && switches.allows(it.kind) && it.id !in state.told && it.id !in state.read }
+        val fresh = list.filter { it.phone && it.kind !in NoticeSwitches.Switch.CLUBS.kinds && switches.allows(it.kind) && it.id !in state.told && it.id !in state.read }
         store.save(state.copy(told = state.told + fresh.map { it.id }))
         if (!store.phoneStarted) {
             store.phoneStarted = true
