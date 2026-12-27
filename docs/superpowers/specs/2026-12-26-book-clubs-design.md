@@ -1,7 +1,8 @@
 # Book clubs
 
 Status: approved by the owner on 2026-12-26. Changed the same day after the first part was in use: a club reads several
-books at once, the organiser edits a reading, and the screens have a new design (approved as a mockup).
+books at once, the organiser edits a reading, and the screens have a new design (approved as a mockup). Changed again on
+2026-12-27: members vote on suggested books, a club's book opens its details, and clubs have notifications (also a mockup).
 Android and the website behave and look the same; iPhone gets clubs through the website.
 
 Points marked **(my call)** were not discussed with the owner. They are here to be checked.
@@ -24,7 +25,8 @@ The clubs are for people who know each other, not for meeting strangers. A club 
 ## Non-goals
 
 - Public clubs, a directory of clubs, or an invitation link for people outside the friends list.
-- Voting for the next book, and meeting dates. Both may come later.
+- Meeting dates. They may come later.
+- A vote that decides: votes advise, and the organiser chooses.
 - Live chat, rankings, likes on notes, pictures in notes.
 - Comments anywhere else in the community. The 2026-11-08 decision against them stands; notes exist only in clubs.
 - Entries about clubs in the community feed. Nobody outside a club learns that it exists.
@@ -118,9 +120,10 @@ Where everyone is
 [ Start another book ]   [ Suggest a book ]
 
 Suggested books
-  [cover]  Stoner, John Williams          x
+  [cover]  Stoner                         >
+           John Williams
            Suggested by Rui
-           [Start reading]
+  [   Like 3   |   Don't like 1   ]
 
 Read together
   [cover] [cover] [cover]
@@ -142,10 +145,18 @@ Members
   Marking a book "Don't share", or deleting it, removes its shared copy.
 - Notes come with the second pull request, inside the card of their book.
 
-### Suggesting and starting
+### Suggesting, voting and starting
 
 - **Suggest a book:** from the member's own library or from Libravio's existing search, so nobody has to own a book to
-  suggest it. The same book is listed once. Whoever suggested it, or the organiser, can remove it.
+  suggest it. The same book is listed once. Whoever suggested it, or the organiser, can remove it, in its details.
+- **Voting:** a member likes or doesn't like a suggested book, on its card or in its details. The chosen half is filled,
+  and tapping it again takes the vote back. Everyone sees the two totals, never who voted. The organiser and whoever
+  suggested the book see the totals without voting. A vote only advises. Votes of people who left the club don't count,
+  and a book put off with **Read it later** still has its votes.
+- **Book details:** tapping any of the club's books (suggested, being read or read together) opens a sheet with its cover,
+  title, authors, pages and description, and who suggested it, until when the club reads it, or when it was read. There
+  a member votes, the organiser starts the reading, and whoever may do so removes the suggestion. A book that isn't in
+  the reader's library can be added as **To read** or **To buy**; one that is says so, with its shelf and **Open**.
 - **Start reading** (organiser only): beside each suggestion, or with any other book from the organiser's library. It
   asks for an optional finish date. Suggesting never starts anything.
 - The other books being read go on. The started suggestion leaves the list. A sixth book can't be started: the page says
@@ -204,23 +215,30 @@ Members
 ### Blocking and reporting
 
 - Two members who block each other don't see each other's progress, notes or replies. Both stay in the club. A
-  suggestion from the blocked person shows without a name.
+  suggestion from the blocked person shows without a name, and nothing the blocked person does is announced. Votes count
+  in the totals all the same, as nobody is named.
 - Any member can report a note or a reply. The report keeps its text, as reports of suggestions do.
 
 ### Notifications
 
-One new switch in Settings › Notifications, **Book clubs**, on by default. Three kinds:
+In the bell of both apps, and as notifications on an Android phone:
 
-| When | Text (example) | Opens |
-|---|---|---|
-| An invitation arrives | Ana invited you to The Tuesday Club | Community |
-| A reading starts | The Tuesday Club started Memorial do Convento | the club |
-| Notes or replies have opened for this reader | 3 new notes are open to you in The Tuesday Club | the club |
+| When | In the bell (example) | On the phone, under the club's name | Opens |
+|---|---|---|---|
+| An invitation arrives | Ana invited you to The Tuesday Club | Ana invited you to this book club | Book clubs |
+| A member suggests a book | Rui suggested Stoner in The Tuesday Club | Rui suggested Stoner | the club |
+| A reading starts | The Tuesday Club started Memorial do Convento | The club started Memorial do Convento | the club |
+| Notes or replies have opened for this reader (with the notes) | 3 new notes are open to you in The Tuesday Club | to decide | the club |
 
-The last is one row per club and day. A note is new to a reader when they can read it, didn't write it, and it was
-written, or its point was reached, after their last visit to the club. Hidden notes are never announced. New suggestions are not announced
-**(my call)**. Android's phone notifications come from the existing daily check, so they can be up to a day late. The
-website's bell fills only while it is open.
+- Nobody is told of what they did themselves, or of what happened before they joined.
+- While the website or the app is on the screen, the bell looks every five minutes (the owner's decision). With the
+  Android app closed, a check runs every 15 minutes, the shortest Android allows, and later when the phone is saving
+  battery. The website tells nothing while it is closed. Immediate notifications would need Google's push service
+  (Firebase); they can follow if 15 minutes turns out to be too slow.
+- One switch in Settings › Phone notifications, **Book clubs**, on by default. It stops the phone notifications, not the
+  bell.
+- The notes' row is one per club and day. A note is new to a reader when they can read it, didn't write it, and it was
+  written, or its point was reached, after their last visit to the club. Hidden notes are never announced.
 
 ## Approaches
 
@@ -247,6 +265,7 @@ New tables, closed to direct access and used only through security-definer funct
 | `clubs` | id, name, organiser, created |
 | `club_members` | club, person, invited or joined, dates |
 | `club_books` | club; its own copy of title, authors, ISBN, cover, pages and blurb; suggested, reading or earlier; who suggested it; finish date; started and ended |
+| `club_votes` | suggested book, person, whether they like it |
 | `club_readers` | club book, person, the id of their library copy, whether they chose to show an excluded book, whether they chose to see all notes, and up to when and which point they have seen notes |
 | `club_notes` | club book, writer, the note it replies to, percentage, text, created, edited |
 
@@ -261,13 +280,16 @@ Rules the database enforces:
   belongs to that member and is not deleted. The percentage follows the same rule as `progressOf` in the apps.
 - A note's text and writer are returned only when the caller has reached its point. Otherwise only its percentage is.
 - A new note's point can't be ahead of the writer's progress.
+- Only a joined member who neither organises the club nor suggested the book can vote on it, once. The answers have the totals
+  and the reader's own vote, never anyone else's.
 - At most 50 open suggestions per club, and 100 notes and replies per person per day **(my call)**.
 - Deleting an account removes its memberships, notes and suggestions. The organiser's place passes on in the same step.
 
 Installed apps are unaffected: no existing function, table or feed kind changes its answer.
 
 A second migration lets a club read several books. The app version from the first pull request keeps working with it:
-it shows the book started last.
+it shows the book started last. A third adds the votes and the news the notifications are made from; both earlier app
+versions keep working with it.
 
 ### Apps
 
@@ -289,8 +311,9 @@ it shows the book started last.
 Two parts **(my call)**, so that each can be checked:
 
 1. The whole migration; clubs, invitations, members, suggestions, starting a book, and progress. Followed by the new
-   design with several books at once, in a pull request of its own.
-2. Notes, replies, reporting them, and notifications.
+   design with several books at once, the clubs' own page, and votes with book details and notifications, each in a pull
+   request of its own.
+2. Notes, replies, reporting them, and their notifications.
 
 The owner sees pictures in every theme, on Android and the website, before each push.
 
@@ -303,7 +326,7 @@ The owner sees pictures in every theme, on Android and the website, before each 
 - **By hand, with two accounts:** start a club without a book, invite, join, suggest, start, move progress past a note,
   reply, leave.
 - **In real use (my call):** the owner's first club finishes one book, and at least half of its members have written a
-  note or a reply. If they read but don't write, notes need rethinking before votes or meetings are added.
+  note or a reply. If they read but don't write, notes need rethinking before meetings are added.
 
 ## Left to the builder
 
