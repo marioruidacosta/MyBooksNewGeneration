@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 class IdleSessionTest {
     private val day = 24L * 60 * 60 * 1000
-    private var now = 100 * day
+    private var now = 1000 * day
     private val prefs = MemoryPreferences()
     private val session = MutableStateFlow<SessionState>(SessionState.SignedIn("u1", "ana@test.local"))
     private var ended = 0
@@ -38,7 +38,7 @@ class IdleSessionTest {
     @Test
     fun aRecentSessionStays() = runTest {
         val idle = idle()
-        usedAgo(6 * day, idle)
+        usedAgo(89 * day, idle)
         assertFalse(idle.endIfIdle())
         assertEquals(0, ended)
         assertFalse(idle.expired.value)
@@ -47,7 +47,7 @@ class IdleSessionTest {
     @Test
     fun idleOfflineWaitsForTheConnection() = runTest {
         val idle = idle()
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         online = false
         assertFalse(idle.endIfIdle())
         assertEquals(0, ended)
@@ -61,7 +61,7 @@ class IdleSessionTest {
     @Test
     fun idleEndsOnceOnline() = runTest {
         val idle = idle()
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         online = false
         assertFalse(idle.endIfIdle())
         online = true
@@ -71,16 +71,16 @@ class IdleSessionTest {
     }
 
     @Test
-    fun exactlySevenDaysIsStillAllowed() = runTest {
+    fun exactlyNinetyDaysIsStillAllowed() = runTest {
         val idle = idle()
-        usedAgo(7 * day, idle)
+        usedAgo(90 * day, idle)
         assertFalse(idle.endIfIdle())
     }
 
     @Test
-    fun aSessionUnusedForSevenDaysEnds() = runTest {
+    fun aSessionUnusedForNinetyDaysEnds() = runTest {
         val idle = idle()
-        usedAgo(7 * day + 1, idle)
+        usedAgo(90 * day + 1, idle)
         assertTrue(idle.endIfIdle())
         assertEquals(1, ended)
         assertTrue(idle.expired.value)
@@ -92,7 +92,7 @@ class IdleSessionTest {
         assertFalse(idle.endIfIdle())
         idle.opened()
         runCurrent()
-        now += 7 * day + 1
+        now += 90 * day + 1
         assertTrue(idle.endIfIdle())
     }
 
@@ -106,17 +106,17 @@ class IdleSessionTest {
     @Test
     fun openingTheAppRestartsTheClock() = runTest {
         val idle = idle()
-        usedAgo(6 * day, idle)
+        usedAgo(89 * day, idle)
         idle.opened()
         runCurrent()
-        now += 6 * day
+        now += 89 * day
         assertFalse(idle.endIfIdle())
     }
 
     @Test
     fun comingBackAfterTheLimitEndsItInsteadOfCounting() = runTest {
         val idle = idle()
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         idle.opened()
         runCurrent()
         assertEquals(1, ended)
@@ -125,7 +125,7 @@ class IdleSessionTest {
     @Test
     fun leavingAfterTheLimitDoesNotHideIt() = runTest {
         val idle = idle()
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         idle.left()
         assertTrue(idle.endIfIdle())
     }
@@ -133,7 +133,7 @@ class IdleSessionTest {
     @Test
     fun signingInRestartsTheClockAndClearsTheNotice() = runTest {
         val idle = idle()
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         idle.endIfIdle()
         idle.signingIn()
         session.value = SessionState.SignedIn("u1", "ana@test.local")
@@ -145,7 +145,7 @@ class IdleSessionTest {
     fun nobodySignedInNothingEnds() = runTest {
         session.value = SessionState.SignedOut
         val idle = idle()
-        usedAgo(30 * day, idle)
+        usedAgo(120 * day, idle)
         assertFalse(idle.endIfIdle())
         assertEquals(0, ended)
     }
@@ -153,7 +153,7 @@ class IdleSessionTest {
     @Test
     fun theNoticeSurvivesARestart() = runTest {
         val first = idle()
-        usedAgo(8 * day, first)
+        usedAgo(91 * day, first)
         first.endIfIdle()
         assertTrue(idle().expired.value)
         idle().dismissExpired()
@@ -163,7 +163,7 @@ class IdleSessionTest {
     @Test
     fun twoChecksAtOnceEndItOnce() = runTest {
         val idle = idle()
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         val a = async { idle.endIfIdle() }
         val b = async { idle.endIfIdle() }
         assertEquals(setOf(true, false), setOf(a.await(), b.await()))
@@ -177,7 +177,7 @@ class IdleSessionTest {
             if (fail) error("no connection")
             ended++
         }
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         assertFalse(idle.endIfIdle())
         assertFalse(idle.expired.value)
         fail = false
@@ -189,7 +189,7 @@ class IdleSessionTest {
     fun itWaitsForTheLibraryToOpen() = runTest {
         val open = CompletableDeferred<Unit>()
         val idle = idle(whenReady = { open.await() })
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         val check = async { idle.endIfIdle() }
         runCurrent()
         assertEquals(0, ended)
@@ -202,11 +202,48 @@ class IdleSessionTest {
     fun itWaitsToKnowWhoIsSignedIn() = runTest {
         session.value = SessionState.Loading
         val idle = idle()
-        usedAgo(8 * day, idle)
+        usedAgo(91 * day, idle)
         val check = async { idle.endIfIdle() }
         runCurrent()
         assertEquals(0, ended)
         session.value = SessionState.SignedIn("u1", "ana@test.local")
         assertTrue(check.await())
+    }
+
+    @Test
+    fun comingBackAfterFourteenDaysIsABreak() = runTest {
+        val idle = idle()
+        usedAgo(14 * day, idle)
+        idle.opened()
+        runCurrent()
+        assertTrue(idle.away.value)
+        // Kept until it is answered, over a restart too.
+        idle.left()
+        assertTrue(idle().away.value)
+        idle.answered()
+        assertFalse(idle.away.value)
+        assertFalse(idle().away.value)
+    }
+
+    @Test
+    fun aShorterTimeIsNoBreak() = runTest {
+        val idle = idle()
+        idle.opened()
+        runCurrent()
+        assertFalse(idle.away.value)
+        now += 14 * day - 1
+        idle.opened()
+        runCurrent()
+        assertFalse(idle.away.value)
+    }
+
+    @Test
+    fun signingInAgainAfterTheLimitIsABreakToo() = runTest {
+        val idle = idle()
+        usedAgo(91 * day, idle)
+        idle.endIfIdle()
+        assertFalse(idle.away.value)
+        idle.signingIn()
+        assertTrue(idle.away.value)
     }
 }

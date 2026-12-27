@@ -56,8 +56,11 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
 - **Quotes** (More → Quotes, also on the website): every quote you've saved, newest first, each on its book's
   colour; search by words, book or author, and share one as a picture (paper, the book's cover, the title and
   author) through the share sheet, or as a download on a computer.
-- **Staying signed in**: each device keeps its own session. After 7 days without use it asks you to sign in again, and
+- **Staying signed in**: each device keeps its own session. After 90 days without use it asks you to sign in again, and
   your library stays on the device. A nightly job on the server ends sessions of devices that never come back.
+- **Welcome back**: after two weeks or more away, home asks once about the book last being read ("Still reading …?"):
+  *Still reading* takes the page it is at now, *Finished* the day (or "Don't know"), and *Stopped* moves it to Did not
+  finish, with Undo. The same on Android and the website.
 - **Settings**: export the library, including cover photos, to a `.zip` file / import it back
   (older `.json` backups still import; merges, never deletes).
 

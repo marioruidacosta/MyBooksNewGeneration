@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { rowToBook } from '../sync/codec'
 import type { Book } from '../sync/model'
-import { statusChange, statusDates } from './status'
+import { finishedChange, statusChange, statusDates } from './status'
 
 const book = (over: Partial<Book>): Book => ({
   ...rowToBook({ table: 'books', id: 'b', fields: { title: 'Dune' }, times: {} }), pageCount: 300, ...over,
@@ -34,5 +34,21 @@ describe('a book that was not finished', () => {
   it('goesOnWhereItStoppedWhenReadAgain', () => {
     const stopped = book({ status: 'DID_NOT_FINISH', dateStarted: 5, currentPage: 120, progressPercent: 40 })
     expect(statusChange(stopped, 'READING', 99)).toEqual({ status: 'READING' })
+  })
+})
+
+describe('a book finished on a day that is told', () => {
+  const reading = book({ status: 'READING', dateStarted: 50, currentPage: 120, progressPercent: 40 })
+
+  it('hasThatDayAndIsReadToTheEnd', () => {
+    expect(finishedChange(reading, 70, 99)).toEqual({ status: 'READ', date_read: 70, current_page: 300, progress_percent: 100 })
+  })
+
+  it('aStartAfterThatDayGoes', () => {
+    expect(finishedChange(reading, 30, 99)).toMatchObject({ date_read: 30, date_started: null })
+  })
+
+  it('withoutADayItHasNone', () => {
+    expect(finishedChange(reading, null, 99)).toEqual({ status: 'READ', current_page: 300, progress_percent: 100 })
   })
 })

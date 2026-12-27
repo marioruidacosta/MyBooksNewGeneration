@@ -3,6 +3,7 @@ package com.mcosta.mybooks
 import io.ktor.http.isSuccess
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.request.get
+import com.mcosta.mybooks.ui.home.WelcomeBack
 import com.mcosta.mybooks.data.covers.CoverSuggestions
 import com.mcosta.mybooks.data.Appearance
 import com.mcosta.mybooks.data.Preferences
@@ -231,7 +232,7 @@ class AppContainer(
 
     private val libraryOpened = CompletableDeferred<Unit>()
 
-    /** Ends this device's session after 7 days without use (its library stays for the next sign-in); null without the community. */
+    /** Ends this device's session after 90 days without use (its library stays for the next sign-in); null without the community. */
     val idleSession: IdleSession? = social?.let { services ->
         IdleSession(preferences, services.auth.session, applicationScope, clock, whenReady = { libraryOpened.await() }, online = isOnline) {
             sessions?.signOut(OnSignOut.KEEP) { services.auth.endSession() }
@@ -375,6 +376,9 @@ class AppContainer(
 
     /** The active library's sync: null for the no-account library, and without the community. See [LibrarySpace.sync]. */
     val sync: LibrarySync? get() = space.sync
+
+    /** Home's question after a break; null where nobody signs in. */
+    val welcomeBack: WelcomeBack? get() = idleSession?.let { idle -> sync?.let { WelcomeBack(idle.away, it.status, clock, idle::answered) } }
 
     /**
      * Pushes and pulls now, and returns when that's done (the app back in the foreground, pull-to-refresh). A signed-in

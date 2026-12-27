@@ -176,6 +176,28 @@ private fun SuggestPrivateSheet(book: FeedBook, busy: Boolean, problem: String?,
     }
 }
 
+/** A day in a box under its [label]; a tap opens the calendar ([onClick]). [more] is at the end of the box. */
+@Composable
+internal fun DayBox(label: String, date: LocalDate?, onClick: () -> Unit, more: @Composable () -> Unit = {}) {
+    val colors = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(label, style = ClubType.label)
+        val value = date?.let(::longDate) ?: "Choose a date"
+        Surface(shape = clubFieldShape, color = colors.surfaceContainerLowest, border = BorderStroke(1.dp, colors.outline)) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.weight(1f).heightIn(min = 50.dp).clickable(role = Role.Button, onClick = onClick).named("$label: $value").padding(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(ClubIcons.calendar, contentDescription = null, Modifier.size(20.dp))
+                    Text(value, color = if (date == null) colors.onSurfaceVariant else Color.Unspecified, style = ClubType.body)
+                }
+                more()
+            }
+        }
+    }
+}
+
 /** What a button sets the date to; one that is a choice, not a step, says when it is the one chosen. */
 private class DateStep(val label: String, val date: LocalDate, val chosen: Boolean? = null)
 
@@ -184,21 +206,9 @@ private class DateStep(val label: String, val date: LocalDate, val chosen: Boole
 @Composable
 private fun FinishField(label: String, date: LocalDate?, onDate: (LocalDate?) -> Unit, steps: List<DateStep>) {
     var picking by remember { mutableStateOf(false) }
-    val colors = MaterialTheme.colorScheme
     Column(Modifier.padding(top = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = ClubType.label)
-        val value = date?.let(::longDate) ?: "Choose a date"
-        Surface(shape = clubFieldShape, color = colors.surfaceContainerLowest, border = BorderStroke(1.dp, colors.outline)) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 50.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(
-                    Modifier.weight(1f).heightIn(min = 50.dp).clickable(role = Role.Button) { picking = true }.named("$label: $value").padding(horizontal = 14.dp),
-                    horizontalArrangement = Arrangement.spacedBy(13.dp), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(ClubIcons.calendar, contentDescription = null, Modifier.size(20.dp))
-                    Text(value, color = if (date == null) colors.onSurfaceVariant else Color.Unspecified, style = ClubType.body)
-                }
-                if (date != null) ClubLink("Remove", { onDate(null) }, Modifier.padding(end = 14.dp))
-            }
+        DayBox(label, date, onClick = { picking = true }) {
+            if (date != null) ClubLink("Remove", { onDate(null) }, Modifier.padding(end = 14.dp))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (step in steps) {

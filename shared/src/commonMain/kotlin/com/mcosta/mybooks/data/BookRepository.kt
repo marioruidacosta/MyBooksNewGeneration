@@ -76,6 +76,9 @@ const val MAX_REVIEW_LENGTH = 2000
 /** The longest private notes the account keeps (longer ones would be refused with the whole book). */
 private const val MAX_NOTES_LENGTH = 20_000
 
+/** The synced fields that change when a book is read further, begun, finished or stopped. */
+private val MOVES = listOf("status", "current_page", "progress_percent")
+
 data class ImportSummary(val added: Int, val updated: Int, val failed: Int)
 
 /** A tag and how many books have it. */
@@ -266,7 +269,7 @@ class BookRepository(
             val dated = withStatusDates(stored.copy(status = status), stored.status)
             // A book marked Read has been read to the end: its last page, and 100%.
             if (status == ReadingStatus.READ && stored.status != ReadingStatus.READ) {
-                dated.copy(currentPage = dated.pageCount?.takeIf { it > 0 } ?: dated.currentPage, progressPercent = 100)
+                dated.readToTheEnd()
             } else if (status == ReadingStatus.READING && stored.status == ReadingStatus.READ) {
                 dated.startedAgain()
             } else {
@@ -274,6 +277,23 @@ class BookRepository(
             }
         }
         dao.getById(id)?.toBook()?.let { announceIfFinished(before, it) }
+    }
+
+    /** Finishes a book on [date], or on a day that isn't known (null). */
+    suspend fun finish(id: Long, date: Long?) {
+        val before = dao.getById(id)?.status ?: return
+        modify(id) { stored ->
+            withStatusDates(stored.copy(status = ReadingStatus.READ, dateRead = date), stored.status).copy(dateRead = date).readToTheEnd()
+        }
+        dao.getById(id)?.toBook()?.let { announceIfFinished(before, it) }
+    }
+
+    private fun Book.readToTheEnd(): Book = copy(currentPage = pageCount?.takeIf { it > 0 } ?: currentPage, progressPercent = 100)
+
+    /** When the place reached in each book, or its status, last changed on any device (ms). */
+    suspend fun lastMoved(): Map<Long, Long> = dao.getAll().associate { book ->
+        val times = parseTimes(book.fieldTimes)
+        book.id to (MOVES.mapNotNull { times[it] }.maxOrNull() ?: 0L)
     }
 
     /** A Read book being read again: from the beginning, today. */

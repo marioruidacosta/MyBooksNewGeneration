@@ -46,10 +46,11 @@ export function FinishedDialog({ store, book, onSetGoal, onClose }: {
   )
 
   const today = new Date()
-  const year = today.getFullYear()
-  const read = readIn(store.books(), year).length
-  const goal = store.goal(year) ?? 0
-  const challenge = goal > 0 ? { year, goal, read } : null
+  // A book finished on a day that isn't known counts toward no year.
+  const year = book.dateRead === null ? null : new Date(book.dateRead).getFullYear()
+  const read = year === null ? 0 : readIn(store.books(), year).length
+  const goal = year === null ? 0 : (store.goal(year) ?? 0)
+  const challenge = year !== null && goal > 0 ? { year, goal, read } : null
 
   return (
     <Dialog
@@ -66,7 +67,7 @@ export function FinishedDialog({ store, book, onSetGoal, onClose }: {
         <Confetti />
         <CoverImage book={book} className="finished__cover" />
         <p className="finished__title">{book.title}</p>
-        <p>{challenge ? `${countText(challenge)} · ${paceText(pace(challenge, today))}` : `That's ${read === 1 ? '1 book' : `${String(read)} books`} in ${String(year)}`}</p>
+        {year !== null && <p>{challenge ? `${countText(challenge)} · ${paceText(pace(challenge, today))}` : `That's ${read === 1 ? '1 book' : `${String(read)} books`} in ${String(year)}`}</p>}
         {challenge && (
           <span className="goal-bar" aria-hidden="true">
             <span style={{ width: `${String(percent(challenge))}%` }} />
@@ -106,7 +107,7 @@ export function FinishedDialog({ store, book, onSetGoal, onClose }: {
         </div>
       </div>
       <div className="dialog__actions">
-        {!challenge && onSetGoal && (
+        {!challenge && year === today.getFullYear() && onSetGoal && (
           <button
             type="button"
             className="quiet"

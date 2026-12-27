@@ -63,6 +63,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.mcosta.mybooks.ui.social.LocalMeButton
@@ -127,6 +132,9 @@ private fun FirstBooks(arriving: Boolean, onScan: () -> Unit, onImport: () -> Un
     }
 }
 
+/** The sheet open over the question asked after a break. */
+private enum class Answering { PAGE, DAY }
+
 /** A shelf's name on the home screen. */
 fun ReadingStatus?.shelfLabel(): String = if (this == null) "All books" else label()
 
@@ -179,6 +187,19 @@ fun HomeScreen(
     var updating by remember { mutableStateOf<Book?>(null) }
     val progressError by viewModel.progressError.collectAsStateWithLifecycle()
     val finishPrompt by viewModel.finishPrompt.collectAsStateWithLifecycle()
+    val asked by viewModel.asking.collectAsStateWithLifecycle()
+    var answering by rememberSaveable { mutableStateOf<Answering?>(null) }
+    val scope = rememberCoroutineScope()
+    val onStopped = {
+        viewModel.stopped()?.let { before ->
+            scope.launch {
+                snackbarHostState.currentSnackbarData?.dismiss()
+                val result = snackbarHostState.showSnackbar("Status changed to Did not finish.", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                if (result == SnackbarResult.ActionPerformed) viewModel.undoStopped(before)
+            }
+        }
+        Unit
+    }
 
     Scaffold(
         topBar = {
@@ -260,6 +281,11 @@ fun HomeScreen(
                 if (state.empty) item(key = "firstBooks") {
                     FirstBooks(arriving, onScan, onImport, onOpenSearch, Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
                 }
+                asked?.let {
+                    item(key = "welcomeBack") {
+                        WelcomeBackCard(it, { answering = Answering.PAGE }, { answering = Answering.DAY }, onStopped, Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp))
+                    }
+                }
                 if (!state.empty) item {
                     if (state.reading.isEmpty()) {
                         SectionTitle("Reading now")
@@ -303,6 +329,18 @@ fun HomeScreen(
         }
     }
 
+    asked?.book?.let { book ->
+        val close = { answering = null; viewModel.clearProgressError() }
+        when (answering) {
+            Answering.PAGE -> PageNowSheet(
+                book, progressError, onType = viewModel::clearProgressError,
+                onSave = { input, byPages -> if (viewModel.stillReading(input, byPages)) close() },
+                onSame = { viewModel.noChange(); close() }, onDismiss = close,
+            )
+            Answering.DAY -> WhenFinishedSheet(book, viewModel::now, onFinished = { viewModel.finished(it); close() }, onDismiss = close)
+            null -> Unit
+        }
+    }
     updating?.let { book ->
         ProgressSheet(
             book,

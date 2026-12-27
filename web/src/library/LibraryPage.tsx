@@ -6,7 +6,8 @@ import {
   type RowSelectionState, type SortingState, type VisibilityState,
 } from '@tanstack/react-table'
 import { FinishDialog } from '../book/FinishDialog'
-import { atTheEnd, progressChange } from '../book/progress'
+import { atTheEnd, progressChange, type ProgressInput } from '../book/progress'
+import { finishedChange } from '../book/status'
 import { useStatusMove } from '../book/useStatusMove'
 import { bookToFields } from '../sync/codec'
 import { STATUSES, type Book, type Status } from '../sync/model'
@@ -28,6 +29,7 @@ import type { ChallengeFocus } from '../year/activityCards'
 import { loadKept, saveKept } from './keptFilters'
 import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 import { useShownRows } from './shownRows'
+import { WelcomeBack } from './WelcomeBack'
 
 function loadVisibility(): VisibilityState {
   try {
@@ -145,6 +147,11 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
   const [view, setView] = useState<LibraryView>(loadView)
   // The book whose progress just reached its end: "Finished?".
   const [finishing, setFinishing] = useState<string | null>(null)
+  const saveProgress = (b: Book, input: ProgressInput) => {
+    const change = progressChange(b, input)
+    store.edit('books', b.id, change)
+    if (atTheEnd(b, change)) setFinishing(b.id)
+  }
   const searchRef = useRef<HTMLInputElement>(null)
   // On a phone the filters and the sort fold behind one button, so the books start higher.
   const phone = usePhone()
@@ -356,14 +363,16 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
       <ReadingActivity store={store} today={today ?? new Date()} onOpenChallenges={onOpenChallenges} />
       {quote && <QuoteOfTheDay place="library" />}
 
+      <WelcomeBack
+        store={store}
+        onProgress={saveProgress}
+        onFinished={(b, day) => move([b], 'READ', () => store.edit('books', b.id, finishedChange(b, day, Date.now())))}
+        onStopped={(b) => cellActions.setStatus(b, 'DID_NOT_FINISH')}
+      />
       <ReadingShelf
         books={books}
         onOpen={onOpen}
-        onProgress={(b, input) => {
-          const change = progressChange(b, input)
-          store.edit('books', b.id, change)
-          if (atTheEnd(b, change)) setFinishing(b.id)
-        }}
+        onProgress={saveProgress}
       />
       {finishing !== null && (() => {
         const done = store.book(finishing)

@@ -49,6 +49,14 @@ export function statusChange(book: Book, status: Status, now: number): Record<st
   return Object.fromEntries(Object.entries(next).filter(([k, v]) => v !== was[k]))
 }
 
+/** The fields that finish a book on [day] (local midnight), or on a day that isn't known (null). */
+export function finishedChange(book: Book, day: number | null, now: number): Record<string, unknown> {
+  const change = statusChange(day === null ? book : { ...book, dateRead: day }, 'READ', now)
+  if (day === null) delete change.date_read
+  else change.date_read = day
+  return change
+}
+
 /** The dates a status goes with (the app's `withStatusDates`); [previous] is the status the book had. */
 export function statusDates(b: Book, previous: Status | null, now: number): Book {
   switch (b.status) {

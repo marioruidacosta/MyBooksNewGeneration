@@ -15,9 +15,12 @@ import com.mcosta.mybooks.domain.Pace
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.today
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class CelebrationViewModelTest : MainDispatcherTest() {
@@ -68,6 +71,28 @@ class CelebrationViewModelTest : MainDispatcherTest() {
         assertEquals(ChallengeProgress(year, 1, 1), c.challenge)
         assertEquals(Pace.Complete, c.pace)
         assertEquals("1 of 1 book · Challenge complete!", c.line())
+    }
+
+    @Test
+    fun aDayThatIsNotKnownNamesNoYear() = runTest {
+        challenges.setGoal(year, 10)
+        val vm = vm()
+        repo.finish(reading("Dune"), null)
+        val c = vm.celebration.value!!
+        assertNull(c.line())
+        assertNull(c.challenge)
+        assertFalse(c.offersGoal)
+    }
+
+    @Test
+    fun aDayInAnotherYearCountsForThatYear() = runTest {
+        challenges.setGoal(year, 10)
+        val vm = vm()
+        val zone = TimeZone.currentSystemDefault()
+        repo.finish(reading("Dune"), LocalDate(year - 1, 12, 30).atStartOfDayIn(zone).toEpochMilliseconds())
+        val c = vm.celebration.value!!
+        assertEquals("That's 1 book in ${year - 1}", c.line())
+        assertFalse(c.offersGoal)
     }
 
     @Test
