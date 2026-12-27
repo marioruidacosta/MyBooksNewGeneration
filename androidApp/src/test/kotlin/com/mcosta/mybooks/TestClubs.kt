@@ -9,16 +9,17 @@ import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubMember
 import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.ClubProgress
-import com.mcosta.mybooks.social.model.CurrentBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.MyClubs
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.model.ProgressKind
+import com.mcosta.mybooks.social.model.Reading
 import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.ui.social.clubs.ClubLibrary
 import com.mcosta.mybooks.ui.social.clubs.ClubViewModel
 import com.mcosta.mybooks.ui.social.clubs.ClubsViewModel
 import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 /** A server whose club and list a test can change; it notes what was asked in [calls] and fails what is in [fails]. */
 class TestClubs(var club: Club = aClub(), var mine: MyClubs = MyClubs()) : ClubsService {
@@ -42,10 +43,11 @@ class TestClubs(var club: Club = aClub(), var mine: MyClubs = MyClubs()) : Clubs
     override suspend fun close(id: Long) = note("close")
     override suspend fun suggest(id: Long, book: FeedBook): Boolean = suggested.also { note("suggest", book.title) }
     override suspend fun removeSuggestion(bookId: Long) = note("removeSuggestion", bookId)
-    override suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long = 5L.also {
+    override suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long = 9L.also {
         note("startBook", if (what is ClubPick.Other) what.book.title else (what as ClubPick.Suggested).id, finish)
     }
     override suspend fun finishBook(bookId: Long) = note("finishBook", bookId)
+    override suspend fun readLater(bookId: Long) = note("readLater", bookId)
     override suspend fun setFinish(bookId: Long, finish: LocalDate?) = note("setFinish", bookId, finish)
     override suspend fun openBook(bookId: Long, copy: String?) = note("openBook", bookId, copy)
     override suspend fun showProgress(bookId: Long, show: Boolean) = note("showProgress", bookId, show)
@@ -55,18 +57,21 @@ val me = Person("me", "maria", "Maria", null)
 val ana = Person("ana", "ana", "Ana", null)
 val rui = Person("rui", "rui", "Rui", null)
 
-fun aBook(title: String, authors: String = "Someone") = FeedBook("", null, title, authors, null)
+fun aBook(title: String, authors: String = "Someone", pages: Int? = null) = FeedBook("", null, title, authors, null, pages = pages)
 
-/** A club I organise, with Ana in it. */
+/** A club I organise unless told otherwise, with Ana in it. */
 fun aClub(
+    vararg readings: Reading,
     organiser: Boolean = true,
-    members: List<ClubMember> = listOf(ClubMember(me, true, organiser, null), ClubMember(ana, true, !organiser, null)),
-    current: CurrentBook? = null,
-) = Club(1, "Tuesday", organiser, members, current)
+    members: List<ClubMember> = listOf(ClubMember(me, true, organiser), ClubMember(ana, true, !organiser)),
+) = Club(1, "Tuesday", organiser, members, readings.toList())
 
 fun reading(
-    book: FeedBook = aBook("Stoner"), finishBy: LocalDate? = null, copy: String? = "mine", excluded: Boolean = false, shown: Boolean = false,
-) = CurrentBook(5, book, finishBy, opened = true, copy = copy, excluded = excluded, shown = shown, mine = ClubProgress(ProgressKind.READING, 47))
+    title: String = "Stoner", id: Long = 5, finishBy: LocalDate? = null, copy: String? = "mine", excluded: Boolean = false, shown: Boolean = false,
+    progress: Map<String, ClubProgress> = mapOf("me" to ClubProgress(ProgressKind.READING, 47)), authors: String = "Someone",
+) = Reading(id, aBook(title, authors), finishBy, Instant.parse("2025-12-20T12:00:00Z"), opened = true, copy, excluded, shown, progress)
+
+fun emma(copy: String? = "mine", progress: Map<String, ClubProgress> = emptyMap()) = reading("Emma", 6, copy = copy, progress = progress)
 
 /** My library, all saved on the server. */
 class TestClubLibrary(private val books: List<Book>) : ClubLibrary {

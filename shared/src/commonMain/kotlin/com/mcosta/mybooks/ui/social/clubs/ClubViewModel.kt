@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.social.ALREADY_LISTED
+import com.mcosta.mybooks.social.ALREADY_READING
 import com.mcosta.mybooks.social.CLUB_CHANGED
 import com.mcosta.mybooks.social.ClubAction
 import com.mcosta.mybooks.social.ClubsService
@@ -15,9 +16,9 @@ import com.mcosta.mybooks.social.clubMessage
 import com.mcosta.mybooks.social.invitedText
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubPick
-import com.mcosta.mybooks.social.model.CurrentBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.Person
+import com.mcosta.mybooks.social.model.Reading
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,16 +32,22 @@ import kotlinx.datetime.LocalDate
 sealed interface ClubSheet {
     data object Suggest : ClubSheet
     data object ChooseBook : ClubSheet
-    data object ChooseCopy : ClubSheet
-    data class Start(val title: String, val pick: ClubPick) : ClubSheet
-    data object FinishDate : ClubSheet
-    data object Finish : ClubSheet
+    data class ChooseCopy(val reading: Reading) : ClubSheet
+    data class Start(val book: FeedBook, val pick: ClubPick) : ClubSheet
+
+    /** The organiser's choices about a reading: its date, or ending it. Never the book itself. */
+    data class EditReading(val reading: Reading) : ClubSheet
+    data class Finish(val reading: Reading) : ClubSheet
+    data class ReadLater(val reading: Reading) : ClubSheet
     data object Invite : ClubSheet
     data object Rename : ClubSheet
     data class Remove(val person: Person) : ClubSheet
     data object Leave : ClubSheet
     data object Close : ClubSheet
 }
+
+/** Why my copy of the book of [reading] (its id) couldn't be added or linked. */
+data class CopyProblem(val reading: Long, val text: String)
 
 data class ClubState(
     val club: Club? = null,
@@ -54,10 +61,9 @@ data class ClubState(
     val sheet: ClubSheet? = null,
     /** Why the open sheet's action failed. */
     val sheetProblem: String? = null,
-    /** The title of my copy of the current book; null without one, or when this device doesn't have it. */
-    val copyTitle: String? = null,
-    /** Why my copy couldn't be added or linked. */
-    val copyProblem: String? = null,
+    /** The titles of my linked copies this device has, by the reading's id. */
+    val copyTitles: Map<Long, String> = emptyMap(),
+    val copyProblem: CopyProblem? = null,
     /** To say once; cleared with [ClubViewModel.dismissMessage]. */
     val message: String? = null,
     /** I left or closed the club: there is nothing to show after it. */
@@ -89,8 +95,8 @@ class ClubViewModel(
         _state.update { it.copy(loading = true) }
         try {
             val club = openClub(clubs, library, id)
-            val copyTitle = club.current?.copy?.let { library.titleOf(it) }
-            _state.update { it.copy(club = club, copyTitle = copyTitle, loading = false, error = null, gone = false) }
+            val copyTitles = club.readings.mapNotNull { r -> r.copy?.let { library.titleOf(it) }?.let { r.id to it } }.toMap()
+            _state.update { it.copy(club = club, copyTitles = copyTitles, copyProblem = null, loading = false, error = null, gone = false) }
             return true
         } catch (e: CancellationException) {
             throw e
@@ -160,32 +166,27 @@ class ClubViewModel(
 
     private fun act(doing: ClubAction = ClubAction.OPEN, run: suspend () -> Unit) = attempt(doing, run = { run(); null })
 
-    /** An action on my copy of the current book. */
-    private fun copyAct(run: suspend (CurrentBook) -> String?) {
-        val current = _state.value.club?.current ?: return
-        attempt(ClubAction.LINK, problem = { state, text -> state.copy(copyProblem = text) }) { run(current) }
+    /** An action on my copy of the book of [reading]. */
+    private fun copyAct(reading: Reading, run: suspend () -> String?) =
+        attempt(ClubAction.LINK, problem = { state, text -> state.copy(copyProblem = CopyProblem(reading.id, text)) }, run)
+
+    fun addToLibrary(reading: Reading) = copyAct(reading) {
+        val added = library.add(reading.book)
+        if (added == null) "Couldn't add the book. Try again." else link(reading, added)
     }
 
-    fun addToLibrary() = copyAct { current ->
-        val added = library.add(current.book)
-        if (added == null) "Couldn't add the book. Try again." else link(current, added)
-    }
-
-    fun useCopy(bookId: Long) {
+    fun useCopy(reading: Reading, bookId: Long) {
         closeSheet()
-        copyAct { current -> link(current, bookId) }
+        copyAct(reading) { link(reading, bookId) }
     }
 
-    private suspend fun link(current: CurrentBook, bookId: Long): String? {
+    private suspend fun link(reading: Reading, bookId: Long): String? {
         val copy = library.uuidOf(bookId) ?: return NOT_SAVED_YET
-        linkCopy(clubs, library, current.id, copy)
+        linkCopy(clubs, library, reading.id, copy)
         return null
     }
 
-    fun showProgress(show: Boolean) {
-        val current = _state.value.club?.current ?: return
-        act { clubs.showProgress(current.id, show) }
-    }
+    fun showProgress(reading: Long, show: Boolean) = act { clubs.showProgress(reading, show) }
 
     fun suggest(book: FeedBook) = attempt(ClubAction.SUGGEST, run = {
         if (clubs.suggest(id, book)) {
@@ -199,17 +200,17 @@ class ClubViewModel(
 
     fun removeSuggestion(bookId: Long) = act { clubs.removeSuggestion(bookId) }
 
-    fun startBook(pick: ClubPick, finish: LocalDate?) = act { clubs.startBook(id, pick, finish) }
+    fun startBook(pick: ClubPick, finish: LocalDate?) = attempt(ClubAction.READ, run = {
+        // The server leaves a book being read as it is, and answers with its reading.
+        val started = clubs.startBook(id, pick, finish)
+        if (_state.value.club?.readings.orEmpty().any { it.id == started }) ALREADY_READING else null
+    })
 
-    fun finishBook() {
-        val current = _state.value.club?.current ?: return
-        act { clubs.finishBook(current.id) }
-    }
+    fun finishBook(reading: Long) = act { clubs.finishBook(reading) }
 
-    fun setFinish(date: LocalDate?) {
-        val current = _state.value.club?.current ?: return
-        act { clubs.setFinish(current.id, date) }
-    }
+    fun readLater(reading: Long) = act { clubs.readLater(reading) }
+
+    fun setFinish(reading: Long, date: LocalDate?) = act { clubs.setFinish(reading, date) }
 
     fun invite(people: List<String>) = act(ClubAction.INVITE) {
         val sent = clubs.invite(id, people)

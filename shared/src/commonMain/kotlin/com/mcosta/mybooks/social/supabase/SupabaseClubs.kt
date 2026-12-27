@@ -27,7 +27,7 @@ internal class SupabaseClubs(
 
     private fun ids(people: List<String>) = JsonArray(people.map(::JsonPrimitive))
 
-    override suspend fun mine(): MyClubs = socialCall { rpc("my_clubs").decodeAs<MyClubsRow>().toMyClubs() }
+    override suspend fun mine(): MyClubs = socialCall { rpc("my_clubs").decodeAs<MyClubsRow>().toMyClubs(avatarUrl, coverLink) }
 
     override suspend fun page(id: Long): Club = socialCall {
         rpc("club_page") { put("p_club", id) }.decodeAs<ClubRow>().toClub(avatarUrl, coverLink)
@@ -85,6 +85,8 @@ internal class SupabaseClubs(
     }
 
     override suspend fun finishBook(bookId: Long) = act("finish_club_book") { put("p_book", bookId) }
+
+    override suspend fun readLater(bookId: Long) = act("read_club_book_later") { put("p_book", bookId) }
 
     override suspend fun setFinish(bookId: Long, finish: LocalDate?) = act("set_club_finish_date") {
         put("p_book", bookId)

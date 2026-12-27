@@ -28,9 +28,12 @@ interface ClubsService {
     suspend fun suggest(id: Long, book: FeedBook): Boolean
     suspend fun removeSuggestion(bookId: Long)
 
-    /** Starts [what], to finish by [finish] if given. Returns its id. */
+    /** Starts [what] beside what is being read, to finish by [finish] if given. Returns its id. */
     suspend fun startBook(id: Long, what: ClubPick, finish: LocalDate?): Long
     suspend fun finishBook(bookId: Long)
+
+    /** Stops reading it for now: it goes back to the suggestions. */
+    suspend fun readLater(bookId: Long)
 
     /** Null clears the date. */
     suspend fun setFinish(bookId: Long, finish: LocalDate?)

@@ -16,6 +16,9 @@ class FakeClubs(vararg pages: Club) : ClubsService {
     val on = mutableMapOf<String, suspend (call: String) -> Unit>()
     var suggested = true
 
+    /** The reading a started book gets. */
+    var started = 9L
+
     private suspend fun note(call: String) {
         calls += call
         on[call.substringBefore(' ')]?.invoke(call)
@@ -60,10 +63,11 @@ class FakeClubs(vararg pages: Club) : ClubsService {
             is ClubPick.Other -> what.book.title
         }
         note("startBook $book $finish")
-        return 5
+        return started
     }
 
     override suspend fun finishBook(bookId: Long) = note("finishBook $bookId")
+    override suspend fun readLater(bookId: Long) = note("readLater $bookId")
     override suspend fun setFinish(bookId: Long, finish: LocalDate?) = note("setFinish $bookId $finish")
     override suspend fun openBook(bookId: Long, copy: String?) = note("openBook $bookId $copy")
     override suspend fun showProgress(bookId: Long, show: Boolean) = note("showProgress $bookId $show")

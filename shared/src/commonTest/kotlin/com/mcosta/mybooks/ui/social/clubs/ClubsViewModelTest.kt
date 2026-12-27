@@ -19,8 +19,8 @@ class ClubsViewModelTest : MainDispatcherTest() {
     private val fake = FakeSocial()
     private val ana = fake.addUser("ana")
     private val clubs = FakeClubs()
-    private val night = ClubSummary(3, "Night", 3, null, null)
-    private val invited = MyClubs(invitations = listOf(ClubInvitation(3, "Night", 2, "Rui")))
+    private val night = ClubSummary(3, "Night", 3, emptyList(), emptyList())
+    private val invited = MyClubs(invitations = listOf(ClubInvitation(3, "Night", 2, "Rui", null)))
 
     private fun vm() = ClubsViewModel(clubs, fake.services.friends, fake.services.auth)
     private fun ClubsViewModel.now() = state.value
