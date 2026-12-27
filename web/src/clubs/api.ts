@@ -20,13 +20,14 @@ type ClubJson = {
     id: number; book: BookJson; finish_by: string | null; started_at: string; opened: boolean; copy: string | null; excluded: boolean; shown: boolean
     progress: Record<string, ProgressJson>
   }[]
-  suggestions: { id: number; book: BookJson; by: PersonJson | null; likes: number; dislikes: number; my_vote: boolean | null }[]
+  suggestions: { id: number; book: BookJson; by: PersonJson | null; likes?: number; dislikes?: number; my_vote?: boolean | null }[]
   earlier: { id: number; book: BookJson; ended_at: string }[]
 }
 
 type NewsRow = {
   kind: string; club: number; club_name: string; person_id: string | null; person_name: string | null; avatar_path: string | null
-  book: number | null; title: string | null; authors: string | null; cover_url: string | null; at: string
+  /** Missing on a server without votes and news. */
+  book?: number | null; title: string | null; authors: string | null; cover_url: string | null; at: string
 }
 
 const NEWS = ['invited', 'suggested', 'started'] as const
@@ -64,7 +65,7 @@ export function createClubsApi(client: SupabaseClient) {
           progress: Object.fromEntries(Object.entries(r.progress).map(([id, p]) => [id, progressOfClub(p)])),
         })),
         suggestions: c.suggestions.map((s) => ({
-          id: s.id, book: book(s.book), by: s.by && person(s.by.id, s.by), likes: s.likes, dislikes: s.dislikes, myVote: s.my_vote,
+          id: s.id, book: book(s.book), by: s.by && person(s.by.id, s.by), likes: s.likes ?? 0, dislikes: s.dislikes ?? 0, myVote: s.my_vote ?? null,
         })),
         earlier: c.earlier.map((e) => ({ id: e.id, book: book(e.book), endedAt: e.ended_at })),
       }
@@ -75,7 +76,7 @@ export function createClubsApi(client: SupabaseClient) {
       const rows = (await run(() => client.rpc('club_news', { p_since: new Date(since).toISOString() }))) as NewsRow[]
       return rows.flatMap((r): ClubNews[] => {
         const kind = NEWS.find((k) => k === r.kind)
-        if (!kind) return []
+        if (!kind || r.book === undefined) return []
         const by = r.person_id === null ? null : person(r.person_id, { username: '', display_name: r.person_name ?? '', avatar_path: r.avatar_path })
         return [{
           kind, club: r.club, clubName: r.club_name, at: Date.parse(r.at),

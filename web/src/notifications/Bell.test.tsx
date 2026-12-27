@@ -89,6 +89,11 @@ describe('Bell and the notifications page', () => {
       expect(source).toHaveBeenCalledTimes(1)
       await act(() => vi.advanceTimersByTimeAsync(60_000))
       expect(source).toHaveBeenCalledTimes(2)
+      // Not in a tab nobody sees.
+      const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+      await act(() => vi.advanceTimersByTimeAsync(10 * 60_000))
+      expect(source).toHaveBeenCalledTimes(2)
+      hidden.mockRestore()
       unmount()
     } finally {
       vi.useRealTimers()

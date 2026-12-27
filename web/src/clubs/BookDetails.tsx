@@ -1,10 +1,10 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { addBook } from '../add/addBook'
 import { CommunityCover, Dialog } from '../community/ui'
 import { foundFrom } from '../community/suggestedBook'
 import { useCommunity } from '../community/useCommunity'
 import { STATUS_LABELS } from '../library/filters'
-import type { Status } from '../sync/model'
+import type { Book, Status } from '../sync/model'
 import { useStore } from '../sync/StoreContext'
 import { Icon } from './ClubUi'
 import { MAX_CLUB_READINGS, type Club, type ClubSuggestion } from './model'
@@ -13,11 +13,13 @@ import { clubReadsText, FIVE_BOOKS, suggestedText, togetherText } from './text'
 import { Totals, VoteButtons } from './Votes'
 
 /** One of the club's books: what it is, what the club thinks of it while it is a suggestion, and my library. */
-export function BookDetails({ club, id, waiting, onVote, onStart, onRemove, onAdded, onClose }: {
+export function BookDetails({ club, id, waiting, problem, onVote, onStart, onRemove, onAdded, onClose }: {
   club: Club
   /** The book's id in the club. */
   id: number
   waiting: boolean
+  /** Why my vote could not be sent. */
+  problem: string | null
   onVote: (suggestion: ClubSuggestion, like: boolean | null) => void
   onStart: (suggestion: ClubSuggestion) => void
   onRemove: (suggestion: ClubSuggestion) => void
@@ -28,6 +30,7 @@ export function BookDetails({ club, id, waiting, onVote, onStart, onRemove, onAd
   const { api, nav } = useCommunity()
   const store = useStore()
   const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const [added, setAdded] = useState(false)
   const suggestion = club.suggestions.find((s) => s.id === id)
   const reading = club.readings.find((r) => r.id === id)
   const earlier = club.earlier.find((e) => e.id === id)
@@ -40,6 +43,7 @@ export function BookDetails({ club, id, waiting, onVote, onStart, onRemove, onAd
     : reading ? clubReadsText(reading.finishBy, new Date())
       : earlier ? togetherText(earlier.endedAt) : null
   const add = (status: Status) => {
+    setAdded(true)
     addBook(store, foundFrom(book), Date.now(), status)
     if (reading) onAdded()
   }
@@ -72,13 +76,7 @@ export function BookDetails({ club, id, waiting, onVote, onStart, onRemove, onAd
           {club.organiser && club.readings.length >= MAX_CLUB_READINGS && <p className="club-soft club-details__full">{FIVE_BOOKS}</p>}
         </section>
       )}
-      {mine ? (
-        <div className="club-details__mine">
-          <Icon name="check" />
-          <span role="status">In your library · {STATUS_LABELS[mine.status]}</span>
-          <button type="button" onClick={() => nav.openBook(mine.id)}>Open</button>
-        </div>
-      ) : (
+      {mine ? <InMyLibrary book={mine} focus={added} onOpen={() => nav.openBook(mine.id)} /> : (
         <section className="club-details__part">
           <h3>Add to my library</h3>
           <div className="club-pair">
@@ -87,9 +85,26 @@ export function BookDetails({ club, id, waiting, onVote, onStart, onRemove, onAd
           </div>
         </section>
       )}
+      {problem && <p className="error" role="alert">{problem}</p>}
       {suggestion && (club.organiser || bySelf) && (
         <button type="button" className="club-details__remove" disabled={waiting} onClick={() => onRemove(suggestion)}>Remove suggestion</button>
       )}
     </Dialog>
+  )
+}
+
+/** [focus]: it stands where the button just pressed was, and takes its focus. */
+function InMyLibrary({ book, focus, onOpen }: { book: Book; focus: boolean; onOpen: () => void }) {
+  const text = useId()
+  const button = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (focus) button.current?.focus()
+  }, [focus])
+  return (
+    <div className="club-details__mine">
+      <Icon name="check" />
+      <span id={text}>In your library · {STATUS_LABELS[book.status]}</span>
+      <button type="button" ref={button} aria-describedby={text} onClick={onOpen}>Open</button>
+    </div>
   )
 }

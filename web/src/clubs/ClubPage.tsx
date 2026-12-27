@@ -15,12 +15,13 @@ import type { ClubsApi } from './api'
 import { BookDetails } from './BookDetails'
 import { ChooseMine, EditReading, InviteFriends, RenameClub, StartReading, SuggestBook } from './ClubDialogs'
 import { Face, Faces, Icon, MoreMenu, Section, type MenuItem } from './ClubUi'
-import { MAX_CLUB_READINGS, withVote, type Club, type ClubSuggestion, type Reading } from './model'
+import { MAX_CLUB_READINGS, type Club, type ClubSuggestion, type Reading } from './model'
 import { addForClub, linkCopy, openClub } from './openClub'
 import { ReadingCard } from './ReadingCard'
 import {
   CLOSE_CLUB, CLUB_CHANGED, clubMessage, FINISH_READING, firstBookText, FIVE_BOOKS, invitedText, leaveText, membersText, monthText, PROGRESS_SEEN, READ_LATER, removeText, suggestedText,
 } from './text'
+import { useVotes } from './useVotes'
 import { Totals, VoteButtons } from './Votes'
 
 type Start = { suggestion: number } | { book: FeedBook }
@@ -33,15 +34,15 @@ type Open =
   /** Any of the club's books, by its id there. */
   | { name: 'details'; id: number }
 
-function View({ club, clubs, lookup, reload, onChanged, onVoted, busy }: {
+function View({ club, clubs, lookup, reload, onChanged, sendVote, busy }: {
   club: Club
   clubs: ClubsApi
   lookup: Lookup
   reload: () => void
   /** Someone else changed the club under this page. */
   onChanged: () => void
-  /** My vote on a suggestion, to show at once. */
-  onVoted: (id: number, like: boolean | null) => void
+  /** Shows and sends my vote on a suggestion; throws when it can't be sent. */
+  sendVote: (id: number, like: boolean | null) => Promise<void>
   busy: boolean
 }) {
   const { api, nav } = useCommunity()
@@ -50,7 +51,10 @@ function View({ club, clubs, lookup, reload, onChanged, onVoted, busy }: {
   const publisher = useContext(SharingContext)
   const [open, setOpen] = useState<Open | null>(null)
   const [acting, setActing] = useState(false)
-  const voting = useRef(false)
+  const openNow = useRef(open)
+  openNow.current = open
+  /** Said in the details they are about, until they close. */
+  const [voteProblem, setVoteProblem] = useState<{ open: Open; text: string } | null>(null)
   /** Said until the page shows the club again. */
   const [copyProblem, setCopyProblem] = useState<{ club: Club; reading: number; text: string } | null>(null)
   const { readings, organiser } = club
@@ -93,19 +97,18 @@ function View({ club, clubs, lookup, reload, onChanged, onVoted, busy }: {
   }
   const show = (id: number) => setOpen({ name: 'details', id })
   const start = (s: ClubSuggestion) => setOpen({ name: 'start', book: s.book, what: { suggestion: s.id } })
-  /** One at a time, so that the last tap is the vote that counts. */
-  const vote = async ({ id, myVote }: ClubSuggestion, like: boolean | null) => {
-    if (voting.current) return
-    voting.current = true
-    onVoted(id, like)
+  const vote = async ({ id }: ClubSuggestion, like: boolean | null) => {
+    setVoteProblem(null)
     try {
-      await clubs.vote(id, like)
+      await sendVote(id, like)
     } catch (e) {
-      onVoted(id, myVote)
-      if (e instanceof CommunityError && e.kind === 'not_available') onChanged()
+      const details = openNow.current?.name === 'details' && openNow.current.id === id ? openNow.current : null
+      if (e instanceof CommunityError && e.kind === 'not_available') {
+        if (details) close()
+        onChanged()
+      } else if (details) setVoteProblem({ open: details, text: clubMessage(e, 'open') })
       else toast.show(clubMessage(e, 'open'))
     }
-    voting.current = false
   }
   const link = (reading: Reading, run: () => Promise<void>) => {
     setCopyProblem(null)
@@ -234,7 +237,7 @@ function View({ club, clubs, lookup, reload, onChanged, onVoted, busy }: {
 
       {open?.name === 'details' && (
         <BookDetails
-          club={club} id={open.id} waiting={waiting} onVote={(s, like) => void vote(s, like)} onStart={start} onAdded={reload} onClose={close}
+          club={club} id={open.id} waiting={waiting} problem={voteProblem?.open === open ? voteProblem.text : null} onVote={(s, like) => void vote(s, like)} onStart={start} onAdded={reload} onClose={close}
           onRemove={(s) => {
             close()
             void tap(() => clubs.removeSuggestion(s.id))
@@ -350,7 +353,9 @@ function TopBar({ children }: { children?: ReactNode }) {
 function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Lookup }) {
   const store = useStore()
   const toast = useToast()
-  const { data, error, kind, loading, reload, setData } = useLoaded(() => openClub(clubs, store, id), `club:${id}`, (e) => clubMessage(e, 'open'))
+  const page = useLoaded(() => openClub(clubs, store, id), `club:${id}`, (e) => clubMessage(e, 'open'))
+  const { error, kind, loading, reload } = page
+  const votes = useVotes(clubs, page)
   const [changed, setChanged] = useState(false)
   // Said once the page shows the club as it is now; a club that is gone says that instead.
   useEffect(() => {
@@ -362,16 +367,14 @@ function Page({ id, clubs, lookup }: { id: number; clubs: ClubsApi; lookup: Look
     reload()
     setChanged(true)
   }
-  const onVoted = (book: number, like: boolean | null) =>
-    setData((c) => c && { ...c, suggestions: c.suggestions.map((s) => (s.id === book ? withVote(s, like) : s)) })
-  const club = kind === 'not_available' ? null : data
+  const club = kind === 'not_available' ? null : votes.club
   return (
     <main className="community-page club-page">
       {!club && <TopBar />}
       {kind === 'not_available' && <p className="empty">{error}</p>}
       {error && kind !== 'not_available' && <LoadError message={error} onRetry={reload} />}
       {!club && loading && <p className="loading-inline">Loading…</p>}
-      {club && <View club={club} clubs={clubs} lookup={lookup} reload={reload} onChanged={onChanged} onVoted={onVoted} busy={loading} />}
+      {club && <View club={club} clubs={clubs} lookup={lookup} reload={reload} onChanged={onChanged} sendVote={votes.vote} busy={loading} />}
     </main>
   )
 }

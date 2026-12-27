@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { IDBFactory } from 'fake-indexeddb'
 import type { ReactNode } from 'react'
@@ -530,6 +530,64 @@ describe('voting on a suggested book', () => {
     expect(vote("Don't like Solaris: 1")).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('says in the open details why the vote could not be sent', async () => {
+    let offline = true
+    page(fakeClubs({ club: anas({ suggestions: [solaris()] }) }, {
+      vote: async () => {
+        if (offline) throw new CommunityError('offline', '')
+      },
+    }))
+    await loaded()
+    await click('Solaris')
+    await click('Like Solaris: 3', dialog())
+    expect(await within(dialog()).findByRole('alert')).toHaveTextContent("You're offline")
+    expect(within(dialog()).getByRole('button', { name: 'Like Solaris: 3' })).toHaveAttribute('aria-pressed', 'false')
+    expect(toast.show).not.toHaveBeenCalled()
+    offline = false
+    await click('Like Solaris: 3', dialog())
+    expect(within(dialog()).queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('sends the last of several quick taps, on each book', async () => {
+    const waiting: (() => void)[] = []
+    const vote_ = vi.fn(() => new Promise<void>((done) => waiting.push(done)))
+    page(fakeClubs({ club: anas({ suggestions: [solaris(), suggestion(7, 'Emma', rui)] }) }, { vote: vote_ }))
+    await loaded()
+    await click('Like Solaris: 3')
+    await click("Don't like Solaris: 1")
+    await click('Like Emma: 0')
+    expect(vote_.mock.calls).toEqual([[6, true], [7, true]])
+    expect(vote("Don't like Solaris: 2")).toHaveAttribute('aria-pressed', 'true')
+    await act(async () => waiting.splice(0).forEach((done) => done()))
+    expect(vote_.mock.calls.slice(2)).toEqual([[6, false]])
+    await act(async () => waiting.splice(0).forEach((done) => done()))
+    expect(vote_).toHaveBeenCalledTimes(3)
+    expect(vote("Don't like Solaris: 2")).toHaveAttribute('aria-pressed', 'true')
+    expect(vote('Like Emma: 1')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps my vote when a page asked for before it arrives after it', async () => {
+    const reads = { readings: [reading({ excluded: true })] }
+    const before = anas({ ...reads, suggestions: [solaris()] })
+    const now = { club: before }
+    const clubs = fakeClubs(now, {
+      vote: vi.fn(async () => {
+        now.club = anas({ ...reads, suggestions: [solaris({ likes: 4, myVote: true })] })
+      }),
+    })
+    page(clubs)
+    await loaded()
+    let answer = () => {}
+    vi.mocked(clubs.page).mockImplementationOnce(() => new Promise((done) => {
+      answer = () => done(before)
+    }))
+    await click('Show my progress')
+    await waitFor(() => expect(clubs.page).toHaveBeenCalledTimes(2))
+    await click('Like Solaris: 3')
+    await act(async () => answer())
+    expect(vote('Like Solaris: 4')).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('shows the club as it is now when the book was started or removed meanwhile', async () => {
     const now = { club: anas({ suggestions: [solaris()] }) }
     page(fakeClubs(now, {
@@ -577,7 +635,9 @@ describe('the details of a book', () => {
     expect(within(dialog()).getByRole('button', { name: 'Like Solaris: 4' })).toHaveAttribute('aria-pressed', 'true')
     await click('To buy', dialog())
     expect(store.books()).toMatchObject([{ title: 'Solaris', authors: 'Someone', status: 'WISHLIST', description: 'A living ocean.' }])
-    expect(within(dialog()).getByRole('status')).toHaveTextContent('In your library · To buy')
+    // The button pressed is gone: what replaced it takes the focus, and says that the book is there.
+    expect(within(dialog()).getByRole('button', { name: 'Open' })).toHaveFocus()
+    expect(within(dialog()).getByRole('button', { name: 'Open' })).toHaveAccessibleDescription('In your library · To buy')
     await click('Open', dialog())
     expect(nav.openBook).toHaveBeenCalledWith(store.books()[0].id)
   })
@@ -598,7 +658,8 @@ describe('the details of a book', () => {
     page(fakeClubs({ club: anas({ readings: [reading()] }) }))
     await loaded()
     await click('Stoner', card())
-    expect(within(dialog()).getByRole('status')).toHaveTextContent('In your library · Read')
+    expect(within(dialog()).getByText('In your library · Read')).toBeInTheDocument()
+    expect(within(dialog()).getByRole('button', { name: 'Open' })).not.toHaveFocus()
   })
 
   it('shows a book read together', async () => {

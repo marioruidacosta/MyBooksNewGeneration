@@ -83,8 +83,9 @@ data class ClubState(
 
 private const val ADD_FAILED = "Couldn't add the book. Try again."
 
-/** Where nobody could miss it: in the open sheet, else over the page. */
-private fun ClubState.withProblem(text: String) = if (sheet == null) copy(message = text) else copy(sheetProblem = text)
+/** Where nobody could miss it: in the sheet it is about, [from], while that is open; else over the page. */
+private fun ClubState.withProblem(text: String, from: ClubSheet?) =
+    if (from != null && sheet == from) copy(sheetProblem = text) else copy(message = text)
 
 /** One club's page. The screen calls [load] each time it is shown. */
 class ClubViewModel(
@@ -100,6 +101,11 @@ class ClubViewModel(
     val state: StateFlow<ClubState> = _state.asStateFlow()
     private var loading: Job? = null
     private var voting: Job? = null
+
+    /** My votes that aren't at the server yet, by the book's id: what it has, and what I want. */
+    private val votes = linkedMapOf<Long, Vote>()
+
+    private class Vote(var there: Boolean?, var wanted: Boolean?)
 
     /** The page is to be loaded once my vote is there: until then it would come without it. */
     private var loadAfterVote = false
@@ -148,6 +154,9 @@ class ClubViewModel(
 
     fun closeSheet() = _state.update { it.copy(sheet = null, sheetProblem = null) }
 
+    /** Not another one, opened meanwhile. */
+    private fun close(sheet: ClubSheet?) = _state.update { if (it.sheet == sheet) it.copy(sheet = null, sheetProblem = null) else it }
+
     fun dismissMessage() = _state.update { it.copy(message = null) }
 
     suspend fun books(): List<Book> = library.books()
@@ -158,16 +167,18 @@ class ClubViewModel(
 
     /**
      * Runs an action, then shows the club after it. [run] answers what still stands in the way, or null when it is done,
-     * which closes the sheet unless [keepSheet]. When what it was about is gone, the page loads again and says that the club changed; other
-     * failures go to [problem].
+     * which closes the sheet it was started from unless [keepSheet]. When what it was about is gone, the page loads again and
+     * says that the club changed; other failures go to [problem], or else to that sheet or over the page.
      */
     private fun attempt(
         doing: ClubAction,
-        problem: (ClubState, String) -> ClubState = ClubState::withProblem,
+        problem: ((ClubState, String) -> ClubState)? = null,
         keepSheet: Boolean = false,
         run: suspend () -> String?,
     ) {
         if (_state.value.busy || _state.value.club == null) return
+        val from = _state.value.sheet
+        fun failed(text: String) = _state.update { problem?.invoke(it, text) ?: it.withProblem(text, from) }
         // A page asked for before this action would show the club as it was.
         loading?.cancel()
         _state.update { it.copy(busy = true, loading = false, sheetProblem = null, copyProblem = null) }
@@ -176,19 +187,19 @@ class ClubViewModel(
                 voting?.join()
                 val left = run()
                 if (left != null) {
-                    _state.update { problem(it, left) }
+                    failed(left)
                 } else {
-                    if (!keepSheet) closeSheet()
+                    if (!keepSheet) close(from)
                     if (!_state.value.left) reload()
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (e is SocialException && e.kind == SocialException.Kind.NOT_AVAILABLE) {
-                    closeSheet()
+                    close(from)
                     if (reload()) _state.update { it.copy(message = CLUB_CHANGED) }
                 } else {
-                    _state.update { problem(it, clubMessage(e, doing)) }
+                    failed(clubMessage(e, doing))
                 }
             } finally {
                 _state.update { it.copy(busy = false) }
@@ -240,32 +251,48 @@ class ClubViewModel(
         }
     })
 
-    /** Shows my vote at once, and puts it back if it can't be sent. One at a time, so that the last tap is the vote that counts. */
+    /** Shows my vote at once. They are sent one after the other, so that the last tap on a book is the vote that counts. */
     fun vote(suggestion: ClubSuggestion, like: Boolean?) {
-        if (voting?.isActive == true || _state.value.busy) return
-        fun show(vote: Boolean?) = _state.update { state ->
-            state.copy(club = state.club?.let { club -> club.copy(suggestions = club.suggestions.map { if (it.id == suggestion.id) it.withVote(vote) else it }) })
-        }
+        if (_state.value.busy) return
         // A page asked for before my vote would show the club without it.
-        loadAfterVote = loading?.isActive == true
+        if (loading?.isActive == true) loadAfterVote = true
         loading?.cancel()
         _state.update { it.copy(loading = false, sheetProblem = null) }
-        show(like)
-        voting = viewModelScope.launch {
+        showVote(suggestion.id, like)
+        votes.getOrPut(suggestion.id) { Vote(suggestion.myVote, like) }.wanted = like
+        if (voting?.isActive != true) voting = viewModelScope.launch { sendVotes() }
+    }
+
+    private fun showVote(book: Long, like: Boolean?) = _state.update { state ->
+        state.copy(club = state.club?.let { club -> club.copy(suggestions = club.suggestions.map { if (it.id == book) it.withVote(like) else it }) })
+    }
+
+    private suspend fun sendVotes() {
+        while (votes.isNotEmpty()) {
+            val (book, vote) = votes.entries.first()
+            val sent = vote.wanted
             try {
-                clubs.vote(suggestion.id, like)
+                clubs.vote(book, sent)
+                vote.there = sent
+                showVote(book, vote.wanted)
+                if (vote.wanted == sent) votes.remove(book)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                show(suggestion.myVote)
+                votes.remove(book)
+                showVote(book, vote.there)
+                val details = ClubSheet.Details(book)
                 if (e is SocialException && e.kind == SocialException.Kind.NOT_AVAILABLE) {
-                    closeSheet()
+                    close(details)
                     if (reload()) _state.update { it.copy(message = CLUB_CHANGED) }
-                    return@launch
+                } else {
+                    _state.update { it.withProblem(clubMessage(e, ClubAction.OPEN), details) }
                 }
-                _state.update { it.withProblem(clubMessage(e, ClubAction.OPEN)) }
             }
-            if (loadAfterVote) startLoad()
+        }
+        if (loadAfterVote) {
+            loadAfterVote = false
+            startLoad()
         }
     }
 

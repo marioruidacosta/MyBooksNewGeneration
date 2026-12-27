@@ -91,7 +91,30 @@ class ClubAlertsTest {
         assertEquals(listOf("club-suggested:6"), tell())
     }
 
-    /** Turned on again, it tells what happens from then on. */
+    /** The times are the server's: a phone whose clock is ahead misses nothing. */
+    @Test
+    fun aWrongClockMissesNothing() = runTest {
+        val serverNow = now
+        now += 1.hours
+        started()
+        clubs.news = listOf(suggested(6, serverNow + 1.hours / 4))
+        assertEquals(listOf("club-suggested:6"), tell())
+    }
+
+    /** Signed in again after weeks away: the news of the time between isn't told. */
+    @Test
+    fun startsAgainWithEachSignIn() = runTest {
+        started()
+        fake.services.auth.signOut()
+        alerts.ended()
+        fake.signInAs(ana)
+        clubs.news = listOf(suggested(6))
+        assertEquals(emptyList(), tell())
+        clubs.news += suggested(7)
+        assertEquals(listOf("club-suggested:7"), tell())
+    }
+
+    /** Turned on again, it tells what happens after its next check. */
     @Test
     fun turnedOffItAsksNothingAndKeepsNothingForLater() = runTest {
         started()
@@ -102,6 +125,7 @@ class ClubAlertsTest {
         assertEquals(emptyList(), tell())
         assertEquals(emptyList(), clubs.calls)
         switches.set(NoticeSwitches.Switch.CLUBS, true)
+        assertEquals(emptyList(), tell())
         now += 1.hours
         clubs.news += suggested(7)
         assertEquals(listOf("club-suggested:7"), tell())

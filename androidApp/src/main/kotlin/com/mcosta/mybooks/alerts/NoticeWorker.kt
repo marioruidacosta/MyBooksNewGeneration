@@ -29,11 +29,16 @@ import com.mcosta.mybooks.platform.ActivityResults
 import com.mcosta.mybooks.platform.MonthlyAlerts
 import com.mcosta.mybooks.ui.noticeRoute
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
 /** Once a day, posts the bell's new notices worth the phone's notification bar (each once, as switched on in Settings). */
 class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    // On the main thread, as the bell is: neither loses what the other just noted. What takes long is done elsewhere.
+    override suspend fun doWork(): Result = withContext(Dispatchers.Main) { check() }
+
+    private suspend fun check(): Result {
         val container = (applicationContext as MyBooksApp).container
         // Background work isn't use: a phone left in a drawer doesn't stay signed in.
         if (container.idleSession?.endIfIdle() == true) return Result.success()
@@ -101,7 +106,10 @@ class NoticeWorker(context: Context, params: WorkerParameters) : CoroutineWorker
  * an invitation or a reading that starts can't wait until tomorrow.
  */
 class ClubNewsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result {
+    // On the main thread, as the bell is: neither loses what the other just noted. What takes long is done elsewhere.
+    override suspend fun doWork(): Result = withContext(Dispatchers.Main) { check() }
+
+    private suspend fun check(): Result {
         val container = (applicationContext as MyBooksApp).container
         // Background work isn't use: a phone left in a drawer doesn't stay signed in.
         if (container.idleSession?.endIfIdle() == true) return Result.success()
@@ -145,18 +153,14 @@ class ClubNewsWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 }
 
-/** Permission to post the bell's notices (Android 13 and later); once given, the daily work and the clubs' check are scheduled. */
+/** Permission to post the bell's notices (Android 13 and later); once given, the daily work is scheduled. */
 class AndroidNoticeAlerts(private val activity: ComponentActivity) : MonthlyAlerts {
     private val results = ActivityResults(activity)
 
     override suspend fun enable(): Boolean {
         val allowed = NoticeWorker.allowed(activity) || (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             results.launch(ActivityResultContracts.RequestPermission(), Manifest.permission.POST_NOTIFICATIONS))
-        if (allowed) {
-            NoticeWorker.schedule(activity.applicationContext)
-            // Signed out, it finds nobody and stops there.
-            if ((activity.application as MyBooksApp).container.clubAlerts != null) ClubNewsWorker.schedule(activity.applicationContext)
-        }
+        if (allowed) NoticeWorker.schedule(activity.applicationContext)
         return allowed
     }
 

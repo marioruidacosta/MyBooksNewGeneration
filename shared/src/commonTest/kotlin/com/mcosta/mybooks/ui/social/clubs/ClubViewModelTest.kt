@@ -426,6 +426,24 @@ class ClubViewModelTest : MainDispatcherTest() {
         assertEquals(listOf("leave"), clubs.calls)
     }
 
+    /** A book opened while an earlier action was under way: neither its end nor its failure is about that sheet. */
+    @Test
+    fun leavesASheetOpenedMeanwhileAlone() = runTest {
+        clubs = FakeClubs(voting())
+        val vm = opened()
+        for (fails in listOf(false, true)) {
+            val gate = CompletableDeferred<Unit>()
+            clubs.on["rename"] = { gate.await(); if (fails) socialFailure(Kind.OFFLINE) }
+            vm.closeSheet()
+            vm.rename("Wednesday")
+            vm.open(ClubSheet.Details(6))
+            gate.complete(Unit)
+            assertEquals(ClubSheet.Details(6), vm.now().sheet)
+            assertNull(vm.now().sheetProblem)
+            assertEquals(if (fails) "You're offline" else null, vm.now().message)
+        }
+    }
+
     // ---- votes ----
 
     private val solaris = ClubSuggestion(6, stoner.copy(title = "Solaris"), null, likes = 3, dislikes = 1)
@@ -438,18 +456,47 @@ class ClubViewModelTest : MainDispatcherTest() {
         clubs = FakeClubs(voting())
         val vm = opened()
         clubs.calls.clear()
-        val gate = CompletableDeferred<Unit>()
-        clubs.on["vote"] = { gate.await() }
         vm.vote(vm.solaris(), true)
         assertEquals(solaris.copy(likes = 4, myVote = true), vm.solaris())
-        // One at a time, so that the last tap is the vote that counts.
-        vm.vote(vm.solaris(), false)
-        gate.complete(Unit)
         vm.vote(vm.solaris(), false)
         assertEquals(solaris.copy(dislikes = 2, myVote = false), vm.solaris())
         vm.vote(vm.solaris(), null)
         assertEquals(solaris, vm.solaris())
         assertEquals(listOf("vote 6 true", "vote 6 false", "vote 6 null"), clubs.calls)
+    }
+
+    /** Each shows at once; they are sent one after the other. */
+    @Test
+    fun sendsTheLastOfSeveralQuickTapsOnEachBook() = runTest {
+        val walden = solaris.copy(id = 7, book = stoner.copy(title = "Walden"))
+        clubs = FakeClubs(club().copy(suggestions = listOf(solaris, walden)))
+        val vm = opened()
+        clubs.calls.clear()
+        val gate = CompletableDeferred<Unit>()
+        clubs.on["vote"] = { gate.await() }
+        fun shown() = vm.now().club!!.suggestions
+        vm.vote(shown()[0], true)
+        vm.vote(shown()[0], false)
+        vm.vote(shown()[1], true)
+        assertEquals(listOf(solaris.withVote(false), walden.withVote(true)), shown())
+        assertEquals(listOf("vote 6 true"), clubs.calls)
+        gate.complete(Unit)
+        assertEquals(listOf("vote 6 true", "vote 6 false", "vote 7 true"), clubs.calls)
+        assertEquals(listOf(solaris.withVote(false), walden.withVote(true)), shown())
+    }
+
+    /** The server has the first of the two taps: that is what shows when the second can't be sent. */
+    @Test
+    fun goesBackToTheVoteTheServerHas() = runTest {
+        clubs = FakeClubs(voting())
+        val vm = opened()
+        val gate = CompletableDeferred<Unit>()
+        clubs.on["vote"] = { if (it == "vote 6 true") gate.await() else socialFailure(Kind.OFFLINE) }
+        vm.vote(vm.solaris(), true)
+        vm.vote(vm.solaris(), false)
+        gate.complete(Unit)
+        assertEquals(solaris.withVote(true), vm.solaris())
+        assertEquals("You're offline", vm.now().message)
     }
 
     @Test

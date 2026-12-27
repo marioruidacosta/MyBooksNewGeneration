@@ -21,6 +21,10 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.TimeZone
 import kotlinx.io.IOException
@@ -28,6 +32,7 @@ import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -233,5 +238,42 @@ class NoticeCenterTest {
         c.refresh()
         assertEquals(setOf("club-suggested:6"), store.load().told)
         assertEquals(setOf("club-suggested:6"), store.load().read)
+    }
+
+    private fun held(gates: List<CompletableDeferred<List<Person>>>): NoticeCenter {
+        var asked = 0
+        return NoticeCenter(
+            source = { NoticeInputs(emptyList(), emptyList(), gates[asked++].await(), emptyList(), emptyList(), "me", emptyMap(), emptyList()) },
+            store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
+        )
+    }
+
+    /** Someone else's clubs and friends must not stay on screen, nor come from a list still being made. */
+    @Test
+    fun nothingOfAnAccountStaysAfterIt() = runTest(UnconfinedTestDispatcher()) {
+        val gates = List(2) { CompletableDeferred<List<Person>>() }
+        val c = held(gates)
+        gates[0].complete(listOf(ana))
+        c.refresh()
+        assertEquals(listOf("request:ana"), c.last?.map { it.id })
+        val late = launch { c.refresh() }
+        c.forget()
+        assertNull(c.last)
+        gates[1].complete(listOf(ana))
+        late.join()
+        assertNull(c.last)
+    }
+
+    @Test
+    fun aSlowListDoesNotReplaceANewerOne() = runTest(UnconfinedTestDispatcher()) {
+        val gates = List(2) { CompletableDeferred<List<Person>>() }
+        val c = held(gates)
+        val slow = launch { c.refresh() }
+        val fast = launch { c.refresh() }
+        gates[1].complete(emptyList())
+        fast.join()
+        gates[0].complete(listOf(ana))
+        slow.join()
+        assertEquals(emptyList(), c.last)
     }
 }

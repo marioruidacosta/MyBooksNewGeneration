@@ -1,5 +1,6 @@
 package com.mcosta.mybooks
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasTestTag
@@ -13,6 +14,10 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import android.os.Looper
@@ -91,8 +96,12 @@ class NoticesBellUiTest {
             source = { asked++; NoticeInputs(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "me", emptyMap(), emptyList()) },
             store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
         ))
+        val screen = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry(this)
+        }
+        screen.lifecycle.currentState = Lifecycle.State.RESUMED
         compose.mainClock.autoAdvance = false
-        compose.setContent { MyBooksTheme { NoticesBell(vm, onOpenList = {}) } }
+        compose.setContent { CompositionLocalProvider(LocalLifecycleOwner provides screen) { MyBooksTheme { NoticesBell(vm, onOpenList = {}) } } }
         fun pass(minutes: Long) {
             compose.mainClock.advanceTimeBy(minutes * 60_000)
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMinutes(minutes))
@@ -103,6 +112,30 @@ class NoticesBellUiTest {
         assertEquals(2, asked)
         pass(5)
         assertEquals(3, asked)
+        // Not while another app is on screen, and at once when back.
+        screen.lifecycle.currentState = Lifecycle.State.CREATED
+        pass(20)
+        assertEquals(3, asked)
+        screen.lifecycle.currentState = Lifecycle.State.RESUMED
+        pass(1)
+        assertEquals(4, asked)
+    }
+
+    /** The account ended: its people and clubs go from the open page too, and the list is made again without them. */
+    @Test
+    fun theOpenPageForgetsAnEndedAccount() {
+        var people = listOf(Person("p1", "p1", "Person 1", null))
+        val c = NoticeCenter(
+            source = { NoticeInputs(emptyList(), emptyList(), people, emptyList(), emptyList(), "me", emptyMap(), emptyList()) },
+            store = NoticeStore(prefs), clock = { now }, zone = { TimeZone.UTC }, dispatcher = Dispatchers.Unconfined,
+        )
+        val vm = NoticesViewModel(c)
+        compose.setContent { MyBooksTheme { NoticesScreen(vm, onOpen = {}, onOpenFavouriteAuthors = {}, onOpenFavouritePublishers = {}, now = { now }) } }
+        compose.onNodeWithText("Person 1 wants to be friends").assertExists()
+        people = emptyList()
+        compose.runOnIdle { c.forget() }
+        compose.onNodeWithText("Person 1 wants to be friends").assertDoesNotExist()
+        compose.onNodeWithText("Nothing new").assertExists()
     }
 
     @Test

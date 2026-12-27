@@ -49,13 +49,19 @@ class MyBooksApp : Application(), ContainerOwner {
                 alerts.accountEnded.collect {
                     BookSuggestionWorker.clearNotification(this@MyBooksApp)
                     ClubNewsWorker.clearNotifications(this@MyBooksApp)
+                    container.noticeCenter.forget()
                 }
             }
-            // The book clubs' news, while someone is signed in and the app may notify.
+            // The book clubs' news, while someone is signed in. The check itself looks whether the app may notify.
             container.clubAlerts?.let { clubs ->
                 scope.launch {
                     clubs.signedIn.collect { yes ->
-                        if (!yes) ClubNewsWorker.cancel(this@MyBooksApp) else if (NoticeWorker.allowed(this@MyBooksApp)) ClubNewsWorker.schedule(this@MyBooksApp)
+                        if (yes) {
+                            ClubNewsWorker.schedule(this@MyBooksApp)
+                        } else {
+                            ClubNewsWorker.cancel(this@MyBooksApp)
+                            clubs.ended()
+                        }
                     }
                 }
             }

@@ -32,11 +32,23 @@ class NoticesViewModel(
     private val _read = MutableStateFlow(center.read)
     val read: StateFlow<Set<String>> = _read.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            center.list.collect { list ->
+                val forgotten = list == null && _loaded.value
+                _notices.value = list.orEmpty()
+                _read.value = center.read
+                _loaded.value = list != null
+                // The account ended with the bell on screen: what is left without it.
+                if (forgotten) refresh()
+            }
+        }
+    }
+
     fun refresh() {
         viewModelScope.launch {
-            _notices.value = center.refresh()
+            center.refresh()
             _read.value = center.read
-            _loaded.value = true
         }
     }
 
@@ -57,7 +69,7 @@ class NoticesViewModel(
     fun returned(notice: Notice, done: (Book) -> Unit) {
         val repo = books ?: return
         val id = notice.book?.id ?: return
-        drop(notice)
+        center.drop(notice)
         viewModelScope.launch {
             val before = repo.getBook(id)
             if (before?.lentTo != null) {
@@ -80,12 +92,6 @@ class NoticesViewModel(
     /** Asked about again after as many days as Settings says. */
     fun later(notice: Notice) {
         center.later(notice)
-        drop(notice)
-    }
-
-    private fun drop(notice: Notice) {
-        center.drop(notice)
-        _notices.value = _notices.value.filter { it.id != notice.id }
     }
 
     private fun markRead(ids: List<String>) {

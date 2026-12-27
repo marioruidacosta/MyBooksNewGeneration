@@ -35,6 +35,28 @@ begin
 end;
 $$;
 
+-- Who leaves takes their votes along, as they do how far they read: they start from nothing if they come back.
+create or replace function club_member_gone() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  perform 1 from clubs c where c.id = old.club for update;
+  if not found then
+    return null;
+  end if;
+  delete from club_readers r using club_books b where b.id = r.book and b.club = old.club and r.person = old.person;
+  delete from club_votes v using club_books b where b.id = v.book and b.club = old.club and v.person = old.person;
+  if not exists (select 1 from club_members m where m.club = old.club and m.state = 'joined') then
+    delete from clubs c where c.id = old.club;
+  elsif old.organiser then
+    update club_members m set organiser = true
+    where m.club = old.club and m.person = (
+      select n.person from club_members n where n.club = old.club and n.state = 'joined' order by n.joined_at, n.person limit 1
+    );
+  end if;
+  return null;
+end;
+$$;
+
 -- 'readings' has every book being read, each with the members' progress by their id. 'current', and the progress beside
 -- the members, are the newest book's, for older apps. A suggestion has its votes' totals and my own: nobody else's is named.
 create or replace function club_page(p_club bigint) returns jsonb

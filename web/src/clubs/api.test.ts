@@ -135,6 +135,13 @@ describe('the club calls', () => {
     expect(rpc).toHaveBeenCalledWith('club_news', { p_since: '2026-12-20T10:00:00.000Z' })
   })
 
+  it('works with a server that knows nothing of votes and news yet', async () => {
+    const book = { isbn: null, title: 'Stoner', authors: '', cover_url: null, pages: null, blurb: null }
+    const old = { id: 1, name: 'Tuesday', organiser: false, members: [], readings: [], earlier: [], suggestions: [{ id: 6, book, by: null }] }
+    expect((await server(old).api.page(1)).suggestions).toMatchObject([{ likes: 0, dislikes: 0, myVote: null }])
+    expect(await server([{ kind: 'started', club: 1, club_name: 'Tuesday', at: '2026-12-27T10:00:00Z' }]).api.news(0)).toEqual([])
+  })
+
   it('says what kind of failure it was', async () => {
     await expect(server(null, { code: 'P0002', message: 'club not available' }).api.page(1)).rejects.toMatchObject({ kind: 'not_available' })
     await expect(server(null, { code: 'P0429', message: 'too many clubs' }).api.start('x', [])).rejects.toMatchObject({ kind: 'too_many' })

@@ -121,6 +121,7 @@ select pg_temp.act_as('carla');
 select leave_club(pg_temp.kept('c'));
 select pg_temp.act_as('ana');
 select is(pg_temp.votes('Emma'), '1-0', 'votes: without those who left');
+select is(pg_temp.root(format('select count(*) from club_votes where person = %L', pg_temp.id_of('carla'))), '0', 'votes: who comes back starts from nothing');
 -- Someone who became the organiser chooses, and no longer votes.
 select pg_temp.root(format('update club_members set organiser = false where person = %L', pg_temp.id_of('ana')));
 select pg_temp.root(format('update club_members set organiser = true where person = %L', pg_temp.id_of('bruno')));
