@@ -1,6 +1,7 @@
 # Book clubs
 
-Status: approved by the owner on 2026-12-26.
+Status: approved by the owner on 2026-12-26. Changed the same day after the first part was in use: a club reads several
+books at once, the organiser edits a reading, and the screens have a new design (approved as a mockup).
 Android and the website behave and look the same; iPhone gets clubs through the website.
 
 Points marked **(my call)** were not discussed with the owner. They are here to be checked.
@@ -15,7 +16,8 @@ The clubs are for people who know each other, not for meeting strangers. A club 
 ## Goals
 
 1. A private club, joined only by invitation from the organiser's friends list.
-2. The club reads one book at a time, with an optional finish date, and shows how far each member is.
+2. The club reads one or more books at once, at most five, each with an optional finish date, and shows how far each
+   member is in each of them.
 3. Notes tied to a point in the book, with replies, hidden until the reader reaches that point.
 4. Every member can suggest books for later. Only the organiser selects a book and starts the reading.
 
@@ -42,12 +44,16 @@ The Friends tab gets a **Book clubs** section above "Suggested to you" **(my cal
 
 ```
 Book clubs                          [Start a club]
-  The Tuesday Club     Memorial do Convento · 47%
-  Sunday readers       No book being read now
+  (A)  Ana invited you to Lisbon Readers
+       3 members. They will see your progress on the books the club reads.
+       [    Join    ] [  No thanks  ]
 
-  Ana invited you to "Lisbon Readers"
-  Members will see your progress on the books the club reads.
-  [Join]  [No thanks]
+  [covers]  The Tuesday Club
+            Memorial do Convento, Stoner
+            (A)(R)(M) 4 members
+  [ ? ]     Sunday readers
+            No book being read now
+            (A) 1 member
 ```
 
 With no clubs and no invitations, the section is one line of explanation and the button. Clubs need a community
@@ -61,43 +67,68 @@ be started with nobody invited yet; friends can be invited later **(my call)**.
 ### The club page, with no book being read
 
 ```
-The Tuesday Club · 4 members
+<-                                        (menu)
+The Tuesday Club
+(A)(R)(M) 4 members
 
-No book being read now
-Members can suggest books. Ana chooses when to start.
+            [the owl, reading]
+       What shall we read first?
+  Start a book now, or suggest one and decide together.
+  [           Start a book          ]
+  [          Suggest a book         ]
 
-Suggested books                 [Suggest a book]
-  Memorial do Convento · suggested by Rui
-  Stoner               · suggested by you   [Remove]
-
-Earlier books
 Members
+  (A) Ana     Organiser
+  (R) Rui     @rui                        (menu)
+  (+) Invite friends
 ```
+
+The menu at the top has **Rename club**, **Leave club** and **Close club**. A member who isn't the organiser only
+suggests, and reads "Suggest a book. Ana chooses when to start."
 
 ### The club page, while reading
 
 ```
-The Tuesday Club · 4 members
-[cover]  Memorial do Convento
-         Finish by 31 January
-         Members see your progress on this book.
-  Ana    ███████░░░  68%
-  You    █████░░░░░  47%
-  Rui    Not started
-  Marta  Hasn't opened it yet
+Reading now
+Members see your progress on these books.
 
-Notes
-  [ Add a note · at 47% ]
-  Ana · at 32%
-  "I didn't expect the bell to matter so much."
-     Rui: "Wait until the convent!"
-     Reply
-  2 more notes, open at 55% and 61%
+[ cover ]  Memorial do Convento
+[       ]  José Saramago
+[       ]  Finish by 31 January
+[       ]  36 days left
+[       ]  Change copy
+
+Where everyone is
+          (R)         (You)      (A)
+  ===================-------------------
+  First page                     The end
+  You    47%
+  Ana    68%
+  Rui    18%
+  Marta  Not opened yet
+[ Hide list ]            [ Edit reading ]
+
+  ... a card like this for each other book ...
+
+[ Start another book ]   [ Suggest a book ]
 
 Suggested books
-Earlier books
+  [cover]  Stoner, John Williams          x
+           Suggested by Rui
+           [Start reading]
+
+Read together
+  [cover] [cover] [cover]
+  ======= a shelf =======
+  Nov 2026 Oct 2026 Sep 2026
+
 Members
 ```
+
+- One card for each book, in the order they started. With one book the list of members is open; with several it opens
+  when asked, and says until then who hasn't started.
+- **Suggested books** and **Read together** are shown only when there is something in them.
+- Notes come with the second pull request, inside the card of their book.
 
 ### Suggesting and starting
 
@@ -105,10 +136,12 @@ Members
   suggest it. The same book is listed once. Whoever suggested it, or the organiser, can remove it.
 - **Start reading** (organiser only): beside each suggestion, or with any other book from the organiser's library. It
   asks for an optional finish date. Suggesting never starts anything.
-- Starting a book moves the current one to Earlier books, after a confirmation that says so. The started suggestion
-  leaves the list.
-- The organiser can change the finish date, or finish the reading without starting another book **(my call)**. The date
-  is only shown: nothing happens when it passes.
+- The other books being read go on. The started suggestion leaves the list. A sixth book can't be started: the page says
+  that five is the most at a time.
+- **Edit reading** (organiser only), on the book's card: change or remove the finish date, **Finish reading** (the book
+  goes to the "Read together" shelf) or **Read it later** (it goes back to "Suggested books", without its date). The
+  last two ask first. The book itself can't be changed. The date is only shown: nothing happens when it passes.
+- Nobody has to read every book. In one they don't read, a member simply shows as not started.
 
 ### Progress
 
@@ -116,14 +149,14 @@ Members
 - The app finds the member's copy with the matching the add screens already use. If there is none, the page offers
   **Add to my library** (as To read) and **Choose my copy**, for another edition the app didn't recognise.
 - A member's progress appears once they have opened the club after the reading started. They have then seen the line
-  "Members see your progress on this book". Until then the others read "Hasn't opened it yet" **(my call)**.
+  "Members see your progress on these books". Until then the others read "Not opened yet" **(my call)**.
 - A book marked "Don't share this book" stays hidden from the club until the member taps **Show my progress** there
   **(my call)**. Until then the others read "Not shown". The setting itself does not change.
 - Community sharing turned off does not hide club progress: joining the club is a separate consent, given in writing on
   the invitation.
 - What is shown: *Not started* (To read or To buy), a percentage (Reading), *Reading* when the percentage is unknown,
   *Finished*, *Stopped at 40%* (Did not finish), *Not started* again if the copy is deleted. Nothing else from the library: no score, private note or date.
-- Only the current book's progress is shown. For earlier books it is used to open notes and never displayed.
+- Only the progress in books being read is shown. For books already read it is used to open notes and never displayed.
 - Leaving the club, or being removed, stops it at once.
 
 ### Notes and replies
@@ -140,7 +173,7 @@ Members
 - Notes are listed in the order of the book, replies in the order they were written **(my call)**.
 - Writers edit or delete their own notes and replies; an edited one says "edited". The organiser can delete any.
   Deleting a note deletes its replies, after a confirmation.
-- Notes stay open for reading and writing in Earlier books, with the same rule about points.
+- Notes stay open for reading and writing in the books on the "Read together" shelf, with the same rule about points.
 
 ### Members
 
@@ -151,6 +184,8 @@ Members
   With no members left, the club is deleted.
 - Someone who leaves keeps their notes in the club unless they tick **Delete my notes too** when leaving **(my call)**.
 - **Close club** deletes the club and all its notes for everyone, after a confirmation that says so **(my call)**.
+- To solve with the notes: a book put off with **Read it later** is a suggestion again, and removing that suggestion, or
+  deleting the organiser's account, would delete everyone's notes on it. Both must keep them, or ask first.
 - A declined invitation disappears. The organiser can invite the same friend again after 30 days **(my call)**.
 - Ending a friendship doesn't remove anyone from a club **(my call)**.
 
@@ -205,7 +240,8 @@ New tables, closed to direct access and used only through security-definer funct
 
 Rules the database enforces:
 
-- One book in reading per club, and each suggested book once per club, by the book key `suggest_book` uses.
+- At most five books in reading per club, and each book once among those suggested or being read, by the book key
+  `suggest_book` uses.
 - Only the organiser's friends can be invited, and nobody blocked either way.
 - Every function checks that the caller is a joined member. A person who was only invited sees the club's name, who
   invited them and how many members it has.
@@ -217,6 +253,9 @@ Rules the database enforces:
 - Deleting an account removes its memberships, notes and suggestions. The organiser's place passes on in the same step.
 
 Installed apps are unaffected: no existing function, table or feed kind changes its answer.
+
+A second migration lets a club read several books. The app version from the first pull request keeps working with it:
+it shows the book started last.
 
 ### Apps
 
@@ -235,9 +274,10 @@ Installed apps are unaffected: no existing function, table or feed kind changes 
 
 ## Order of work
 
-Two pull requests **(my call)**, so that each can be checked:
+Two parts **(my call)**, so that each can be checked:
 
-1. The whole migration; clubs, invitations, members, suggestions, starting a book, and progress.
+1. The whole migration; clubs, invitations, members, suggestions, starting a book, and progress. Followed by the new
+   design with several books at once, in a pull request of its own.
 2. Notes, replies, reporting them, and notifications.
 
 The owner sees pictures in every theme, on Android and the website, before each push.

@@ -8,10 +8,12 @@ import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.ClubProgress
 import com.mcosta.mybooks.social.model.ClubSummary
+import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.MyClubs
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.model.ProgressKind
+import com.mcosta.mybooks.social.model.Reading
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
@@ -24,7 +26,8 @@ import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
-import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 /** The same answers and arguments as the website's `clubs/api.test.ts`. */
 class ClubRowsTest : MainDispatcherTest() {
@@ -54,13 +57,16 @@ class ClubRowsTest : MainDispatcherTest() {
     @Test
     fun readsMyClubsAndInvitations() = runTest {
         val clubs = clubs(
-            """{"clubs":[{"id":1,"name":"Tuesday","members":3,"title":"Stoner","mine":{"kind":"reading","percent":47}},
-                {"id":2,"name":"New","members":1,"title":null,"mine":null}],
-                "invitations":[{"id":3,"name":"Night","members":2,"inviter":null}]}""",
+            """{"clubs":[{"id":1,"name":"Tuesday","members":3,"title":"Emma","mine":{"kind":"reading","percent":47},
+                  "books":[{"title":"Stoner","authors":"John Williams","cover_url":"https://covers/1.jpg"},{"title":"Emma","authors":"","cover_url":null}],
+                  "people":[${person("a")}]},
+                {"id":2,"name":"New","members":1,"title":null,"mine":null,"books":[],"people":[${person("a")}]}],
+                "invitations":[{"id":3,"name":"Night","members":2,"inviter":"Ana","by":${person("a")}},{"id":4,"name":"Day","members":2,"inviter":null,"by":null}]}""",
         )
+        val books = listOf(CoverBook("Stoner", "John Williams", "https://covers/1.jpg"), CoverBook("Emma", "", null))
         val expected = MyClubs(
-            listOf(ClubSummary(1, "Tuesday", 3, "Stoner", ClubProgress(ProgressKind.READING, 47)), ClubSummary(2, "New", 1, null, null)),
-            listOf(ClubInvitation(3, "Night", 2, null)),
+            listOf(ClubSummary(1, "Tuesday", 3, books, listOf(ana)), ClubSummary(2, "New", 1, emptyList(), listOf(ana))),
+            listOf(ClubInvitation(3, "Night", 2, "Ana", ana), ClubInvitation(4, "Day", 2, null, null)),
         )
         assertEquals(expected, clubs.mine())
         assertCalled("my_clubs", "{}")
@@ -74,8 +80,10 @@ class ClubRowsTest : MainDispatcherTest() {
                   {"person":${person("a")},"state":"joined","organiser":true,"progress":{"kind":"finished","percent":100,"added_later":1}},
                   {"person":${person("b", "null")},"state":"joined","organiser":false,"progress":{"kind":"something new","percent":12}},
                   {"person":${person("c")},"state":"invited","organiser":false,"progress":null}],
-                "current":{"id":5,"book":$stoner,"finish_by":"2027-01-31","opened":true,"copy":"mine","excluded":true,"shown":false,
-                  "mine":{"kind":"finished","percent":100}},
+                "readings":[{"id":5,"book":$stoner,"finish_by":"2027-01-31","started_at":"2026-12-01T10:00:00.123456+00:00","opened":true,"copy":"mine",
+                  "excluded":true,"shown":false,"mine":{"kind":"finished","percent":100},
+                  "progress":{"a":{"kind":"finished","percent":100,"added_later":1},"b":{"kind":"something new","percent":12}}}],
+                "current":null,
                 "suggestions":[{"id":6,"book":$stoner,"by":${person("a")}},{"id":7,"book":$stoner,"by":null}],
                 "earlier":[{"id":8,"book":$stoner,"ended_at":"2026-12-01T00:00:00Z"}]}""",
         )
@@ -84,23 +92,21 @@ class ClubRowsTest : MainDispatcherTest() {
         assertEquals(listOf("a", "b", "c"), club.members.map { it.person.id })
         assertEquals(listOf(true, true, false), club.members.map { it.joined })
         assertEquals(listOf(true, false, false), club.members.map { it.organiser })
-        // A kind this version doesn't know must not say more than the server meant.
-        assertEquals(listOf(ClubProgress(ProgressKind.FINISHED, 100), ClubProgress(ProgressKind.HIDDEN), null), club.members.map { it.progress })
         assertEquals(ana, club.members[0].person)
-        val current = club.current!!
-        assertEquals(book(5), current.book)
-        assertEquals(LocalDate(2027, 1, 31), current.finishBy)
-        assertEquals(listOf(true, true, false), listOf(current.opened, current.excluded, current.shown))
-        assertEquals("mine", current.copy)
-        assertEquals(ClubProgress(ProgressKind.FINISHED, 100), current.mine)
+        // A kind this version doesn't know must not say more than the server meant.
+        val progress = mapOf("a" to ClubProgress(ProgressKind.FINISHED, 100), "b" to ClubProgress(ProgressKind.HIDDEN))
+        val reading = Reading(
+            5, book(5), LocalDate(2027, 1, 31), Instant.parse("2026-12-01T10:00:00.123456Z"), opened = true, copy = "mine", excluded = true, shown = false, progress,
+        )
+        assertEquals(listOf(reading), club.readings)
         assertEquals(listOf(book(6) to ana, book(7) to null), club.suggestions.map { it.book to it.by })
-        assertEquals(listOf(book(8)), club.earlier.map { it.book })
+        assertEquals(listOf(book(8) to Instant.parse("2026-12-01T00:00:00Z")), club.earlier.map { it.book to it.endedAt })
     }
 
     @Test
     fun readsAClubWithoutABook() = runTest {
-        val clubs = clubs("""{"id":1,"name":"Tuesday","organiser":false,"members":[],"current":null,"suggestions":[],"earlier":[]}""")
-        assertNull(clubs.page(1).current)
+        val clubs = clubs("""{"id":1,"name":"Tuesday","organiser":false,"members":[],"readings":[],"current":null,"suggestions":[],"earlier":[]}""")
+        assertTrue(clubs.page(1).readings.isEmpty())
     }
 
     @Test
@@ -128,6 +134,8 @@ class ClubRowsTest : MainDispatcherTest() {
         assertCalled("start_club_book", """{"p_club":1,"p_suggestion":null,"p_book":$stoner,"p_finish":null}""")
         clubs.finishBook(5)
         assertCalled("finish_club_book", """{"p_book":5}""")
+        clubs.readLater(5)
+        assertCalled("read_club_book_later", """{"p_book":5}""")
         clubs.setFinish(5, null)
         assertCalled("set_club_finish_date", """{"p_book":5,"p_finish":null}""")
         clubs.openBook(5, null)

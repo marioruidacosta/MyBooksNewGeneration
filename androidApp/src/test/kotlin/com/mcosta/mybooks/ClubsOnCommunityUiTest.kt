@@ -59,7 +59,7 @@ class ClubsOnCommunityUiTest {
             fake<ActivityService> { name -> if (name == "feed") feed() else error("offline") },
         )
         val vm = ActivityViewModel(social, repository)
-        val clubs = clubsViewModel(TestClubs(mine = MyClubs(listOf(ClubSummary(3, "Tuesday", 4, null, null)))), ana)
+        val clubs = clubsViewModel(TestClubs(mine = MyClubs(listOf(ClubSummary(3, "Tuesday", 4, emptyList(), emptyList())))), ana)
         compose.setContent {
             MyBooksTheme {
                 ActivityScreen(vm, onJoin = {}, onFindPeople = {}, onOpenPerson = {}, clubs = clubs, onOpenClub = { opened += it })

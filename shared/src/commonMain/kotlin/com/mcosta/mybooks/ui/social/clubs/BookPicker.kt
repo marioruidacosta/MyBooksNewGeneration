@@ -5,9 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -35,7 +33,6 @@ import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.model.FeedBook
-import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.social.fitText
 import com.mcosta.mybooks.ui.social.toSuggestedBook
@@ -64,7 +61,7 @@ private class Found(val query: String, val books: List<FeedBook>)
 /**
  * Chooses a book: my own as I type and, with a [search], any other when I ask for it. [onPick] gets it as the community
  * sees it (no private cover photo), with my book's id when it is mine. With [details], my books also say their status,
- * publisher and year.
+ * publisher and year. [listModifier] is for the list below the search field.
  */
 @Composable
 internal fun BookPicker(
@@ -73,6 +70,7 @@ internal fun BookPicker(
     search: (suspend (String) -> List<AuthorBook>)? = null,
     details: Boolean = false,
     enabled: Boolean = true,
+    listModifier: Modifier = Modifier,
 ) {
     val books by produceState<List<Book>?>(null) { value = loadBooks().sortedBy { searchKey(it.title) } }
     var query by rememberSaveable { mutableStateOf("") }
@@ -104,9 +102,10 @@ internal fun BookPicker(
         onValueChange = { query = it.replace("\n", "") },
         label = { Text("Title, author or ISBN") },
         singleLine = true,
+        shape = clubFieldShape,
         modifier = Modifier.fillMaxWidth(),
     )
-    LazyColumn(Modifier.fillMaxWidth()) {
+    LazyColumn(listModifier.fillMaxWidth()) {
         if (mine != null) {
             items(mine.take(MAX_SHOWN), key = { "mine${it.id}" }, contentType = { "book" }) { book ->
                 val shared = remember(book) { book.toSuggestedBook() }
@@ -149,9 +148,9 @@ private fun BookRow(book: FeedBook, enabled: Boolean, details: String?, onClick:
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BookCover(book.coverUrl, Modifier.width(44.dp).height(66.dp), title = book.title, authors = book.authors)
+        ClubCover(book, 46.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(book.title, style = MaterialTheme.typography.titleSmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Text(book.title, style = ClubType.part, maxLines = 3, overflow = TextOverflow.Ellipsis)
             listOfNotNull(book.authors.ifBlank { null }, details).forEach {
                 Text(
                     it, maxLines = 2, overflow = TextOverflow.Ellipsis,

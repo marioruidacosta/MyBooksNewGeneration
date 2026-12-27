@@ -8,10 +8,8 @@ import com.mcosta.mybooks.social.FakeSocial
 import com.mcosta.mybooks.social.SocialException.Kind
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.ClubPick
-import com.mcosta.mybooks.social.model.ClubProgress
-import com.mcosta.mybooks.social.model.CurrentBook
 import com.mcosta.mybooks.social.model.FeedBook
-import com.mcosta.mybooks.social.model.ProgressKind
+import com.mcosta.mybooks.social.model.Reading
 import com.mcosta.mybooks.social.socialFailure
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -24,13 +22,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ClubViewModelTest : MainDispatcherTest() {
     private val stoner = FeedBook("club:5", null, "Stoner", "John Williams", null, pages = 288)
-    private fun current(opened: Boolean = true, copy: String? = null) =
-        CurrentBook(5, stoner, null, opened, copy, excluded = false, shown = false, mine = ClubProgress(ProgressKind.NOT_STARTED))
-    private fun club(current: CurrentBook? = null, name: String = "Tuesday") = Club(1, name, false, emptyList(), current)
+    private fun reading(opened: Boolean = true, copy: String? = null, id: Long = 5, book: FeedBook = stoner) =
+        Reading(id, book, null, Instant.parse("2026-12-01T00:00:00Z"), opened, copy, excluded = false, shown = false, progress = emptyMap())
+    private fun club(vararg readings: Reading, name: String = "Tuesday") = Club(1, name, false, emptyList(), readings.toList())
     private val mine = Book(id = 7, title = "Stoner", authors = "John Williams", status = ReadingStatus.READING)
 
     private lateinit var clubs: FakeClubs
@@ -90,8 +89,8 @@ class ClubViewModelTest : MainDispatcherTest() {
 
     @Test
     fun linksMyCopyTheFirstTimeAndShowsThePageAfterIt() = runTest {
-        val after = club(current(copy = "uuid-7"))
-        clubs = FakeClubs(club(current(opened = false)), after)
+        val after = club(reading(copy = "uuid-7"))
+        clubs = FakeClubs(club(reading(opened = false)), after)
         assertEquals(after, opened(Library(mine)).now().club)
         assertEquals(listOf("sync", "page", "openBook 5 uuid-7", "page"), clubs.calls)
     }
@@ -99,7 +98,7 @@ class ClubViewModelTest : MainDispatcherTest() {
     /** The club's title may be another edition's, or in another language. */
     @Test
     fun findsMyCopyByItsIsbnWhateverItsTitle() = runTest {
-        val current = current(opened = false).let { it.copy(book = it.book.copy(isbn = "9780099561545")) }
+        val current = reading(opened = false).let { it.copy(book = it.book.copy(isbn = "9780099561545")) }
         clubs = FakeClubs(club(current))
         opened(Library(Book(id = 3, isbn = "9780099561545", title = "Um homem bom", authors = "J. Williams")))
         assertTrue("openBook 5 uuid-3" in clubs.calls)
@@ -125,48 +124,75 @@ class ClubViewModelTest : MainDispatcherTest() {
 
     @Test
     fun namesTheCopyThatIsLinked() = runTest {
-        clubs = FakeClubs(club(current(copy = "uuid-7")), club(current(copy = "other")))
+        clubs = FakeClubs(club(reading(copy = "uuid-7")), club(reading(copy = "other")))
         val vm = opened(Library(mine.copy(title = "Stoner: a novel")))
-        assertEquals("Stoner: a novel", vm.now().copyTitle)
+        assertEquals("Stoner: a novel", vm.now().copyTitles[5])
         vm.load()
-        assertNull(vm.now().copyTitle)
+        assertNull(vm.now().copyTitles[5])
     }
 
     @Test
     fun opensTheBookWithoutACopyWhenMyLibraryHasNone() = runTest {
-        clubs = FakeClubs(club(current(opened = false)), club(current()))
-        assertNull(opened().now().club?.current?.copy)
+        clubs = FakeClubs(club(reading(opened = false)), club(reading()))
+        assertNull(opened().now().club?.readings?.single()?.copy)
         assertEquals(listOf("sync", "page", "openBook 5 null", "page"), clubs.calls)
     }
 
     @Test
     fun asksNothingMoreWhenItWasOpenedBeforeAndThereIsStillNoCopy() = runTest {
-        clubs = FakeClubs(club(current()))
+        clubs = FakeClubs(club(reading()))
         opened()
         assertEquals(listOf("sync", "page"), clubs.calls)
     }
 
     @Test
     fun leavesALinkedCopyAloneAlsoOneThisDeviceDoesNotHaveYet() = runTest {
-        clubs = FakeClubs(club(current(copy = "other")))
+        clubs = FakeClubs(club(reading(copy = "other")))
         opened(Library(mine))
         assertEquals(listOf("sync", "page"), clubs.calls)
     }
 
     @Test
     fun linksACopyThatTurnedUpLater() = runTest {
-        clubs = FakeClubs(club(current()), club(current(copy = "uuid-7")))
-        assertEquals("uuid-7", opened(Library(mine)).now().club?.current?.copy)
+        clubs = FakeClubs(club(reading()), club(reading(copy = "uuid-7")))
+        assertEquals("uuid-7", opened(Library(mine)).now().club?.readings?.single()?.copy)
         assertEquals(listOf("sync", "page", "openBook 5 uuid-7", "page"), clubs.calls)
     }
 
     /** Also what happens when this device shows another library than the account's: the server doesn't know its books. */
     @Test
     fun opensWithoutTheCopyWhenTheServerDoesNotHaveItYet() = runTest {
-        clubs = FakeClubs(club(current(opened = false)), club(current()))
+        clubs = FakeClubs(club(reading(opened = false)), club(reading()))
         clubs.on["openBook"] = { if (!it.endsWith("null")) socialFailure(Kind.REJECTED) }
-        assertEquals(true, opened(Library(mine)).now().club?.current?.opened)
+        assertEquals(true, opened(Library(mine)).now().club?.readings?.single()?.opened)
         assertEquals(listOf("sync", "page", "openBook 5 uuid-7", "openBook 5 null", "page"), clubs.calls)
+    }
+
+    @Test
+    fun opensEveryBookThatNeedsItAndAsksForThePageOnceMore() = runTest {
+        val emma = stoner.copy(title = "Emma")
+        val dune = stoner.copy(title = "Dune")
+        val after = club(reading(copy = "uuid-7"), reading(id = 6, book = emma))
+        clubs = FakeClubs(
+            club(
+                reading(opened = false), reading(opened = false, id = 6, book = emma), reading(copy = "uuid-9", id = 7, book = dune), reading(id = 8, book = dune),
+            ),
+            after,
+        )
+        val vm = opened(Library(mine.copy(title = "Stoner"), Book(id = 9, title = "Dune: Part One", authors = "John Williams"), Book(id = 10, title = "Dune: Part Two", authors = "John Williams")))
+        assertEquals(after, vm.now().club)
+        assertEquals(listOf("sync", "page", "openBook 5 uuid-7", "openBook 6 null", "page"), clubs.calls)
+    }
+
+    /** The club is still there: only the book is not. */
+    @Test
+    fun asksForThePageAgainWhenABookWasPutOffJustNow() = runTest {
+        clubs = FakeClubs(club(reading(opened = false)), club())
+        clubs.on["openBook"] = { socialFailure(Kind.NOT_AVAILABLE) }
+        val vm = opened(Library(mine))
+        assertEquals(club(), vm.now().club)
+        assertFalse(vm.now().gone)
+        assertEquals(listOf("sync", "page", "openBook 5 uuid-7", "page"), clubs.calls)
     }
 
     @Test
@@ -186,52 +212,74 @@ class ClubViewModelTest : MainDispatcherTest() {
 
     @Test
     fun addsTheBookSavesItThenLinksIt() = runTest {
-        clubs = FakeClubs(club(current()))
+        clubs = FakeClubs(club(reading()))
         val vm = opened()
         clubs.calls.clear()
-        vm.addToLibrary()
+        vm.addToLibrary(vm.now().club!!.readings.first())
         assertEquals(listOf("add Stoner", "sync", "openBook 5 uuid-8"), clubs.calls.take(3))
-        assertNull(vm.now().copyProblem)
+        assertNull(vm.now().copyProblem?.text)
     }
 
     @Test
     fun linksAChosenCopyAfterSaving() = runTest {
-        clubs = FakeClubs(club(current(copy = "uuid-7")))
+        clubs = FakeClubs(club(reading(copy = "uuid-7")))
         val vm = opened()
         clubs.calls.clear()
-        vm.open(ClubSheet.ChooseCopy)
-        vm.useCopy(3)
+        vm.open(ClubSheet.ChooseCopy(vm.now().club!!.readings.first()))
+        vm.useCopy(vm.now().club!!.readings.first(), 3)
         assertEquals(listOf("sync", "openBook 5 uuid-3"), clubs.calls.take(2))
         assertNull(vm.now().sheet)
     }
 
     @Test
     fun saysWhenTheServerDoesNotHaveTheCopyYet() = runTest {
-        clubs = FakeClubs(club(current()))
+        clubs = FakeClubs(club(reading()))
         val vm = opened()
         clubs.on["openBook"] = { socialFailure(Kind.REJECTED) }
-        vm.addToLibrary()
-        assertEquals("Your library isn't saved online yet. Try again in a moment.", vm.now().copyProblem)
+        vm.addToLibrary(vm.now().club!!.readings.first())
+        assertEquals("Your library isn't saved online yet. Try again in a moment.", vm.now().copyProblem?.text)
         assertFalse(vm.now().gone)
         assertFalse(vm.now().busy)
     }
 
     @Test
+    fun noLongerSaysSoOnceThePageShowsTheClubAgain() = runTest {
+        clubs = FakeClubs(club(reading()))
+        val vm = opened()
+        clubs.on["openBook"] = { socialFailure(Kind.REJECTED) }
+        vm.addToLibrary(vm.now().club!!.readings.first())
+        clubs.on.clear()
+        vm.load()
+        assertNull(vm.now().copyProblem)
+    }
+
+    /** With several books, the problem belongs to one of them. */
+    @Test
+    fun saysWhichBookCouldNotBeLinked() = runTest {
+        clubs = FakeClubs(club(reading(copy = "uuid-7"), reading(id = 6, book = stoner.copy(title = "Emma"))))
+        val vm = opened()
+        clubs.on["openBook"] = { socialFailure(Kind.REJECTED) }
+        vm.addToLibrary(vm.now().club!!.readings[1])
+        assertEquals(6, vm.now().copyProblem?.reading)
+        assertEquals("openBook 6 uuid-8", clubs.calls.last())
+    }
+
+    @Test
     fun saysWhenTheBookCannotBeSaved() = runTest {
-        clubs = FakeClubs(club(current()))
+        clubs = FakeClubs(club(reading()))
         val library = Library().apply { addFails = true }
         val vm = opened(library)
-        vm.addToLibrary()
-        assertEquals("Couldn't add the book. Try again.", vm.now().copyProblem)
+        vm.addToLibrary(vm.now().club!!.readings.first())
+        assertEquals("Couldn't add the book. Try again.", vm.now().copyProblem?.text)
     }
 
     @Test
     fun aCopyDeletedMeanwhileIsNotLinked() = runTest {
-        clubs = FakeClubs(club(current(copy = "uuid-7")))
+        clubs = FakeClubs(club(reading(copy = "uuid-7")))
         val vm = opened(Library().apply { noUuids = true })
         clubs.calls.clear()
-        vm.useCopy(3)
-        assertEquals("Your library isn't saved online yet. Try again in a moment.", vm.now().copyProblem)
+        vm.useCopy(vm.now().club!!.readings.first(), 3)
+        assertEquals("Your library isn't saved online yet. Try again in a moment.", vm.now().copyProblem?.text)
         assertTrue(clubs.calls.isEmpty())
     }
 
@@ -262,6 +310,42 @@ class ClubViewModelTest : MainDispatcherTest() {
         gate.complete(Unit)
         assertFalse(vm.now().busy)
         assertEquals(listOf("startBook 6 2027-01-31"), clubs.calls.filter { it.startsWith("startBook") || it.startsWith("rename") })
+    }
+
+    @Test
+    fun editsTheReadingItIsAskedTo() = runTest {
+        clubs = FakeClubs(club(reading(), reading(id = 6)))
+        val vm = opened()
+        clubs.calls.clear()
+        vm.setFinish(6, LocalDate(2027, 1, 31))
+        vm.showProgress(6, true)
+        vm.readLater(6)
+        vm.finishBook(5)
+        assertEquals(listOf("setFinish 6 2027-01-31", "showProgress 6 true", "readLater 6", "finishBook 5"), clubs.calls.filter { ' ' in it && !it.startsWith("openBook") })
+    }
+
+    /** Another phone may have started the fifth book just now. */
+    @Test
+    fun saysWhyASixthBookCannotStart() = runTest {
+        clubs = FakeClubs(club())
+        val vm = opened()
+        vm.open(ClubSheet.Start(stoner, ClubPick.Suggested(6)))
+        clubs.on["startBook"] = { socialFailure(Kind.TOO_MANY) }
+        vm.startBook(ClubPick.Suggested(6), null)
+        assertEquals("The club is reading five books, the most at a time. Finish one before starting another.", vm.now().sheetProblem)
+    }
+
+    /** The server leaves that reading as it is, its date too. */
+    @Test
+    fun saysWhenTheBookToStartIsAlreadyBeingRead() = runTest {
+        clubs = FakeClubs(club(reading(copy = "uuid-7")))
+        val vm = opened()
+        val sheet = ClubSheet.Start(stoner, ClubPick.Other(stoner))
+        vm.open(sheet)
+        clubs.started = 5
+        vm.startBook(sheet.pick, LocalDate(2027, 1, 31))
+        assertEquals("The club is already reading this book. To change its date, use \"Edit reading\".", vm.now().sheetProblem)
+        assertEquals(sheet, vm.now().sheet)
     }
 
     @Test
@@ -340,7 +424,7 @@ class ClubViewModelTest : MainDispatcherTest() {
     fun saysTheClubIsGoneOnlyWhenItIs() = runTest {
         clubs = FakeClubs(club())
         val vm = opened()
-        vm.open(ClubSheet.Finish)
+        vm.open(ClubSheet.Finish(reading()))
         clubs.on["removeSuggestion"] = { socialFailure(Kind.NOT_AVAILABLE) }
         clubs.on["page"] = { socialFailure(Kind.NOT_AVAILABLE) }
         vm.removeSuggestion(7)

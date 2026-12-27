@@ -5,8 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -20,8 +21,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.social.CLUB_FULL
@@ -36,20 +35,35 @@ import com.mcosta.mybooks.ui.social.toggled
 /** The chosen friends survive turning the phone. */
 internal val chosenSaver = listSaver<Set<String>, String>(save = { it.toList() }, restore = { it.toSet() })
 
-/** A sheet from the bottom, open to its full height at once, with [title] at the top. */
+/**
+ * A sheet from the bottom, open to its full height at once, with [title] at the top. What is taller than the screen
+ * scrolls, unless it [scrolls] by itself.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun ClubBottomSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+internal fun ClubBottomSheet(title: String, onDismiss: () -> Unit, scrolls: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.background,
+    ) {
+        val whole = if (scrolls) Modifier else Modifier.verticalScroll(rememberScrollState())
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            whole.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            ClubHeading(title, style = ClubType.sheet)
             content()
         }
     }
 }
+
+/** The two answers at the foot of a sheet, as wide as each other. */
+@Composable
+internal fun SheetButtons(confirm: String, enabled: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit, danger: Boolean = false) =
+    ButtonPair(Modifier.padding(top = 8.dp)) {
+        ClubButton("Cancel", onDismiss, half())
+        ClubButton(confirm, onConfirm, half(), enabled, primary = true, danger = danger)
+    }
 
 @Composable
 internal fun ClubNameField(name: String, onName: (String) -> Unit) = OutlinedTextField(
@@ -58,6 +72,7 @@ internal fun ClubNameField(name: String, onName: (String) -> Unit) = OutlinedTex
     label = { Text("Name") },
     singleLine = true,
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+    shape = clubFieldShape,
     modifier = Modifier.fillMaxWidth(),
 )
 
@@ -75,10 +90,9 @@ fun StartClubSheet(state: ClubsState, loadFriends: suspend () -> List<Person>, o
             if (chosen.size >= max) Text(CLUB_FULL, style = MaterialTheme.typography.bodySmall)
         }
         state.startProblem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Button(
-            onClick = { onStart(name.trim(), chosen.toList()) },
-            enabled = name.isNotBlank() && !state.starting,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(if (state.starting) "Starting…" else "Start club") }
+        SheetButtons(
+            if (state.starting) "Starting…" else "Start club", enabled = name.isNotBlank() && !state.starting,
+            onConfirm = { onStart(name.trim(), chosen.toList()) }, onDismiss,
+        )
     }
 }

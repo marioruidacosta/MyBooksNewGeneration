@@ -8,19 +8,20 @@ type ProgressJson = { kind: string; percent: number | null }
 type PersonJson = PersonFields & { id: string }
 type BookJson = { isbn: string | null; title: string; authors: string; cover_url: string | null; pages: number | null; blurb: string | null }
 type MyClubsJson = {
-  clubs: { id: number; name: string; members: number; title: string | null; mine: ProgressJson | null }[]
-  invitations: ClubInvitation[]
+  clubs: { id: number; name: string; members: number; books: Pick<BookJson, 'title' | 'authors' | 'cover_url'>[]; people: PersonJson[] }[]
+  invitations: (Omit<ClubInvitation, 'by'> & { by: PersonJson | null })[]
 }
 type ClubJson = {
   id: number
   name: string
   organiser: boolean
-  members: { person: PersonJson; state: string; organiser: boolean; progress: ProgressJson | null }[]
-  current: {
-    id: number; book: BookJson; finish_by: string | null; opened: boolean; copy: string | null; excluded: boolean; shown: boolean; mine: ProgressJson
-  } | null
+  members: { person: PersonJson; state: string; organiser: boolean }[]
+  readings: {
+    id: number; book: BookJson; finish_by: string | null; started_at: string; opened: boolean; copy: string | null; excluded: boolean; shown: boolean
+    progress: Record<string, ProgressJson>
+  }[]
   suggestions: { id: number; book: BookJson; by: PersonJson | null }[]
-  earlier: { id: number; book: BookJson }[]
+  earlier: { id: number; book: BookJson; ended_at: string }[]
 }
 
 /** The book clubs on the server, the same calls the phone makes (`SupabaseClubs.kt`). They throw only CommunityError. */
@@ -35,8 +36,12 @@ export function createClubsApi(client: SupabaseClient) {
     async mine(): Promise<MyClubs> {
       const mine = (await run(() => client.rpc('my_clubs'))) as MyClubsJson
       return {
-        clubs: mine.clubs.map((c) => ({ ...c, mine: c.mine && progressOfClub(c.mine) })),
-        invitations: mine.invitations,
+        clubs: mine.clubs.map((c) => ({
+          id: c.id, name: c.name, members: c.members,
+          books: c.books.map((b) => ({ title: b.title, authors: b.authors, coverUrl: coverLink(b.cover_url) })),
+          people: c.people.map((p) => person(p.id, p)),
+        })),
+        invitations: mine.invitations.map((i) => ({ ...i, by: i.by && person(i.by.id, i.by) })),
       }
     },
 
@@ -46,15 +51,13 @@ export function createClubsApi(client: SupabaseClient) {
         id: c.id,
         name: c.name,
         organiser: c.organiser,
-        members: c.members.map((m) => ({
-          person: person(m.person.id, m.person), joined: m.state === 'joined', organiser: m.organiser, progress: m.progress && progressOfClub(m.progress),
+        members: c.members.map((m) => ({ person: person(m.person.id, m.person), joined: m.state === 'joined', organiser: m.organiser })),
+        readings: c.readings.map((r) => ({
+          id: r.id, book: book(r.book), finishBy: r.finish_by, startedAt: r.started_at, opened: r.opened, copy: r.copy, excluded: r.excluded, shown: r.shown,
+          progress: Object.fromEntries(Object.entries(r.progress).map(([id, p]) => [id, progressOfClub(p)])),
         })),
-        current: c.current && {
-          id: c.current.id, book: book(c.current.book), finishBy: c.current.finish_by, opened: c.current.opened, copy: c.current.copy,
-          excluded: c.current.excluded, shown: c.current.shown, mine: progressOfClub(c.current.mine),
-        },
         suggestions: c.suggestions.map((s) => ({ id: s.id, book: book(s.book), by: s.by && person(s.by.id, s.by) })),
-        earlier: c.earlier.map((e) => ({ id: e.id, book: book(e.book) })),
+        earlier: c.earlier.map((e) => ({ id: e.id, book: book(e.book), endedAt: e.ended_at })),
       }
     },
 
@@ -110,6 +113,11 @@ export function createClubsApi(client: SupabaseClient) {
 
     async finishBook(bookId: number): Promise<void> {
       await run(() => client.rpc('finish_club_book', { p_book: bookId }))
+    },
+
+    /** Back to the suggestions, as the organiser's. */
+    async readLater(bookId: number): Promise<void> {
+      await run(() => client.rpc('read_club_book_later', { p_book: bookId }))
     },
 
     /** Null clears the date. */

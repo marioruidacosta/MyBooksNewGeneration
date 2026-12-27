@@ -1,0 +1,215 @@
+package com.mcosta.mybooks.ui.social.clubs
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import com.mcosta.mybooks.social.model.CoverBook
+import com.mcosta.mybooks.social.model.FeedBook
+import com.mcosta.mybooks.ui.components.BookCover
+
+/** The serif titles of the clubs, in the website's sizes (theme.css, "Book clubs"). */
+internal object ClubType {
+    private fun serif(size: Double, line: Double) =
+        TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight(650), fontSize = size.sp, lineHeight = line.sp)
+
+    val clubName = serif(29.0, 33.0).copy(letterSpacing = (-0.015).em)
+    val sheet = serif(23.0, 29.0)
+    val book = serif(22.0, 26.0)
+    val question = serif(21.0, 26.0)
+    val section = serif(19.0, 25.0)
+    val row = serif(17.0, 21.0)
+    val part = serif(16.0, 21.0)
+
+    /** The words between the titles, set a little closer than Material's. */
+    val body = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp)
+    val strong = body.copy(fontWeight = FontWeight.SemiBold)
+    val small = TextStyle(fontSize = 14.sp, lineHeight = 19.sp)
+    val tiny = TextStyle(fontSize = 13.sp, lineHeight = 17.sp)
+    val label = small.copy(fontWeight = FontWeight.SemiBold)
+}
+
+internal val clubCardShape = RoundedCornerShape(14.dp)
+internal val clubFieldShape = RoundedCornerShape(10.dp)
+
+/** What a button does, when its label alone doesn't say to whom or to which book. */
+internal fun Modifier.named(name: String): Modifier = semantics { contentDescription = name }
+
+@Composable
+internal fun Soft(text: String, modifier: Modifier = Modifier, style: TextStyle = ClubType.small, maxLines: Int = Int.MAX_VALUE) =
+    Text(text, modifier, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+
+@Composable
+internal fun ClubHeading(text: String, modifier: Modifier = Modifier, style: TextStyle = ClubType.section) =
+    Text(text, modifier.semantics { heading() }, style = style)
+
+@Composable
+internal fun ClubCard(modifier: Modifier = Modifier, border: Color = MaterialTheme.colorScheme.outlineVariant, content: @Composable () -> Unit) =
+    Surface(modifier.fillMaxWidth(), clubCardShape, MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, border), content = content)
+
+/** The place in a card for something to do about its book. */
+@Composable
+internal fun ClubNote(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
+    Box(modifier.fillMaxWidth().clip(clubFieldShape).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp)) { content() }
+
+/** Buttons side by side, all as wide and as high as each other. */
+@Composable
+internal fun ButtonPair(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) =
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp), content = content)
+
+/** A button's place in a [ButtonPair]. */
+@Composable
+internal fun RowScope.half(): Modifier = Modifier.weight(1f).fillMaxHeight()
+
+/**
+ * A club's button: filled when it is [primary] (in the error colour when it is [danger]), else a line around it. One
+ * that is [small] is only as wide as its words, on a line of its own or beside a title.
+ */
+@Composable
+internal fun ClubButton(
+    text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, primary: Boolean = false, danger: Boolean = false, small: Boolean = false,
+    icon: ImageVector? = null,
+) {
+    val label = @Composable {
+        if (icon != null) Icon(icon, contentDescription = null, Modifier.padding(end = 6.dp).size(19.dp))
+        Text(text, style = ClubType.label, textAlign = TextAlign.Center)
+    }
+    val padding = PaddingValues(if (small) 14.dp else 6.dp, 4.dp)
+    val size = modifier.heightIn(min = if (small) 40.dp else 46.dp)
+    if (primary) {
+        val colors = with(MaterialTheme.colorScheme) { if (danger) ButtonDefaults.buttonColors(error, onError) else ButtonDefaults.buttonColors() }
+        Button(onClick, size, enabled, clubFieldShape, colors, contentPadding = padding) { label() }
+    } else {
+        val ink = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)
+        val line = MaterialTheme.colorScheme.outline
+        OutlinedButton(onClick, size, enabled, clubFieldShape, ink, border = BorderStroke(1.dp, if (enabled) line else line.copy(alpha = 0.4f)), contentPadding = padding) { label() }
+    }
+}
+
+/** A button that is only its words, in line with the text above it. */
+@Composable
+internal fun ClubLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) = Text(
+    text, modifier.clickable(enabled, role = Role.Button, onClick = onClick).padding(vertical = 7.dp),
+    color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.5f), style = ClubType.label,
+)
+
+internal class MenuItem(val label: String, val danger: Boolean = false, val onClick: () -> Unit)
+
+/** A ⋮ button, called [label], with a small panel of choices. */
+@Composable
+internal fun MoreMenu(label: String, items: List<MenuItem>, enabled: Boolean) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, enabled = enabled) { Icon(Icons.Filled.MoreVert, label) }
+        DropdownMenu(open, onDismissRequest = { open = false }, containerColor = MaterialTheme.colorScheme.background) {
+            for (item in items) {
+                DropdownMenuItem(
+                    text = { Text(item.label, color = if (item.danger) MaterialTheme.colorScheme.error else Color.Unspecified) },
+                    onClick = { open = false; item.onClick() },
+                )
+            }
+        }
+    }
+}
+
+private val coverShape = RoundedCornerShape(4.dp)
+
+/**
+ * The website's --book-shadow: drawn, since the system's own shadow lies apart from a book low on a long page. The far one is only for
+ * covers with room around them, not for those in lists.
+ */
+private val nearShadow = Shadow(1.dp, Color.Black.copy(alpha = 0.2f), offset = DpOffset(0.dp, 1.dp))
+private val farShadow = Shadow(18.dp, Color.Black.copy(alpha = 0.55f), spread = (-8).dp, offset = DpOffset(3.dp, 8.dp))
+
+/** A cover [width] wide, standing a little off the page. Its title is beside it, unless it has a [name] of its own. */
+@Composable
+internal fun ClubCover(book: CoverBook, width: Dp, modifier: Modifier = Modifier, name: String? = null) {
+    // A cover doesn't grow with the text size, so its words don't either; a small one's are smaller, as on the website.
+    val words = Density(LocalDensity.current.density, if (width < 70.dp) 0.88f else 1.08f)
+    CompositionLocalProvider(LocalDensity provides words) {
+        BookCover(
+            book.coverUrl,
+            modifier.clearAndSetSemantics {
+                if (name != null) {
+                    contentDescription = name
+                    role = Role.Image
+                }
+            }.dropShadow(coverShape, nearShadow).then(if (width < 50.dp) Modifier else Modifier.dropShadow(coverShape, farShadow)).size(width, width * 1.5f).clip(coverShape),
+            title = book.title, authors = book.authors,
+        )
+    }
+}
+
+@Composable
+internal fun ClubCover(book: FeedBook, width: Dp, modifier: Modifier = Modifier, name: String? = null) =
+    ClubCover(CoverBook(book.title, book.authors, book.coverUrl), width, modifier, name)
+
+/** A dashed line around something not there yet. */
+internal fun Modifier.dashed(color: Color, corner: Dp): Modifier = drawBehind {
+    val width = 1.5.dp.toPx()
+    val dash = 4.dp.toPx()
+    drawRoundRect(
+        color, Offset(width / 2, width / 2), Size(size.width - width, size.height - width), CornerRadius(corner.toPx()),
+        style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
+    )
+}

@@ -28,7 +28,7 @@ export function StartClub({ clubs, onStarted, onClose }: { clubs: ClubsApi; onSt
   }
 
   return (
-    <Dialog title="Start a club" onClose={onClose}>
+    <Dialog title="Start a club" onClose={onClose} sheet>
       <label className="dialog__field">
         Name
         <input value={name} maxLength={MAX_CLUB_NAME} onChange={(e) => setName(e.target.value)} />
@@ -38,14 +38,14 @@ export function StartClub({ clubs, onStarted, onClose }: { clubs: ClubsApi; onSt
       {friends?.length === 0 && <p className="field-hint">Add friends in Community to invite them.</p>}
       {friends && friends.length > 0 && (
         <>
-          <p className="club-invite">Invite friends (optional)</p>
+          <p className="club-friends">Invite friends (optional)</p>
           <FriendPicker friends={friends} chosen={chosen} onToggle={toggle} max={max} />
           {chosen.size >= max && <p className="field-hint">{CLUB_FULL}</p>}
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="dialog__actions">
-        <button type="button" className="quiet" onClick={onClose}>Cancel</button>
+        <button type="button" onClick={onClose}>Cancel</button>
         <button type="button" className="primary" disabled={busy || name.trim() === ''} onClick={() => void start()}>
           {busy ? 'Starting…' : 'Start club'}
         </button>

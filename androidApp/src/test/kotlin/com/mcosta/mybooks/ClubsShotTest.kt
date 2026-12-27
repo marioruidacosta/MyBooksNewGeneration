@@ -23,6 +23,7 @@ import com.mcosta.mybooks.social.model.ClubPick
 import com.mcosta.mybooks.social.model.ClubProgress
 import com.mcosta.mybooks.social.model.ClubSuggestion
 import com.mcosta.mybooks.social.model.ClubSummary
+import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.EarlierBook
 import com.mcosta.mybooks.social.model.MyClubs
 import com.mcosta.mybooks.social.model.Person
@@ -32,7 +33,9 @@ import com.mcosta.mybooks.ui.social.clubs.ClubSheet
 import com.mcosta.mybooks.ui.social.clubs.ClubsSection
 import com.mcosta.mybooks.ui.social.clubs.ClubsState
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
-import kotlinx.datetime.LocalDate
+import com.mcosta.mybooks.ui.today
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.plus
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -43,11 +46,12 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.time.Duration
+import kotlin.time.Instant
 
 /** The book clubs on Community and one club's page, in every look, under build/screenshots/clubs. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [35], qualifiers = "w360dp-h1700dp-xhdpi")
+@Config(sdk = [35], qualifiers = "w360dp-h2150dp-xhdpi")
 class ClubsShotTest {
     @get:Rule
     val compose = createComposeRule()
@@ -56,27 +60,37 @@ class ClubsShotTest {
     private var look by mutableStateOf(Look.entries.first())
     private val eva = Person("eva", "eva", "Eva Maria dos Santos Albuquerque", null)
 
+    private val joao = Person("joao", "joao", "João", null)
+    private val zoe = Person("zoe", "zoe", "Zoe", null)
+    private val people = listOf(me, ana, rui, joao, eva)
+
     private val mine = MyClubs(
         listOf(
-            ClubSummary(1, "Tuesday readers", 4, "Stoner", ClubProgress(ProgressKind.READING, 47)),
-            ClubSummary(2, "Science fiction from the seventies and later", 12, "The Dispossessed: An Ambiguous Utopia", null),
-            ClubSummary(3, "New club", 1, null, null),
+            ClubSummary(1, "Tuesday readers", 5, listOf(CoverBook("Stoner", "John Williams", null), CoverBook("Emma", "Jane Austen", null)), people),
+            ClubSummary(
+                2, "Science fiction from the seventies and later", 12,
+                listOf(CoverBook("The Dispossessed: An Ambiguous Utopia", "Ursula K. Le Guin", null), CoverBook("Solaris", "", null), CoverBook("Ubik", "", null)), people,
+            ),
+            ClubSummary(3, "New club", 1, emptyList(), listOf(me)),
         ),
-        listOf(ClubInvitation(4, "Crime on Fridays", 3, "Ana")),
+        listOf(ClubInvitation(4, "Crime on Fridays", 3, "Ana", ana)),
     )
 
-    private val club = aClub(
-        members = listOf(
-            ClubMember(me, true, true, ClubProgress(ProgressKind.READING, 47)),
-            ClubMember(ana, true, false, ClubProgress(ProgressKind.STOPPED, 68)),
-            ClubMember(eva, true, false, ClubProgress(ProgressKind.UNOPENED)),
-            ClubMember(rui, false, false, null),
+    private val stoner = reading(
+        "Stoner", 5, today().plus(36, DateTimeUnit.DAY), copy = "uuid1", authors = "John Williams",
+        progress = mapOf(
+            "me" to ClubProgress(ProgressKind.READING, 47), "ana" to ClubProgress(ProgressKind.READING, 71),
+            "rui" to ClubProgress(ProgressKind.READING, 18), "joao" to ClubProgress(ProgressKind.FINISHED, 100),
         ),
-        current = reading(aBook("Stoner", "John Williams"), finishBy = LocalDate(2099, 1, 31), copy = "uuid1"),
-    ).copy(
+    )
+    private val emma = reading("Emma", 6, copy = null, authors = "Jane Austen", progress = mapOf("me" to ClubProgress(ProgressKind.NOT_STARTED), "ana" to ClubProgress(ProgressKind.READING, 12)))
+
+    private val club = aClub(stoner, emma, members = people.map { ClubMember(it, true, it == me) } + ClubMember(zoe, false, false)).copy(
         name = "Tuesday readers",
-        suggestions = listOf(ClubSuggestion(6, aBook("Emma", "Jane Austen"), ana), ClubSuggestion(7, aBook("Solaris", "Stanisław Lem"), me)),
-        earlier = listOf(EarlierBook(2, aBook("Persuasion", "Jane Austen"))),
+        suggestions = listOf(ClubSuggestion(7, aBook("Solaris", "Stanisław Lem"), ana), ClubSuggestion(8, aBook("Walden", "Henry David Thoreau"), me)),
+        earlier = listOf("Persuasion", "The Remains of the Day", "Ubik").mapIndexed { i, title ->
+            EarlierBook(20L + i, aBook(title, "Jane Austen"), Instant.parse("2026-${listOf("11", "10", "09")[i]}-15T12:00:00Z"))
+        },
     )
 
     private val library = TestClubLibrary(
@@ -113,28 +127,44 @@ class ClubsShotTest {
     }
 
     @Test
+    fun theClubReadingOneBook() {
+        val vm = clubViewModel(TestClubs(club.copy(readings = listOf(stoner), suggestions = emptyList(), earlier = emptyList())), library)
+        everyLook("one") { ClubScreen(vm, onBack = {}, onOpenPerson = {}) }
+    }
+
+    @Test
+    fun theClubWithoutABook() {
+        val vm = clubViewModel(TestClubs(aClub()))
+        everyLook("empty") { ClubScreen(vm, onBack = {}, onOpenPerson = {}) }
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h3400dp-xhdpi")
     fun theClubInLargeText() {
         RuntimeEnvironment.setFontScale(2f)
-        val vm = clubViewModel(TestClubs(club.copy(current = club.current?.copy(copy = null, excluded = true))))
+        val vm = clubViewModel(TestClubs(club.copy(readings = listOf(stoner.copy(copy = null, excluded = true)))))
         compose.setContent { MyBooksTheme(Look.entries.first()) { ClubScreen(vm, onBack = {}, onOpenPerson = {}) } }
         shoot("large-text-club")
     }
 
     @Test
-    fun theDialogs() {
-        val vm = clubViewModel(TestClubs(club), library, ana, rui, Person("z", "zoe", "Zoe", null))
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun theSheets() {
+        val vm = clubViewModel(TestClubs(club), library, ana, rui, Person("eva2", "eva2", "Eva", null))
         compose.setContent { MyBooksTheme(look) { ClubScreen(vm, onBack = {}, onOpenPerson = {}) } }
+        val book = aBook("Solaris", "Stanisław Lem", pages = 204)
         val sheets = mapOf(
-            "suggest" to ClubSheet.Suggest, "copy" to ClubSheet.ChooseCopy, "start" to ClubSheet.Start("Emma", ClubPick.Suggested(6)), "date" to ClubSheet.FinishDate,
-            "invite" to ClubSheet.Invite, "leave" to ClubSheet.Leave,
+            "start" to ClubSheet.Start(book, ClubPick.Suggested(7)), "edit" to ClubSheet.EditReading(stoner), "finish" to ClubSheet.Finish(stoner),
+            "suggest" to ClubSheet.Suggest, "copy" to ClubSheet.ChooseCopy(emma), "invite" to ClubSheet.Invite, "rename" to ClubSheet.Rename, "close" to ClubSheet.Close,
         )
-        for (l in listOf(Look.PAPER, Look.NIGHT)) {
+        for (l in Look.entries) {
             look = l
             for ((name, sheet) in sheets) {
+                if (l != Look.PAPER && l != Look.NIGHT && name != "start" && name != "edit") continue
                 compose.waitForIdle()
                 vm.open(sheet)
                 compose.waitForIdle()
-                shoot("${l.name.lowercase()}-$name", compose.onNode(isDialog()))
+                shoot("${l.name.lowercase()}-sheet-$name", compose.onNode(isDialog()))
                 vm.closeSheet()
             }
         }

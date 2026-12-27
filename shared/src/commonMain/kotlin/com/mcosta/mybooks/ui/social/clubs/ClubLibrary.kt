@@ -11,7 +11,11 @@ import com.mcosta.mybooks.social.ClubsService
 import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.social.model.Club
 import com.mcosta.mybooks.social.model.FeedBook
+import com.mcosta.mybooks.social.model.Reading
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.seconds
@@ -90,26 +94,36 @@ private suspend fun save(library: ClubLibrary) {
     }
 }
 
+/** Opens a book for me, with my library's copy when there is one. False when there was nothing to do. */
+private suspend fun openReading(clubs: ClubsService, library: ClubLibrary, reading: Reading): Boolean {
+    if (reading.copy != null) return false
+    return openWith(clubs, reading, library.books().clubCopy(reading.book)?.let { library.uuidOf(it.id) })
+}
+
+private suspend fun openWith(clubs: ClubsService, reading: Reading, copy: String?): Boolean {
+    if (reading.opened && copy == null) return false
+    try {
+        clubs.openBook(reading.id, copy)
+    } catch (e: SocialException) {
+        // Put off or finished just now, or the club itself is gone: the page tells which, asked for again.
+        if (e.kind == SocialException.Kind.NOT_AVAILABLE) return true
+        // The server doesn't have this copy yet; it is linked the next time.
+        if (copy == null || e.kind != SocialException.Kind.REJECTED) throw e
+        if (reading.opened) return false
+        return openWith(clubs, reading, null)
+    }
+    return true
+}
+
 /**
- * The club's page, with my latest progress. Looking at it is what opens the current book for me, so members see my
- * progress from then on, read from my library's copy. A copy the server has linked stays: this device may be behind.
+ * The club's page, with my latest progress. Looking at it is what opens its books for me, so members see my progress
+ * from then on, read from my library's copies. A copy the server has linked stays: this device may be behind.
  */
 internal suspend fun openClub(clubs: ClubsService, library: ClubLibrary, id: Long): Club {
     save(library)
     val club = clubs.page(id)
-    val current = club.current ?: return club
-    if (current.copy != null) return club
-    val copy = library.books().clubCopy(current.book)?.let { library.uuidOf(it.id) }
-    if (current.opened && copy == null) return club
-    try {
-        clubs.openBook(current.id, copy)
-    } catch (e: SocialException) {
-        // The server doesn't have this copy yet; it is linked the next time.
-        if (copy == null || e.kind != SocialException.Kind.REJECTED) throw e
-        if (current.opened) return club
-        clubs.openBook(current.id, null)
-    }
-    return clubs.page(id)
+    val opened = coroutineScope { club.readings.map { async { openReading(clubs, library, it) } }.awaitAll() }
+    return if (true in opened) clubs.page(id) else club
 }
 
 /** Makes [copy] (its uuid) the one the club reads my progress from. */
