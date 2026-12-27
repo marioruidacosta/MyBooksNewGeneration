@@ -417,14 +417,15 @@ class BookRepository(
     }
 
     suspend fun delete(id: Long) {
-        val book = dao.getById(id)?.toBook()
+        val entity = dao.getById(id)
+        val book = entity?.toBook()
         dao.delete(id)
         quotes?.deleteForBook(id)
         ebooks?.get(id)?.let { ebookFiles?.delete(id, it.format) }
         ebooks?.delete(id)
         bookmarks?.deleteForBook(id)
         coverStore?.delete(book?.coverUrl)
-        if (book != null) shareTracker?.deleted(book)
+        if (book != null) shareTracker?.deleted(book, entity.uuid)
         unhide(id)
     }
 

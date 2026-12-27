@@ -244,7 +244,7 @@ export class Publisher {
   }
 
   /**
-   * The public copy of book [id]'s cover photo, for the year in review published to friends: made now if it isn't
+   * The public copy of book [id]'s cover photo, for a club or the year in review published to friends: made now if it isn't
    * there yet, a book never shared included (no activity is posted for it). Null for a web cover (it goes as its link),
    * a book kept private ("Don't share"), sharing off, or a failed copy (the card shows its title cover).
    */
@@ -435,14 +435,9 @@ export class Publisher {
   }
 
   private queueUnpublish(id: string) {
-    const held = this.pending.get(id)
     this.created.delete(id)
     this.refused.delete(id)
-    // Not on the way: it never reached the server. On the way: it may land, so take it down once the send is over.
-    if (this.sendingId !== id && held?.kind === 'publish' && held.created) {
-      this.deletePending(id)
-      return
-    }
+    // Also for a book that never reached the server: its photo may have a public copy.
     this.setPending(id, { kind: 'unpublish' })
     this.schedule()
   }
@@ -531,6 +526,8 @@ export class Publisher {
           continue
         }
         if (entry.kind === 'unpublish' && !this.ids.has(id)) {
+          // Not posted, but a club or the year in review may have made a public copy of its photo.
+          void this.unsharePhoto?.(id).catch(() => {})
           this.deletePending(id)
           continue
         }

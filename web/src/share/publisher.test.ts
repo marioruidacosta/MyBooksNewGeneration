@@ -219,6 +219,21 @@ describe('cover photos (shared copies)', () => {
     expect(unsharePhoto).toHaveBeenCalledWith('b1')
   }, T)
 
+  it('aBookNeverPostedLosesItsPublicCopyTooWhenKeptPrivateOrDeleted', async () => {
+    const unsharePhoto = vi.fn(async () => {})
+    const books = ['kept', 'gone', 'stays'].map((id) => book(id, { coverUrl: 'photo' }))
+    const { rpc, store, publisher } = await setup({ books, unsharePhoto })
+    await publisher.idle()
+    // A club or the year in review may have made their copies: nothing says so here.
+    publisher.setExcluded('kept', true)
+    store.remove('books', 'gone')
+    store.create(book('new', { coverUrl: 'photo' })) // not posted yet
+    store.remove('books', 'new')
+    await publisher.idle()
+    expect(unsharePhoto.mock.calls.flat().sort()).toEqual(['gone', 'kept', 'new'])
+    expect(rpc.of('unpublish_book')).toHaveLength(0)
+  }, T)
+
   it('booksSharedBeforeGetTheirPhotoCoversOnce', async () => {
     const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
     const { rpc, store, publisher } = await setup({
