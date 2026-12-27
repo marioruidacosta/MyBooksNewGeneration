@@ -1,9 +1,10 @@
 import { useState, type CSSProperties } from 'react'
+import { NeedsProfile } from '../community/CommunityPage'
 import { CommunityCover, LoadError } from '../community/ui'
 import { useCommunity } from '../community/useCommunity'
 import { useLoaded } from '../community/useLoaded'
 import type { ClubsApi } from './api'
-import { Face, Faces } from './ClubUi'
+import { Face, Faces, Icon } from './ClubUi'
 import type { ClubInvitation, CoverBook } from './model'
 import { StartClub } from './StartClub'
 import { booksText, clubMessage, invitationNote, invitationText, membersText, NO_CLUBS } from './text'
@@ -53,17 +54,21 @@ function Fan({ books }: { books: CoverBook[] }) {
 
 function Clubs({ clubs }: { clubs: ClubsApi }) {
   const { nav } = useCommunity()
-  const { data, error, reload } = useLoaded(() => clubs.mine(), 'clubs', (e) => clubMessage(e, 'open'))
+  const { data, error, loading, reload } = useLoaded(() => clubs.mine(), 'clubs', (e) => clubMessage(e, 'open'))
   const [starting, setStarting] = useState(false)
   const start = <button type="button" onClick={() => setStarting(true)}>Start a club</button>
   const none = data !== null && data.clubs.length === 0
   return (
-    <section className="clubs" aria-labelledby="clubs-title">
+    <main className="community-page">
+      <div className="club-top">
+        <button type="button" className="club-back" onClick={nav.openFeed}><Icon name="back" />Community</button>
+      </div>
       <div className="clubs__head">
-        <h2 id="clubs-title">Book clubs</h2>
+        <h1>Book clubs</h1>
         {data && !none && start}
       </div>
       {error && <LoadError message={error} onRetry={reload} />}
+      {!data && loading && <p className="loading-inline">Loading…</p>}
       {none && data.invitations.length === 0 && <p className="community-note">{NO_CLUBS}</p>}
       {data && data.invitations.length > 0 && (
         <ul className="club-list">
@@ -88,12 +93,12 @@ function Clubs({ clubs }: { clubs: ClubsApi }) {
       )}
       {none && start}
       {starting && <StartClub clubs={clubs} onStarted={nav.openClub} onClose={() => setStarting(false)} />}
-    </section>
+    </main>
   )
 }
 
-/** "Book clubs" on Community's Friends tab: my clubs, invitations, and a way to start one. */
-export function ClubsSection() {
+/** The Book clubs page, from Community: my clubs, invitations, and a way to start one. */
+export function ClubsPage() {
   const { clubs } = useCommunity()
-  return clubs && <Clubs clubs={clubs} />
+  return <NeedsProfile>{clubs && <Clubs clubs={clubs} />}</NeedsProfile>
 }

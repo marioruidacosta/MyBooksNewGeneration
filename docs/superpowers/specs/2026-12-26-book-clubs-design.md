@@ -40,9 +40,14 @@ The clubs are for people who know each other, not for meeting strangers. A club 
 
 ### Community
 
-The Friends tab gets a **Book clubs** section above "Suggested to you" **(my call on the exact place)**.
+Below the title are two buttons, **People** and **Book clubs**, on both tabs. Book clubs counts the invitations waiting:
+"Book clubs (1 waiting)". It opens a page of its own, so that the clubs never push the feed down (the owner's decision,
+2026-12-27; at first they were a section on the Friends tab). Back from a club leads to that page, and from there to
+Community. The feed has the heading "Feed", like "Friends are reading".
 
 ```
+<- Community
+
 Book clubs                          [Start a club]
   (A)  Ana invited you to Lisbon Readers
        3 members. They will see your progress on the books the club reads.
@@ -56,7 +61,7 @@ Book clubs                          [Start a club]
             (A) 1 member
 ```
 
-With no clubs and no invitations, the section is one line of explanation and the button. Clubs need a community
+With no clubs and no invitations, the page is one line of explanation and the button. Clubs need a community
 profile, like the rest of Community.
 
 ### Starting a club
@@ -128,6 +133,13 @@ Members
 - One card for each book, in the order they started. With one book the list of members is open; with several it opens
   when asked, and says until then who hasn't started.
 - **Suggested books** and **Read together** are shown only when there is something in them.
+- **Choosing a book** ("Start another book", "Suggest a book", "Choose my copy"): the reader's books with their
+  library's own covers, 30 at a time with "Show more", ordered by title, author (surname) or publisher. Ordered by
+  publisher, each book also says its publisher; books without an author or publisher come last.
+- A book chosen from the library whose cover is a private photo goes to the club with a shared copy of it, as shared
+  books do in Community. It is made only when the book is suggested or started. A book marked "Don't share this book"
+  goes without its photo, and so do all books while "Share my reading activity" is off, and books already in a club.
+  Marking a book "Don't share", or deleting it, removes its shared copy.
 - Notes come with the second pull request, inside the card of their book.
 
 ### Suggesting and starting

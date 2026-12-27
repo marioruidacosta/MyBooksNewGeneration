@@ -143,6 +143,7 @@ import com.mcosta.mybooks.ui.social.ActivityEntryScreen
 import com.mcosta.mybooks.ui.social.ActivityEntryViewModel
 import com.mcosta.mybooks.ui.social.clubs.ClubScreen
 import com.mcosta.mybooks.ui.social.clubs.ClubViewModel
+import com.mcosta.mybooks.ui.social.clubs.ClubsScreen
 import com.mcosta.mybooks.ui.social.clubs.ClubsViewModel
 import com.mcosta.mybooks.ui.notifications.NoticesViewModel
 import com.mcosta.mybooks.notifications.NoticeTarget
@@ -252,6 +253,7 @@ object Routes {
     const val NOTIFICATIONS = "notifications"
     const val FRIENDS = "friends?tab={tab}"
     const val ACTIVITY = "activity"
+    const val CLUBS = "clubs"
     const val CLUB = "club/{id}"
     fun club(id: Long) = "club/$id"
     const val RELEASES = "releases"
@@ -936,10 +938,17 @@ fun MyBooksNavHost(
                         focusEntry = feedFocus,
                         onOpenBrainshelf = brainshelf?.let { { nav.navigate(Routes.BRAINSHELF) } },
                         clubs = social.clubs?.let { clubs -> viewModel(key = "clubs") { ClubsViewModel(clubs, social.friends, social.auth) } },
-                        onOpenClub = { nav.navigate(Routes.club(it)) },
+                        onOpenClubs = { nav.navigate(Routes.CLUBS) },
                     )
                 }
                 social.clubs?.let { clubs ->
+                    screen(Routes.CLUBS) {
+                        ClubsScreen(
+                            viewModel { ClubsViewModel(clubs, social.friends, social.auth) },
+                            onBack = { nav.popBackStack() },
+                            onOpen = { nav.navigate(Routes.club(it)) },
+                        )
+                    }
                     screen(Routes.CLUB, arguments = listOf(navArgument("id") { type = NavType.LongType })) { entry ->
                         val id = entry.savedStateHandle.get<Long>("id")!!
                         ClubScreen(

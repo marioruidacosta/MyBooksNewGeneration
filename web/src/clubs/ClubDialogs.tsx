@@ -4,6 +4,8 @@ import { FriendPicker } from '../community/FriendPicker'
 import type { FeedBook } from '../community/model'
 import { CommunityCover, Dialog, LoadError } from '../community/ui'
 import { useFriends } from '../community/useFriends'
+import { CoverImage } from '../covers/CoverImage'
+import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { BookPicker } from './BookPicker'
 import { Icon } from './ClubUi'
@@ -38,7 +40,7 @@ const validDay = (day: string) => day >= '2000-01-01' && day <= '2200-01-01'
 /** Suggests a book from my library or from a search. [suggest] answers false when it is already on the list. */
 export function SuggestBook({
   store, lookup, suggest, onClose,
-}: { store: LibraryStore; lookup: Lookup; suggest: (book: FeedBook) => Promise<boolean>; onClose: () => void }) {
+}: { store: LibraryStore; lookup: Lookup; suggest: (book: FeedBook, id: string | null) => Promise<boolean>; onClose: () => void }) {
   const { busy, error, setError, send } = useSend('suggest')
   return (
     <Dialog title="Suggest a book" onClose={onClose} sheet>
@@ -47,8 +49,8 @@ export function SuggestBook({
         store={store}
         lookup={lookup}
         disabled={busy}
-        onPick={(book) => void send(async () => {
-          if (await suggest(book)) onClose()
+        onPick={(book, id) => void send(async () => {
+          if (await suggest(book, id)) onClose()
           else setError(ALREADY_LISTED)
         })}
       />
@@ -97,10 +99,10 @@ function FinishField({ field, label, day, onChange, steps }: {
   )
 }
 
-/** Starts reading [book], with a date if wanted, beside the [others] being read. [start] answers false when it is one of them. */
+/** Starts reading [book] ([mine] in my library), with a date if wanted, beside the [others] being read. [start] answers false when it is one of them. */
 export function StartReading({
-  book, others, start, onClose,
-}: { book: FeedBook; others: Reading[]; start: (finish: string | null) => Promise<boolean>; onClose: () => void }) {
+  book, mine, others, start, onClose,
+}: { book: FeedBook; mine?: Book; others: Reading[]; start: (finish: string | null) => Promise<boolean>; onClose: () => void }) {
   const [day, setDay] = useState('')
   const field = useRef<HTMLInputElement>(null)
   const { busy, error, setError, send } = useSend('read')
@@ -116,7 +118,9 @@ export function StartReading({
   return (
     <Dialog title="Start reading" onClose={onClose} sheet>
       <div className="club-sheet-book">
-        <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--sheet" />
+        {mine
+          ? <CoverImage book={mine} className="community-cover club-cover club-cover--sheet" />
+          : <CommunityCover title={book.title} authors={book.authors} url={book.coverUrl} className="club-cover club-cover--sheet" />}
         <div>
           <h3>{book.title}</h3>
           {book.authors && <p className="club-soft">{book.authors}</p>}

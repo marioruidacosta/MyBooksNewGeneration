@@ -24,6 +24,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.social.model.FeedBook
@@ -34,12 +36,17 @@ import com.mcosta.mybooks.ui.components.BookCover
 fun readingLabel(reading: FriendReading): String =
     reading.person.displayName.trim().substringBefore(' ') + (reading.progress?.let { " · $it%" } ?: "")
 
+/** The title of a part of Community. */
+@Composable
+internal fun CommunityHeading(text: String, modifier: Modifier = Modifier) =
+    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+
 /** "Friends are reading": a row of friends' current books, each with the friend's face and how far they are. */
 @Composable
 fun FriendsReadingRow(reading: List<FriendReading>, onBook: (FeedBook) -> Unit, onSeeAll: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
         Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Friends are reading", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            CommunityHeading("Friends are reading", Modifier.weight(1f))
             TextButton(onClick = onSeeAll) { Text("See all") }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {

@@ -19,6 +19,9 @@ private val MONTHS = listOf(
     "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December",
 )
 
+/** The button on Community, with the number of invitations to answer. */
+fun clubsButton(waiting: Int): String = if (waiting > 0) "Book clubs ($waiting waiting)" else "Book clubs"
+
 const val NO_CLUBS = "Read a book together with friends and see how far each one is."
 const val NO_BOOK = "No book being read now"
 const val FIVE_BOOKS = "The club is reading five books, the most at a time. Finish one before starting another."

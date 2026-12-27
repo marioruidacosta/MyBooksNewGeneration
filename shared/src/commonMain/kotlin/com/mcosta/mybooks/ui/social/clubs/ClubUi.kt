@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
@@ -22,6 +23,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -152,6 +155,13 @@ internal fun ClubLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
     text, modifier.clickable(enabled, role = Role.Button, onClick = onClick).padding(vertical = 7.dp),
     color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else 0.5f), style = ClubType.label,
 )
+
+/** One of a few choices, filled when it is the one [chosen]. */
+@Composable
+internal fun ClubChip(text: String, chosen: Boolean, onClick: () -> Unit) {
+    val colors = with(MaterialTheme.colorScheme) { FilterChipDefaults.filterChipColors(selectedContainerColor = primary, selectedLabelColor = onPrimary) }
+    FilterChip(chosen, onClick, { Text(text, style = ClubType.small) }, Modifier.heightIn(min = 36.dp), shape = CircleShape, colors = colors)
+}
 
 internal class MenuItem(val label: String, val danger: Boolean = false, val onClick: () -> Unit)
 

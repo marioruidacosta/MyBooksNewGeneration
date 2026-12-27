@@ -9,13 +9,17 @@ import { CommunityPage } from '../community/CommunityPage'
 import { CommunityProvider } from '../community/CommunityProvider'
 import type { FeedBook, Person, Profile } from '../community/model'
 import type { CommunityNav } from '../community/useCommunity'
+import { CoverContext, type CoverStorage } from '../covers/storage'
 import { rowKey, type SyncApi } from '../sync/api'
 import type { Book } from '../sync/model'
+import type { Publisher } from '../share/publisher'
+import { SharingContext } from '../share/SharingContext'
 import { StoreContext } from '../sync/StoreContext'
 import { LibraryStore } from '../sync/store'
 import { ToastContext } from '../ui/toastContext'
 import type { ClubsApi } from './api'
 import { ClubPage } from './ClubPage'
+import { ClubsPage } from './ClubsPage'
 import type { Club, ClubMember, ClubProgress, MyClubs, Reading } from './model'
 import { addMonths, localDay } from './text'
 
@@ -89,7 +93,7 @@ const community = (over: Partial<CommunityApi> = {}) => ({
 
 const nav: CommunityNav = {
   personHref: (id) => `/person/${id}`, openPerson: vi.fn(), openBook: vi.fn(), openPeople: vi.fn(), openAccount: vi.fn(),
-  openFeed: vi.fn(), openClub: vi.fn(), back: vi.fn(),
+  openFeed: vi.fn(), openClubs: vi.fn(), openClub: vi.fn(), back: vi.fn(),
 }
 const toast = { show: vi.fn() }
 const lookup: Lookup = {
@@ -136,12 +140,40 @@ const choose = async (menu: string, item: string) => {
 }
 
 describe('Book clubs on Community', () => {
-  const section = () => screen.findByRole('region', { name: 'Book clubs' })
+  it('is a button on both tabs that opens the page, without the clubs themselves', async () => {
+    show(fakeClubs({ mine: { clubs: [{ id: 3, name: 'Tuesday', members: 5, books: [], people: [me] }], invitations: [] } }), <CommunityPage />)
+    await userEvent.click(await screen.findByRole('button', { name: 'Book clubs' }))
+    expect(nav.openClubs).toHaveBeenCalled()
+    expect(screen.queryByText('Tuesday')).not.toBeInTheDocument()
+    await click('Everyone')
+    expect(screen.getByRole('button', { name: 'Book clubs' })).toBeInTheDocument()
+  })
+
+  it('counts the invitations waiting', async () => {
+    const invitation = { name: 'Night', members: 2, inviter: 'Ana', by: ana }
+    show(fakeClubs({ mine: { clubs: [], invitations: [{ id: 3, ...invitation }, { id: 4, ...invitation }] } }), <CommunityPage />)
+    expect(await screen.findByRole('button', { name: 'Book clubs (2 waiting)' })).toBeInTheDocument()
+  })
+
+  it('leaves the button and the feed working when the clubs cannot load', async () => {
+    show(fakeClubs({}, {
+      mine: async () => {
+        throw new CommunityError('offline', '')
+      },
+    }), <CommunityPage />)
+    expect(await screen.findByText('Nothing yet. Add friends to see what they are reading.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Book clubs' })).toBeInTheDocument()
+  })
+})
+
+describe('the Book clubs page', () => {
+  const startButton = () => screen.findByRole('button', { name: 'Start a club' })
 
   it('says what a club is when there is none', async () => {
-    show(fakeClubs({}), <CommunityPage />)
+    show(fakeClubs({}), <ClubsPage />)
     expect(await screen.findByText('Read a book together with friends and see how far each one is.')).toBeInTheDocument()
-    expect(within(await section()).getByRole('button', { name: 'Start a club' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Book clubs' })).toBeInTheDocument()
+    expect(await startButton()).toBeInTheDocument()
   })
 
   it('lists my clubs with the books they read, and opens one', async () => {
@@ -153,7 +185,7 @@ describe('Book clubs on Community', () => {
         ],
         invitations: [],
       },
-    }), <CommunityPage />)
+    }), <ClubsPage />)
     const tuesday = await screen.findByRole('button', { name: /Tuesday/ })
     expect(within(tuesday).getByText('Stoner, Emma')).toBeInTheDocument()
     expect(within(tuesday).getByText('5 members')).toBeInTheDocument()
@@ -169,7 +201,7 @@ describe('Book clubs on Community', () => {
         now.mine = { clubs: [{ id: 3, name: 'Night', members: 3, books: [], people: [ana, me] }], invitations: [] }
       }),
     })
-    show(clubs, <CommunityPage />)
+    show(clubs, <ClubsPage />)
     expect(await screen.findByText('Ana invited you to Night')).toBeInTheDocument()
     expect(screen.getByText('2 members. They will see your progress on the books the club reads.')).toBeInTheDocument()
     await click('Join Night')
@@ -185,7 +217,7 @@ describe('Book clubs on Community', () => {
         now.mine = { clubs: [], invitations: [] }
       }),
     })
-    show(clubs, <CommunityPage />)
+    show(clubs, <ClubsPage />)
     await screen.findByText("You're invited to Night")
     await click('No thanks to Night')
     expect(clubs.answer).toHaveBeenCalledWith(3, false)
@@ -197,34 +229,36 @@ describe('Book clubs on Community', () => {
       answer: async () => {
         throw new CommunityError('too_many', '')
       },
-    }), <CommunityPage />)
+    }), <ClubsPage />)
     await screen.findByText('Ana invited you to Night')
     await click('Join Night')
     expect(await screen.findByText('You can be in up to 20 clubs.')).toBeInTheDocument()
   })
 
-  it('is only on the Friends tab', async () => {
-    show(fakeClubs({}), <CommunityPage />)
-    await section()
-    await click('Everyone')
-    expect(screen.queryByRole('region', { name: 'Book clubs' })).not.toBeInTheDocument()
+  it('says why it cannot load, and tries again', async () => {
+    const clubs = fakeClubs({})
+    const real = clubs.mine
+    clubs.mine = async () => {
+      throw new CommunityError('offline', '')
+    }
+    show(clubs, <ClubsPage />)
+    expect(await screen.findByText("You're offline. Try again when you're connected.")).toBeInTheDocument()
+    clubs.mine = real
+    await click('Try again')
+    expect(await startButton()).toBeInTheDocument()
   })
 
-  it('leaves the feed working when it cannot load', async () => {
-    show(fakeClubs({}, {
-      mine: async () => {
-        throw new CommunityError('offline', '')
-      },
-    }), <CommunityPage />)
-    expect(within(await section()).getByText("You're offline. Try again when you're connected.")).toBeInTheDocument()
-    expect(await screen.findByText('Nothing yet. Add friends to see what they are reading.')).toBeInTheDocument()
+  it('goes back to Community', async () => {
+    show(fakeClubs({}), <ClubsPage />)
+    await startButton()
+    await click('Community')
+    expect(nav.openFeed).toHaveBeenCalled()
   })
 
   it('starts a club, with or without friends', async () => {
     const clubs = fakeClubs({})
-    show(clubs, <CommunityPage />)
-    await section()
-    await click('Start a club')
+    show(clubs, <ClubsPage />)
+    await userEvent.click(await startButton())
     const start = within(dialog()).getByRole('button', { name: 'Start club' })
     expect(start).toBeDisabled()
     await userEvent.type(within(dialog()).getByLabelText('Name'), '  ')
@@ -238,9 +272,8 @@ describe('Book clubs on Community', () => {
 
   it('invites the chosen friends when it starts', async () => {
     const clubs = fakeClubs({})
-    show(clubs, <CommunityPage />)
-    await section()
-    await click('Start a club')
+    show(clubs, <ClubsPage />)
+    await userEvent.click(await startButton())
     await userEvent.type(within(dialog()).getByLabelText('Name'), 'Tuesday')
     await userEvent.click(await within(dialog()).findByRole('checkbox', { name: 'Rui' }))
     await click('Start club', dialog())
@@ -347,6 +380,91 @@ describe('the club page without a book', () => {
     await click(/Walden/, dialog())
     expect(clubs.suggest).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Walden' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('lists my books with the covers of my library, and suggests one without its private photo', async () => {
+    store.create({ ...libraryBook('w', 'Walden'), coverUrl: 'photo' })
+    const storage: CoverStorage = {
+      from: () => ({
+        upload: vi.fn(),
+        createSignedUrls: async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `https://signed.example/${path}`, error: null })), error: null }),
+      }),
+    }
+    const clubs = fakeClubs({ club: anas() })
+    show(clubs, <CoverContext.Provider value={{ owner: 'me', storage }}><ClubPage id={1} lookup={lookup} /></CoverContext.Provider>)
+    await loaded()
+    await click('Suggest a book')
+    const walden = within(dialog()).getByRole('button', { name: /Walden/ })
+    await waitFor(() => expect(walden.querySelector('img')).toHaveAttribute('src', 'https://signed.example/me/w.jpg'))
+    await userEvent.click(walden)
+    expect(clubs.suggest).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Walden', coverUrl: null }))
+  })
+
+  it('shows the cover of my library while I start one of my books', async () => {
+    store.create({ ...libraryBook('w', 'Walden'), coverUrl: 'photo' })
+    const storage: CoverStorage = {
+      from: () => ({
+        upload: vi.fn(),
+        createSignedUrls: async (paths: string[]) => ({ data: paths.map((path) => ({ path, signedUrl: `https://signed.example/${path}`, error: null })), error: null }),
+      }),
+    }
+    show(fakeClubs({ club: club() }), <CoverContext.Provider value={{ owner: 'me', storage }}><ClubPage id={1} lookup={lookup} /></CoverContext.Provider>)
+    await loaded()
+    await click('Start a book')
+    await click(/Walden/, dialog())
+    expect(within(dialog()).getByRole('heading', { name: 'Start reading' })).toBeInTheDocument()
+    await waitFor(() => expect(dialog().querySelector('img')).toHaveAttribute('src', 'https://signed.example/me/w.jpg'))
+  })
+
+  it('sends the shared copy of my cover photo, and none for a book not shared', async () => {
+    store.create({ ...libraryBook('w', 'Walden'), coverUrl: 'photo' })
+    store.create({ ...libraryBook('s', 'Solaris'), coverUrl: 'photo' })
+    const publisher = { reviewPhotoCopy: async (id: string) => (id === 'w' ? 'shared-covers/me/w.jpg' : null) } as unknown as Publisher
+    const clubs = fakeClubs({ club: club() })
+    show(clubs, <SharingContext.Provider value={publisher}><ClubPage id={1} lookup={lookup} /></SharingContext.Provider>)
+    await loaded()
+    await click('Suggest a book')
+    await click(/Walden/, dialog())
+    await waitFor(() => expect(clubs.suggest).toHaveBeenCalledWith(1, expect.objectContaining({ title: 'Walden', coverUrl: 'shared-covers/me/w.jpg' })))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await click('Start a book')
+    await click(/Solaris/, dialog())
+    await click('Start reading', dialog())
+    expect(clubs.startBook).toHaveBeenCalledWith(1, { book: expect.objectContaining({ title: 'Solaris', coverUrl: null }) }, null)
+  })
+
+  const titles = () => within(within(dialog()).getByRole('list', { name: 'Your books' })).getAllByRole('button').map((b) => b.querySelector('.club-pick__title')?.textContent)
+
+  it('shows more of my books, 30 at a time', async () => {
+    for (let i = 1; i <= 70; i++) store.create(libraryBook(`b${i}`, `Book ${String(i).padStart(2, '0')}`))
+    page(fakeClubs({ club: anas() }))
+    await loaded()
+    await click('Suggest a book')
+    expect(titles()).toHaveLength(30)
+    await click('Show more', dialog())
+    expect(titles()).toHaveLength(60)
+    await click('Show more', dialog())
+    expect(titles()).toHaveLength(70)
+    expect(within(dialog()).queryByRole('button', { name: 'Show more' })).not.toBeInTheDocument()
+    // The button is gone: the focus goes on to the first book it brought.
+    expect(within(dialog()).getByRole('button', { name: /Book 61/ })).toHaveFocus()
+  })
+
+  it('orders my books by title, author or publisher', async () => {
+    store.create({ ...libraryBook('e', 'Emma'), authors: 'Jane Austen', publisher: 'Collins' })
+    store.create({ ...libraryBook('s', 'Solaris'), authors: 'Adam Lem' })
+    store.create({ ...libraryBook('w', 'Walden'), authors: 'Zoe Abbey', publisher: 'Vintage' })
+    page(fakeClubs({ club: anas() }))
+    await loaded()
+    await click('Suggest a book')
+    expect(titles()).toEqual(['Emma', 'Solaris', 'Walden'])
+    expect(within(dialog()).getByRole('button', { name: 'Title' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(dialog()).queryByText('Collins')).not.toBeInTheDocument()
+    await click('Author', dialog())
+    expect(titles()).toEqual(['Walden', 'Emma', 'Solaris'])
+    await click('Publisher', dialog())
+    expect(titles()).toEqual(['Emma', 'Walden', 'Solaris'])
+    expect(within(dialog()).getByText('Collins')).toBeInTheDocument()
   })
 
   it('suggests a book found by searching, and says when it is already there', async () => {
@@ -719,7 +837,7 @@ describe('members', () => {
     expect(within(dialog()).getByText('You stop seeing the club, and members stop seeing your progress. Ana becomes the organiser.')).toBeInTheDocument()
     await click('Leave club', dialog())
     expect(clubs.leave).toHaveBeenCalledWith(1)
-    await waitFor(() => expect(nav.openFeed).toHaveBeenCalled())
+    await waitFor(() => expect(nav.openClubs).toHaveBeenCalled())
   })
 
   it('closes the club, after asking', async () => {
@@ -730,7 +848,7 @@ describe('members', () => {
     expect(within(dialog()).getByText("This deletes the club for everyone. It can't be undone.")).toBeInTheDocument()
     await click('Close club', dialog())
     expect(clubs.close).toHaveBeenCalledWith(1)
-    await waitFor(() => expect(nav.openFeed).toHaveBeenCalled())
+    await waitFor(() => expect(nav.openClubs).toHaveBeenCalled())
   })
 })
 
@@ -764,8 +882,8 @@ describe('when something changed meanwhile', () => {
     expect(await screen.findByText("This club isn't available.")).toBeInTheDocument()
     expect(toast.show).not.toHaveBeenCalled()
     expect(screen.queryByText('Solaris')).not.toBeInTheDocument()
-    await click('Back to the community')
-    expect(nav.openFeed).toHaveBeenCalled()
+    await click('Back to Book clubs')
+    expect(nav.openClubs).toHaveBeenCalled()
   })
 
   it('shows the club as it is now', async () => {
@@ -801,7 +919,7 @@ describe('when something changed meanwhile', () => {
     await click(button, dialog())
     expect(await screen.findByText("This club isn't available.")).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(nav.openFeed).not.toHaveBeenCalled()
+    expect(nav.openClubs).not.toHaveBeenCalled()
   })
 
   it('offers to try again when offline', async () => {

@@ -1429,7 +1429,7 @@ html, body { overscroll-behavior-y: none; }
   .app-bar nav { flex-wrap: wrap; gap: 0.125rem 1.25rem; min-width: 0; overflow-x: visible; }
 }
 main.community-page, main.challenges-page { max-width: 46rem; }
-.community-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1.25rem; }
+.community-head { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
 .community-head__links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .community-tabs { display: flex; gap: 0.375rem; margin-bottom: 1.25rem; }
 .community-lead { font: 400 1.25rem/1.4 var(--serif); color: var(--ink-soft); margin: 0.5rem 0 1rem; }
@@ -1715,9 +1715,8 @@ button.challenge-list__open:hover:not(:disabled) { background: none; color: var(
 }
 
 /* Book clubs */
-.community-page .clubs { margin: 0 0 1.5rem; }
 .clubs__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.875rem; }
-.community-page .clubs h2 { margin: 0; font: 650 1.3125rem/1.25 var(--serif); }
+.clubs__head h1 { margin: 0; font: 650 1.8125rem/1.15 var(--serif); letter-spacing: -0.015em; }
 .club-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.625rem; margin: 0; padding: 0; }
 .club-list + .club-list { margin-top: 0.625rem; }
 .club-soft { color: var(--ink-soft); font-size: 0.875rem; overflow-wrap: anywhere; }
@@ -1737,6 +1736,8 @@ button.challenge-list__open:hover:not(:disabled) { background: none; color: var(
 }
 .club-link { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--teal); font-size: 0.875rem; font-weight: 600; text-align: left; }
 button.club-link:hover:not(:disabled) { background: none; text-decoration: underline; }
+button.club-back { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.625rem; border: 0; background: none; color: inherit; font-weight: 600; }
+button.club-back:hover:not(:disabled) { background: var(--paper-deep); }
 button.club-icon-button { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; }
 button.club-icon-button:hover:not(:disabled) { background: var(--paper-deep); }
 
@@ -1889,7 +1890,10 @@ button.club-invite:hover:not(:disabled) { background: none; text-decoration: und
 .club-options strong { display: block; font-weight: 600; }
 .club-options .club-soft { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
-.club-picks { list-style: none; margin: 0 0 0.75rem; padding: 0; max-height: 16rem; overflow-y: auto; }
+.club-picks { list-style: none; margin: 0 0 0.75rem; padding: 0; max-height: max(16rem, 45vh); overflow-y: auto; }
+.club-order { align-items: center; margin: 0.5rem 0 0.75rem; }
+.club-order span { font-size: 0.875rem; font-weight: 600; }
+button.club-more { justify-self: start; margin-bottom: 0.75rem; }
 .club-picks__head { margin: 0.75rem 0 0.25rem; font-size: 1rem; }
 button.club-pick { display: flex; align-items: center; gap: 0.75rem; width: 100%; height: auto; padding: 0.375rem 0.25rem; border-color: transparent; background: none; color: var(--ink); text-align: left; font-weight: 400; }
 button.club-pick:hover:not(:disabled) { background: var(--paper-deep); }

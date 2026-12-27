@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { ClubsSection } from '../clubs/ClubsSection'
+import { ClubsButton } from '../clubs/ClubsButton'
 import { useCommunity } from './useCommunity'
 import { FeedList } from './FeedCard'
 import { JoinCommunity } from './JoinCommunity'
@@ -116,14 +116,13 @@ function Feed({ focusEntry = null, onFocused }: FocusProps) {
           <button type="button" onClick={nav.openPeople}>
             People{waiting > 0 ? ` (${waiting} waiting)` : ''}
           </button>
-          <button type="button" onClick={nav.openAccount}>Your profile</button>
+          <ClubsButton />
         </div>
       </div>
       <div className="community-tabs" role="group" aria-label="Whose updates">
         <button type="button" className="chip" aria-pressed={scope === 'friends'} onClick={() => choose('friends')}>Friends</button>
         <button type="button" className="chip" aria-pressed={scope === 'everyone'} onClick={() => choose('everyone')}>Everyone</button>
       </div>
-      {scope === 'friends' && <ClubsSection />}
       <SuggestedToYou />
       {scope === 'friends' && <FriendsReadingRow />}
       {feed.loading && <p className="loading-inline">Loading…</p>}
@@ -132,6 +131,7 @@ function Feed({ focusEntry = null, onFocused }: FocusProps) {
           {scope === 'friends' ? 'Nothing yet. Add friends to see what they are reading.' : 'Nobody has shared anything yet.'}
         </p>
       )}
+      {feed.count > 0 && <h2>Feed</h2>}
       {feed.count > 0 && <FeedList items={feed.items} onChange={feed.change} />}
       {feed.error && <LoadError message={feed.error} onRetry={feed.count > 0 ? feed.more : feed.reload} />}
       {feed.hasMore && !feed.error && (

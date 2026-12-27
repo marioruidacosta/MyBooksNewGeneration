@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,15 +72,15 @@ internal fun ClubSheets(viewModel: ClubViewModel, state: ClubState, club: Club) 
     val busy = state.busy
     val problem = state.sheetProblem
     when (sheet) {
-        ClubSheet.Suggest -> PickSheet("Suggest a book", viewModel, { book, _ -> viewModel.suggest(book) }, close, all = true, busy = busy, problem = problem)
+        ClubSheet.Suggest -> PickSheet("Suggest a book", viewModel, viewModel::suggest, close, all = true, busy = busy, problem = problem)
         ClubSheet.ChooseBook -> PickSheet(
             if (club.readings.isEmpty()) "Start a book" else "Start another book", viewModel,
-            { book, _ -> viewModel.open(ClubSheet.Start(book, ClubPick.Other(book))) }, close,
+            { book, mine -> viewModel.open(ClubSheet.Start(book, ClubPick.Other(book), mine)) }, close,
         )
         is ClubSheet.ChooseCopy ->
             PickSheet("Choose my copy", viewModel, { _, id -> if (id != null) viewModel.useCopy(sheet.reading, id) }, close, details = true)
         // Each book has its own date: one kept while Android ended the app must not turn up for another book.
-        is ClubSheet.Start -> key(sheet.pick) { StartSheet(sheet.book, club.readings, busy, problem, { viewModel.startBook(sheet.pick, it) }, close) }
+        is ClubSheet.Start -> key(sheet.pick) { StartSheet(sheet.book, club.readings, busy, problem, { viewModel.startBook(sheet.pick, it, sheet.mine) }, close) }
         is ClubSheet.EditReading -> key(sheet.reading.id) {
             val reading = sheet.reading
             EditSheet(
@@ -171,13 +169,10 @@ private fun FinishField(label: String, date: LocalDate?, onDate: (LocalDate?) ->
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (step in steps) {
-                val text = @Composable { Text(step.label, style = ClubType.small) }
-                val size = Modifier.heightIn(min = 36.dp)
                 if (step.chosen == null) {
-                    SuggestionChip({ onDate(step.date) }, text, size, shape = CircleShape)
+                    SuggestionChip({ onDate(step.date) }, { Text(step.label, style = ClubType.small) }, Modifier.heightIn(min = 36.dp), shape = CircleShape)
                 } else {
-                    val full = FilterChipDefaults.filterChipColors(selectedContainerColor = colors.primary, selectedLabelColor = colors.onPrimary)
-                    FilterChip(step.chosen, { onDate(step.date) }, text, size, shape = CircleShape, colors = full)
+                    ClubChip(step.label, step.chosen) { onDate(step.date) }
                 }
             }
         }

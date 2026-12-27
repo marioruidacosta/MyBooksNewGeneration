@@ -6,7 +6,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.db.createAndroidDatabase
@@ -17,7 +16,11 @@ import com.mcosta.mybooks.social.FriendsService
 import com.mcosta.mybooks.social.ProfileService
 import com.mcosta.mybooks.social.SafetyService
 import com.mcosta.mybooks.social.SocialServices
+import com.mcosta.mybooks.social.model.ActivityKind
+import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubSummary
+import com.mcosta.mybooks.social.model.FeedBook
+import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.FeedPage
 import com.mcosta.mybooks.social.model.MyClubs
 import com.mcosta.mybooks.social.model.Profile
@@ -33,8 +36,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import kotlin.time.Instant
 
-/** Where the book clubs are on Community, whatever the feed below them does. */
+/** The way from Community to the book clubs, whatever the feed below it does, and the feed's heading. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w400dp-h1200dp")
 class ClubsOnCommunityUiTest {
@@ -42,12 +46,13 @@ class ClubsOnCommunityUiTest {
     val compose = createComposeRule()
 
     private val db = createAndroidDatabase(ApplicationProvider.getApplicationContext<Application>(), "clubs-${System.nanoTime()}.db")
-    private val opened = mutableListOf<Long>()
+    private var clubsOpened = 0
+    private var peopleOpened = 0
 
     @After
     fun tearDown() = db.close()
 
-    private fun community(feed: () -> FeedPage) {
+    private fun community(mine: MyClubs = tuesday, feed: () -> FeedPage) {
         val repository = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
         })
@@ -59,41 +64,54 @@ class ClubsOnCommunityUiTest {
             fake<ActivityService> { name -> if (name == "feed") feed() else error("offline") },
         )
         val vm = ActivityViewModel(social, repository)
-        val clubs = clubsViewModel(TestClubs(mine = MyClubs(listOf(ClubSummary(3, "Tuesday", 4, emptyList(), emptyList())))), ana)
+        val clubs = clubsViewModel(TestClubs(mine = mine), ana)
         compose.setContent {
             MyBooksTheme {
-                ActivityScreen(vm, onJoin = {}, onFindPeople = {}, onOpenPerson = {}, clubs = clubs, onOpenClub = { opened += it })
+                ActivityScreen(
+                    vm, onJoin = {}, onFindPeople = {}, onOpenPerson = {}, onOpenFriends = { peopleOpened++ },
+                    clubs = clubs, onOpenClubs = { clubsOpened++ },
+                )
             }
         }
         compose.waitForIdle()
     }
 
+    private val entry = FeedEntry(
+        id = 1, actor = ana, kind = ActivityKind.FINISHED, rating = null, progress = null, createdAt = Instant.fromEpochSeconds(1_800_000_000),
+        book = FeedBook("b1", null, "Emma", "A", null), review = null, likeCount = 0, likedByMe = false,
+    )
+
     @Test
-    fun theyAreOnTheFriendsTabOnly() {
+    fun theButtonsAreOnBothTabsWithoutTheClubsThemselves() {
         community { FeedPage(emptyList(), null) }
-        compose.onNodeWithText("Book clubs").assertExists()
-        compose.onNodeWithText("Tuesday").performClick()
-        assertEquals(listOf(3L), opened)
+        compose.onNodeWithText("Book clubs").performClick()
+        compose.onNodeWithText("People").performClick()
+        assertEquals(1 to 1, clubsOpened to peopleOpened)
+        compose.onAllNodesWithText("Tuesday").assertCountEquals(0)
         compose.onNodeWithText("Everyone").performClick()
         compose.waitForIdle()
-        compose.onAllNodesWithText("Book clubs").assertCountEquals(0)
+        compose.onNodeWithText("Book clubs").assertExists()
     }
 
     @Test
-    fun theyShowWhenTheFeedCannotLoad() {
+    fun invitationsWaitingAreCounted() {
+        community(MyClubs(invitations = listOf(ClubInvitation(3, "Night", 2, "Ana", ana), ClubInvitation(4, "Day", 2, "Ana", ana)))) { FeedPage(emptyList(), null) }
+        compose.onNodeWithText("Book clubs (2 waiting)").assertExists()
+    }
+
+    @Test
+    fun theButtonsStayWhenTheFeedCannotLoad() {
         community { error("offline") }
-        compose.onNodeWithText("Tuesday").assertExists()
+        compose.onNodeWithText("Book clubs").assertExists()
         compose.onNodeWithText("Retry").assertExists()
+        compose.onAllNodesWithText("Feed").assertCountEquals(0)
     }
 
     @Test
-    fun aClubJustStartedOpens() {
-        community { FeedPage(emptyList(), null) }
-        compose.onNodeWithText("Start a club").performClick()
-        compose.onNodeWithText("Name").performTextInput("Tuesday")
-        compose.onNodeWithText("Start club").performClick()
-        compose.waitForIdle()
-        assertEquals(listOf(9L), opened)
-        compose.onAllNodesWithText("Start club").assertCountEquals(0)
+    fun theFeedHasAHeading() {
+        community { FeedPage(listOf(entry), null) }
+        compose.onNodeWithText("Feed").assertExists()
     }
 }
+
+private val tuesday = MyClubs(listOf(ClubSummary(3, "Tuesday", 4, emptyList(), emptyList())))

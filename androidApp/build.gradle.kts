@@ -150,6 +150,7 @@ dependencies {
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.okio)
+    testImplementation(libs.coil.compose)
     testImplementation(libs.kotlinx.datetime)
     testImplementation(libs.room.runtime)
     // Whole-app and screen tests answer their requests offline (library switch, news, sign-in, screenshots).

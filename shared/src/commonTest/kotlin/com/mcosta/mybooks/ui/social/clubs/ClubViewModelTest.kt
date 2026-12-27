@@ -54,6 +54,11 @@ class ClubViewModelTest : MainDispatcherTest() {
             books += Book(id = 8, title = book.title, authors = book.authors, status = ReadingStatus.TO_READ)
             return 8
         }
+
+        override suspend fun coverCopy(id: Long): String? {
+            clubs.calls += "copy $id"
+            return null
+        }
     }
 
     private fun vm(library: ClubLibrary = Library()) = ClubViewModel(clubs, FakeSocial().services.friends, library, { emptyList() }, "me", 1)
@@ -380,9 +385,21 @@ class ClubViewModelTest : MainDispatcherTest() {
         val vm = opened()
         vm.open(ClubSheet.Suggest)
         clubs.suggested = false
-        vm.suggest(stoner)
+        vm.suggest(stoner, null)
         assertEquals("It's already on the list", vm.now().sheetProblem)
         assertEquals(ClubSheet.Suggest, vm.now().sheet)
+    }
+
+    /** Making a copy may wait for other uploads: only a photo is worth it. */
+    @Test
+    fun asksForASharedCopyOnlyOfAPhoto() = runTest {
+        clubs = FakeClubs(club())
+        val vm = opened()
+        for (cover in listOf(null, "https://covers.example/s.jpg", "cover:s.jpg")) {
+            vm.open(ClubSheet.Suggest)
+            vm.suggest(stoner.copy(coverUrl = cover), 7)
+        }
+        assertEquals(1, clubs.calls.count { it == "copy 7" })
     }
 
     @Test
@@ -391,7 +408,7 @@ class ClubViewModelTest : MainDispatcherTest() {
         val vm = opened()
         vm.open(ClubSheet.Suggest)
         clubs.suggested = false
-        vm.suggest(stoner)
+        vm.suggest(stoner, null)
         assertEquals("Wednesday", vm.now().club?.name)
         assertEquals("It's already on the list", vm.now().sheetProblem)
     }

@@ -4,19 +4,16 @@ import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
@@ -40,14 +37,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.social.SocialServices
+import com.mcosta.mybooks.social.clubsButton
 import com.mcosta.mybooks.social.SuggestionInbox
 import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.FeedScope
-import com.mcosta.mybooks.ui.social.clubs.ClubsSection
+import com.mcosta.mybooks.ui.social.clubs.ClubButton
 import com.mcosta.mybooks.ui.social.clubs.ClubsViewModel
-import com.mcosta.mybooks.ui.social.clubs.StartClubSheet
 import kotlinx.coroutines.flow.MutableStateFlow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,7 +55,7 @@ fun ActivityScreen(
     onJoin: () -> Unit,
     onFindPeople: () -> Unit,
     onOpenPerson: (String) -> Unit,
-    /** Friends and requests (the Community tab's second screen). */
+    /** People: friends, requests and finding others. */
     onOpenFriends: (() -> Unit)? = null,
     /** Opens a book of the user's library (from "✓ In your library"). */
     onOpenLibraryBook: (Long) -> Unit = {},
@@ -70,9 +67,9 @@ fun ActivityScreen(
     focusEntry: MutableStateFlow<Long?>? = null,
     /** Opens Brainshelf from a posted day; null hides the button. */
     onOpenBrainshelf: (() -> Unit)? = null,
-    /** "Book clubs", on the Friends tab; null hides it. */
+    /** The invitations counted on "Book clubs"; null hides that button. */
     clubs: ClubsViewModel? = null,
-    onOpenClub: (Long) -> Unit = {},
+    onOpenClubs: () -> Unit = {},
 ) {
     val noFocus = remember { MutableStateFlow<Long?>(null) }
     val focus by (focusEntry ?: noFocus).collectAsStateWithLifecycle()
@@ -86,12 +83,10 @@ fun ActivityScreen(
     LaunchedEffect(state.signedIn, suggestions) {
         if (state.signedIn && suggestions.isNotEmpty()) inbox?.markSeen()
     }
-    val clubsShown = clubs != null && state.signedIn && state.scope == FeedScope.FRIENDS
     val header: (@Composable () -> Unit)? =
-        if (clubsShown || suggestions.isNotEmpty()) {
+        if (suggestions.isNotEmpty()) {
             {
-                if (clubs != null && clubsShown) CommunityClubs(clubs, onOpenClub)
-                if (suggestions.isNotEmpty()) SuggestedToYou(
+                SuggestedToYou(
                     suggestions,
                     onPerson = onOpenPerson,
                     onBook = viewModel::openBook,
@@ -117,7 +112,6 @@ fun ActivityScreen(
             TopAppBar(
                 title = { Text("Community") },
                 actions = {
-                    if (onOpenFriends != null) IconButton(onClick = onOpenFriends) { Icon(Icons.Filled.Group, "Friends") }
                     LocalMeButton.current?.invoke()
                 },
             )
@@ -141,6 +135,7 @@ fun ActivityScreen(
                 }
                 return@Column
             }
+            CommunityLinks(clubs, onOpenFriends, onOpenClubs)
             val tabs = listOf(FeedScope.FRIENDS to "Friends", FeedScope.EVERYONE to "Everyone")
             PrimaryTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == state.scope }) {
                 tabs.forEach { (scope, label) ->
@@ -180,10 +175,7 @@ fun ActivityScreen(
         }
     }
 
-    if (clubs != null) {
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { clubs.load() }
-        ClubStarting(clubs, onOpenClub)
-    }
+    if (clubs != null) LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { clubs.load() }
     state.likers?.let { people ->
         LikersSheet(people, onPerson = { viewModel.dismissLikers(); onOpenPerson(it) }, onDismiss = viewModel::dismissLikers)
     }
@@ -219,18 +211,16 @@ fun ActivityScreen(
     }
 }
 
+/** The other pages of Community, below its title. */
 @Composable
-private fun CommunityClubs(clubs: ClubsViewModel, onOpen: (Long) -> Unit) {
-    val state by clubs.state.collectAsStateWithLifecycle()
-    ClubsSection(state, onStart = clubs::openStart, onOpen = onOpen, onAnswer = clubs::answer, onRetry = clubs::load)
-}
-
-/** The sheet that starts a club, and opening it once it is there. */
-@Composable
-private fun ClubStarting(clubs: ClubsViewModel, onOpen: (Long) -> Unit) {
-    val state by clubs.state.collectAsStateWithLifecycle()
-    LaunchedEffect(state.started) { state.started?.let { clubs.opened(); onOpen(it) } }
-    if (state.naming) StartClubSheet(state, clubs::friends, onStart = clubs::start, onDismiss = clubs::closeStart)
+private fun CommunityLinks(clubs: ClubsViewModel?, onPeople: (() -> Unit)?, onClubs: () -> Unit) {
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (onPeople != null) ClubButton("People", onPeople, small = true)
+        if (clubs != null) {
+            val state by clubs.state.collectAsStateWithLifecycle()
+            ClubButton(clubsButton(state.mine?.invitations.orEmpty().size), onClubs, small = true)
+        }
+    }
 }
 
 @Composable

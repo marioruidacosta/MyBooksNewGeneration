@@ -80,7 +80,7 @@ fun FriendsScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text("Friends") },
+                title = { Text("People") },
                 navigationIcon = { TextButton(onClick = onBack) { Text("Back to the community") } },
             )
         },

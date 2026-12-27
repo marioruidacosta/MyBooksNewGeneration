@@ -5,15 +5,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +40,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.social.NO_CLUBS
 import com.mcosta.mybooks.social.booksText
 import com.mcosta.mybooks.social.invitationNote
@@ -35,33 +52,55 @@ import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubSummary
 import com.mcosta.mybooks.social.model.CoverBook
 
-/** "Book clubs" on Community's Friends tab: my clubs, invitations, and a way to start one. */
+/** The Book clubs page, from Community: my clubs, invitations, and a way to start one. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ClubsSection(
-    state: ClubsState,
-    onStart: () -> Unit,
-    onOpen: (Long) -> Unit,
-    onAnswer: (id: Long, join: Boolean) -> Unit,
-    onRetry: () -> Unit = {},
-) {
-    val mine = state.mine
-    val none = mine != null && mine.clubs.isEmpty()
-    Column(Modifier.fillMaxWidth().padding(16.dp, 12.dp, 16.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ClubHeading("Book clubs", Modifier.weight(1f), ClubType.question)
-            if (mine != null && !none) ClubButton("Start a club", onStart, small = true)
-        }
-        state.error?.let { LoadProblem(it, onRetry) }
-        if (mine != null) {
-            if (none && mine.invitations.isEmpty()) Soft(NO_CLUBS)
-            for (invitation in mine.invitations) {
-                InvitationCard(invitation, invitation.id in state.answering, state.problems[invitation.id]) { join -> onAnswer(invitation.id, join) }
-            }
-            for (club in mine.clubs) ClubRow(club) { onOpen(club.id) }
-            if (none) ClubButton("Start a club", onStart, small = true)
+fun ClubsScreen(viewModel: ClubsViewModel, onBack: () -> Unit, onOpen: (Long) -> Unit) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.load() }
+    // A club just started opens.
+    LaunchedEffect(state.started) { state.started?.let { viewModel.opened(); onOpen(it) } }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
+                        Text("Community", Modifier.padding(start = 8.dp), style = ClubType.strong)
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        PullToRefreshBox(isRefreshing = state.loading, onRefresh = viewModel::load, modifier = Modifier.padding(padding).fillMaxSize()) {
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp, 0.dp, 16.dp, 24.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) { MyClubsList(state, viewModel, onOpen) }
         }
     }
-    HorizontalDivider()
+    if (state.naming) StartClubSheet(state, viewModel::friends, onStart = viewModel::start, onDismiss = viewModel::closeStart)
+}
+
+@Composable
+private fun MyClubsList(state: ClubsState, viewModel: ClubsViewModel, onOpen: (Long) -> Unit) {
+    val mine = state.mine
+    val none = mine != null && mine.clubs.isEmpty()
+    Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ClubHeading("Book clubs", Modifier.weight(1f), ClubType.clubName)
+        if (mine != null && !none) ClubButton("Start a club", viewModel::openStart, small = true)
+    }
+    state.error?.let { LoadProblem(it, viewModel::load) }
+    if (mine == null) return
+    if (none && mine.invitations.isEmpty()) Soft(NO_CLUBS)
+    for (invitation in mine.invitations) {
+        InvitationCard(invitation, invitation.id in state.answering, state.problems[invitation.id]) { join -> viewModel.answer(invitation.id, join) }
+    }
+    for (club in mine.clubs) ClubRow(club) { onOpen(club.id) }
+    if (none) ClubButton("Start a club", viewModel::openStart, small = true)
 }
 
 @Composable

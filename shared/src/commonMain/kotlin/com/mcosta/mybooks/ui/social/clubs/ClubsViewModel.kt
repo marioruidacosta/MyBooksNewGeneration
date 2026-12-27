@@ -22,6 +22,7 @@ data class ClubsState(
     /** Null until they are loaded. */
     val mine: MyClubs? = null,
     val error: String? = null,
+    val loading: Boolean = false,
     /** The invitations being answered. */
     val answering: Set<Long> = emptySet(),
     /** Why answering an invitation failed. */
@@ -34,7 +35,7 @@ data class ClubsState(
     val started: Long? = null,
 )
 
-/** "Book clubs" on Community: my clubs, invitations, and starting one. */
+/** The Book clubs page: my clubs, invitations, and starting one. Community counts its invitations. */
 class ClubsViewModel(private val clubs: ClubsService, private val friends: FriendsService, auth: AuthService) : ViewModel() {
     private val _state = MutableStateFlow(ClubsState())
     val state: StateFlow<ClubsState> = _state.asStateFlow()
@@ -58,14 +59,15 @@ class ClubsViewModel(private val clubs: ClubsService, private val friends: Frien
     fun load() {
         if (account == null) return
         loading?.cancel()
+        _state.update { it.copy(loading = true) }
         loading = viewModelScope.launch {
             try {
                 val mine = clubs.mine()
-                _state.update { it.copy(mine = mine, error = null) }
+                _state.update { it.copy(mine = mine, error = null, loading = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _state.update { it.copy(error = clubMessage(e, ClubAction.OPEN)) }
+                _state.update { it.copy(error = clubMessage(e, ClubAction.OPEN), loading = false) }
             }
         }
     }

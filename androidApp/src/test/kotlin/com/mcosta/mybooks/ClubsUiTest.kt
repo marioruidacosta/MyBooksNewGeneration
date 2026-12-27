@@ -1,5 +1,7 @@
 package com.mcosta.mybooks
 
+import android.app.Application
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertCountEquals
@@ -10,6 +12,7 @@ import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -26,7 +29,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.test.core.app.ApplicationProvider
+import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.CLUB_CHANGED
@@ -49,15 +53,17 @@ import com.mcosta.mybooks.social.model.EarlierBook
 import com.mcosta.mybooks.social.model.MyClubs
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.model.ProgressKind
+import com.mcosta.mybooks.ui.LocalCoverStore
 import com.mcosta.mybooks.ui.social.clubs.ClubLibrary
 import com.mcosta.mybooks.ui.social.clubs.ClubScreen
-import com.mcosta.mybooks.ui.social.clubs.ClubsSection
-import com.mcosta.mybooks.ui.social.clubs.StartClubSheet
+import com.mcosta.mybooks.ui.social.clubs.ClubsScreen
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import com.mcosta.mybooks.ui.today
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.plus
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -69,7 +75,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.time.Instant
 
-/** The book clubs' section and page, with the website's texts and button names (web/src/clubs/clubs.test.tsx). */
+/** The Book clubs page and a club's own page, with the website's texts and button names (web/src/clubs/clubs.test.tsx). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w400dp-h2600dp")
 class ClubsUiTest {
@@ -79,13 +85,11 @@ class ClubsUiTest {
     private val opened = mutableListOf<Long>()
     private var left = 0
 
-    private fun section(clubs: TestClubs, vararg people: Person) {
+    private fun clubsPage(clubs: TestClubs, vararg people: Person) {
         val vm = clubsViewModel(clubs, *people)
         compose.setContent {
             MyBooksTheme {
-                val state by vm.state.collectAsStateWithLifecycle()
-                ClubsSection(state, vm::openStart, { opened += it }, vm::answer, vm::load)
-                if (state.naming) StartClubSheet(state, vm::friends, vm::start, vm::closeStart)
+                ClubsScreen(vm, onBack = { left++ }, onOpen = { opened += it })
             }
         }
         compose.waitForIdle()
@@ -93,7 +97,10 @@ class ClubsUiTest {
 
     private fun page(clubs: TestClubs, library: ClubLibrary = TestClubLibrary(), vararg people: Person) {
         val vm = clubViewModel(clubs, library, *people)
-        compose.setContent { MyBooksTheme { ClubScreen(vm, onBack = { left++ }, onOpenPerson = {}) } }
+        val covers = CoverStore(FileSystem.SYSTEM, ApplicationProvider.getApplicationContext<Application>().filesDir.toOkioPath() / "covers")
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides covers) { MyBooksTheme { ClubScreen(vm, onBack = { left++ }, onOpenPerson = {}) } }
+        }
         compose.waitForIdle()
     }
 
@@ -113,11 +120,11 @@ class ClubsUiTest {
 
     private fun noDialog() = compose.onAllNodes(isDialog()).assertCountEquals(0)
 
-    // ---- on Community ----
+    // ---- the Book clubs page ----
 
     @Test
     fun saysWhatAClubIsWhenThereIsNone() {
-        section(TestClubs())
+        clubsPage(TestClubs())
         text(NO_CLUBS).assertExists()
         text("Start a club").assertExists()
     }
@@ -128,7 +135,7 @@ class ClubsUiTest {
             ClubSummary(3, "Tuesday", 4, listOf(CoverBook("Stoner", "Someone", null), CoverBook("Emma", "Someone", null)), listOf(me, ana)),
             ClubSummary(4, "Alone", 1, emptyList(), listOf(me)),
         )
-        section(TestClubs(mine = MyClubs(clubs)))
+        clubsPage(TestClubs(mine = MyClubs(clubs)))
         text("Stoner, Emma").assertExists()
         text("No book being read now").assertExists()
         text("1 member").assertExists()
@@ -139,7 +146,7 @@ class ClubsUiTest {
     @Test
     fun joinsOrSaysNoThanks() {
         val clubs = TestClubs(mine = MyClubs(invitations = listOf(ClubInvitation(3, "Tuesday", 4, "Ana", ana), ClubInvitation(4, "Sci-fi", 2, null, null))))
-        section(clubs)
+        clubsPage(clubs)
         text("Ana invited you to Tuesday").assertExists()
         text("You're invited to Sci-fi").assertExists()
         text("4 members. They will see your progress on the books the club reads.").assertExists()
@@ -153,7 +160,7 @@ class ClubsUiTest {
     fun saysWhyJoiningFailed() {
         val clubs = TestClubs(mine = MyClubs(invitations = listOf(ClubInvitation(3, "Tuesday", 4, "Ana", ana))))
         clubs.fails["answer"] = Kind.TOO_MANY
-        section(clubs)
+        clubsPage(clubs)
         named("Join Tuesday").performClick()
         text("You can be in up to 20 clubs.").assertExists()
         named("Join Tuesday").assertIsEnabled()
@@ -163,7 +170,7 @@ class ClubsUiTest {
     fun triesAgainWhenTheClubsCannotLoad() {
         val clubs = TestClubs(mine = MyClubs(listOf(ClubSummary(3, "Tuesday", 4, emptyList(), emptyList()))))
         clubs.fails["mine"] = Kind.OFFLINE
-        section(clubs)
+        clubsPage(clubs)
         clubs.fails.clear()
         text("Retry").performClick()
         text("Tuesday").assertExists()
@@ -173,7 +180,7 @@ class ClubsUiTest {
     @Test
     fun startsAClubWithTheChosenFriends() {
         val clubs = TestClubs()
-        section(clubs, ana, rui)
+        clubsPage(clubs, ana, rui)
         text("Start a club").performClick()
         answer("Start club").assertIsNotEnabled()
         text("Name").performTextInput(" Tuesday ")
@@ -181,12 +188,22 @@ class ClubsUiTest {
         answer("Start club").performClick()
         compose.waitForIdle()
         assertEquals(listOf("start Tuesday [ana]"), clubs.calls)
+        assertEquals(listOf(9L), opened)
+        noDialog()
+    }
+
+    @Test
+    fun goesBackToCommunity() {
+        clubsPage(TestClubs())
+        text("Book clubs").assertExists()
+        text("Community").performClick()
+        assertEquals(1, left)
     }
 
     @Test
     fun startsAClubWithoutFriends() {
         val clubs = TestClubs()
-        section(clubs)
+        clubsPage(clubs)
         text("Start a club").performClick()
         text("Add friends in Community to invite them.").assertExists()
         text("Name").performTextInput("x".repeat(70))
@@ -290,6 +307,68 @@ class ClubsUiTest {
         compose.waitForIdle()
         assertEquals("suggest Walden", clubs.calls.last())
         noDialog()
+    }
+
+    /** The cover of a copy in my library may be a photo on this phone: members get its shared copy, or none. */
+    @Test
+    fun sendsTheSharedCopyOfMyCoverPhoto() {
+        val walden = Book(id = 1, title = "Walden", authors = "Someone", coverUrl = "cover:w.jpg")
+        val library = TestClubLibrary(listOf(walden, walden.copy(id = 2, title = "Solaris", coverUrl = "cover:s.jpg")))
+        library.coverCopies = mapOf(1L to "shared-covers/me/w.jpg")
+        val clubs = TestClubs()
+        page(clubs, library)
+        text("Suggest a book").performClick()
+        text("Walden").performClick()
+        compose.waitForIdle()
+        assertEquals("shared-covers/me/w.jpg", clubs.sent?.coverUrl)
+        text("Start a book").performClick()
+        text("Solaris").performClick()
+        answer("Start reading").performClick()
+        compose.waitForIdle()
+        assertEquals("Solaris", clubs.sent?.title)
+        assertEquals(null, clubs.sent?.coverUrl)
+    }
+
+    private fun list() = compose.onNode(hasScrollToNodeAction() and hasAnyAncestor(isDialog()) and hasAnyDescendant(hasText("Someone", substring = true)))
+
+    @Test
+    fun showsMoreOfMyBooksThirtyAtATime() {
+        page(TestClubs(), TestClubLibrary(*Array(70) { "Book ${(it + 1).toString().padStart(2, '0')}" }))
+        text("Suggest a book").performClick()
+        list().performScrollToNode(hasText("Show more"))
+        text("Book 30").assertExists()
+        compose.onAllNodesWithText("Book 31").assertCountEquals(0)
+        text("Show more").performClick()
+        list().performScrollToNode(hasText("Book 60"))
+        list().performScrollToNode(hasText("Show more"))
+        text("Show more").performClick()
+        list().performScrollToNode(hasText("Book 70"))
+        compose.onAllNodesWithText("Show more").assertCountEquals(0)
+    }
+
+    @Test
+    fun ordersMyBooksByTitleAuthorOrPublisher() {
+        page(
+            TestClubs(),
+            TestClubLibrary(
+                listOf(
+                    Book(id = 1, title = "Emma", authors = "Jane Austen", publisher = "Collins"),
+                    Book(id = 2, title = "Solaris", authors = "Adam Lem"),
+                    Book(id = 3, title = "Walden", authors = "Zoe Abbey", publisher = "Vintage"),
+                ),
+            ),
+        )
+        text("Suggest a book").performClick()
+        fun shown() = listOf("Emma", "Solaris", "Walden").sortedBy { text(it).fetchSemanticsNode().positionInRoot.y }
+        assertEquals(listOf("Emma", "Solaris", "Walden"), shown())
+        compose.onAllNodesWithText("Collins").assertCountEquals(0)
+        text("Author").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Walden", "Emma", "Solaris"), shown())
+        text("Publisher").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("Emma", "Walden", "Solaris"), shown())
+        text("Collins").assertExists()
     }
 
     @Test

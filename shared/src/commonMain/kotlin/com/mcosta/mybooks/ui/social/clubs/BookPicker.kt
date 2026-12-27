@@ -3,6 +3,8 @@ package com.mcosta.mybooks.ui.social.clubs
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -10,12 +12,14 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -33,13 +37,19 @@ import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.searchKey
 import com.mcosta.mybooks.social.model.FeedBook
+import com.mcosta.mybooks.ui.library.LibrarySort
+import com.mcosta.mybooks.ui.library.SortChoice
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.library.sortedFor
 import com.mcosta.mybooks.ui.social.fitText
 import com.mcosta.mybooks.ui.social.toSuggestedBook
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private const val MAX_SHOWN = 30
+/** How many of my books show at first, and how many each "Show more" adds. */
+private const val PAGE_SIZE = 30
+
+private val ORDERS = listOf(LibrarySort.TITLE, LibrarySort.AUTHOR, LibrarySort.PUBLISHER)
 
 /** The longest title or list of authors the community takes. */
 private const val MAX_TEXT = 300
@@ -59,10 +69,12 @@ private fun Book.copyDetails() = listOfNotNull(status.label(), publisher?.ifBlan
 private class Found(val query: String, val books: List<FeedBook>)
 
 /**
- * Chooses a book: my own as I type and, with a [search], any other when I ask for it. [onPick] gets it as the community
- * sees it (no private cover photo), with my book's id when it is mine. With [details], my books also say their status,
- * publisher and year. [listModifier] is for the list below the search field.
+ * Chooses a book: my own, in the order I like, as I type and, with a [search], any other when I ask for it. [onPick] gets
+ * it as the community sees it but for the cover, which is my library's own (it may be a photo on this device), with my
+ * book's id when it is mine. With [details], my books also say their status, publisher and year. [listModifier] is for
+ * the list below the search field.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun BookPicker(
     loadBooks: suspend () -> List<Book>,
@@ -72,14 +84,18 @@ internal fun BookPicker(
     enabled: Boolean = true,
     listModifier: Modifier = Modifier,
 ) {
-    val books by produceState<List<Book>?>(null) { value = loadBooks().sortedBy { searchKey(it.title) } }
+    val books by produceState<List<Book>?>(null) { value = loadBooks() }
+    var order by rememberSaveable { mutableStateOf(LibrarySort.TITLE) }
     var query by rememberSaveable { mutableStateOf("") }
     var found by remember { mutableStateOf<Found?>(null) }
     var searching by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val text = query.trim()
-    val mine = remember(books, text) { books?.filter { it.matches(text) } }
+    val sorted = remember(books, order) { books?.sortedFor(SortChoice(order)) }
+    val mine = remember(sorted, text) { sorted?.filter { it.matches(text) } }
+    var limit by rememberSaveable(text, order) { mutableIntStateOf(PAGE_SIZE) }
+    val list = rememberLazyListState()
 
     fun searchOthers(find: suspend (String) -> List<AuthorBook>) {
         searching = true
@@ -99,20 +115,39 @@ internal fun BookPicker(
 
     OutlinedTextField(
         value = query,
-        onValueChange = { query = it.replace("\n", "") },
+        onValueChange = {
+            query = it.replace("\n", "")
+            list.requestScrollToItem(0)
+        },
         label = { Text("Title, author or ISBN") },
         singleLine = true,
         shape = clubFieldShape,
         modifier = Modifier.fillMaxWidth(),
     )
-    LazyColumn(listModifier.fillMaxWidth()) {
+    if (!books.isNullOrEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Text("Order by", style = ClubType.label)
+            for (o in ORDERS) {
+                ClubChip(o.label, o == order) {
+                    order = o
+                    list.requestScrollToItem(0)
+                }
+            }
+        }
+    }
+    LazyColumn(listModifier.fillMaxWidth(), list) {
         if (mine != null) {
-            items(mine.take(MAX_SHOWN), key = { "mine${it.id}" }, contentType = { "book" }) { book ->
-                val shared = remember(book) { book.toSuggestedBook() }
-                BookRow(shared, enabled, if (details) book.copyDetails() else null) { onPick(shared, book.id) }
+            items(mine.take(limit), key = { "mine${it.id}" }, contentType = { "book" }) { book ->
+                val shown = remember(book) { book.toSuggestedBook().copy(coverUrl = book.coverUrl) }
+                val line = if (details) book.copyDetails() else book.publisher?.ifBlank { null }?.takeIf { order == LibrarySort.PUBLISHER }
+                BookRow(shown, enabled, line) { onPick(shown, book.id) }
             }
             if (mine.isEmpty()) hint("none", if (books.isNullOrEmpty()) "Your library is empty." else "Nothing in your library.")
-            if (mine.size > MAX_SHOWN) hint("more", "Type to see the others.")
+            if (mine.size > limit) {
+                item(key = "more", contentType = "button") {
+                    OutlinedButton(onClick = { limit += PAGE_SIZE }, modifier = Modifier.padding(vertical = 8.dp)) { Text("Show more") }
+                }
+            }
         }
         if (search != null) {
             val others = found?.takeIf { it.query == text }
