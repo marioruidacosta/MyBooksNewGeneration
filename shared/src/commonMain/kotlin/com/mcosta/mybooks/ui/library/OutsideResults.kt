@@ -61,7 +61,7 @@ fun OutsideResults(
         }
         if (!libraryExpanded && library.size > LIBRARY_PREVIEW) {
             item(key = "more:library") {
-                TextButton(onClick = onShowAllLibrary, modifier = Modifier.padding(start = 8.dp)) { Text("Show all ${library.size}") }
+                TextButton(onClick = onShowAllLibrary, modifier = Modifier.padding(start = 4.dp)) { Text("Show all ${library.size}") }
             }
         }
         if (state.invalidIsbn) {

@@ -42,6 +42,7 @@
   --teal: #ffd23f;
   --on-teal: #1a1033;
   --teal-soft: #2e2468;
+  --on-teal-soft: #ffffff;
   --gold: #ffd23f;
   --error: #ff8a8f;
   --gold-deep: #b8890b;
@@ -75,7 +76,7 @@
   --bs-tile-bg: linear-gradient(160deg, color-mix(in srgb, var(--c) 35%, var(--g1)), var(--g1));
   --bs-tile-shadow: rgb(0 0 0 / 0.35);
   --bs-tile-icon: var(--c);
-  --bs-quote-bg: linear-gradient(110deg, #2b55c9 0%, #4f8cff 40%, #8db4ff 50%, #4f8cff 60%, #2b55c9 100%);
+  --bs-quote-bg: linear-gradient(110deg, #1f3f9e 0%, #2b55c9 40%, #3d69da 50%, #2b55c9 60%, #1f3f9e 100%);
 }
 .brainshelf.bs-themed [style*='--c'] {
   --bs-frame-tint: color-mix(in srgb, var(--c) 14%, transparent);
@@ -155,6 +156,8 @@
   display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 3px 0 rgb(0 0 0 / 0.3);
 }
 .brainshelf .bs-tile__icon svg, .brainshelf .bs-mini svg { fill: var(--on-accent); }
+/* On a game's own colour its stars take the tile's ink. */
+.brainshelf.bs-themed .bs-tile .bs-star--on { color: var(--bs-tile-ink); }
 .brainshelf .bs-tile .bs-stars { font-size: 1rem; letter-spacing: 1px; }
 .brainshelf .bs-tile__body { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .brainshelf .bs-tile__title { font-size: 1.05rem; font-weight: 900; overflow-wrap: anywhere; color: var(--bs-tile-ink); }

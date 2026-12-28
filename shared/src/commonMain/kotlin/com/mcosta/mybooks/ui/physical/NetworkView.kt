@@ -459,7 +459,7 @@ private fun DrawScope.drawNames(
         val name = if (n.kind == DotKind.BOOK && n.name.length > 24) n.name.take(23).trimEnd() + "…" else n.name
         val text = measurer.measure(name, style, softWrap = false, maxLines = 1)
         val p = place(n)
-        val y = p.y + if (n.kind == DotKind.TAG) 0f else n.r.toFloat() * k + 2 * density + text.size.height / 2f
+        val y = p.y + n.r.toFloat() * k + 2 * density + text.size.height / 2f
         if (y < 0 || y > size.height) continue
         // Whole names: moved in from the edges, and from under the zoom buttons.
         val half = text.size.width / 2f + 3 * density

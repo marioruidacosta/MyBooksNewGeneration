@@ -10,6 +10,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.style.TextDecoration
@@ -46,4 +48,25 @@ fun PageDot(chosen: Boolean, size: Dp) {
             else Modifier.background(if (chosen) colors.primary else colors.outlineVariant, CircleShape),
         ),
     )
+}
+
+/** For a button of words alone, which has no edge to see: its [room] stands outside the column, so its words start where the text above them does. */
+fun Modifier.flushStart(room: Dp = 12.dp): Modifier = flush(room, start = true)
+
+/** As [flushStart], at the end of a line. */
+fun Modifier.flushEnd(room: Dp = 12.dp): Modifier = flush(room, start = false)
+
+/** As [flushStart] for one among other buttons that may wrap: only where it begins a line. */
+fun Modifier.flushIfFirst(room: Dp = 12.dp): Modifier = layout { button, limits ->
+    val placed = button.measure(limits)
+    layout(placed.width, placed.height) {
+        val first = coordinates?.let { it.positionInParent().x < 1f } == true
+        placed.placeRelative(if (first) -room.roundToPx() else 0, 0)
+    }
+}
+
+private fun Modifier.flush(room: Dp, start: Boolean) = layout { button, limits ->
+    val out = room.roundToPx()
+    val placed = button.measure(limits.copy(maxWidth = if (limits.hasBoundedWidth) limits.maxWidth + out else limits.maxWidth))
+    layout((placed.width - out).coerceAtLeast(limits.minWidth), placed.height) { placed.placeRelative(if (start) -out else 0, 0) }
 }

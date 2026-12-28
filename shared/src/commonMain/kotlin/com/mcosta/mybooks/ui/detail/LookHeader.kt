@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,15 +43,19 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.COVER_COLORS
 import com.mcosta.mybooks.ui.components.coverColorIndex
-import com.mcosta.mybooks.ui.look.coverLift
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.look.coverShape
 import com.mcosta.mybooks.ui.look.lamplight
 import com.mcosta.mybooks.ui.look.ledge
@@ -154,7 +159,7 @@ internal fun LookHeader(
                                     Modifier.align(Alignment.BottomCenter).width(256.dp).height(LEDGE).drawBehind { ledge(Offset.Zero, size.width, LEDGE) },
                                 )
                                 Framed(frame) {
-                                    Surface(shape = coverShape(6.dp), shadowElevation = coverLift(10.dp), modifier = Modifier.sharedCover(shareKey)) {
+                                    Surface(shape = coverShape(6.dp), modifier = Modifier.sharedCover(shareKey).coverShadow(10.dp, 6.dp)) {
                                         BookCover(coverUrl, Modifier.width(coverHeight * 2 / 3).height(coverHeight), title = title, authors = authors)
                                     }
                                 }
@@ -168,10 +173,10 @@ internal fun LookHeader(
                     if (card) {
                         // The title is beside the cover, and makes room for the details when they are swiped in.
                         val shown by animateFloatAsState(if (pages.targetPage == 0) 1f else 0f)
-                        Column(
-                            Modifier.padding(start = coverHeight * 2 / 3 + 16.dp, top = 8.dp).fillMaxWidth().graphicsLayer { alpha = shown },
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                        ) { Names(title, authors, TextAlign.Start) }
+                        NamesBesideCover(
+                            title, authors,
+                            Modifier.padding(start = coverHeight * 2 / 3 + 16.dp, top = 8.dp).fillMaxWidth().height(coverHeight - 8.dp).graphicsLayer { alpha = shown },
+                        )
                     }
                 }
                 dots()
@@ -196,4 +201,27 @@ private fun ColumnScope.Names(title: String, authors: String, align: TextAlign, 
         style = if (poster) MaterialTheme.typography.displaySmall.let { it.copy(lineHeight = it.fontSize) } else MaterialTheme.typography.headlineSmall,
     )
     if (authors.isNotBlank()) Text(authors, if (poster) Modifier.fillMaxWidth() else Modifier, style = MaterialTheme.typography.titleMedium, fontWeight = authorWeight, textAlign = align)
+}
+
+/** Title and author beside the cover, no taller than it: a long title gets smaller until both fit and no word is broken. */
+@Composable
+private fun NamesBesideCover(title: String, authors: String, modifier: Modifier) = BoxWithConstraints(modifier) {
+    val head = MaterialTheme.typography.headlineSmall
+    val by = MaterialTheme.typography.titleMedium
+    val measurer = rememberTextMeasurer()
+    val room = constraints
+    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val style = remember(title, authors, room, head, by, gap, measurer) {
+        val wide = Constraints(maxWidth = room.maxWidth)
+        val left = room.maxHeight - if (authors.isBlank()) 0 else gap + measurer.measure(authors, by, constraints = wide).size.height
+        val sizes = (20 downTo 11).map { head.copy(fontSize = head.fontSize * (it / 20f), lineHeight = head.lineHeight * (it / 20f)) }
+        sizes.firstOrNull { size ->
+            val text = measurer.measure(title, size, constraints = wide)
+            text.size.height <= left && (0 until text.lineCount - 1).none { line -> text.getLineEnd(line).let { title[it - 1].isLetter() && title[it].isLetter() } }
+        } ?: sizes.last()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, Modifier.weight(1f, fill = false), style = style, overflow = TextOverflow.Ellipsis)
+        if (authors.isNotBlank()) Text(authors, style = by)
+    }
 }

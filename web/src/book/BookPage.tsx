@@ -4,6 +4,7 @@ import { IsbnKeypad } from '../scan/IsbnKeypad'
 import { fillEmpty } from '../tidy/fillEmpty'
 import { coverColorCss } from '../covers/coverColor'
 import { CoverImage } from '../covers/CoverImage'
+import { longestWord } from '../covers/longestWord'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
 import { applySuggestion, type CoverSources } from '../covers/coverSuggestion'
 import { defaultCoverSources } from '../covers/defaultCoverSources'
@@ -267,7 +268,8 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               <CoverImage book={book} className="cover-large" />
             )}
             <div className="book-hero__text">
-              <h1>{book.title}</h1>
+              {/* For looks that set a long title smaller, to stand beside the cover (looks.css, Card Catalogue). */}
+              <h1 style={{ '--longest': longestWord(book.title), '--root-length': Math.sqrt(Math.max(1, book.title.length)).toFixed(2) } as CSSProperties}>{book.title}</h1>
               {book.authors !== '' && <p className="book-hero__author">{book.authors}</p>}
               {facts.length > 0 && <p className="book-hero__facts">{facts.join(', ')}</p>}
               <div className="book-hero__state">

@@ -44,6 +44,8 @@ import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.releases.tryOpen
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushStart
 
 /** A catalogue book's page (from "More by …"): what it is, add it to the library, and where to buy it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,7 +85,7 @@ fun CatalogBookScreen(
                 if (copy != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("In your library · ${copy.status.label()}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onOpenBook(copy.id) }) { Text("Open") }
+                        TextButton(onClick = { onOpenBook(copy.id) }, modifier = Modifier.flushEnd()) { Text("Open") }
                     }
                 } else if (state.loaded) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,7 +93,7 @@ fun CatalogBookScreen(
                         OutlinedButton(onClick = { viewModel.add(ReadingStatus.WISHLIST) }, modifier = Modifier.weight(1f)) { Text("Add to To buy") }
                     }
                     if (onNotInterested != null) {
-                        TextButton(onClick = onNotInterested) { Text("Not interested") }
+                        TextButton(onClick = onNotInterested, modifier = Modifier.flushStart()) { Text("Not interested") }
                     }
                 }
                 book.description?.takeIf { it.isNotBlank() }?.let { SectionCard("Description") { Description(it) } }

@@ -83,8 +83,8 @@ import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.components.motionItem
 import com.mcosta.mybooks.ui.sharedCover
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.look.coverShape
-import com.mcosta.mybooks.ui.look.coverLift
 
 fun ReadingStatus?.label() = when (this) {
     null -> "All"
@@ -219,7 +219,7 @@ fun LibraryScreen(
                 placeholder = { Text("Search title, author or ISBN") },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(searchFocus),
+                modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp).focusRequester(searchFocus),
             )
             if (state.tags.isNotEmpty()) TagChips(state.tags, state.tag, viewModel::chooseTag)
             if (outside != null && query.isNotBlank()) {
@@ -404,7 +404,7 @@ private fun SwipeRow(book: Book, onSwipeRight: () -> Unit, onSwipeLeft: () -> Un
 private fun GridCell(book: Book, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The whole card (cover and shadow) moves into the book page.
-        Surface(shape = coverShape(), shadowElevation = coverLift(3.dp), modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).sharedCover("book-${book.id}")) {
+        Surface(shape = coverShape(), modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).sharedCover("book-${book.id}").coverShadow(3.dp)) {
             BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)
         }
         Text(book.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

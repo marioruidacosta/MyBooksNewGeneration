@@ -116,7 +116,7 @@ export function PasteIsbns({ store, lookup, books }: Props) {
   }
 
   return (
-    <section aria-label="Paste ISBNs">
+    <section className="paste-isbns" aria-label="Paste ISBNs">
       <h2>Paste ISBNs</h2>
       <label>
         ISBNs, one per line

@@ -119,7 +119,7 @@ private fun LazyListScope.section(title: String, view: ReleaseView, names: List<
 /** "Left out, couldn't load: September 2026   Retry" */
 @Composable
 internal fun MissingNote(missing: List<String>, onRetry: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             "Left out, couldn't load: ${missing.joinToString(", ") { monthLabel(it, complete = true) }}",
             style = MaterialTheme.typography.bodySmall,

@@ -31,6 +31,8 @@ import com.mcosta.mybooks.ui.look.AlertDialog
 import com.mcosta.mybooks.ui.look.Button
 import com.mcosta.mybooks.ui.look.OutlinedCard
 import com.mcosta.mybooks.ui.look.fieldShape
+import com.mcosta.mybooks.ui.look.flushIfFirst
+import com.mcosta.mybooks.ui.look.flushStart
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
@@ -75,7 +77,7 @@ internal fun InviteCard(link: InviteLink?, error: String?, onRetry: () -> Unit, 
             Text("Whoever opens your link and accepts becomes your friend here.", style = MaterialTheme.typography.bodyMedium, color = soft)
             if (link == null && error != null) {
                 Text(error, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = onRetry) { Text("Try again") }
+                TextButton(onClick = onRetry, modifier = Modifier.flushStart()) { Text("Try again") }
                 return@Column
             }
             Surface(shape = fieldShape(10.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
@@ -97,7 +99,7 @@ internal fun InviteCard(link: InviteLink?, error: String?, onRetry: () -> Unit, 
                 ) { Text("Share the link") }
                 FlowRow(itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(link?.let { worksUntil(it.expiresAt) } ?: "Works for 30 days.", style = MaterialTheme.typography.bodyMedium, color = soft)
-                    TextButton(onClick = { renewing = true }, enabled = link != null) { Text("Make a new link") }
+                    TextButton(onClick = { renewing = true }, modifier = Modifier.flushIfFirst(), enabled = link != null) { Text("Make a new link") }
                 }
             }
         }

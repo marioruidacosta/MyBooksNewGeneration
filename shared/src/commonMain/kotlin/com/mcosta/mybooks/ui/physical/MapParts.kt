@@ -50,6 +50,7 @@ import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.ui.theme.isDark
 import com.mcosta.mybooks.ui.theme.LocalLookStyle
 import com.mcosta.mybooks.ui.look.fieldShape
+import com.mcosta.mybooks.ui.look.flushEnd
 import androidx.compose.ui.text.font.FontFamily
 import com.mcosta.mybooks.ui.theme.headFamily
 import com.mcosta.mybooks.ui.theme.LocalLookFonts
@@ -173,7 +174,7 @@ internal fun LazyListScope.mapList(title: String, sub: String, back: MapBack?, r
                 Text(title, style = MaterialTheme.typography.titleLarge)
                 Text(sub, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            back?.let { TextButton(onClick = it.run, modifier = Modifier.semantics { contentDescription = it.label }) { Text("Back") } }
+            back?.let { TextButton(onClick = it.run, modifier = Modifier.flushEnd().semantics { contentDescription = it.label }) { Text("Back") } }
         }
     }
     items(rows, key = { "map-row:${it.key}" }, contentType = { if (it.placed != null) "map-book" else "map-row" }) { MapListRow(it) }
@@ -183,7 +184,7 @@ internal fun LazyListScope.mapList(title: String, sub: String, back: MapBack?, r
 private fun MapListRow(row: MapRow) {
     Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = row.onPick)) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             row.placed?.book?.let { BookCover(it.coverUrl, Modifier.size(32.dp, 48.dp), title = it.title, authors = it.authors) }

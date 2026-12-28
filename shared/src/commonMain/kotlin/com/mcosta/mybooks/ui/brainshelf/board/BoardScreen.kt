@@ -82,7 +82,7 @@ fun BoardContent(
             Tab(selected = state.tab == BoardTab.ALL_TIME, onClick = { onSelectTab(BoardTab.ALL_TIME) }, text = { Text("All time") })
         }
         if (hasProfile == false) {
-            TextButton(onClick = onOpenAccount, modifier = Modifier.padding(horizontal = 8.dp)) {
+            TextButton(onClick = onOpenAccount, modifier = Modifier.padding(horizontal = 4.dp)) {
                 Text(PROFILE_HINT, fontWeight = FontWeight.SemiBold)
             }
         }

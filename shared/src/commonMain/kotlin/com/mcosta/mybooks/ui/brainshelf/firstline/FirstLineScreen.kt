@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -51,6 +50,7 @@ import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.ui.brainshelf.common.ErrorBanner
 import com.mcosta.mybooks.ui.brainshelf.common.PuzzleChrome
 import com.mcosta.mybooks.ui.brainshelf.common.politeLive
+import com.mcosta.mybooks.ui.look.AlertDialog
 
 @Composable
 fun FirstLineScreen(viewModel: FirstLineViewModel, modifier: Modifier = Modifier) {
@@ -90,7 +90,7 @@ fun FirstLineScreen(viewModel: FirstLineViewModel, modifier: Modifier = Modifier
 private fun QuoteCard(text: String) {
     val p = LocalBrainshelfPalette.current
     val kind = Kind.FIRST_LINE
-    val colors = if (p.solidTiles) listOf(p.tileTop(kind), p.tileBottom(kind)) else listOf(kind.game, kind.deep)
+    val colors = if (p.solidTiles) listOf(p.tileTop(kind), p.tileBottom(kind)) else listOf(Color(0xFF2B55C9), kind.deep)
     val shine = rememberInfinite(3200)
     Text(
         text,

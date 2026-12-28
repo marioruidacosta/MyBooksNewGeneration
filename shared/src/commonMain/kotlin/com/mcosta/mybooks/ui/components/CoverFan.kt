@@ -11,8 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.look.coverShape
-import com.mcosta.mybooks.ui.look.coverLift
 
 /** A book's cover picture (if any) and what a generated cover needs. */
 data class CoverRef(val url: String?, val title: String, val authors: String)
@@ -25,8 +25,7 @@ fun CoverFan(covers: List<CoverRef>, modifier: Modifier = Modifier, coverWidth: 
         shown.forEachIndexed { i, cover ->
             Surface(
                 shape = coverShape(),
-                shadowElevation = coverLift(3.dp),
-                modifier = Modifier.offset(x = step * i).zIndex((shown.size - i).toFloat()).width(coverWidth).height(coverWidth * 1.5f),
+                modifier = Modifier.offset(x = step * i).zIndex((shown.size - i).toFloat()).width(coverWidth).height(coverWidth * 1.5f).coverShadow(3.dp),
             ) {
                 BookCover(cover?.url, Modifier.fillMaxSize(), title = cover?.title, authors = cover?.authors.orEmpty())
             }

@@ -69,6 +69,8 @@ import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushIfFirst
 
 /**
  * Scan books in a row with the live camera and its wide frame: a book read (barcode or printed ISBN) that isn't in the
@@ -290,7 +292,7 @@ private fun CoverReviewCard(
             // Beside the photo the three buttons may not fit on one line: they wrap.
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AddToChoices(onShelf, enabled = review.title.isNotBlank(), onAdd = onAdd)
-                TextButton(onClick = onRetake) { Text("Retake") }
+                TextButton(onClick = onRetake, modifier = Modifier.flushIfFirst()) { Text("Retake") }
             }
         }
     }
@@ -326,7 +328,8 @@ private fun ScanRow(
         Modifier.fillMaxWidth()
             .clickable(enabled = book != null && result !is ScanResult.Undone) { if (result is ScanResult.Found) onOpenDetails() else book?.let { onOpenBook(it.id) } }
             .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
+        // With choices under the book the row is taller than its cover, which then stands beside the title.
+        verticalAlignment = if (result is ScanResult.Found) Alignment.Top else Alignment.CenterVertically,
     ) {
         BookCover(book?.coverUrl, Modifier.width(40.dp).height(60.dp), title = book?.title ?: item.isbn, authors = book?.authors.orEmpty())
         Spacer(Modifier.width(12.dp))
@@ -365,24 +368,24 @@ private fun ScanRow(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    TextButton(onClick = onUseDetails) { Text("Use details") }
+                    TextButton(onClick = onUseDetails, modifier = Modifier.flushEnd()) { Text("Use details") }
                 }
             }
             // A book waiting for the reader: its choices on a line of their own, under the book.
             if (result is ScanResult.Found) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     AddToChoices(onShelf, onAdd = onConfirm)
-                    TextButton(onClick = onSkip) { Text("Skip") }
+                    TextButton(onClick = onSkip, modifier = Modifier.flushIfFirst()) { Text("Skip") }
                 }
             }
         }
         when (result) {
             ScanResult.Looking -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> TextButton(onClick = onUndo) { Text("Undo") }
-            ScanResult.NotFound -> TextButton(onClick = onAddManually) { Text("Add by hand") }
-            is ScanResult.Failed -> TextButton(onClick = onRetry) { Text("Retry") }
+            is ScanResult.Added, is ScanResult.CoverAdded, is ScanResult.Placed -> TextButton(onClick = onUndo, modifier = Modifier.flushEnd()) { Text("Undo") }
+            ScanResult.NotFound -> TextButton(onClick = onAddManually, modifier = Modifier.flushEnd()) { Text("Add by hand") }
+            is ScanResult.Failed -> TextButton(onClick = onRetry, modifier = Modifier.flushEnd()) { Text("Retry") }
             is ScanResult.Found, is ScanResult.AlreadyHave, is ScanResult.AlreadyOnShelf, is ScanResult.IsEbook ->
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.align(Alignment.CenterVertically), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             else -> Unit
         }
     }

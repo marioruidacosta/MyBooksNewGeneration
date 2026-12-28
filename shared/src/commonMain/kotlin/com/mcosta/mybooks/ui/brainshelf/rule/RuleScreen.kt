@@ -46,6 +46,7 @@ import com.mcosta.mybooks.brainshelf.GameError
 import com.mcosta.mybooks.ui.brainshelf.common.ErrorBanner
 import com.mcosta.mybooks.ui.brainshelf.common.PuzzleChrome
 import com.mcosta.mybooks.ui.brainshelf.common.politeLive
+import com.mcosta.mybooks.ui.look.flushStart
 
 @Composable
 fun RuleScreen(viewModel: RuleViewModel, modifier: Modifier = Modifier) {
@@ -142,7 +143,7 @@ private fun ColumnScope.Classify(view: PuzzleView.SecretRule, state: RuleUiState
     }
     val p = LocalBrainshelfPalette.current
     Button3D("Submit answers", viewModel::classify, p.accent, p.onAccent, enabled = state.canSubmit)
-    TextButton(onClick = { viewModel.setClassifying(false) }) { Text("Back to testing") }
+    TextButton(onClick = { viewModel.setClassifying(false) }, modifier = Modifier.flushStart()) { Text("Back to testing") }
 }
 
 /** After the game: the check items with the right answer, when the server sent the explanation. */

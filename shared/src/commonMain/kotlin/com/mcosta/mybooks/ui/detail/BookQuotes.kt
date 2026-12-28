@@ -41,6 +41,7 @@ import com.mcosta.mybooks.domain.tidyPageText
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import com.mcosta.mybooks.ui.look.AlertDialog
 import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.flushStart
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -85,7 +86,7 @@ internal fun QuotesSection(
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = { editing = QuoteEdit.New("", pageNow) }) {
+            TextButton(onClick = { editing = QuoteEdit.New("", pageNow) }, modifier = Modifier.flushStart()) {
                 Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
                 Text("Add quote", Modifier.padding(start = 8.dp))
             }

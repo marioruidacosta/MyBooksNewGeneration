@@ -125,7 +125,7 @@ fun PuzzleTile(puzzle: PuzzleView, isNext: Boolean, onClick: () -> Unit, modifie
                 }
                 Spacer(Modifier.weight(1f))
                 if (puzzle.attempt.status != Status.PLAYING) {
-                    Stars(puzzle.attempt.score, animate = false, style = MaterialTheme.typography.titleMedium, ink = p.tileInk.takeIf { p.outlineStars })
+                    Stars(puzzle.attempt.score, animate = false, style = MaterialTheme.typography.titleMedium, onTile = true)
                 }
             }
             Text(kind.title, color = p.tileInk, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

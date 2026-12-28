@@ -26,6 +26,8 @@ import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.look.AlertDialog
 import com.mcosta.mybooks.ui.look.Button
 import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushIfFirst
 
 /** "1.2 MB", "640 KB". */
 fun fileSize(bytes: Long): String = when {
@@ -56,11 +58,11 @@ fun EbookOptions(state: EbookState?, onRead: (() -> Unit)?, onAdd: () -> Unit, o
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            TextButton(onClick = onAdd) { Text("Add it here") }
+            TextButton(onClick = onAdd, modifier = Modifier.flushEnd()) { Text("Add it here") }
         }
         !state.fileOnPhone -> Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Ebook file not on this phone", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-            TextButton(onClick = onAdd) { Text("Add it again") }
+            TextButton(onClick = onAdd, modifier = Modifier.flushEnd()) { Text("Add it again") }
         }
         else -> {
             Text(
@@ -75,7 +77,7 @@ fun EbookOptions(state: EbookState?, onRead: (() -> Unit)?, onAdd: () -> Unit, o
                     }
                 }
                 OutlinedButton(onClick = onAdd) { Text("Replace") }
-                TextButton(onClick = { confirmRemove = true }) { Text("Remove") }
+                TextButton(onClick = { confirmRemove = true }, modifier = Modifier.flushIfFirst()) { Text("Remove") }
             }
         }
     }

@@ -72,6 +72,7 @@ import com.mcosta.mybooks.ui.look.OutlinedButton
 import com.mcosta.mybooks.ui.look.Card
 import com.mcosta.mybooks.ui.look.buttonShape
 import com.mcosta.mybooks.ui.look.cardShape
+import com.mcosta.mybooks.ui.look.castShape
 import com.mcosta.mybooks.ui.look.coverLift
 import com.mcosta.mybooks.ui.look.coverShape
 import com.mcosta.mybooks.ui.look.fieldShape
@@ -80,6 +81,7 @@ import com.mcosta.mybooks.ui.theme.LocalLookStyle
 import com.mcosta.mybooks.ui.theme.headFamily
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.TextUnit
+import com.mcosta.mybooks.data.Look
 
 /** The serif titles of the clubs, in the website's sizes (theme.css, "Book clubs"). */
 internal object ClubType {
@@ -108,6 +110,10 @@ internal object ClubType {
     val small: TextStyle @Composable get() = words(14.0, 19.0)
     val tiny: TextStyle @Composable get() = words(13.0, 17.0)
     val label: TextStyle @Composable get() = small.copy(fontWeight = FontWeight.SemiBold)
+
+    /** On a button or a chip: Ink's typeface is wider, so its words are a little smaller, to stay on one line. */
+    val button: TextStyle @Composable get() = if (LocalLookStyle.current?.look == Look.INK) tiny.copy(fontWeight = FontWeight.SemiBold) else label
+    val chip: TextStyle @Composable get() = if (LocalLookStyle.current?.look == Look.INK) tiny else small
 }
 
 internal val clubCardShape: Shape @Composable get() = cardShape(14.dp)
@@ -157,7 +163,7 @@ internal fun ClubButton(
 ) {
     val label = @Composable {
         if (icon != null) Icon(icon, contentDescription = null, Modifier.padding(end = 6.dp).size(19.dp))
-        Text(text, style = ClubType.label, textAlign = TextAlign.Center)
+        Text(text, style = ClubType.button, textAlign = TextAlign.Center)
     }
     val padding = PaddingValues(if (small) 14.dp else 6.dp, 4.dp)
     val size = modifier.heightIn(min = if (small) 40.dp else 46.dp)
@@ -183,7 +189,7 @@ internal fun ClubLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 @Composable
 internal fun ClubChip(text: String, chosen: Boolean, onClick: () -> Unit) {
     val colors = with(MaterialTheme.colorScheme) { FilterChipDefaults.filterChipColors(selectedContainerColor = primary, selectedLabelColor = onPrimary) }
-    FilterChip(chosen, onClick, { Text(text, style = ClubType.small) }, Modifier.heightIn(min = 36.dp), shape = LocalLookStyle.current?.let { RoundedCornerShape(it.chip) } ?: CircleShape, colors = colors)
+    FilterChip(chosen, onClick, { Text(text, style = ClubType.chip) }, Modifier.heightIn(min = 36.dp), shape = LocalLookStyle.current?.let { RoundedCornerShape(it.chip) } ?: CircleShape, colors = colors)
 }
 
 internal class MenuItem(val label: String, val danger: Boolean = false, val onClick: () -> Unit)
@@ -217,12 +223,12 @@ private val farShadow = Shadow(18.dp, Color.Black.copy(alpha = 0.55f), spread = 
 internal fun ClubCover(book: CoverBook, width: Dp, modifier: Modifier = Modifier) {
     // A cover doesn't grow with the text size, so its words don't either; a small one's are smaller, as on the website.
     val words = Density(LocalDensity.current.density, if (width < 70.dp) 0.88f else 1.08f)
-    val coverShape = coverShape()
+    val cast = castShape()
     val flat = coverLift(1.dp) == 0.dp
     CompositionLocalProvider(LocalDensity provides words) {
         BookCover(
             book.coverUrl,
-            modifier.clearAndSetSemantics {}.then(if (flat) Modifier else Modifier.dropShadow(coverShape, nearShadow)).then(if (flat || width < 50.dp) Modifier else Modifier.dropShadow(coverShape, farShadow)).size(width, width * 1.5f).clip(coverShape),
+            modifier.clearAndSetSemantics {}.then(if (flat) Modifier else Modifier.dropShadow(cast, nearShadow)).then(if (flat || width < 50.dp) Modifier else Modifier.dropShadow(cast, farShadow)).size(width, width * 1.5f).clip(coverShape()),
             title = book.title, authors = book.authors,
         )
     }

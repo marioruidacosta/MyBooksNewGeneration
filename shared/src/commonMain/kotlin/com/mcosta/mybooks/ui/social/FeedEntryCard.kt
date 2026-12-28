@@ -66,6 +66,9 @@ import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.look.cardShape
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushIfFirst
+import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.theme.LocalLookStyle
 
 /** The stars' colour on [surface]: gold on a dark look, a dark gold that can be read on a light one (as the website's). */
@@ -153,7 +156,7 @@ fun FeedEntryCard(
                 }
             }
             if (entry.likeCount > 0) {
-                TextButton(onClick = onLikers) { Text(if (entry.likeCount == 1) "1 like" else "${entry.likeCount} likes") }
+                TextButton(onClick = onLikers, modifier = Modifier.flushIfFirst()) { Text(if (entry.likeCount == 1) "1 like" else "${entry.likeCount} likes") }
             }
         }
     }
@@ -243,13 +246,13 @@ private fun YearReviewPanel(card: ReviewCardData) {
     ) {
         Text("My ${card.year} in books", style = MaterialTheme.typography.titleMedium)
         Text(yearReviewNumbers(card), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        TextButton(onClick = { open = true }) { Text("See the card") }
+        TextButton(onClick = { open = true }, modifier = Modifier.flushStart()) { Text("See the card") }
     }
     if (open) {
         Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Column(Modifier.fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState())) {
                 ReviewCard(card, onOpenBook = null)
-                TextButton(onClick = { open = false }, modifier = Modifier.align(Alignment.End)) { Text("Close") }
+                TextButton(onClick = { open = false }, modifier = Modifier.align(Alignment.End).flushEnd()) { Text("Close") }
             }
         }
     }
@@ -265,7 +268,7 @@ private fun BrainshelfDayPanel(card: BrainshelfDayCard, onOpenBrainshelf: (() ->
     ) {
         Text(card.marks.joinToString("") { AppShareLabels.mark(it) }, style = MaterialTheme.typography.titleLarge)
         Text(brainshelfDayNumbers(card), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        if (onOpenBrainshelf != null) TextButton(onClick = onOpenBrainshelf) { Text("Play Brainshelf") }
+        if (onOpenBrainshelf != null) TextButton(onClick = onOpenBrainshelf, modifier = Modifier.flushStart()) { Text("Play Brainshelf") }
     }
 }
 

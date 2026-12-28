@@ -104,6 +104,13 @@ private val ArcadeScheme = darkColorScheme(
 
 private val ArcadeShapes = Shapes()
 
+/** A star's colour: gold is lost on a tile in the game's own strong colour, so there a won one, and any outline, is in the tile's ink. */
+fun BrainshelfPalette.starColour(on: Boolean, onTile: Boolean): Color = when {
+    onTile && solidTiles && (on || outlineStars) -> tileInk
+    on -> goldInk
+    else -> lineStrong
+}
+
 /** WCAG contrast ratio; a see-through [a] is first laid over [b]. */
 fun contrast(a: Color, b: Color): Double {
     val fg = if (a.alpha < 1f) a.compositeOver(b) else a

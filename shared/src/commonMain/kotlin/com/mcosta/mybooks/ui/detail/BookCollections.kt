@@ -48,6 +48,8 @@ import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.library.lentText
 import com.mcosta.mybooks.ui.look.AlertDialog
 import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushStart
 import kotlin.time.Clock
 
 /** The book's tags: tap one for all its books, × to take it off, "Add tag" for a new or existing one. */
@@ -167,7 +169,7 @@ internal fun SeriesSection(book: Book, books: List<Book>, onOpenBook: (Long) -> 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Missing: ${gapsText(gaps)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
                 // The author too: a series' name alone finds much else.
-                TextButton(onClick = { onSearch("$series ${book.authors.substringBefore(',')}".trim()) }) {
+                TextButton(onClick = { onSearch("$series ${book.authors.substringBefore(',')}".trim()) }, modifier = Modifier.flushEnd()) {
                     Text(if (gaps.size == 1) "Search for it" else "Search for them")
                 }
             }
@@ -184,11 +186,11 @@ internal fun LoanSection(book: Book, onLend: (person: String, date: Long) -> Uni
         SectionCard("Lent out") {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(lentText(person, book.lentOn), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                TextButton(onClick = onReturned) { Text("Returned") }
+                TextButton(onClick = onReturned, modifier = Modifier.flushEnd()) { Text("Returned") }
             }
         }
     } else {
-        TextButton(onClick = { lending = true }) {
+        TextButton(onClick = { lending = true }, modifier = Modifier.flushStart()) {
             Icon(Icons.Outlined.Handshake, null, Modifier.size(18.dp))
             Text("Lend this book", Modifier.padding(start = 8.dp))
         }
@@ -216,7 +218,7 @@ private fun LendDialog(onLend: (String, Long) -> Unit, onDismiss: () -> Unit) {
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("On ${formatDate(date)}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { picking = true }) { Text("Change") }
+                    TextButton(onClick = { picking = true }, modifier = Modifier.flushEnd()) { Text("Change") }
                 }
             }
         },

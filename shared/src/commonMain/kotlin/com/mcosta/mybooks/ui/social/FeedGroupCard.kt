@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.ui.social
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,9 +22,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
 
 /** Covers shown before "+N" on a grouped card. */
 private const val GROUP_COVERS = 4
@@ -46,7 +49,9 @@ fun FeedGroupCard(group: FeedItem.Group, onPerson: () -> Unit, onBook: (FeedBook
                 if (index == rows.lastIndex && books.size > shown.size) {
                     Box(
                         Modifier.width(56.dp).height(84.dp).clip(coverShape())
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { expanded = true },
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            // Ink has no grey: a line shows the box.
+                            .then(if (LocalLookStyle.current?.look == Look.INK) Modifier.border(1.5.dp, MaterialTheme.colorScheme.outline, coverShape()) else Modifier).clickable { expanded = true },
                         contentAlignment = Alignment.Center,
                     ) {
                         Text("+${books.size - shown.size}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -4,15 +4,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.fadingScroll
 
 /**
  * The cover's third panel: the author's photo and short biography (from Wikipedia, credited) and the library's
@@ -35,16 +36,16 @@ import com.mcosta.mybooks.ui.library.label
 @Composable
 fun AuthorPanelView(panel: AuthorPanel?, onOpenBook: (Long) -> Unit) {
     val uris = LocalUriHandler.current
-    Box(Modifier.fillMaxHeight().widthIn(max = 320.dp).fillMaxWidth()) {
+    Box(Modifier.fillMaxHeight().widthIn(max = 320.dp), contentAlignment = Alignment.Center) {
         when {
-            panel == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+            panel == null -> CircularProgressIndicator()
             panel.name.isEmpty() -> Text(
                 "No author recorded for this book.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.Center),
             )
-            else -> Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // As wide as its words, up to the panel: a short one stands in the middle too.
+            else -> Column(Modifier.width(IntrinsicSize.Max).fadingScroll(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     panel.info?.photoUrl?.let { photo ->
                         AsyncImage(
