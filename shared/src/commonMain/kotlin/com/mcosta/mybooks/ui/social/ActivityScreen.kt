@@ -10,19 +10,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,9 +39,14 @@ import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.FeedScope
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.social.clubs.ClubButton
 import com.mcosta.mybooks.ui.social.clubs.ClubsViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.PageBlock
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,11 +136,13 @@ fun ActivityScreen(
                 }
                 return@Column
             }
-            CommunityLinks(clubs, onOpenFriends, onOpenClubs)
-            val tabs = listOf(FeedScope.FRIENDS to "Friends", FeedScope.EVERYONE to "Everyone")
-            PrimaryTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == state.scope }) {
-                tabs.forEach { (scope, label) ->
-                    Tab(selected = state.scope == scope, onClick = { viewModel.selectScope(scope) }, text = { Text(label) })
+            PageBlock {
+                CommunityLinks(clubs, onOpenFriends, onOpenClubs)
+                val tabs = listOf(FeedScope.FRIENDS to "Friends", FeedScope.EVERYONE to "Everyone")
+                PrimaryTabRow(selectedTabIndex = tabs.indexOfFirst { it.first == state.scope }) {
+                    tabs.forEach { (scope, label) ->
+                        Tab(selected = state.scope == scope, onClick = { viewModel.selectScope(scope) }, text = { Text(label) })
+                    }
                 }
             }
             PullToRefreshBox(isRefreshing = state.loading, onRefresh = { viewModel.refresh(); clubs?.load() }, modifier = Modifier.fillMaxSize()) {

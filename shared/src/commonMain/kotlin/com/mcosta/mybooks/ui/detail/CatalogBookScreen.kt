@@ -10,24 +10,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -44,8 +38,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.releases.tryOpen
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** A catalogue book's page (from "More by …"): what it is, add it to the library, and where to buy it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,10 +60,11 @@ fun CatalogBookScreen(
     val uri = LocalUriHandler.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val cloth = rememberHeaderCloth()
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
-            TopAppBar(title = {})
+            TopAppBar(title = {}, block = false, behind = { cloth.behind(book?.title) })
         },
     ) { padding ->
         if (book == null) {
@@ -74,10 +73,10 @@ fun CatalogBookScreen(
             }
             return@Scaffold
         }
-        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(padding).fillMaxSize().verticalScroll(cloth.scroll)) {
             BookHeader(
                 book.coverUrl, book.title, book.authors, catalogDetails(book), author,
-                onAuthorShown = viewModel::loadAuthor, onOpenBook = onOpenBook,
+                onAuthorShown = viewModel::loadAuthor, onOpenBook = onOpenBook, cloth = cloth,
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val copy = state.inLibrary

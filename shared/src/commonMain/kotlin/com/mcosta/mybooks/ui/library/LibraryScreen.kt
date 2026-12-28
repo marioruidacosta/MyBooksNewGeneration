@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.automirrored.filled.ViewList
@@ -40,16 +39,12 @@ import androidx.compose.material3.FilterChip
 import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.domain.BookFilter
 import com.mcosta.mybooks.ui.formatDate
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -59,7 +54,6 @@ import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +66,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -80,9 +75,16 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.SyncRefreshBox
 import com.mcosta.mybooks.ui.components.RatingStars
+import com.mcosta.mybooks.ui.look.DropdownMenu
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.components.motionItem
 import com.mcosta.mybooks.ui.sharedCover
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.coverLift
 
 fun ReadingStatus?.label() = when (this) {
     null -> "All"
@@ -244,7 +246,7 @@ fun LibraryScreen(
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         if (query.isBlank()) OwlMascot()
-                        Text(if (query.isBlank()) "No books here yet. Add one on Home, with the + button." else "No books match", style = MaterialTheme.typography.bodyLarge)
+                        Text(if (query.isBlank()) "No books here yet. Add one on Home, with the + button." else "No books match", Modifier.padding(horizontal = 16.dp), textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge)
                     }
                 }
             } else SyncRefreshBox(onRefresh, Modifier.fillMaxSize()) {
@@ -402,7 +404,7 @@ private fun SwipeRow(book: Book, onSwipeRight: () -> Unit, onSwipeLeft: () -> Un
 private fun GridCell(book: Book, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.clickable(onClick = onClick), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         // The whole card (cover and shadow) moves into the book page.
-        Surface(shape = RoundedCornerShape(4.dp), shadowElevation = 3.dp, modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).sharedCover("book-${book.id}")) {
+        Surface(shape = coverShape(), shadowElevation = coverLift(3.dp), modifier = Modifier.fillMaxWidth().aspectRatio(2f / 3f).sharedCover("book-${book.id}")) {
             BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)
         }
         Text(book.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

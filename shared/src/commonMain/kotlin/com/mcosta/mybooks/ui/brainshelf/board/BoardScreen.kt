@@ -1,6 +1,10 @@
 package com.mcosta.mybooks.ui.brainshelf.board
 
-import androidx.compose.foundation.background
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.data.Look
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.isSpecified
+import com.mcosta.mybooks.ui.brainshelf.arcade.panel
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,9 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import com.mcosta.mybooks.ui.brainshelf.arcade.LocalBrainshelfPalette
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -123,7 +125,7 @@ private fun BoardList(rows: List<BoardRow>, modifier: Modifier = Modifier) {
         pinned?.let { row ->
             Surface(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { barHeightPx = it.height },
-                tonalElevation = 6.dp,
+                tonalElevation = if (LocalLookStyle.current == null) 6.dp else 0.dp,
                 shadowElevation = 6.dp,
             ) { BoardRowItem(row) }
         }
@@ -136,14 +138,14 @@ private fun positionRing(row: BoardRow): Color = when {
     row.rank == 1 -> Color(0xFFC9A227)
     row.rank == 2 -> Color(0xFF9AA0A6)
     row.rank == 3 -> Color(0xFFB06A3B)
-    row.isMe -> MaterialTheme.colorScheme.primary
+    row.isMe -> if (LocalBrainshelfPalette.current.panelLine.isSpecified) LocalBrainshelfPalette.current.onMine else MaterialTheme.colorScheme.primary
     else -> MaterialTheme.colorScheme.outlineVariant
 }
 
 @Composable
 private fun RingedAvatar(row: BoardRow, size: Dp, description: String) {
     Box(
-        Modifier.border(3.dp, positionRing(row), CircleShape).padding(3.dp)
+        Modifier.border(3.dp, positionRing(row), if (LocalLookStyle.current?.look == Look.PAPERBACK) RectangleShape else CircleShape).padding(3.dp)
             .clearAndSetSemantics { contentDescription = description },
     ) {
         PersonAvatar(row.avatarUrl, size = size, initials = boardInitials(row))
@@ -164,19 +166,19 @@ private fun boardInitials(row: BoardRow): String {
 @Composable
 private fun BoardRowItem(row: BoardRow) {
     val p = LocalBrainshelfPalette.current
-    val background = if (row.isMe) p.accent.copy(alpha = 0.2f).compositeOver(p.surface) else p.surface
+    val ink = if (row.isMe) p.onMine else p.ink
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp).clip(RoundedCornerShape(14.dp))
-            .background(background).padding(horizontal = 4.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)
+            .panel(p, RoundedCornerShape(14.dp), if (row.isMe) p.mine else p.surface).padding(horizontal = 4.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("${row.rank}", Modifier.width(36.dp).padding(start = 12.dp), style = MaterialTheme.typography.titleMedium)
+        Text("${row.rank}", Modifier.width(36.dp).padding(start = 12.dp), color = ink, style = MaterialTheme.typography.titleMedium)
         RingedAvatar(row, size = 40.dp, description = "${row.displayName}'s picture")
         Column(Modifier.weight(1f)) {
-            Text("@${row.username}", fontWeight = if (row.isMe) FontWeight.Bold else FontWeight.Normal)
-            if (row.streak > 0) Text("🔥 ${row.streak}", style = MaterialTheme.typography.bodySmall)
+            Text("@${row.username}", color = ink, fontWeight = if (row.isMe) FontWeight.Bold else FontWeight.Normal)
+            if (row.streak > 0) Text("🔥 ${row.streak}", color = ink, style = MaterialTheme.typography.bodySmall)
         }
-        Text("${row.score} pts", Modifier.padding(end = 12.dp), color = p.ink, style = MaterialTheme.typography.titleMedium)
+        Text("${row.score} pts", Modifier.padding(end = 12.dp), color = ink, style = MaterialTheme.typography.titleMedium)
     }
 }

@@ -1,5 +1,11 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import com.mcosta.mybooks.ui.look.errorLine
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.ui.look.hatch
+import com.mcosta.mybooks.data.Look
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,7 +113,7 @@ internal fun ReadingCard(
                     }
                 }
             }
-            problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            problem?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
             Column {
                 Text("Where everyone is", Modifier.semantics { heading() }, style = ClubType.part)
                 Track(readers)
@@ -161,15 +167,20 @@ private fun Track(readers: List<Reader>) {
     val mine = placed.indexOfFirst { it.mine }.takeIf { it >= 0 }?.let { places[it] / 100f }
     val colors = MaterialTheme.colorScheme
     val line = colors.onSurface.copy(alpha = 0.17f)
+    val style = LocalLookStyle.current
+    val read = style?.progress ?: colors.primary
     val said = placed.joinToString(", ") { "${it.name}: ${progressText(it.progress)}" }
     Box(
         Modifier.fillMaxWidth().height(62.dp).drawBehind {
             val top = Offset(0f, 50.dp.toPx())
             val round = CornerRadius(3.dp.toPx())
-            drawRoundRect(line, top, Size(size.width, 6.dp.toPx()), round)
+            if (style?.look == Look.INK) {
+                hatch(top, Size(size.width, 6.dp.toPx()))
+                drawRect(Color.Black, top, Size(size.width, 6.dp.toPx()), style = Stroke(1.dp.toPx()))
+            } else drawRoundRect(line, top, Size(size.width, 6.dp.toPx()), round)
             // A picture's middle is on its place: the first and the last stand wholly on the line.
             val pin = 32.dp.toPx()
-            if (mine != null) drawRoundRect(colors.primary, top, Size(pin / 2 + (size.width - pin) * mine, 6.dp.toPx()), round)
+            if (mine != null) drawRoundRect(read, top, Size(pin / 2 + (size.width - pin) * mine, 6.dp.toPx()), round)
         }.clearAndSetSemantics {
             if (said.isNotEmpty()) {
                 contentDescription = said

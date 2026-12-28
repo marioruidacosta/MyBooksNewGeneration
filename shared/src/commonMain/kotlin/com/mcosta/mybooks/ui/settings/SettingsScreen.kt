@@ -10,22 +10,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Upload
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -37,6 +32,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.BrainshelfLook
 import com.mcosta.mybooks.data.LoanReminder
 import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.theme.lookColors
 import com.mcosta.mybooks.ui.theme.offeredLooks
 import androidx.compose.material3.FilterChip
@@ -56,6 +55,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.theme.lookRing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,9 +114,7 @@ fun SettingsScreen(
                     RadioButton(selected = shown == option, onClick = null)
                     Text(option.label, Modifier.weight(1f).padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
                     if (option != Look.WALLPAPER) {
-                        // The look's paper, ringed in its accent.
-                        val colors = lookColors(option, systemDark)
-                        Box(Modifier.size(24.dp).clip(CircleShape).background(colors.background).border(4.dp, colors.primary, CircleShape))
+                        Box(Modifier.size(24.dp).clip(CircleShape).background(lookColors(option, systemDark).background).border(4.dp, lookRing(option, systemDark), CircleShape))
                     }
                 }
                 // As Goodreads' theme choice: light, dark, or as the phone is set.

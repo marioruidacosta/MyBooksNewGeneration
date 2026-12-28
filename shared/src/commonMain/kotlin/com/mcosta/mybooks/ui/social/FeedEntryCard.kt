@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.look.factStyle
 import androidx.compose.ui.graphics.luminance
 import com.mcosta.mybooks.social.model.BrainshelfDayCard
 import com.mcosta.mybooks.ui.brainshelf.today.AppShareLabels
@@ -10,6 +11,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.DropdownMenu
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedButton
 import kotlin.math.roundToInt
 import com.mcosta.mybooks.ui.activity.groupedNumber
 import com.mcosta.mybooks.domain.ReviewCardData
@@ -24,20 +29,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -65,11 +65,13 @@ import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.cardShape
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
 
 /** The stars' colour on [surface]: gold on a dark look, a dark gold that can be read on a light one (as the website's). */
 internal fun starColorOn(surface: Color): Color = if (surface.luminance() > 0.5f) Color(0xFF7A5A00) else Color(0xFFF4B400)
 
-internal val starColor: Color @Composable get() = starColorOn(MaterialTheme.colorScheme.surface)
+internal val starColor: Color @Composable get() = LocalLookStyle.current?.starOn ?: starColorOn(MaterialTheme.colorScheme.surface)
 
 /**
  * One feed entry: who did what and when, the stars and review, then the book in its own panel (cover, pages,
@@ -172,7 +174,7 @@ internal fun PersonLine(person: Person, action: String, time: String, onPerson: 
                 },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(time, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(time, style = factStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -189,7 +191,7 @@ private fun BookPanel(
     onOpenMine: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = cardShape(12.dp), color = with(MaterialTheme.colorScheme) { if (LocalLookStyle.current == null) surfaceContainerHigh else surfaceContainer }, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.clickable(onClick = onBook).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row {
                 BookCover(book.coverUrl, Modifier.width(64.dp).height(96.dp), title = book.title, authors = book.authors)
@@ -198,11 +200,11 @@ private fun BookPanel(
                     Text(book.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     val byline = listOfNotNull(book.authors.takeIf { it.isNotBlank() }, book.pages?.let { "$it pages" }).joinToString(" · ")
                     if (byline.isNotEmpty()) {
-                        Text(byline, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                        Text(byline, style = factStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                     }
                     if (progress != null) {
                         LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                        Text("$progress%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("$progress%", style = factStyle(MaterialTheme.typography.bodySmall), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 if (onWantToBuy != null && shelf == null) {
@@ -236,7 +238,7 @@ private fun YearReviewPanel(card: ReviewCardData) {
     val colors = MaterialTheme.colorScheme
     var open by rememberSaveable { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainerLow).padding(16.dp),
+        Modifier.fillMaxWidth().clip(cardShape(12.dp)).background(colors.surfaceContainerLow).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text("My ${card.year} in books", style = MaterialTheme.typography.titleMedium)
@@ -258,7 +260,7 @@ private fun YearReviewPanel(card: ReviewCardData) {
 private fun BrainshelfDayPanel(card: BrainshelfDayCard, onOpenBrainshelf: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainerLow).padding(16.dp),
+        Modifier.fillMaxWidth().clip(cardShape(12.dp)).background(colors.surfaceContainerLow).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(card.marks.joinToString("") { AppShareLabels.mark(it) }, style = MaterialTheme.typography.titleLarge)

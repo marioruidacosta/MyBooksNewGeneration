@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.shelfphoto
 
+import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.ui.components.plainError
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -14,25 +15,19 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -47,8 +42,14 @@ import com.mcosta.mybooks.physical.IS_EBOOK
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.Scaffold
 
 private fun books(n: Int) = if (n == 1) "1 book" else "$n books"
 
@@ -131,7 +132,7 @@ fun ShelfPhotoScreen(viewModel: ShelfPhotoViewModel, onBack: () -> Unit) {
                         PhotoButtons(camera, picker)
                     }
                     is ShelfPhotoStage.Failed -> {
-                        Text(stage.message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                        Text(stage.message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
                         PhotoButtons(camera, picker)
                     }
                     ShelfPhotoStage.Review -> Unit
@@ -180,7 +181,7 @@ private fun Review(state: ShelfPhotoState, viewModel: ShelfPhotoViewModel, modif
                             SegmentedButton(
                                 selected = state.status == shelf,
                                 onClick = { viewModel.setStatus(shelf) },
-                                shape = SegmentedButtonDefaults.itemShape(i, shelves.size),
+                                shape = segmentShape(i, shelves.size),
                                 label = { Text(shelf.label()) },
                             )
                         }

@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.home
 
+import com.mcosta.mybooks.ui.look.errorLine
+import com.mcosta.mybooks.ui.look.factStyle
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.layout.size
@@ -33,31 +35,21 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.FileOpen
 import androidx.compose.material.icons.filled.AutoStories
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +59,15 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.DropdownMenu
+import com.mcosta.mybooks.ui.look.ElevatedCard
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedCard
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,8 +88,6 @@ import com.mcosta.mybooks.ui.activity.focus
 import com.mcosta.mybooks.ui.activity.text
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.OwlTitle
-import com.mcosta.mybooks.ui.components.Wordmark
-import com.mcosta.mybooks.ui.components.headerRuleColor
 import com.mcosta.mybooks.ui.components.wordmarkColor
 import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.ui.components.SyncRefreshBox
@@ -103,9 +102,26 @@ import com.mcosta.mybooks.ui.suggestions.SuggestionsState
 import com.mcosta.mybooks.ui.components.animatedProgress
 import com.mcosta.mybooks.ui.sharedCover
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.ui.text.style.TextAlign
 import com.mcosta.mybooks.ui.components.OwlMascot
+import com.mcosta.mybooks.ui.look.FloatingActionButton
+import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.coverLift
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.ledge
+import com.mcosta.mybooks.ui.look.sectionCard
+import com.mcosta.mybooks.ui.look.sectionsAreCards
+import com.mcosta.mybooks.ui.look.underName
+import com.mcosta.mybooks.ui.theme.LocalLookFonts
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.ui.components.wordmark
+import com.mcosta.mybooks.data.Look
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** An empty library: how to put the first books in (as the website's library page). */
 @Composable
@@ -201,6 +217,7 @@ fun HomeScreen(
         Unit
     }
 
+    val style = LocalLookStyle.current
     Scaffold(
         topBar = {
             // As the webapp's bar: a 48 high row over a thin line, the name set as its wordmark.
@@ -210,7 +227,7 @@ fun HomeScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             OwlTitle()
                             Spacer(Modifier.width(8.dp))
-                            Text(APP_NAME, style = Wordmark, color = wordmarkColor(LocalLook.current, MaterialTheme.colorScheme))
+                            Text(APP_NAME, style = wordmark(LocalLook.current, LocalLookFonts.current), color = style?.word ?: wordmarkColor(LocalLook.current, MaterialTheme.colorScheme))
                         }
                     },
                     actions = {
@@ -219,8 +236,9 @@ fun HomeScreen(
                         LocalMeButton.current?.invoke()
                     },
                     expandedHeight = 48.dp,
+                    block = false,
                 )
-                HorizontalDivider(thickness = 1.dp, color = headerRuleColor(LocalLook.current, MaterialTheme.colorScheme))
+                if (style == null) HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -276,7 +294,7 @@ fun HomeScreen(
                     item(key = "openFailure") { OpenFailureBanner(openFailure, onOpenAccount) }
                 }
                 item {
-                    ActivityCarousel(state.cards, onClick = { onOpenReadingActivity(it.focus(state.year)) }, modifier = Modifier.padding(top = 16.dp))
+                    ActivityCarousel(state.cards, onClick = { onOpenReadingActivity(it.focus(state.year)) }, modifier = if (style?.look == Look.PAPERBACK) Modifier else Modifier.padding(top = 16.dp))
                 }
                 if (state.empty) item(key = "firstBooks") {
                     FirstBooks(arriving, onScan, onImport, onOpenSearch, Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
@@ -306,23 +324,24 @@ fun HomeScreen(
                             )
                         }
                     } else {
-                        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ReadingRow {
                             items(state.reading, key = { it.id }) { book -> ReadingCard(book, onClick = { onOpenBook(book.id) }, onUpdate = { updating = book }) }
                         }
                     }
                 }
                 item { SuggestedForYou(suggestions, onOpenSuggestion, onNotInterested, onSeeAllSuggestions) }
                 item { SectionTitle("Shelves") }
-                items(state.shelves, key = { it.status?.name ?: "ALL" }) { shelf ->
-                    ShelfRow(shelf, onClick = { onOpenShelf(shelf.status) })
+                val last = state.shelves.size + state.tags.size + (if (state.lent != null) 1 else 0) - 1
+                itemsIndexed(state.shelves, key = { _, it -> it.status?.name ?: "ALL" }) { i, shelf ->
+                    ShelfRow(shelf, Modifier.shelfCard(i, last), onClick = { onOpenShelf(shelf.status) })
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 }
-                items(state.tags, key = { "tag:" + it.name.lowercase() }) { tag ->
-                    ShelfRow(tag.name, tag.count, tag.covers, onClick = { onOpenTag(tag.name) })
+                itemsIndexed(state.tags, key = { _, it -> "tag:" + it.name.lowercase() }) { i, tag ->
+                    ShelfRow(tag.name, tag.count, tag.covers, Modifier.shelfCard(state.shelves.size + i, last), onClick = { onOpenTag(tag.name) })
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                 }
                 state.lent?.let { lent ->
-                    item(key = "lent") { ShelfRow(lent.name, lent.count, lent.covers, onClick = onOpenLent) }
+                    item(key = "lent") { ShelfRow(lent.name, lent.count, lent.covers, Modifier.shelfCard(last, last), onClick = onOpenLent) }
                 }
                 item { Spacer(Modifier.height(88.dp)) }
             }
@@ -368,7 +387,7 @@ private fun OpenFailureBanner(text: String, onClick: (() -> Unit)?) {
         Text(
             text,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
+            color = MaterialTheme.colorScheme.error, textDecoration = errorLine,
             modifier = Modifier.padding(16.dp),
         )
     }
@@ -378,17 +397,45 @@ private fun OpenFailureBanner(text: String, onClick: (() -> Unit)?) {
 /** Home's headings, as the webapp's (theme.css h2 on its home page): the serif, semi-bold, 18, in the look's ink. */
 internal val SectionHeading = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp, letterSpacing = (-0.01).em)
 
+/** [SectionHeading] in the look's typeface. */
+internal val sectionHeading: TextStyle
+    @Composable get() = LocalLookFonts.current?.let { SectionHeading.copy(fontFamily = it.head, fontSize = 18.sp * it.scale, letterSpacing = it.spacing) } ?: SectionHeading
+
 /** A section heading; with [onClick] it opens the section's full list. */
 @Composable
 private fun SectionTitle(text: String, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = underName(8.dp)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text, style = SectionHeading, modifier = Modifier.weight(1f))
+        SectionName(text, sectionHeading)
+        Spacer(Modifier.weight(1f))
         if (onClick != null) Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "See all")
     }
+}
+
+private val READING_COVER = 168.dp
+
+/** The books being read, side by side: on an index card in Card Catalogue, on a walnut shelf in Reading Room. */
+@Composable
+private fun ReadingRow(books: LazyListScope.() -> Unit) {
+    val look = LocalLookStyle.current?.look
+    val back = when (look) {
+        Look.CARD_CATALOGUE -> Modifier.padding(horizontal = 16.dp).sectionCard().padding(vertical = 14.dp)
+        Look.READING_ROOM -> Modifier.drawBehind { ledge(Offset(0f, READING_COVER.toPx()), size.width) }
+        else -> Modifier
+    }
+    LazyRow(back.fillMaxWidth(), contentPadding = PaddingValues(horizontal = if (look == Look.CARD_CATALOGUE) 14.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), content = books)
+}
+
+/** The shelves are the lines of one index card in Card Catalogue: this is line [at] of [last]. */
+@Composable
+private fun Modifier.shelfCard(at: Int, last: Int): Modifier {
+    if (!sectionsAreCards) return this
+    val round = 6.dp
+    val shape = RoundedCornerShape(0.dp, if (at == 0) round else 0.dp, if (at == last) round else 0.dp, if (at == last) round else 0.dp)
+    return padding(horizontal = 16.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
 }
 
 /** A book being read: a large cover, its title and progress. */
@@ -400,9 +447,11 @@ private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // The Reading row is the one place on Home whose covers move into the book page (one per book): the whole card.
-        Surface(shape = RoundedCornerShape(6.dp), shadowElevation = 4.dp, modifier = Modifier.width(112.dp).height(168.dp).sharedCover("book-${book.id}")) {
+        Surface(shape = coverShape(6.dp), shadowElevation = coverLift(4.dp), modifier = Modifier.width(112.dp).height(READING_COVER).sharedCover("book-${book.id}")) {
             BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)
         }
+        // The captions are below the shelf's edge.
+        if (LocalLookStyle.current?.look == Look.READING_ROOM) Spacer(Modifier.height(18.dp))
         val progress = book.progressPercent
         if (progress != null) {
             val shown = animatedProgress(progress / 100f)
@@ -414,7 +463,7 @@ private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(if (progress != null) "$progress%" else "Just started", style = MaterialTheme.typography.labelSmall, color = quiet)
+            Text(if (progress != null) "$progress%" else "Just started", style = factStyle(MaterialTheme.typography.labelSmall), color = quiet)
             Icon(Icons.Outlined.Edit, contentDescription = null, tint = quiet, modifier = Modifier.size(14.dp))
         }
         Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -438,11 +487,11 @@ private fun ProgressSheet(book: Book, error: String?, onSave: (input: String, by
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ProgressField(input, { input = it }, hint = if (byPages) "Page" else "%", isError = error != null, onDone = { onSave(input, byPages) })
                 SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                    SegmentedButton(selected = byPages, onClick = { byPages = true }, shape = SegmentedButtonDefaults.itemShape(0, 2), label = { Text("Pages") })
-                    SegmentedButton(selected = !byPages, onClick = { byPages = false }, shape = SegmentedButtonDefaults.itemShape(1, 2), label = { Text("%") })
+                    SegmentedButton(selected = byPages, onClick = { byPages = true }, shape = segmentShape(0, 2), label = { Text("Pages") })
+                    SegmentedButton(selected = !byPages, onClick = { byPages = false }, shape = segmentShape(1, 2), label = { Text("%") })
                 }
             }
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = MaterialTheme.typography.bodySmall) }
             Button(onClick = { onSave(input, byPages) }, enabled = input.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("Save") }
         }
     }
@@ -450,12 +499,12 @@ private fun ProgressSheet(book: Book, error: String?, onSave: (input: String, by
 
 /** A shelf: its name and size, with its newest covers fanned out. */
 @Composable
-private fun ShelfRow(shelf: Shelf, onClick: () -> Unit) = ShelfRow(shelf.status.shelfLabel(), shelf.count, shelf.covers, onClick)
+private fun ShelfRow(shelf: Shelf, modifier: Modifier, onClick: () -> Unit) = ShelfRow(shelf.status.shelfLabel(), shelf.count, shelf.covers, modifier, onClick)
 
 @Composable
-private fun ShelfRow(name: String, count: Int, covers: List<CoverRef>, onClick: () -> Unit) {
+private fun ShelfRow(name: String, count: Int, covers: List<CoverRef>, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {

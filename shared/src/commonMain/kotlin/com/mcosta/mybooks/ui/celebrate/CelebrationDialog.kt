@@ -9,15 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Celebration
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +34,11 @@ import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.components.animatedProgress
 import androidx.compose.foundation.layout.Box
 import com.mcosta.mybooks.ui.components.Confetti
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.coverLift
 
 /**
  * "Finished!": the book's cover popping in, what it means for the year, its score and what to remember of it, which
@@ -58,7 +59,7 @@ fun CelebrationDialog(celebration: Celebration, onRate: (Int) -> Unit, onSetGoal
             // A small phone, or the keyboard, leaves less room than the picture and the field need.
             Box(Modifier.verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = RoundedCornerShape(6.dp), shadowElevation = 8.dp, modifier = Modifier.scale(scale)) {
+                Surface(shape = coverShape(6.dp), shadowElevation = coverLift(8.dp), modifier = Modifier.scale(scale)) {
                     BookCover(book.coverUrl, Modifier.width(96.dp).height(144.dp), title = book.title, authors = book.authors)
                 }
                 Text(book.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)

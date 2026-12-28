@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.ebooks
 
+import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,18 +16,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +36,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.ebooks.Match
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.Scaffold
 
 const val ADOBE_MESSAGE = "This book is protected with Adobe DRM. Read it in Adobe Digital Editions; $APP_NAME can still track it."
 const val PROTECTED_MESSAGE = "This file is protected and can't be opened"
@@ -82,7 +83,7 @@ fun AddEbookScreen(viewModel: AddEbookViewModel, onBack: () -> Unit, onDone: (bo
                     OutlinedButton(onClick = onBack) { Text("Back") }
                 }
                 is AddEbookState.Failed -> {
-                    Text(s.message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error)
+                    Text(s.message, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
                     OutlinedButton(onClick = onBack) { Text("Back") }
                 }
             }

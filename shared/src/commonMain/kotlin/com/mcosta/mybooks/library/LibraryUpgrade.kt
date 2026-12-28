@@ -323,23 +323,26 @@ class LibraryUpgrade(
         }
     }
 
-    private companion object {
+    companion object {
+        /** Whether the app has been started on this phone before (once started, one of these is set). */
+        fun wasUsed(deviceSettings: Preferences?): Boolean = listOf(UPGRADED, ACTIVE).any { deviceSettings?.get(it) != null }
+
         /** Set once the upgrade is done (either way). */
-        const val UPGRADED = "library.upgraded"
+        private const val UPGRADED = "library.upgraded"
 
         /** [Libraries]' active library. */
-        const val ACTIVE = "library.active"
+        private const val ACTIVE = "library.active"
 
         /** `mybooks.db` + this + the owner: the original, renamed aside once its copy is verified. */
-        const val ASIDE = ".moved-to-"
+        private const val ASIDE = ".moved-to-"
 
         /** A copy's (and its covers folder's) name + this, until the copy is verified. */
-        const val UPGRADING = ".upgrading"
+        private const val UPGRADING = ".upgrading"
 
         /** `libraries/<owner>.db` + this: the marker while the verified copy is put in place. */
-        const val PLACING = ".placing"
+        private const val PLACING = ".placing"
 
         /** The main file first: once it's gone, the rest can't be mistaken for a library. */
-        val DATABASE_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
+        private val DATABASE_SUFFIXES = listOf("", "-wal", "-shm", "-journal")
     }
 }

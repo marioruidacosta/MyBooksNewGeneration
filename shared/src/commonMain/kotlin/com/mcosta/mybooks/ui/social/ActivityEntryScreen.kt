@@ -14,9 +14,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -29,11 +27,13 @@ import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.socialMessage
+import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** One activity and who liked it; [entry] null once loaded means it is gone (or no longer visible). */
 data class ActivityEntryState(val loading: Boolean = true, val entry: FeedEntry? = null, val likers: List<Person> = emptyList(), val error: String? = null)

@@ -19,28 +19,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +56,11 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
 import com.mcosta.mybooks.physical.findShelf
 import com.mcosta.mybooks.ui.formatDate
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.Card
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.physical.ShelfPlaceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -88,6 +85,10 @@ import com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel
 import com.mcosta.mybooks.ui.physical.PhysicalMessages
 import com.mcosta.mybooks.ui.physical.WhereItIsCard
 import com.mcosta.mybooks.ui.social.toSuggestedBook
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.sectionsAreCards
+import com.mcosta.mybooks.ui.look.underTabShape
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -161,10 +162,13 @@ fun BookDetailScreen(
     // Save the drafts if the app goes to the background.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.saveNotes(); viewModel.saveReview() }
 
+    val cloth = rememberHeaderCloth()
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
+                block = false,
+                behind = { cloth.behind(book?.title) },
                 title = {},
                 navigationIcon = {
                     TextButton(onClick = onBack) { Text(backLabel) }
@@ -191,14 +195,14 @@ fun BookDetailScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .imePadding()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(cloth.scroll),
         ) {
             val author by viewModel.author.collectAsStateWithLifecycle()
             val facts by viewModel.facts.collectAsStateWithLifecycle()
             BookHeader(
                 b.coverUrl, b.title, b.authors, bookDetails(b), author, onAuthorShown = viewModel::loadAuthor, onOpenBook = onOpenBook,
                 onAddPhoto = takePhoto, onChoosePhoto = choosePhoto, shareKey = "book-${b.id}",
-                facts = facts?.let { factRows(it, b.title) }.orEmpty(), factsUrl = facts?.pageUrl, onDetailsShown = viewModel::loadFacts,
+                facts = facts?.let { factRows(it, b.title) }.orEmpty(), factsUrl = facts?.pageUrl, onDetailsShown = viewModel::loadFacts, cloth = cloth,
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (b.coverUrl.isNullOrBlank()) {
@@ -362,13 +366,18 @@ fun BookDetailScreen(
 /** A titled card holding one part of the book page. */
 @Composable
 internal fun SectionCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
+    val cards = sectionsAreCards
+    Column {
+        if (cards) SectionName(title, MaterialTheme.typography.titleMedium)
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+            shape = underTabShape,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (!cards) Text(title, style = MaterialTheme.typography.titleMedium)
+                content()
+            }
         }
     }
 }

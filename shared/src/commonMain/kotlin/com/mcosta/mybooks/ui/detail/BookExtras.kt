@@ -17,18 +17,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -56,10 +53,16 @@ import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
 import com.mcosta.mybooks.ui.social.PersonAvatar
 import com.mcosta.mybooks.ui.releases.tryOpen
 import com.mcosta.mybooks.ui.theme.dataBarColor
 import kotlin.math.roundToInt
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.coverLift
+import com.mcosta.mybooks.ui.look.fieldShape
+import com.mcosta.mybooks.ui.look.progressHeight
 
 
 private fun count(n: Int, one: String, many: String) = if (n == 1) "1 $one" else "$n $many"
@@ -135,6 +138,7 @@ private fun ScoreSummary(score: BookScore) {
     }
     if (score.ratings == 0) return
     val bar = dataBarColor()
+    val barShape = fieldShape(4.dp)
     val track = MaterialTheme.colorScheme.surfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         score.perScore.forEachIndexed { i, n ->
@@ -145,8 +149,8 @@ private fun ScoreSummary(score: BookScore) {
                 modifier = Modifier.semantics { contentDescription = "$stars stars: $n" },
             ) {
                 Text("$stars ★", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(32.dp))
-                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(track)) {
-                    if (n > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(share).clip(RoundedCornerShape(4.dp)).background(bar))
+                Box(Modifier.weight(1f).height(progressHeight(8.dp)).clip(barShape).background(track)) {
+                    if (n > 0) Box(Modifier.fillMaxHeight().fillMaxWidth(share).clip(barShape).background(bar))
                 }
                 Text(
                     "$n",
@@ -213,7 +217,7 @@ fun MoreByRow(state: MoreByState, onOpenBook: (Long) -> Unit, onShow: (AuthorBoo
                         Modifier.width(96.dp).clickable { more.inLibrary?.let { onOpenBook(it.id) } ?: onShow(book) },
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Surface(shape = RoundedCornerShape(4.dp), shadowElevation = 3.dp, modifier = Modifier.width(96.dp).height(144.dp)) {
+                        Surface(shape = coverShape(), shadowElevation = coverLift(3.dp), modifier = Modifier.width(96.dp).height(144.dp)) {
                             BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)
                         }
                         Text(book.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

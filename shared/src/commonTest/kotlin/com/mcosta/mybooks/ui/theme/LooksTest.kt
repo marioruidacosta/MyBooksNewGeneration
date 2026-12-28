@@ -9,36 +9,71 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class LooksTest {
+    /** The six looks, which have a style of their own beyond Material's colours. */
+    private val styled = listOf(Look.LIBRAVIO, Look.READING_ROOM, Look.AZULEJO, Look.CARD_CATALOGUE, Look.PAPERBACK, Look.INK)
+
     @Test
-    fun everyWebsiteLookHasItsPaperAndAccent() {
-        val expected = mapOf(
-            Look.NIGHT to (0xFF0F1C18 to 0xFFD9A54A),
-            Look.SEPIA to (0xFFF3E9D2 to 0xFF8B2E2A), Look.INK to (0xFFFFFFFF to 0xFFC62828),
-            Look.OCEAN to (0xFFEEF6F8 to 0xFF00695C),
-        )
-        for ((look, colors) in expected) for (systemDark in listOf(false, true)) {
-            val scheme = lookColors(look, systemDark)
-            assertEquals(Color(colors.first), scheme.background, "$look background")
-            assertEquals(Color(colors.first), scheme.surface, "$look surface")
-            assertEquals(Color(colors.second), scheme.primary, "$look primary")
+    fun libravioFollowsThePhoneAndTheOthersDoNot() {
+        assertTrue(Look.LIBRAVIO.isDark(systemDark = true))
+        assertFalse(Look.LIBRAVIO.isDark(systemDark = false))
+        assertTrue(Look.READING_ROOM.isDark(systemDark = false))
+        assertTrue(Look.CLASSIC_DARK.isDark(systemDark = false))
+        for (light in listOf(Look.AZULEJO, Look.CARD_CATALOGUE, Look.PAPERBACK, Look.INK, Look.CLASSIC_LIGHT)) assertFalse(light.isDark(systemDark = true), "$light")
+    }
+
+    @Test
+    fun onlyTheSixLooksHaveAStyle() {
+        for (look in Look.entries) for (dark in listOf(false, true)) assertEquals(look in styled, lookStyle(look, dark) != null, "$look")
+    }
+
+    @Test
+    fun whatIsWrittenOnBarsTabsAndButtonsIsReadable() {
+        for (look in styled) for (dark in listOf(false, true)) {
+            val s = lookStyle(look, dark)!!
+            assertTrue(contrast(s.onBar, s.bar) >= 4.5, "$look bar")
+            assertTrue(contrast(s.word, s.bar) >= 4.5, "$look name")
+            assertTrue(contrast(s.barError, s.bar) >= 4.5, "$look bar's error")
+            assertTrue(contrast(s.onTabs, s.tabs) >= 4.5, "$look tabs")
+            assertTrue(contrast(s.tabOn, s.tabOnBack) >= 4.5, "$look open tab")
+            assertTrue(contrast(s.onButton, s.button) >= 4.5, "$look button")
+            assertTrue(contrast(s.onFace, s.face) >= 4.5, "$look face")
         }
     }
 
     @Test
-    fun paperIsWarmIvoryFollowingThePhone() {
-        assertEquals(Color(0xFFFBF9F4), lookColors(Look.PAPER, systemDark = false).background)
-        assertEquals(Color(0xFFB3462E), lookColors(Look.PAPER, systemDark = false).primary)
-        assertEquals(Color(0xFF1A1A1A), lookColors(Look.PAPER, systemDark = true).background)
-        assertEquals(Color(0xFFF08A6E), lookColors(Look.PAPER, systemDark = true).primary)
+    fun progressStandsOutFromWhatIsLeft() {
+        for (look in styled) for (dark in listOf(false, true)) {
+            val s = lookStyle(look, dark)!!
+            // Gold on Azulejo's pale blue is 1.55 in lightness; its colour tells them apart too.
+            assertTrue(contrast(s.progress, s.track) >= 1.5, "$look progress")
+        }
     }
 
     @Test
-    fun darkLooksAreDarkWhateverThePhoneSays() {
-        assertTrue(Look.NIGHT.isDark(systemDark = false))
-        assertTrue(Look.CLASSIC_DARK.isDark(systemDark = false))
-        for (light in listOf(Look.SEPIA, Look.INK, Look.OCEAN, Look.CLASSIC_LIGHT)) assertFalse(light.isDark(systemDark = true), "$light")
-        assertTrue(Look.PAPER.isDark(systemDark = true))
-        assertFalse(Look.PAPER.isDark(systemDark = false))
+    fun inkIsOnlyBlackAndOnlyWhite() {
+        val c = lookColors(Look.INK, systemDark = false)
+        val s = lookStyle(Look.INK, systemDark = false)!!
+        val all = listOf(
+            c.background, c.surface, c.onBackground, c.onSurface, c.onSurfaceVariant, c.primary, c.onPrimary, c.primaryContainer, c.onPrimaryContainer,
+            c.outline, c.outlineVariant, c.error, c.surfaceVariant, c.surfaceContainerLowest, c.surfaceContainerLow, c.surfaceContainer, c.surfaceContainerHigh,
+            c.surfaceContainerHighest, c.inverseSurface, c.inverseOnSurface, c.inversePrimary,
+            s.bar, s.onBar, s.word, s.barError, s.tabs, s.onTabs, s.tabOn, s.tabOnBack, s.button, s.onButton, s.progress, s.track, s.starOn, s.face, s.onFace,
+        )
+        for (color in all) assertTrue(color == Color.Black || color == Color.White, "$color")
+    }
+
+    @Test
+    fun eachPartOfPaperbackHasAColourThatCarriesWhiteText() {
+        val base = lookStyle(Look.PAPERBACK, systemDark = false)!!
+        val pages = PageColour.entries.map { base.on(it) }
+        assertEquals(PageColour.entries.size, pages.map { it.progress }.toSet().size)
+        for (p in pages) {
+            assertTrue(contrast(Color.White, p.page) >= 4.5, "${p.page}")
+            assertEquals(p.page, p.tabOnBack)
+        }
+        // The other looks are the same all over the app.
+        val libravio = lookStyle(Look.LIBRAVIO, systemDark = false)!!
+        assertEquals(libravio.progress, libravio.on(PageColour.COMMUNITY).progress)
     }
 
     @Test
@@ -58,7 +93,9 @@ class LooksTest {
     @Test
     fun theListIsInTheWebsitesOrder() {
         assertEquals(
-            listOf("Classic", "Classic light", "Classic dark", "Paper", "Night", "Sepia", "Ink", "Ocean", "My wallpaper's colours"),
+            listOf(
+                "Libravio", "Reading Room", "Azulejo", "Card Catalogue", "Paperback", "Ink", "Classic", "Classic light", "Classic dark", "My wallpaper's colours",
+            ),
             Look.entries.map { it.label },
         )
     }
@@ -107,24 +144,24 @@ class LooksTest {
     fun classicIsOfferedOnceWithItsModeBeside() {
         assertEquals(Look.CLASSIC, offeredLook(Look.CLASSIC_DARK))
         assertEquals(Look.CLASSIC, offeredLook(Look.CLASSIC_LIGHT))
-        assertEquals(Look.NIGHT, offeredLook(Look.NIGHT))
+        assertEquals(Look.INK, offeredLook(Look.INK))
         assertEquals(listOf(Look.CLASSIC_LIGHT, Look.CLASSIC_DARK, Look.CLASSIC), CLASSIC_MODES.map { it.first })
         assertEquals(listOf("Light", "Dark", "Use system setting"), CLASSIC_MODES.map { it.second })
     }
 
     @Test
-    fun wallpaperLookWithoutWallpaperColoursIsPaper() {
-        assertEquals(Color(0xFFFBF9F4), themeColors(Look.WALLPAPER, systemDark = false, platform = null).background)
-        val wallpaper = lookColors(Look.NIGHT, systemDark = true)
+    fun wallpaperLookWithoutWallpaperColoursIsLibravio() {
+        assertEquals(Color(0xFFEEF4F2), themeColors(Look.WALLPAPER, systemDark = false, platform = null).background)
+        val wallpaper = lookColors(Look.READING_ROOM, systemDark = true)
         assertEquals(wallpaper, themeColors(Look.WALLPAPER, systemDark = true, platform = wallpaper))
         // Only the wallpaper's look takes the platform's colours.
-        assertEquals(Color(0xFFF3E9D2), themeColors(Look.SEPIA, systemDark = false, platform = wallpaper).background)
+        assertEquals(Color(0xFFF5F8FC), themeColors(Look.AZULEJO, systemDark = false, platform = wallpaper).background)
     }
 
     @Test
     fun theWallpaperLookIsOfferedOnlyWithWallpaperColours() {
         // Classic once: its light, dark or the phone's is chosen beside it.
-        val all = listOf(Look.CLASSIC, Look.PAPER, Look.NIGHT, Look.SEPIA, Look.INK, Look.OCEAN, Look.WALLPAPER)
+        val all = styled + Look.CLASSIC + Look.WALLPAPER
         assertEquals(all, offeredLooks(supportsWallpaper = true))
         assertEquals(all - Look.WALLPAPER, offeredLooks(supportsWallpaper = false))
     }
@@ -132,7 +169,7 @@ class LooksTest {
     @Test
     fun noMaterialPurpleShowsThroughALook() {
         // The website has one accent: Material's secondary and tertiary containers take it, not its default purple.
-        for (look in Look.entries - Look.PAPER - Look.WALLPAPER) for (systemDark in listOf(false, true)) {
+        for (look in Look.entries) for (systemDark in listOf(false, true)) {
             val s = lookColors(look, systemDark)
             assertEquals(s.primary, s.secondary, "$look secondary")
             assertEquals(s.primaryContainer, s.secondaryContainer, "$look secondaryContainer")
@@ -183,20 +220,21 @@ class LooksTest {
     }
 
     @Test
-    fun aWallpaperLookNotOfferedShowsAsPaper() {
-        assertEquals(Look.PAPER, shownLook(Look.WALLPAPER, supportsWallpaper = false))
+    fun aWallpaperLookNotOfferedShowsAsLibravio() {
+        assertEquals(Look.LIBRAVIO, shownLook(Look.WALLPAPER, supportsWallpaper = false))
         assertEquals(Look.WALLPAPER, shownLook(Look.WALLPAPER, supportsWallpaper = true))
-        assertEquals(Look.NIGHT, shownLook(Look.NIGHT, supportsWallpaper = false))
+        assertEquals(Look.INK, shownLook(Look.INK, supportsWallpaper = false))
     }
 
-    /** Friends' stars, on the page (the feed) and on a book page's card. */
+    /** Friends' stars, on the page (the feed) and on a book page's card: 4.5 in Classic, whose stars were made so; 3 for an icon elsewhere. */
     @Test
     fun starsAreReadableOnEveryLook() {
         for (look in Look.entries) for (systemDark in listOf(false, true)) {
             val s = lookColors(look, systemDark)
-            val stars = com.mcosta.mybooks.ui.social.starColorOn(s.surface)
+            val style = lookStyle(look, systemDark)
+            val stars = style?.starOn ?: com.mcosta.mybooks.ui.social.starColorOn(s.surface)
             for (page in listOf(s.surface, s.background, s.surfaceContainerLow)) {
-                assertTrue(contrast(stars, page) >= 4.5, "$look stars: ${contrast(stars, page)}")
+                assertTrue(contrast(stars, page) >= if (style == null) 4.5 else 3.0, "$look stars: ${contrast(stars, page)}")
             }
         }
     }

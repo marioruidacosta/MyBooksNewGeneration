@@ -1,11 +1,10 @@
 package com.mcosta.mybooks.ui.brainshelf.common
 
-import androidx.compose.foundation.background
+import com.mcosta.mybooks.ui.brainshelf.arcade.panel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
 import com.mcosta.mybooks.ui.brainshelf.arcade.Button3D
 import com.mcosta.mybooks.ui.brainshelf.arcade.DayFinish
 import com.mcosta.mybooks.ui.brainshelf.arcade.GameFrame
@@ -139,7 +138,7 @@ private fun HintText(hint: Hint) {
 private fun ResultPanel(attempt: AttemptView, revealAt: Instant) {
     val p = LocalBrainshelfPalette.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(16.dp),
+        Modifier.fillMaxWidth().panel(p, RoundedCornerShape(16.dp)).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val title = when (attempt.status) {

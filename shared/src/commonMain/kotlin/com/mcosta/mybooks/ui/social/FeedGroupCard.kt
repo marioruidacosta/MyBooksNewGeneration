@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +23,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.coverShape
 
 /** Covers shown before "+N" on a grouped card. */
 private const val GROUP_COVERS = 4
@@ -45,7 +45,7 @@ fun FeedGroupCard(group: FeedItem.Group, onPerson: () -> Unit, onBook: (FeedBook
                 row.forEach { book -> GroupCover(book, Modifier.clickable { onBook(book) }) }
                 if (index == rows.lastIndex && books.size > shown.size) {
                     Box(
-                        Modifier.width(56.dp).height(84.dp).clip(RoundedCornerShape(4.dp))
+                        Modifier.width(56.dp).height(84.dp).clip(coverShape())
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh).clickable { expanded = true },
                         contentAlignment = Alignment.Center,
                     ) {

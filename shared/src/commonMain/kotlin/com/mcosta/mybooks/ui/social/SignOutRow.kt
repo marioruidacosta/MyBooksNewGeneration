@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
@@ -21,7 +22,7 @@ fun SignOutRow(viewModel: SignOutViewModel) {
         headlineContent = { Text(if (state.preparingSignOut) "Syncing before signing out…" else "Sign out") },
         supportingContent = {
             val message = state.message
-            if (message != null) Text(message, color = MaterialTheme.colorScheme.error)
+            if (message != null) Text(message, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
             else Text("Leave this account on this phone")
         },
         leadingContent = { Icon(Icons.AutoMirrored.Filled.Logout, null) },

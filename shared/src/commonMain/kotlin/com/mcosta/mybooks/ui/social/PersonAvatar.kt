@@ -10,7 +10,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,25 +21,33 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.SubcomposeAsyncImage
+import com.mcosta.mybooks.ui.theme.headFamily
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.data.Look
+import androidx.compose.ui.graphics.RectangleShape
 
-/** A round profile photo, or [initials] (else a person icon) when there is none; [tint] is what the initials stand on, in white and in the titles' serif. */
+/** A round profile photo, or [initials] (else a person icon) when there is none; [tint] is what the initials stand on, in [ink] (white) and in the titles' serif. */
 @Composable
-fun PersonAvatar(url: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, initials: String? = null, tint: Color? = null) {
+fun PersonAvatar(url: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, initials: String? = null, tint: Color? = null, ink: Color? = null) {
+    val look = LocalLookStyle.current?.look
+    val inked = look == Look.INK
+    val back = if (inked) Color.Black else tint ?: MaterialTheme.colorScheme.secondaryContainer
+    val on = if (inked) Color.White else ink ?: if (tint == null) MaterialTheme.colorScheme.onSecondaryContainer else Color.White
     val placeholder = @Composable {
-        Box(Modifier.fillMaxSize().background(tint ?: MaterialTheme.colorScheme.secondaryContainer), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(back), contentAlignment = Alignment.Center) {
             if (initials != null) {
                 // The circle doesn't grow with the text size, so its letters and their line don't either.
                 val letter = with(LocalDensity.current) { (size * 0.4f).toSp() }
                 Text(
-                    initials, color = if (tint == null) MaterialTheme.colorScheme.onSecondaryContainer else Color.White,
-                    fontFamily = FontFamily.Serif.takeIf { tint != null }, fontWeight = FontWeight.SemiBold, fontSize = letter, lineHeight = letter * 1.2f,
+                    initials, color = on,
+                    fontFamily = headFamily.takeIf { tint != null }, fontWeight = FontWeight.SemiBold, fontSize = letter, lineHeight = letter * 1.2f,
                 )
             } else {
-                Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Icon(Icons.Filled.Person, contentDescription = null, tint = on)
             }
         }
     }
-    Box(modifier.size(size).clip(CircleShape)) {
+    Box(modifier.size(size).clip(if (look == Look.PAPERBACK) RectangleShape else CircleShape)) {
         if (url.isNullOrBlank()) {
             placeholder()
         } else {

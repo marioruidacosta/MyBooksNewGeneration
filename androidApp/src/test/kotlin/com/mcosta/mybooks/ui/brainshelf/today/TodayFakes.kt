@@ -113,7 +113,7 @@ fun brainshelfServices(sharer: TextSharer? = null) = PlatformServices(
 
 /** Libravio's theme and platform services around a Brainshelf screen under test. */
 @Composable
-fun BrainshelfFrame(look: Look = Look.PAPER, sharer: TextSharer? = null, content: @Composable () -> Unit) {
+fun BrainshelfFrame(look: Look = Look.LIBRAVIO, sharer: TextSharer? = null, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalPlatformServices provides brainshelfServices(sharer)) {
         MyBooksTheme(look) { content() }
     }

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.OpenInFull
@@ -64,7 +63,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.IntSize
@@ -100,6 +98,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 import kotlin.time.Duration.Companion.milliseconds
+import com.mcosta.mybooks.ui.look.fieldShape
 
 /** The closest look, in dp for each unit of the drawing. */
 private const val CLOSEST = 8f
@@ -179,7 +178,7 @@ private fun NetworkKey(net: Network, spot: NetworkSpot) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for ((colour, name) in listOf(colours.tag to "Tag", colours.author to "Author with 2 or more books")) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.size(12.dp).background(colour, CircleShape))
+                    Box(Modifier.size(12.dp).background(colour, CircleShape).border(2.dp, colours.edge ?: colour, CircleShape))
                     Text(name, style = MaterialTheme.typography.bodyMedium, color = soft)
                 }
             }
@@ -348,7 +347,7 @@ private fun NetworkDrawing(net: Network, spot: NetworkSpot) {
 @Composable
 private fun ZoomButton(icon: ImageVector, label: String, onClick: () -> Unit) {
     val c = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(8.dp)
+    val shape = fieldShape(8.dp)
     Surface(onClick, Modifier.size(48.dp).border(1.dp, c.outline, shape), shape = shape, color = c.background, contentColor = c.onBackground) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, label, Modifier.size(20.dp)) }
     }
@@ -392,7 +391,7 @@ private fun DrawScope.drawNetwork(stage: NetworkStage, c: MapColours, measurer: 
         for (l in stage.net.links) {
             val on = lit == null || l.book === selected || l.hub === selected
             drawLine(
-                if (l.hub.kind == DotKind.TAG) c.tag else c.author, place(l.book), place(l.hub), sqrt(z) * density,
+                c.edge ?: if (l.hub.kind == DotKind.TAG) c.tag else c.author, place(l.book), place(l.hub), sqrt(z) * density,
                 alpha = if (!on) 0.08f else if (lit != null) 0.9f else 0.5f,
             )
         }
@@ -402,10 +401,10 @@ private fun DrawScope.drawNetwork(stage: NetworkStage, c: MapColours, measurer: 
             if (p !in sight) continue
             val alpha = if (lit != null && n !in lit) FAINT else 1f
             val r = n.r.toFloat() * k
-            if (n.placed != null) drawBook(n, p, k, alpha, stage.spot.covers, c.paper)
+            if (n.placed != null) drawBook(n, p, k, alpha, stage.spot.covers, c)
             else {
                 drawCircle(if (n.kind == DotKind.TAG) c.tag else c.author, r, p, alpha)
-                drawCircle(c.paper, r, p, alpha, Stroke(2 * k))
+                drawCircle(c.edge ?: c.paper, r, p, alpha, Stroke(2 * k))
             }
             if (n === selected) {
                 val line = Stroke(2 * density)
@@ -417,12 +416,12 @@ private fun DrawScope.drawNetwork(stage: NetworkStage, c: MapColours, measurer: 
     }
 }
 
-private fun DrawScope.drawBook(n: Dot, p: Offset, k: Float, alpha: Float, covers: Map<String, Painter>, paper: Color) {
+private fun DrawScope.drawBook(n: Dot, p: Offset, k: Float, alpha: Float, covers: Map<String, Painter>, c: MapColours) {
     val book = n.placed?.book ?: return
     val box = Size(14 * k, 20 * k)
     val corner = p - Offset(box.width / 2, box.height / 2)
     val cover = covers[book.coverUrl]
-    if (cover == null || cover.intrinsicSize.minDimension <= 0) drawRect(Color(coverColorArgb(book.title)), corner, box, alpha)
+    if (cover == null || cover.intrinsicSize.minDimension <= 0) drawRect(if (c.edge != null) c.ink else Color(coverColorArgb(book.title)), corner, box, alpha)
     else {
         // The middle of it, as wide or as high as the box.
         val by = max(box.width / cover.intrinsicSize.width, box.height / cover.intrinsicSize.height)
@@ -431,10 +430,10 @@ private fun DrawScope.drawBook(n: Dot, p: Offset, k: Float, alpha: Float, covers
             translate(p.x - whole.width / 2, p.y - whole.height / 2) { with(cover) { draw(whole, alpha) } }
         }
     }
-    drawRect(paper, corner, box, alpha, Stroke(k))
+    drawRect(c.paper, corner, box, alpha, Stroke(k))
 }
 
-private val TagName = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+private val TagName = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
 private val AuthorName = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
 private val BookName = TextStyle(fontSize = 12.sp)
 
@@ -453,9 +452,9 @@ private fun DrawScope.drawNames(
     val used = mutableListOf<Rect>()
     for (n in named) {
         val style = when (n.kind) {
-            DotKind.TAG -> TagName
-            DotKind.AUTHOR -> AuthorName
-            DotKind.BOOK -> BookName
+            DotKind.TAG -> TagName.copy(fontFamily = c.heads)
+            DotKind.AUTHOR -> AuthorName.copy(fontFamily = c.words)
+            DotKind.BOOK -> BookName.copy(fontFamily = c.words)
         }
         val name = if (n.kind == DotKind.BOOK && n.name.length > 24) n.name.take(23).trimEnd() + "…" else n.name
         val text = measurer.measure(name, style, softWrap = false, maxLines = 1)

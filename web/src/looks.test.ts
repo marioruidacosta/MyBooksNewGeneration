@@ -107,6 +107,50 @@ describe('the six looks', () => {
     expect(ink).not.toMatch(/grayscale/)
   })
 
+  it('brainshelfInALookKeepsTheReadersOwnRowReadable', () => {
+    // The row is painted in the look's chosen colour, black in Paperback and Ink; its text was the page's black ink.
+    const row = css.match(/\.bs-themed \.board-row\.me\s*\{([^}]*)\}/)?.[1] ?? ''
+    for (const token of ['--ink', '--ink-soft', '--bs-gold-ink']) expect(row).toContain(`${token}: var(--on-teal-soft)`)
+    // Ink's gold is black, so what stands on it is white.
+    expect(css).toMatch(/\[data-theme='ink'\] \.brainshelf\.bs-themed \{[^}]*--bs-gold-fill: #000000; --bs-on-gold: #ffffff/)
+  })
+
+  it('brainshelfsUnlitStarsAreOutlinesInALook', () => {
+    expect(css).toMatch(/\.bs-themed \.bs-star:not\(\.bs-star--on\) \{[^}]*color: transparent; -webkit-text-stroke: /)
+  })
+
+  it('thePaperbacksPageBandLeavesBrainshelfAlone', () => {
+    // Its tabs stand right above the heading, and the band covered them.
+    const bands = [...css.matchAll(/main > h1:not\(([^)]*)\)/g)].map((m) => m[1])
+    expect(bands.length).toBeGreaterThan(0)
+    for (const except of bands) expect(except).toContain('.brainshelf *')
+  })
+
+  it('theYearInReviewOpensAndIsTitledLikeEveryOtherPage', () => {
+    // Its heading stands in a row with Share, not straight in the page.
+    const bands = css.split('\n').filter((line) => line.includes("[data-theme='paperback']") && line.includes('main > h1:not('))
+    expect(bands.length).toBe(2)
+    for (const band of bands) expect(band).toContain('.review-page__head')
+    // theme.css prints the card's title thin for Classic: a look has its own weight.
+    expect(css).toMatch(/:root:not\(\[data-theme\^='classic'\]\) \.review-card__title \{ font-weight: var\(--head\); \}/)
+  })
+
+  it('onlyLibraviosButtonsArePills', () => {
+    // theme.css rounds these for Classic; the looks have their own corners.
+    const corners = css.match(/:is\(([^)]*)\) \{ border-radius: var\(--chip, 99px\); \}/)?.[1] ?? ''
+    for (const button of ['.quote-card__share', '.stats__review']) expect(corners).toContain(button)
+  })
+
+  it('inkUnderlinesEveryKindOfErrorAndEveryRedButton', () => {
+    // Every text the other looks print in the error colour; a like isn't one.
+    const theme = read('src/theme.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    const red = [...theme.matchAll(/([^{}]+)\{[^}]*[; {]color: var\(--error\)/g)].flatMap((m) => m[1].split(',')).map((s) => s.trim()).filter((s) => !s.includes('feed-like'))
+    expect(red.length).toBeGreaterThanOrEqual(6)
+    const ink = css.match(/\[data-theme='ink'\] :is\(([^)]*)\) \{[^}]*text-decoration: underline/)?.[1] ?? ''
+    for (const selector of red) expect(ink, selector).toContain(selector.replace(/^\.welcome-sheet /, '').replace(/^button(?=\.club)/, ''))
+    expect(ink).toContain("small[role='alert']")
+  })
+
   it('thePaperbacksPageColoursCarryWhiteText', () => {
     const pages = [...css.matchAll(/--page: (#[0-9a-f]{6})/g)].map((m) => m[1])
     expect(pages.length).toBeGreaterThanOrEqual(4)

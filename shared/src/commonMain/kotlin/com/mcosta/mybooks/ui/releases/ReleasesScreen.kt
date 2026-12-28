@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.releases
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.LocalContentColor
@@ -27,18 +28,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.segmentShape
 import com.mcosta.mybooks.ui.social.LocalMeButton
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +47,7 @@ import com.mcosta.mybooks.data.releases.ReleaseGenre
 import com.mcosta.mybooks.data.releases.monthLabel
 import com.mcosta.mybooks.ui.formatDateTime
 import kotlin.time.Instant
+import com.mcosta.mybooks.ui.look.Scaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,7 +106,7 @@ fun ReleasesScreen(
                             SegmentedButton(
                                 selected = state.view == view,
                                 onClick = { viewModel.setView(view) },
-                                shape = SegmentedButtonDefaults.itemShape(i, ReleaseView.entries.size),
+                                shape = segmentShape(i, ReleaseView.entries.size),
                                 label = { Text(view.label) },
                             )
                         }
@@ -160,7 +161,7 @@ internal fun SavedNote(savedAt: Instant?) {
     Text(
         "Showing saved list from ${formatDateTime(savedAt)}",
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.error,
+        color = MaterialTheme.colorScheme.error, textDecoration = errorLine,
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }

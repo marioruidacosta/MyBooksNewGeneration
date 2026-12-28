@@ -1,6 +1,6 @@
 package com.mcosta.mybooks.ui.suggestions
 
-import com.mcosta.mybooks.ui.home.SectionHeading
+import com.mcosta.mybooks.ui.home.sectionHeading
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -18,20 +18,16 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +41,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.suggestions.Suggestion
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.DropdownMenu
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.sectionCard
+import com.mcosta.mybooks.ui.look.sectionsAreCards
+import com.mcosta.mybooks.ui.look.underName
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.coverLift
 
 /** All suggestions, a row per source, each book with its reason; refresh works them out again. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -116,7 +121,7 @@ private fun SuggestionCard(s: Suggestion, onOpen: (Suggestion) -> Unit, onNotInt
             Modifier.width(104.dp).combinedClickable(onClick = { onOpen(s) }, onLongClick = { menu = true }, onLongClickLabel = "Not interested"),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Surface(shape = RoundedCornerShape(4.dp), shadowElevation = 3.dp, modifier = Modifier.width(104.dp).height(156.dp)) {
+            Surface(shape = coverShape(), shadowElevation = coverLift(3.dp), modifier = Modifier.width(104.dp).height(156.dp)) {
                 BookCover(s.coverUrl, Modifier.fillMaxSize(), title = s.title, authors = s.authors)
             }
             Text(s.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -139,12 +144,13 @@ private fun SuggestionCard(s: Suggestion, onOpen: (Suggestion) -> Unit, onNotInt
 fun SuggestedForYou(state: SuggestionsState, onOpen: (Suggestion) -> Unit, onNotInterested: (String) -> Unit, onSeeAll: () -> Unit) {
     val mixed = state.suggestions.mix()
     if (mixed.isEmpty() && !state.loading) return
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(underName(8.dp))) {
         Row(
             Modifier.fillMaxWidth().clickable(enabled = mixed.isNotEmpty(), onClick = onSeeAll).padding(start = 16.dp, end = 16.dp, top = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Suggested for you", style = SectionHeading, modifier = Modifier.weight(1f))
+            SectionName("Suggested for you", sectionHeading)
+            Spacer(Modifier.weight(1f))
             if (mixed.isNotEmpty()) Text("See all", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         }
         if (mixed.isEmpty()) {
@@ -154,7 +160,7 @@ fun SuggestedForYou(state: SuggestionsState, onOpen: (Suggestion) -> Unit, onNot
                 Text("Looking for books you’ll like…", style = MaterialTheme.typography.bodySmall)
             }
         } else {
-            SuggestionRow(mixed, onOpen, onNotInterested)
+            Box(if (sectionsAreCards) Modifier.padding(horizontal = 16.dp).sectionCard().padding(vertical = 14.dp) else Modifier) { SuggestionRow(mixed, onOpen, onNotInterested) }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -25,7 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -42,8 +42,9 @@ import com.mcosta.mybooks.social.suggestedText
 import com.mcosta.mybooks.social.togetherText
 import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.today
+import com.mcosta.mybooks.ui.theme.serifFamily
 
-private val blurbType = TextStyle(fontFamily = FontFamily.Serif, fontSize = 15.5.sp, lineHeight = 24.sp)
+private val blurbType: TextStyle @Composable get() = TextStyle(fontFamily = serifFamily, fontSize = 15.5.sp, lineHeight = 24.sp)
 
 /** One of [club]'s books, by its [id] there: what it is, what the club thinks of it while it is a suggestion, and my library. */
 @Composable
@@ -87,12 +88,12 @@ internal fun ClubBookDetails(viewModel: ClubViewModel, state: ClubState, club: C
                 }
             }
         }
-        state.sheetProblem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.sheetProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
         if (theirs) {
             TextButton(
                 { viewModel.removeSuggestion(id) }, Modifier.fillMaxWidth().heightIn(min = 46.dp), enabled, clubFieldShape,
                 ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            ) { Text("Remove suggestion", style = ClubType.label) }
+            ) { Text("Remove suggestion", textDecoration = errorLine, style = ClubType.label) }
         }
     }
 }

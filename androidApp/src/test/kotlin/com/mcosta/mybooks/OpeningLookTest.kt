@@ -34,14 +34,14 @@ class OpeningLookTest {
 
     @Test
     fun theIntroIsOnTheLooksPaper() {
-        compose.setContent { MyBooksTheme(Look.OCEAN) { LaunchIntro(reduceMotion = true) {} } }
-        assertEquals(0xFFEEF6F8.toInt(), corner())
+        compose.setContent { MyBooksTheme(Look.AZULEJO) { LaunchIntro(reduceMotion = true) {} } }
+        assertEquals(0xFFF5F8FC.toInt(), corner())
     }
 
     @Test
     fun theQuoteIsOnTheLooksPaper() {
-        compose.setContent { MyBooksTheme(Look.NIGHT) { StartQuote(QUOTES[0], portraitUrl = null, reduceMotion = true) {} } }
-        assertEquals(0xFF0F1C18.toInt(), corner())
+        compose.setContent { MyBooksTheme(Look.READING_ROOM) { StartQuote(QUOTES[0], portraitUrl = null, reduceMotion = true) {} } }
+        assertEquals(0xFF14261D.toInt(), corner())
     }
 
     @Test
@@ -52,8 +52,8 @@ class OpeningLookTest {
             val value = TypedValue()
             theme.resolveAttribute(android.R.attr.windowBackground, value, true)
             val colour = (context.resources.getDrawable(value.resourceId, theme) as ColorDrawable).color
-            // My wallpaper's colours are only known once the app runs: its launch screen is Paper's.
-            val paper = if (look == Look.WALLPAPER) Look.PAPER else look
+            // My wallpaper's colours are only known once the app runs: its launch screen is Libravio's.
+            val paper = if (look == Look.WALLPAPER) Look.LIBRAVIO else look
             assertEquals(look.name, lookColors(paper, systemDark = false).background.toArgb(), colour)
         }
     }

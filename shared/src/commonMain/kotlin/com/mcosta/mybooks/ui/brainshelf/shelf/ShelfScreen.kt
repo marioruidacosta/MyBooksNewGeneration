@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.brainshelf.shelf
 
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -173,6 +175,7 @@ private fun Shelf(state: ShelfUiState, books: List<ShelfCard>, onMove: (Int, Int
                         containerColor = if (right) RightColor else if (locked) p.surfaceStrong else p.surface,
                         contentColor = if (right) DarkInk else p.ink,
                     ),
+                    border = if (p.panelLine.isSpecified) BorderStroke(if (p.edge.isSpecified) 2.dp else 1.dp, p.panelLine) else null,
                 ) {
                     // A spine: a 10 dp band of the game colour down the left edge.
                     Row(

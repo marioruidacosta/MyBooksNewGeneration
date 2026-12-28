@@ -1,5 +1,9 @@
 package com.mcosta.mybooks.ui.brainshelf.quiz
 
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.isSpecified
+import com.mcosta.mybooks.ui.brainshelf.arcade.filled
+import com.mcosta.mybooks.ui.brainshelf.arcade.panel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -155,7 +159,7 @@ private fun Timer(seconds: Int) {
             val stroke = 3.dp.toPx()
             val inset = stroke / 2
             val arc = Size(size.width - stroke, size.height - stroke)
-            drawArc(p.lineStrong, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
+            drawArc(if (p.edge.isSpecified) p.page else p.lineStrong, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
             drawArc(color, -90f, 360f * seconds / QUIZ_SECONDS, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         Spacer(Modifier.width(6.dp))
@@ -179,7 +183,7 @@ private fun Steps(answered: List<QuizAnswered>, count: Int, playing: Boolean, sh
                 playing && i == answered.size -> Kind.BOOKS_QUIZ.game
                 else -> p.surfaceStrong
             }
-            Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(50)).background(color))
+            Box(Modifier.weight(1f).height(8.dp).filled(p, color, RoundedCornerShape(50)))
         }
     }
 }
@@ -196,7 +200,7 @@ private fun Combo(combo: Int) {
 private fun Panel(content: @Composable () -> Unit) {
     val p = LocalBrainshelfPalette.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(14.dp),
+        Modifier.fillMaxWidth().panel(p, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
 }
@@ -228,10 +232,12 @@ private fun Answer(index: Int, text: String, tone: Tone, onClick: (() -> Unit)?)
     val (bg, ink) = when (tone) {
         Tone.RIGHT -> RightColor to DarkInk
         Tone.WRONG -> WrongColor to DarkInk
-        else -> p.surfaceStrong to p.ink
+        else -> (if (p.outlineStars) p.surface else p.surfaceStrong) to p.ink
     }
+    val shape = RoundedCornerShape(14.dp)
     Row(
-        Modifier.fillMaxWidth().alpha(if (tone == Tone.DIM) 0.45f else 1f).clip(RoundedCornerShape(14.dp)).background(bg)
+        Modifier.fillMaxWidth().alpha(if (tone == Tone.DIM) 0.45f else 1f).clip(shape).background(bg)
+            .then(if (p.panelLine.isSpecified) Modifier.border(2.dp, if (bg == p.surface) p.lineStrong else bg, shape) else Modifier)
             .clickable(enabled = onClick != null, role = Role.Button) { onClick?.invoke() }
             .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.brainshelf.about
 
+import com.mcosta.mybooks.ui.brainshelf.arcade.panel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -71,7 +72,7 @@ private val CREDITS = listOf(
 @Composable
 private fun GamePanel(kind: Kind, body: String) {
     val p = LocalBrainshelfPalette.current
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(16.dp)).background(p.surface)) {
+    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).panel(p, RoundedCornerShape(16.dp))) {
         Box(Modifier.width(6.dp).fillMaxHeight().background(kind.game))
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

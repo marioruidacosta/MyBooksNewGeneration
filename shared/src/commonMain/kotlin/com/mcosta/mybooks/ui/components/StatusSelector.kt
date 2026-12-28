@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
+import com.mcosta.mybooks.ui.look.segmentShape
 
 /** Reading / To read / Read / To buy segmented buttons, with Did not finish under them (five don't fit side by side on a phone). */
 @Composable
@@ -37,7 +38,7 @@ fun StatusSelector(status: ReadingStatus, onChange: (ReadingStatus) -> Unit, mod
                 SegmentedButton(
                     selected = status == option,
                     onClick = { tapped = true; onChange(option) },
-                    shape = SegmentedButtonDefaults.itemShape(i, options.size),
+                    shape = segmentShape(i, options.size),
                     modifier = Modifier.testTag("status-${option.name}").semantics { this[SelectionWeight] = selected },
                     colors = SegmentedButtonDefaults.colors(
                         activeContainerColor = lerp(inactive, active, selected),

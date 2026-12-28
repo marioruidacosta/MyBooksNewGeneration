@@ -15,13 +15,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.social.LocalMeButton
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** The bottom bar's last tab: what doesn't need a tab of its own. */
 @OptIn(ExperimentalMaterial3Api::class)

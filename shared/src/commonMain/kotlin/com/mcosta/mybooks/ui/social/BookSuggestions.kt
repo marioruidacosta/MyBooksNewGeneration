@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -22,8 +21,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,8 +46,15 @@ import com.mcosta.mybooks.social.model.SUGGESTION_MAX_FRIENDS
 import com.mcosta.mybooks.social.model.SUGGESTION_NOTE_MAX
 import com.mcosta.mybooks.social.socialMessage
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.DropdownMenu
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.sectionCard
+import com.mcosta.mybooks.ui.look.sectionsAreCards
 
 /** What a friend gets of a book from the library: only what the community may see (no private cover photo). */
 fun Book.toSuggestedBook(): FeedBook = publicState("").let {
@@ -86,14 +90,12 @@ fun SuggestedToYou(
     onReport: (BookSuggestion) -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-        Text(
-            "Suggested to you · ${items.size}",
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        items.forEachIndexed { index, suggestion ->
-            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
-            SuggestionCard(suggestion, onPerson, onBook, onAccept, onDismiss, onReport)
+        SectionName("Suggested to you · ${items.size}", MaterialTheme.typography.titleMedium, Modifier.padding(horizontal = 16.dp))
+        Column(if (sectionsAreCards) Modifier.padding(horizontal = 16.dp).sectionCard() else Modifier) {
+            items.forEachIndexed { index, suggestion ->
+                if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                SuggestionCard(suggestion, onPerson, onBook, onAccept, onDismiss, onReport)
+            }
         }
     }
     HorizontalDivider()
@@ -200,7 +202,7 @@ fun SuggestBookContent(
                 supportingText = { Text("${note.length}/$SUGGESTION_NOTE_MAX") },
                 modifier = Modifier.fillMaxWidth(),
             )
-            sendError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            sendError?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
             Button(
                 enabled = chosen.isNotEmpty() && !sending,
                 modifier = Modifier.fillMaxWidth(),

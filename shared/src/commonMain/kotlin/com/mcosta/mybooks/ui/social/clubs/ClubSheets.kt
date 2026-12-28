@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import com.mcosta.mybooks.ui.look.errorLine
+import com.mcosta.mybooks.ui.look.pillShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -112,7 +113,7 @@ internal fun ClubSheets(viewModel: ClubViewModel, state: ClubState, club: Club, 
 
 @Composable
 private fun Problem(text: String?) {
-    if (text != null) Text(text, color = MaterialTheme.colorScheme.error)
+    if (text != null) Text(text, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
 }
 
 /** Chooses a book: one of mine or, with [all], any other too. */
@@ -213,7 +214,7 @@ private fun FinishField(label: String, date: LocalDate?, onDate: (LocalDate?) ->
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (step in steps) {
                 if (step.chosen == null) {
-                    SuggestionChip({ onDate(step.date) }, { Text(step.label, style = ClubType.small) }, Modifier.heightIn(min = 36.dp), shape = CircleShape)
+                    SuggestionChip({ onDate(step.date) }, { Text(step.label, style = ClubType.small) }, Modifier.heightIn(min = 36.dp), shape = pillShape())
                 } else {
                     ClubChip(step.label, step.chosen) { onDate(step.date) }
                 }

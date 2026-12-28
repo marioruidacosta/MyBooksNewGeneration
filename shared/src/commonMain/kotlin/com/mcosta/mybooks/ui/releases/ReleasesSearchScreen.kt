@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.releases
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,14 +19,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.releases.NameCount
 import com.mcosta.mybooks.data.releases.monthLabel
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** Search all months; [onOpen] gets the kind of result (Genre, Author or Publisher) and its key. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -122,7 +123,7 @@ internal fun MissingNote(missing: List<String>, onRetry: () -> Unit) {
         Text(
             "Left out, couldn't load: ${missing.joinToString(", ") { monthLabel(it, complete = true) }}",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
+            color = MaterialTheme.colorScheme.error, textDecoration = errorLine,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = onRetry) { Text("Retry") }

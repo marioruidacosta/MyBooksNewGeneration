@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.library
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,7 @@ fun OutsideResults(
             item {
                 Text(
                     "Not a valid ISBN. Check the digits.",
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.error, textDecoration = errorLine,
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -133,7 +134,7 @@ private fun <T> LazyListScope.section(
         Section.Empty -> item(key = "empty:$id") { Note(empty) }
         Section.Failed -> item(key = "failed:$id") {
             Row(Modifier.padding(start = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(failed, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                Text(failed, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
                 TextButton(onClick = onRetry) { Text("Retry") }
             }
         }

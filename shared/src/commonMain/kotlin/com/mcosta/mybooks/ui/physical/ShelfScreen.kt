@@ -14,19 +14,15 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +51,11 @@ import com.mcosta.mybooks.physical.findShelf
 import com.mcosta.mybooks.physical.shelfItems
 import com.mcosta.mybooks.physical.onShelf
 import com.mcosta.mybooks.ui.library.lentText
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlin.math.roundToInt
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** A shelf's books, left to right as a list: open one, take it off, change the order, or add more. */
 @OptIn(ExperimentalMaterial3Api::class)

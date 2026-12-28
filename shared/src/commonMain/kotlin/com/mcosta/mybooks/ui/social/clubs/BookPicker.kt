@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,8 +15,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +40,8 @@ import com.mcosta.mybooks.ui.library.LibrarySort
 import com.mcosta.mybooks.ui.library.SortChoice
 import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.library.sortedFor
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.social.fitText
 import com.mcosta.mybooks.ui.social.toSuggestedBook
 import kotlinx.coroutines.CancellationException
@@ -158,7 +159,7 @@ internal fun BookPicker(
                     }
                 }
             }
-            problem?.let { item(key = "problem", contentType = "text") { Text(it, color = MaterialTheme.colorScheme.error) } }
+            problem?.let { item(key = "problem", contentType = "text") { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) } }
             if (others != null) {
                 item(key = "others", contentType = "heading") {
                     Text("Other books", Modifier.padding(top = 12.dp, bottom = 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleSmall)

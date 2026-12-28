@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,11 +19,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -35,7 +33,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,6 +48,15 @@ import com.mcosta.mybooks.social.membersText
 import com.mcosta.mybooks.social.model.ClubInvitation
 import com.mcosta.mybooks.social.model.ClubSummary
 import com.mcosta.mybooks.social.model.CoverBook
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.theme.headFamily
+import com.mcosta.mybooks.ui.look.PageBlock
+import com.mcosta.mybooks.ui.look.underBar
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.data.Look
+import androidx.compose.material3.LocalContentColor
 
 /** The Book clubs page, from Community: my clubs, invitations, and a way to start one. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,7 +72,7 @@ fun ClubsScreen(viewModel: ClubsViewModel, onBack: () -> Unit, onOpen: (Long) ->
             TopAppBar(
                 title = {},
                 navigationIcon = {
-                    TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface)) {
+                    TextButton(onClick = onBack, colors = ButtonDefaults.textButtonColors(contentColor = if (LocalLookStyle.current == null) MaterialTheme.colorScheme.onSurface else LocalContentColor.current)) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, null)
                         Text("Community", Modifier.padding(start = 8.dp), style = ClubType.strong)
                     }
@@ -89,9 +95,11 @@ fun ClubsScreen(viewModel: ClubsViewModel, onBack: () -> Unit, onOpen: (Long) ->
 private fun MyClubsList(state: ClubsState, viewModel: ClubsViewModel, onOpen: (Long) -> Unit) {
     val mine = state.mine
     val none = mine != null && mine.clubs.isEmpty()
-    Row(Modifier.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        ClubHeading("Book clubs", Modifier.weight(1f), ClubType.clubName)
-        if (mine != null && !none) ClubButton("Start a club", viewModel::openStart, small = true)
+    PageBlock(Modifier.padding(top = underBar), bleed = 16.dp) {
+        Row(Modifier.padding(bottom = if (LocalLookStyle.current?.look == Look.PAPERBACK) 14.dp else 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ClubHeading("Book clubs", Modifier.weight(1f), ClubType.clubName)
+            if (mine != null && !none) ClubButton("Start a club", viewModel::openStart, small = true)
+        }
     }
     state.error?.let { LoadProblem(it, viewModel::load) }
     if (mine == null) return
@@ -105,7 +113,7 @@ private fun MyClubsList(state: ClubsState, viewModel: ClubsViewModel, onOpen: (L
 
 @Composable
 internal fun LoadProblem(message: String, onRetry: () -> Unit) {
-    Text(message, color = MaterialTheme.colorScheme.error)
+    Text(message, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
     OutlinedButton(onClick = onRetry) { Text("Retry") }
 }
 
@@ -117,7 +125,7 @@ private fun InvitationCard(invitation: ClubInvitation, busy: Boolean, problem: S
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(invitationText(invitation), style = ClubType.strong)
                 Soft(invitationNote(invitation))
-                problem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                problem?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
                 ButtonPair(Modifier.padding(top = 9.dp)) {
                     ClubButton("Join", { onAnswer(true) }, half().named("Join ${invitation.name}"), !busy, primary = true)
                     ClubButton("No thanks", { onAnswer(false) }, half().named("No thanks to ${invitation.name}"), !busy)
@@ -154,7 +162,7 @@ private fun Fan(books: List<CoverBook>) {
     val fanned = books.take(MAX_FANNED)
     if (fanned.isEmpty()) {
         Box(Modifier.size(fannedCover, fannedCover * 1.5f).dashed(MaterialTheme.colorScheme.outline, 4.dp).clearAndSetSemantics {}, Alignment.Center) {
-            Text("?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FontFamily.Serif, fontWeight = FontWeight.Medium, fontSize = 26.sp)
+            Text("?", color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = headFamily, fontWeight = FontWeight.Medium, fontSize = 26.sp)
         }
     } else {
         Box(Modifier.size(fannedCover + 12.dp * fanned.lastIndex, fannedCover * 1.5f)) {

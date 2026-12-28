@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.brainshelf.today
 
+import com.mcosta.mybooks.ui.brainshelf.arcade.panel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -77,7 +78,7 @@ fun PracticeScreen(
 private fun PracticeDay(date: String, onOpenPuzzle: (date: String, kind: Kind) -> Unit) {
     val p = LocalBrainshelfPalette.current
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(10.dp),
+        Modifier.fillMaxWidth().panel(p, RoundedCornerShape(16.dp)).padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text("${Days.weekdayLabel(date)}, $date", color = p.ink, style = MaterialTheme.typography.titleMedium)

@@ -50,7 +50,7 @@ class MeButtonShotTest {
     @OptIn(ExperimentalMaterial3Api::class)
     @Test
     fun everyLook() {
-        var current by mutableStateOf(Look.PAPER)
+        var current by mutableStateOf(Look.LIBRAVIO)
         compose.setContent {
             com.mcosta.mybooks.ui.theme.MyBooksTheme(current) {
                 Surface(color = MaterialTheme.colorScheme.background) {

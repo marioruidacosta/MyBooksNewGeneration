@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -31,6 +30,10 @@ import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FriendReading
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.sectionCard
+import com.mcosta.mybooks.ui.look.sectionsAreCards
 
 /** "Ana · 53%": the first name (the row is narrow), and the progress when known. */
 fun readingLabel(reading: FriendReading): String =
@@ -39,17 +42,20 @@ fun readingLabel(reading: FriendReading): String =
 /** The title of a part of Community. */
 @Composable
 internal fun CommunityHeading(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    SectionName(text, MaterialTheme.typography.titleMedium, modifier)
 
 /** "Friends are reading": a row of friends' current books, each with the friend's face and how far they are. */
 @Composable
 fun FriendsReadingRow(reading: List<FriendReading>, onBook: (FeedBook) -> Unit, onSeeAll: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 8.dp)) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            CommunityHeading("Friends are reading", Modifier.weight(1f))
+        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp), verticalAlignment = if (sectionsAreCards) Alignment.Bottom else Alignment.CenterVertically) {
+            CommunityHeading("Friends are reading")
+            Spacer(Modifier.weight(1f))
             TextButton(onClick = onSeeAll) { Text("See all") }
         }
-        LazyRow(contentPadding = PaddingValues(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyRow(
+            if (sectionsAreCards) Modifier.padding(horizontal = 16.dp).fillMaxWidth().sectionCard().padding(vertical = 14.dp) else Modifier,
+            contentPadding = PaddingValues(horizontal = if (sectionsAreCards) 14.dp else 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(reading, key = { "${it.person.id}:${it.book.shareId}" }) { r ->
                 Column(Modifier.width(72.dp).clickable { onBook(r.book) }) {
                     Box {

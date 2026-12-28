@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.ui.look.PageDot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -18,9 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -36,14 +35,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.DropdownMenu
 import com.mcosta.mybooks.ui.sharedCover
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import androidx.compose.material3.ColorScheme
 
 /**
  * A large cover over a softly blurred copy of it, fading into the page (Android blurs from version 12; earlier
@@ -73,6 +74,8 @@ fun BookHeader(
     factsUrl: String? = null,
     /** Called when the details panel is first shown (the work's facts are fetched then). */
     onDetailsShown: () -> Unit = {},
+    /** The page's, where its top bar shows this header's cloth behind its corners. */
+    cloth: HeaderCloth? = null,
 ) {
     val pages = rememberPagerState { 3 }
     // The work's facts and the author's biography are fetched only when their panel is first shown.
@@ -81,6 +84,16 @@ fun BookHeader(
             1 -> onDetailsShown()
             2 -> onAuthorShown()
         }
+    }
+    val style = LocalLookStyle.current
+    if (style != null) {
+        val page = MaterialTheme.colorScheme
+        LookHeader(
+            style, coverUrl, title, authors, pages, COVER_HEIGHT, shareKey, cloth,
+            addPhoto = if (coverUrl.isNullOrBlank() && onAddPhoto != null) ({ AddCoverPhoto(onAddPhoto, onChoosePhoto, page) }) else null,
+            dots = { PageDots(current = pages.currentPage, count = pages.pageCount) },
+        ) { if (it == 1) DetailsPanel(details + facts, factsUrl) else AuthorPanelView(author, onOpenBook) }
+        return
     }
     Box(Modifier.fillMaxWidth()) {
         BookCover(coverUrl, Modifier.matchParentSize().blur(28.dp).alpha(0.5f), title = title, authors = authors)
@@ -118,7 +131,7 @@ private val COVER_HEIGHT = 225.dp
 
 /** "Add a cover photo": the camera straight away, or a menu with the camera and the device's photos. */
 @Composable
-private fun AddCoverPhoto(onTakePhoto: () -> Unit, onChoosePhoto: (() -> Unit)?) {
+private fun AddCoverPhoto(onTakePhoto: () -> Unit, onChoosePhoto: (() -> Unit)?, menuColors: ColorScheme = MaterialTheme.colorScheme) {
     if (onChoosePhoto == null) {
         TextButton(onClick = onTakePhoto) { Text("Add a cover photo") }
         return
@@ -126,9 +139,12 @@ private fun AddCoverPhoto(onTakePhoto: () -> Unit, onChoosePhoto: (() -> Unit)?)
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { open = true }) { Text("Add a cover photo") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Take photo") }, onClick = { open = false; onTakePhoto() })
-            DropdownMenuItem(text = { Text("Choose from photos") }, onClick = { open = false; onChoosePhoto() })
+        // The menu is on the page's paper, not on the header's cloth.
+        MaterialTheme(menuColors) {
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                DropdownMenuItem(text = { Text("Take photo") }, onClick = { open = false; onTakePhoto() })
+                DropdownMenuItem(text = { Text("Choose from photos") }, onClick = { open = false; onChoosePhoto() })
+            }
         }
     }
 }
@@ -167,9 +183,6 @@ private fun DetailsPanel(details: List<Pair<String, String>>, sourceUrl: String?
 @Composable
 private fun PageDots(current: Int, count: Int) {
     Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        repeat(count) { i ->
-            val color = if (i == current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-            Box(Modifier.size(7.dp).clip(CircleShape).background(color))
-        }
+        repeat(count) { i -> PageDot(i == current, 7.dp) }
     }
 }

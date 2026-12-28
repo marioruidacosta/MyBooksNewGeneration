@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.home
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -14,7 +15,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.ui.detail.DayPicker
+import androidx.compose.material3.OutlinedTextField
 import com.mcosta.mybooks.ui.social.clubs.ButtonPair
 import com.mcosta.mybooks.ui.social.clubs.ClubBottomSheet
 import com.mcosta.mybooks.ui.social.clubs.ClubButton
@@ -134,7 +135,7 @@ internal fun PageNowSheet(book: Book, error: String?, onType: () -> Unit, onSave
 
 @Composable
 private fun WhatIsWrong(text: String?) {
-    if (text != null) Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error, style = ClubType.small)
+    if (text != null) Text(text, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = ClubType.small)
 }
 
 private enum class When(val label: String) { TODAY("Today"), ANOTHER("Another day"), UNKNOWN("Don't know") }

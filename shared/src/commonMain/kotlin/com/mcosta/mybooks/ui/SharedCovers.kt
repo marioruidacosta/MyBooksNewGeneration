@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.semantics
 import androidx.navigation.NamedNavArgument
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
@@ -38,14 +39,15 @@ fun SharedCovers(content: @Composable () -> Unit) {
     }
 }
 
-/** A screen of the app's NavHost whose covers can move to and from the next screen. */
+/** A screen of the app's NavHost, in its own page's colour, whose covers can move to and from the next screen. */
 fun NavGraphBuilder.screen(
     route: String,
     arguments: List<NamedNavArgument> = emptyList(),
     content: @Composable (NavBackStackEntry) -> Unit,
 ) {
     composable(route, arguments) { entry ->
-        CompositionLocalProvider(LocalNavAnimatedScope provides this) { content(entry) }
+        val style = LocalLookStyle.current?.on(pageColour(route))
+        CompositionLocalProvider(LocalNavAnimatedScope provides this, LocalLookStyle provides style) { content(entry) }
     }
 }
 

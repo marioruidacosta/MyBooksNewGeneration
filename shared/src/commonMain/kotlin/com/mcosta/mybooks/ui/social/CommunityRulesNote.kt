@@ -1,10 +1,10 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -21,6 +21,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import com.mcosta.mybooks.ui.look.Button
 import com.mcosta.mybooks.ui.releases.tryOpen
 
 /** The community's rules on the website (docs/community-rules.html). */
@@ -50,7 +51,7 @@ fun CommunityRulesNote(modifier: Modifier = Modifier) {
             Text(
                 "Couldn't open a browser. The rules are at $COMMUNITY_RULES_URL",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.error, textDecoration = errorLine,
             )
         }
     }

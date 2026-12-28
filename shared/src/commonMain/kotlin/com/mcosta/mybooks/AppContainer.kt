@@ -160,8 +160,10 @@ class AppContainer(
     val suggestionAlerts: com.mcosta.mybooks.social.SuggestionAlerts? =
         social?.let { com.mcosta.mybooks.social.SuggestionAlerts(it, preferences) }
 
-    /** The chosen look (one of the website's, or the wallpaper's colours), kept on this device. */
-    val appearance = Appearance(preferences)
+    /** The chosen look (one of the website's, or the wallpaper's colours), kept on this device. Read here, before [start] marks the app as used. */
+    val appearance = Appearance(preferences) {
+        LibraryUpgrade.wasUsed(preferences) || databaseFile?.let { fileSystem.exists(it(LibraryId.Local)) } == true
+    }
 
     /** Turns today's single library into its account's, once ([start]); null without a database path or settings. */
     private val upgrade: LibraryUpgrade? = if (databaseFile != null && openDatabaseFile != null && preferences != null) {

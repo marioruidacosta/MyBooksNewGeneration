@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -48,6 +48,11 @@ import com.mcosta.mybooks.physical.SunburstBy
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.theme.LocalLook
 import com.mcosta.mybooks.ui.theme.isDark
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.ui.look.fieldShape
+import androidx.compose.ui.text.font.FontFamily
+import com.mcosta.mybooks.ui.theme.headFamily
+import com.mcosta.mybooks.ui.theme.LocalLookFonts
 
 /** How the physical library is shown. */
 enum class LibraryView(val label: String) { CASES("Bookcases"), NETWORK("Network"), SUNBURST("Sunburst") }
@@ -101,6 +106,10 @@ internal val SpineText = Color(0xFFF7F1E6)
 
 internal class MapColours(
     val paper: Color, val ring: Color, val ink: Color, val soft: Color, val first: Color, val onFirst: Color, val author: Color, val tag: Color,
+    /** The headings' typeface and the text's, for the names drawn on it (null: the phone's). */
+    val heads: FontFamily, val words: FontFamily?,
+    /** Ink's black line, where its two colours can't tell things apart; null in the other looks. */
+    val edge: Color?,
 )
 
 /** The look's colours; the author's and the tag's tell apart also for colour-blind eyes, on every look's paper. */
@@ -108,11 +117,16 @@ internal class MapColours(
 internal fun mapColours(): MapColours {
     val c = MaterialTheme.colorScheme
     val dark = LocalLook.current.isDark(isSystemInDarkTheme())
-    return remember(c, dark) {
+    val style = LocalLookStyle.current
+    val heads = headFamily
+    val words = LocalLookFonts.current?.body
+    return remember(c, dark, style, heads, words) {
         MapColours(
             c.background, c.surfaceContainerHighest, c.onBackground, c.onSurfaceVariant, c.primaryContainer, c.onPrimaryContainer,
-            author = if (dark) Color(0xFFC98A2B) else Color(0xFFB3462E),
-            tag = if (dark) Color(0xFF5B92D6) else Color(0xFF2F6DA8),
+            author = style?.mapAuthor ?: if (dark) Color(0xFFC98A2B) else Color(0xFFB3462E),
+            tag = style?.mapTag ?: if (dark) Color(0xFF5B92D6) else Color(0xFF2F6DA8),
+            heads, words,
+            edge = style?.mapEdge?.takeIf { it.isSpecified },
         )
     }
 }
@@ -127,7 +141,7 @@ private fun mapHeight(): Dp {
 /** The frame of a drawing; [says] is what a screen reader hears, before the list that tells the rest. */
 @Composable
 internal fun Modifier.mapFrame(says: String): Modifier {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = fieldShape(10.dp)
     return fillMaxWidth().height(mapHeight()).clip(shape)
         .background(MaterialTheme.colorScheme.background)
         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)

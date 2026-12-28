@@ -1,24 +1,30 @@
 package com.mcosta.mybooks.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.domain.searchKey
+import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.ui.theme.headFamily
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 
 /** Muted cloth-binding tones; light text reads on all of them. */
 internal val COVER_COLORS = listOf(
@@ -39,21 +45,68 @@ fun coverColorIndex(title: String): Int {
     return hash % COVER_COLORS.size
 }
 
-/** A cover drawn for a book without one: its colour, a darker spine, the title in serif and the author below. */
+/** How a look binds a cover drawn for a book without one. The measures are parts of the cover's width. */
+private class Binding(
+    val start: Float, val end: Float, val top: Float, val bottom: Float, val ink: Color, val authorInk: Color,
+    val size: Float = 0.13f, val line: Float = 0.155f, val weight: FontWeight = FontWeight.SemiBold,
+)
+
+private val PLAIN = Color(0xFFF7F1E6).let { Binding(0.14f, 0.08f, 0.1f, 0.08f, it, it.copy(alpha = 0.85f)) }
+
+private fun binding(look: Look?): Binding = when (look) {
+    Look.READING_ROOM -> Color(0xFFF3DBA6).let { Binding(0.18f, 0.13f, 0.14f, 0.12f, it, it) }
+    Look.AZULEJO -> Binding(0.16f, 0.13f, 0.15f, 0.13f, PLAIN.ink, PLAIN.authorInk)
+    Look.CARD_CATALOGUE -> Binding(0.18f, 0.07f, 0.12f, 0.08f, Color(0xFF24304A), PLAIN.authorInk, size = 0.105f, line = 0.125f)
+    Look.PAPERBACK -> Binding(0.08f, 0.08f, 0.07f, 0.07f, PLAIN.ink, Color(0xFF141418), size = 0.14f, line = 0.14f, weight = FontWeight.ExtraBold)
+    Look.INK -> Binding(0.1f, 0.08f, 0.1f, 0.08f, Color.White, Color.White, weight = FontWeight.ExtraBold)
+    else -> PLAIN
+}
+
+/** What is bound over the [cloth]: a darker spine, and what the look adds or leaves out. */
+private fun DrawScope.boundIn(look: Look?, cloth: Color) {
+    drawRect(if (look == Look.INK) Color.Black else cloth)
+    val w = size.width
+    val h = size.height
+    when (look) {
+        // Printed flat, two covers that touch would be one: a hair of paper round Ink's, of ink round Paperback's.
+        Look.INK -> drawRect(Color.White, style = Stroke(1.5.dp.toPx()))
+        Look.PAPERBACK -> {
+            drawRect(Color(0xFFF4F1E8), Offset(0f, h * 0.58f), Size(w, h * 0.42f))
+            drawRect(Color(0xFF141418).copy(alpha = 0.35f), style = Stroke(1.dp.toPx()))
+        }
+        Look.CARD_CATALOGUE -> drawRect(Color(0xFF3B2C20), size = Size(w * 0.11f, h))
+        Look.AZULEJO -> {
+            drawRect(Color.White, Offset(w * 0.035f, w * 0.035f), Size(w * 0.93f, h - w * 0.07f), style = Stroke(w * 0.07f))
+            drawRect(Color(0xFF1B49A8), style = Stroke(2.dp.toPx()))
+        }
+        else -> {
+            drawRect(Color.Black.copy(alpha = 0.22f), size = Size(w * 0.07f, h))
+            if (look == Look.READING_ROOM) {
+                val gilt = Color(0xFFE7BE6E).copy(alpha = 0.75f)
+                drawRect(gilt, Offset(w * 0.11f, h * 0.04f), Size(w * 0.84f, h * 0.92f), style = Stroke(1.dp.toPx()))
+            }
+        }
+    }
+}
+
+/** A cover drawn for a book without one: its colour, a darker spine, the title in serif and the author below, bound as the look does. */
 @Composable
 fun GeneratedCover(title: String, authors: String, modifier: Modifier = Modifier) {
     val color = COVER_COLORS[coverColorIndex(title)]
-    BoxWithConstraints(modifier.background(color)) {
+    val look = LocalLookStyle.current?.look
+    val binding = binding(look)
+    BoxWithConstraints(modifier.drawBehind { boundIn(look, color) }) {
         val w = maxWidth
-        Box(Modifier.width(w * 0.07f).fillMaxHeight().background(Color.Black.copy(alpha = 0.22f)))
-        Column(Modifier.fillMaxSize().padding(start = w * 0.14f, end = w * 0.08f, top = w * 0.1f, bottom = w * 0.08f)) {
+        Column(Modifier.fillMaxSize().padding(start = w * binding.start, end = w * binding.end, top = w * binding.top, bottom = w * binding.bottom)) {
             Text(
                 title,
-                color = Color(0xFFF7F1E6),
-                fontFamily = FontFamily.Serif,
-                fontWeight = FontWeight.SemiBold,
-                fontSize = (w.value * 0.13f).sp,
-                lineHeight = (w.value * 0.155f).sp,
+                // Card Catalogue's is a label pasted on the cloth.
+                if (look == Look.CARD_CATALOGUE) Modifier.fillMaxWidth().background(Color(0xFFFDF5DE)).padding(w * 0.04f) else Modifier,
+                color = binding.ink,
+                fontFamily = headFamily,
+                fontWeight = binding.weight,
+                fontSize = (w.value * binding.size).sp,
+                lineHeight = (w.value * binding.line).sp,
                 maxLines = 4,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -62,7 +115,8 @@ fun GeneratedCover(title: String, authors: String, modifier: Modifier = Modifier
             if (author.isNotEmpty()) {
                 Text(
                     author,
-                    color = Color(0xFFF7F1E6).copy(alpha = 0.85f),
+                    color = binding.authorInk,
+                    fontWeight = if (look == Look.PAPERBACK) FontWeight.SemiBold else null,
                     fontSize = (w.value * 0.085f).sp,
                     lineHeight = (w.value * 0.1f).sp,
                     maxLines = 2,

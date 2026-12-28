@@ -2,6 +2,6 @@
 <resources>
     <!-- The launch screen's background: Classic's page in dark mode (Looks.kt). -->
     <color name="launch_background">#FF1D1915</color>
-    <!-- Paper's paper in dark mode. -->
-    <color name="launch_paper">#FF1A1A1A</color>
+    <!-- Libravio's paper in dark mode. -->
+    <color name="launch_libravio">#FF101A1C</color>
 </resources>

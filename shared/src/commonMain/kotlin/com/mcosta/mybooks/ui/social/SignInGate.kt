@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,8 +28,10 @@ import com.mcosta.mybooks.library.LibraryId
 import com.mcosta.mybooks.library.OnSignOut
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.SessionState
+import com.mcosta.mybooks.ui.look.OutlinedButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.theme.WithoutBars
 
 /**
  * Nothing of the app without a signed-in account: the sign-in screen alone while signed out, the app's paper while the
@@ -101,7 +102,7 @@ private fun GateSignIn(social: SocialServices, container: AppContainer, notice: 
             )
         }
         // No way back into the app: Back leaves it.
-        SignInScreen(signIn, onBack = null, onDone = {}, notice = notice)
+        WithoutBars { SignInScreen(signIn, onBack = null, onDone = {}, notice = notice) }
     }
 }
 

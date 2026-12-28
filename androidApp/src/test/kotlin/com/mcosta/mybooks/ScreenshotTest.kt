@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
@@ -123,6 +124,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -211,7 +213,7 @@ class ScreenshotTest {
         context.deleteDatabase(dbName)
     }
 
-    private fun shoot(name: String, dark: Boolean, ready: () -> Boolean, act: () -> Unit = {}, look: Look = Look.PAPER, then: () -> Unit = {}, content: @Composable () -> Unit) {
+    private fun shoot(name: String, dark: Boolean, ready: () -> Boolean, act: () -> Unit = {}, look: Look = Look.LIBRAVIO, then: () -> Unit = {}, content: @Composable () -> Unit) {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         compose.setContent {
             CompositionLocalProvider(
@@ -229,12 +231,12 @@ class ScreenshotTest {
         save("$name-${if (dark) "dark" else "light"}")
     }
 
-    /** Home; in another [look] than Paper, named after it (home-look-night-light.png). */
-    private fun home(dark: Boolean, look: Look = Look.PAPER) {
+    /** Home; in another [look] than Libravio, named after it (home-look-night-light.png). */
+    private fun home(dark: Boolean, look: Look = Look.LIBRAVIO) {
         sampleLibrary()
         val pinned = PinnedTags(null).apply { setPinned("favourites", true) }
         val vm = HomeViewModel(repo, challenges, pinnedTags = pinned, today = { today })
-        val name = if (look == Look.PAPER) "home" else "home-look-" + look.name.lowercase()
+        val name = if (look == Look.LIBRAVIO) "home" else "home-look-" + look.name.lowercase()
         shoot(name, dark, ready = { vm.state.value.loaded }, look = look) {
             HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
         }
@@ -275,6 +277,16 @@ class ScreenshotTest {
         assertEquals(1, compose.onAllNodesWithText("Read now").fetchSemanticsNodes().size)
         assertEquals(1, compose.onAllNodesWithText("Ebook").fetchSemanticsNodes().size)
         assertEquals(1, compose.onAllNodesWithText("Replace").fetchSemanticsNodes().size)
+    }
+
+    /** A book being read, in [look]: its header, and the day it was started. */
+    private fun bookReading(dark: Boolean, look: Look) {
+        val id = runBlocking {
+            (repo.save(Book(title = "A Cidade e as Serras", authors = "Eça de Queirós", status = ReadingStatus.READING, pageCount = 240)) as SaveResult.Saved).id
+                .also { repo.setProgressPages(it, 96) }
+        }
+        val vm = BookDetailViewModel(repo, id, CoroutineScope(SupervisorJob() + Dispatchers.Default))
+        shoot("book-reading-" + look.name.lowercase(), dark, ready = { vm.book.value?.dateStarted != null }, look = look) { BookDetailScreen(vm, onBack = {}, onEdit = {}) }
     }
 
     /** A book given up: Did not finish chosen, and where it stopped. */
@@ -394,12 +406,31 @@ class ScreenshotTest {
     }
 
     /** The year in review card. */
-    private fun yearReview(dark: Boolean) {
+    private fun yearReview(dark: Boolean, look: Look = Look.LIBRAVIO) {
         sampleLibrary()
         val vm = YearReviewViewModel(repo, challenges, 2026)
-        shoot("year-review", dark, ready = { vm.review.value != null }) {
+        // Loaded before the page is drawn: in a test it can arrive on another thread in the middle of that, and the bar then misses it.
+        val loading = CoroutineScope(Dispatchers.Default).launch { vm.review.first { it != null } }
+        while (!loading.isCompleted) shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(10))
+        shoot(named("year-review", look), dark, ready = { compose.onAllNodesWithContentDescription("Share as a picture").fetchSemanticsNodes().isNotEmpty() }, look = look) {
             YearReviewScreen(vm, onOpenBook = {})
         }
+    }
+
+    /** A picture's name: the screen's own in Libravio, with the look behind it in the others. */
+    private fun named(screen: String, look: Look) = if (look == Look.LIBRAVIO) screen else "$screen-look-" + look.name.lowercase()
+
+    /** Settings, with the list of looks and the one in use marked. */
+    private fun settings(dark: Boolean, look: Look) {
+        val prefs = object : com.mcosta.mybooks.data.Preferences {
+            val values = mutableMapOf("appearance.look" to look.name)
+            override fun get(key: String) = values[key]
+            override fun set(key: String, value: String) { values[key] = value }
+        }
+        val vm = com.mcosta.mybooks.ui.settings.SettingsViewModel(
+            repo, services.documents, appearance = com.mcosta.mybooks.data.Appearance(prefs, usedBefore = { true }),
+        )
+        shoot(named("settings", look), dark, ready = { true }, look = look) { com.mcosta.mybooks.ui.settings.SettingsScreen(vm) }
     }
 
     /** Scan several, after a few barcodes: added, already in the library, unknown. */
@@ -424,7 +455,7 @@ class ScreenshotTest {
     }
 
     /** The details of a new book a scan found, opened from its row, with the choices under them. */
-    private fun scanDetails(dark: Boolean, look: Look = Look.PAPER) {
+    private fun scanDetails(dark: Boolean, look: Look = Look.LIBRAVIO) {
         sampleLibrary()
         val finder = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.Found(
@@ -492,7 +523,7 @@ class ScreenshotTest {
     }
 
     /** A completed challenge, for a year or with [dates]: the owl beside "Challenge complete!", still or in its hop. */
-    private fun challengeDone(dark: Boolean, look: Look = Look.PAPER, dates: Boolean = false, hopping: Boolean = false) {
+    private fun challengeDone(dark: Boolean, look: Look = Look.LIBRAVIO, dates: Boolean = false, hopping: Boolean = false) {
         sampleLibrary()
         val values = mutableMapOf<String, String>()
         val prefs = object : com.mcosta.mybooks.data.Preferences {
@@ -506,7 +537,7 @@ class ScreenshotTest {
         }
         val focus = if (dates) com.mcosta.mybooks.ui.activity.ActivityFocus.Dated("a") else null
         val vm = ReadingActivityViewModel(repo, challenges, today = { today }, dated = dated, focus = focus)
-        val name = "challenge-done" + (if (dates) "-dates" else "") + (if (hopping) "-hopping" else "") + if (look == Look.PAPER) "" else "-look-" + look.name.lowercase().replace('_', '-')
+        val name = "challenge-done" + (if (dates) "-dates" else "") + (if (hopping) "-hopping" else "") + if (look == Look.LIBRAVIO) "" else "-look-" + look.name.lowercase().replace('_', '-')
         shoot(name, dark, ready = { compose.onAllNodesWithTag(OWL_DONE_TAG).fetchSemanticsNodes().isNotEmpty() }, look = look, then = {
             compose.mainClock.autoAdvance = false
             // The hop starts 400 ms after the owl appears; at 720 it is in the air.
@@ -519,7 +550,7 @@ class ScreenshotTest {
     /** The empty shelf's owl turning its page. */
     private fun pageTurning() {
         compose.mainClock.autoAdvance = false
-        compose.setContent { ClipsAtOnce { MyBooksTheme(Look.PAPER) { Box(Modifier.background(MaterialTheme.colorScheme.background).padding(24.dp)) { OwlMascot() } } } }
+        compose.setContent { ClipsAtOnce { MyBooksTheme(Look.LIBRAVIO) { Box(Modifier.background(MaterialTheme.colorScheme.background).padding(24.dp)) { OwlMascot() } } } }
         compose.mainClock.advanceTimeBy(200)
         save("owl-page-turning")
     }
@@ -527,7 +558,7 @@ class ScreenshotTest {
     /** The opening on Christmas Day, a second in: the owl looks aside. */
     private fun openingTurn() {
         compose.mainClock.autoAdvance = false
-        compose.setContent { ClipsAtOnce { MyBooksTheme(Look.PAPER) { LaunchIntro(reduceMotion = false, occasion = Occasion.CHRISTMAS) {} } } }
+        compose.setContent { ClipsAtOnce { MyBooksTheme(Look.LIBRAVIO) { LaunchIntro(reduceMotion = false, occasion = Occasion.CHRISTMAS) {} } } }
         compose.mainClock.advanceTimeBy(1_000)
         save("opening-turn")
     }
@@ -551,7 +582,7 @@ class ScreenshotTest {
             challenges.setGoal(2025, 20)
         }
         val vm = ReadingActivityViewModel(repo, challenges, today = { today }, dated = dated)
-        val name = "challenges-archive" + if (look == Look.PAPER) "" else "-look-" + look.name.lowercase().replace('_', '-')
+        val name = "challenges-archive" + if (look == Look.LIBRAVIO) "" else "-look-" + look.name.lowercase().replace('_', '-')
         shoot(name, dark, ready = { vm.state.value.loaded }, look = look, act = {
             compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
             val list = compose.onAllNodes(hasScrollAction()).onFirst()
@@ -636,7 +667,7 @@ class ScreenshotTest {
     }
 
     /** Community: friends reading, a progress card with pages, a review of a book already read, a group of five. */
-    private fun community(dark: Boolean, look: Look = Look.PAPER) {
+    private fun community(dark: Boolean, look: Look = Look.LIBRAVIO) {
         val ana = Person("a", "ana", "Ana Silva", null)
         val rui = Person("r", "rui", "Rui Costa", null)
         val marta = Person("m", "marta", "Marta Lopes", null)
@@ -662,7 +693,7 @@ class ScreenshotTest {
             ),
             shelves = mapOf("s2" to ReadingStatus.READ),
         )
-        shoot(if (look == Look.PAPER) "community" else "community-${look.name.lowercase()}", dark, ready = { true }, look = look) { androidx.compose.material3.Surface { CommunityFeed(state, FeedCallbacks()) } }
+        shoot(if (look == Look.LIBRAVIO) "community" else "community-${look.name.lowercase()}", dark, ready = { true }, look = look) { androidx.compose.material3.Surface { CommunityFeed(state, FeedCallbacks()) } }
         for (text in listOf("Friends are reading", "✓ In your library · Read", "added 5 books to To read")) {
             compose.onNodeWithText(text, substring = true).assertExists()
         }
@@ -732,7 +763,7 @@ class ScreenshotTest {
     }
 
     /** Quotes: every quote, newest first, on its book's cloth (for the store listing). */
-    private fun quotes(dark: Boolean) {
+    private fun quotes(dark: Boolean, look: Look = Look.LIBRAVIO) {
         sampleLibrary()
         val quotes = QuoteRepository(db.quoteDao(), clock = { 0L })
         runBlocking {
@@ -748,7 +779,7 @@ class ScreenshotTest {
             }
         }
         val vm = com.mcosta.mybooks.ui.quotes.QuotesViewModel(quotes, repo)
-        shoot("quotes", dark, ready = { vm.state.value != null }) {
+        shoot(named("quotes", look), dark, ready = { vm.state.value != null }, look = look) {
             com.mcosta.mybooks.ui.quotes.QuotesScreen(vm, onOpenBook = {})
         }
         compose.onNodeWithText("Quotes · 4").assertExists()
@@ -937,60 +968,73 @@ class ScreenshotTest {
         File(out, "owls-${look.name.lowercase()}-${if (dark) "dark" else "light"}.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    @Config(qualifiers = TALL) @Test fun owlsPaper() = owls(dark = false, look = Look.PAPER)
-    @Config(qualifiers = TALL) @Test fun owlsPaperDark() = owls(dark = true, look = Look.PAPER)
-    @Config(qualifiers = TALL) @Test fun owlsNight() = owls(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun owlsLibravio() = owls(dark = false, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun owlsLibravioDark() = owls(dark = true, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun owlsReadingRoom() = owls(dark = false, look = Look.READING_ROOM)
     @Config(qualifiers = TALL) @Test fun owlsClassic() = owls(dark = false, look = Look.CLASSIC)
     @Config(qualifiers = TALL) @Test fun owlsClassicDark() = owls(dark = false, look = Look.CLASSIC_DARK)
-    @Config(qualifiers = TALL) @Test fun owlsSepia() = owls(dark = false, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun owlsCardCatalogue() = owls(dark = false, look = Look.CARD_CATALOGUE)
     @Config(qualifiers = TALL) @Test fun owlsInk() = owls(dark = false, look = Look.INK)
-    @Config(qualifiers = TALL) @Test fun owlsOcean() = owls(dark = false, look = Look.OCEAN)
+    @Config(qualifiers = TALL) @Test fun owlsPaperback() = owls(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun owlsAzulejo() = owls(dark = false, look = Look.AZULEJO)
     @Config(qualifiers = TALL) @Test fun signInLight() = signIn(dark = false)
     @Config(qualifiers = TALL) @Test fun signInDark() = signIn(dark = true)
     @Config(qualifiers = TALL) @Test fun homeLight() = home(dark = false)
     @Config(qualifiers = TALL) @Test fun homeDark() = home(dark = true)
-    @Config(qualifiers = TALL) @Test fun homeNight() = home(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun homeReadingRoom() = home(dark = false, look = Look.READING_ROOM)
     @Config(qualifiers = TALL) @Test fun homeClassic() = home(dark = false, look = Look.CLASSIC)
     @Config(qualifiers = TALL) @Test fun homeClassicDark() = home(dark = false, look = Look.CLASSIC_DARK)
-    @Config(qualifiers = TALL) @Test fun homeSepia() = home(dark = true, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun homeCardCatalogue() = home(dark = true, look = Look.CARD_CATALOGUE)
     @Config(qualifiers = TALL) @Test fun homeInk() = home(dark = true, look = Look.INK)
-    @Config(qualifiers = TALL) @Test fun homeOcean() = home(dark = true, look = Look.OCEAN)
-    @Config(qualifiers = TALL) @Test fun stoppedPaper() = stopped(dark = false, look = Look.PAPER)
-    @Config(qualifiers = TALL) @Test fun stoppedPaperDark() = stopped(dark = true, look = Look.PAPER)
-    @Config(qualifiers = TALL) @Test fun stoppedNight() = stopped(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun homePaperback() = home(dark = true, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun homeAzulejo() = home(dark = true, look = Look.AZULEJO)
+    @Config(qualifiers = TALL) @Test fun readingLibravio() = bookReading(dark = false, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun readingLibravioDark() = bookReading(dark = true, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun readingReadingRoom() = bookReading(dark = false, look = Look.READING_ROOM)
+    @Config(qualifiers = TALL) @Test fun readingAzulejo() = bookReading(dark = false, look = Look.AZULEJO)
+    @Config(qualifiers = TALL) @Test fun readingCardCatalogue() = bookReading(dark = false, look = Look.CARD_CATALOGUE)
+    @Config(qualifiers = TALL) @Test fun readingPaperback() = bookReading(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun readingInk() = bookReading(dark = false, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun stoppedLibravio() = stopped(dark = false, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun stoppedLibravioDark() = stopped(dark = true, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun stoppedReadingRoom() = stopped(dark = false, look = Look.READING_ROOM)
     @Config(qualifiers = TALL) @Test fun stoppedClassic() = stopped(dark = false, look = Look.CLASSIC)
     @Config(qualifiers = TALL) @Test fun stoppedClassicDark() = stopped(dark = false, look = Look.CLASSIC_DARK)
-    @Config(qualifiers = TALL) @Test fun stoppedSepia() = stopped(dark = false, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun stoppedCardCatalogue() = stopped(dark = false, look = Look.CARD_CATALOGUE)
     @Config(qualifiers = TALL) @Test fun stoppedInk() = stopped(dark = false, look = Look.INK)
-    @Config(qualifiers = TALL) @Test fun stoppedOcean() = stopped(dark = false, look = Look.OCEAN)
-    @Test fun homeEmptyPaper() = homeEmpty(dark = false, look = Look.PAPER)
-    @Test fun homeEmptyPaperDark() = homeEmpty(dark = true, look = Look.PAPER)
-    @Test fun homeEmptyNight() = homeEmpty(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun stoppedPaperback() = stopped(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun stoppedAzulejo() = stopped(dark = false, look = Look.AZULEJO)
+    @Test fun homeEmptyLibravio() = homeEmpty(dark = false, look = Look.LIBRAVIO)
+    @Test fun homeEmptyLibravioDark() = homeEmpty(dark = true, look = Look.LIBRAVIO)
+    @Test fun homeEmptyReadingRoom() = homeEmpty(dark = false, look = Look.READING_ROOM)
     @Test fun homeEmptyClassic() = homeEmpty(dark = false, look = Look.CLASSIC)
     @Test fun homeEmptyClassicDark() = homeEmpty(dark = false, look = Look.CLASSIC_DARK)
-    @Test fun homeEmptySepia() = homeEmpty(dark = false, look = Look.SEPIA)
+    @Test fun homeEmptyCardCatalogue() = homeEmpty(dark = false, look = Look.CARD_CATALOGUE)
     @Test fun homeEmptyInk() = homeEmpty(dark = false, look = Look.INK)
-    @Test fun homeEmptyOcean() = homeEmpty(dark = false, look = Look.OCEAN)
+    @Test fun homeEmptyPaperback() = homeEmpty(dark = false, look = Look.PAPERBACK)
+    @Test fun homeEmptyAzulejo() = homeEmpty(dark = false, look = Look.AZULEJO)
     @Test fun challengeDonePaper() = challengeDone(dark = false)
     @Test fun challengeDonePaperDark() = challengeDone(dark = true)
-    @Test fun challengeDoneNight() = challengeDone(dark = false, look = Look.NIGHT)
+    @Test fun challengeDoneReadingRoom() = challengeDone(dark = false, look = Look.READING_ROOM)
     @Test fun challengeDoneClassic() = challengeDone(dark = false, look = Look.CLASSIC)
     @Test fun challengeDoneClassicDark() = challengeDone(dark = false, look = Look.CLASSIC_DARK)
-    @Test fun challengeDoneSepia() = challengeDone(dark = false, look = Look.SEPIA)
+    @Test fun challengeDoneCardCatalogue() = challengeDone(dark = false, look = Look.CARD_CATALOGUE)
     @Test fun challengeDoneInk() = challengeDone(dark = false, look = Look.INK)
-    @Test fun challengeDoneOcean() = challengeDone(dark = false, look = Look.OCEAN)
+    @Test fun challengeDonePaperback() = challengeDone(dark = false, look = Look.PAPERBACK)
+    @Test fun challengeDoneAzulejo() = challengeDone(dark = false, look = Look.AZULEJO)
     @Test fun challengeDoneDates() = challengeDone(dark = false, dates = true)
     @Test fun challengeDoneHopping() = challengeDone(dark = false, hopping = true)
     @Test fun owlPageTurning() = pageTurning()
     @Test fun owlOpeningTurn() = openingTurn()
-    @Config(qualifiers = TALL) @Test fun challengesArchivePaper() = challengesArchive(dark = false, look = Look.PAPER)
-    @Config(qualifiers = TALL) @Test fun challengesArchivePaperDark() = challengesArchive(dark = true, look = Look.PAPER)
-    @Config(qualifiers = TALL) @Test fun challengesArchiveNight() = challengesArchive(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveLibravio() = challengesArchive(dark = false, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveLibravioDark() = challengesArchive(dark = true, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveReadingRoom() = challengesArchive(dark = false, look = Look.READING_ROOM)
     @Config(qualifiers = TALL) @Test fun challengesArchiveClassic() = challengesArchive(dark = false, look = Look.CLASSIC)
     @Config(qualifiers = TALL) @Test fun challengesArchiveClassicDark() = challengesArchive(dark = false, look = Look.CLASSIC_DARK)
-    @Config(qualifiers = TALL) @Test fun challengesArchiveSepia() = challengesArchive(dark = true, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveCardCatalogue() = challengesArchive(dark = true, look = Look.CARD_CATALOGUE)
     @Config(qualifiers = TALL) @Test fun challengesArchiveInk() = challengesArchive(dark = true, look = Look.INK)
-    @Config(qualifiers = TALL) @Test fun challengesArchiveOcean() = challengesArchive(dark = true, look = Look.OCEAN)
+    @Config(qualifiers = TALL) @Test fun challengesArchivePaperback() = challengesArchive(dark = true, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun challengesArchiveAzulejo() = challengesArchive(dark = true, look = Look.AZULEJO)
     @Test fun shelfLight() = shelf(dark = false)
     @Test fun shelfDark() = shelf(dark = true)
     @Config(qualifiers = TALL) @Test fun bookPageLight() = bookPage(dark = false)
@@ -999,16 +1043,37 @@ class ScreenshotTest {
     @Test fun tagLight() = tag(dark = false)
     @Test fun scanDetailsPaper() = scanDetails(dark = false)
     @Test fun scanDetailsPaperDark() = scanDetails(dark = true)
-    @Test fun scanDetailsNight() = scanDetails(dark = false, look = Look.NIGHT)
+    @Test fun scanDetailsReadingRoom() = scanDetails(dark = false, look = Look.READING_ROOM)
     @Test fun scanDetailsClassic() = scanDetails(dark = false, look = Look.CLASSIC)
     @Test fun scanDetailsClassicDark() = scanDetails(dark = false, look = Look.CLASSIC_DARK)
-    @Test fun scanDetailsSepia() = scanDetails(dark = false, look = Look.SEPIA)
+    @Test fun scanDetailsCardCatalogue() = scanDetails(dark = false, look = Look.CARD_CATALOGUE)
     @Test fun scanDetailsInk() = scanDetails(dark = false, look = Look.INK)
-    @Test fun scanDetailsOcean() = scanDetails(dark = false, look = Look.OCEAN)
+    @Test fun scanDetailsPaperback() = scanDetails(dark = false, look = Look.PAPERBACK)
+    @Test fun scanDetailsAzulejo() = scanDetails(dark = false, look = Look.AZULEJO)
 
     @Test fun scanSeveralLight() = batchScan(dark = false)
     @Config(qualifiers = TALL) @Test fun yearReviewLight() = yearReview(dark = false)
     @Config(qualifiers = TALL) @Test fun yearReviewDark() = yearReview(dark = true)
+    @Config(qualifiers = TALL) @Test fun quotesReadingRoom() = quotes(dark = false, look = Look.READING_ROOM)
+    @Config(qualifiers = TALL) @Test fun quotesAzulejo() = quotes(dark = false, look = Look.AZULEJO)
+    @Config(qualifiers = TALL) @Test fun quotesCardCatalogue() = quotes(dark = false, look = Look.CARD_CATALOGUE)
+    @Config(qualifiers = TALL) @Test fun quotesPaperback() = quotes(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun quotesInk() = quotes(dark = false, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun quotesClassic() = quotes(dark = false, look = Look.CLASSIC)
+    @Config(qualifiers = TALL) @Test fun yearReviewReadingRoom() = yearReview(dark = false, look = Look.READING_ROOM)
+    @Config(qualifiers = TALL) @Test fun yearReviewAzulejo() = yearReview(dark = false, look = Look.AZULEJO)
+    @Config(qualifiers = TALL) @Test fun yearReviewCardCatalogue() = yearReview(dark = false, look = Look.CARD_CATALOGUE)
+    @Config(qualifiers = TALL) @Test fun yearReviewPaperback() = yearReview(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun yearReviewInk() = yearReview(dark = false, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun yearReviewClassic() = yearReview(dark = false, look = Look.CLASSIC)
+    @Config(qualifiers = TALL) @Test fun settingsLibravio() = settings(dark = false, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun settingsLibravioDark() = settings(dark = true, look = Look.LIBRAVIO)
+    @Config(qualifiers = TALL) @Test fun settingsReadingRoom() = settings(dark = false, look = Look.READING_ROOM)
+    @Config(qualifiers = TALL) @Test fun settingsAzulejo() = settings(dark = false, look = Look.AZULEJO)
+    @Config(qualifiers = TALL) @Test fun settingsCardCatalogue() = settings(dark = false, look = Look.CARD_CATALOGUE)
+    @Config(qualifiers = TALL) @Test fun settingsPaperback() = settings(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun settingsInk() = settings(dark = false, look = Look.INK)
+    @Config(qualifiers = TALL) @Test fun settingsClassic() = settings(dark = false, look = Look.CLASSIC)
     @Test fun scanSeveralDark() = batchScan(dark = true)
     @Test fun classicsLight() = classics(dark = false)
     @Test fun protectedLight() = protectedFile(dark = false)
@@ -1024,20 +1089,22 @@ class ScreenshotTest {
     @Config(qualifiers = TALL) @Test fun catalogBookDetailsLight() = catalogBookDetails(dark = false)
     @Config(qualifiers = TALL) @Test fun communityLight() = community(dark = false)
     @Config(qualifiers = TALL) @Test fun communityDark() = community(dark = true)
-    @Config(qualifiers = TALL) @Test fun communityNight() = community(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun communityReadingRoom() = community(dark = false, look = Look.READING_ROOM)
     @Config(qualifiers = TALL) @Test fun communityClassic() = community(dark = false, look = Look.CLASSIC)
     @Config(qualifiers = TALL) @Test fun communityClassicDark() = community(dark = false, look = Look.CLASSIC_DARK)
-    @Config(qualifiers = TALL) @Test fun communitySepia() = community(dark = false, look = Look.SEPIA)
+    @Config(qualifiers = TALL) @Test fun communityCardCatalogue() = community(dark = false, look = Look.CARD_CATALOGUE)
     @Config(qualifiers = TALL) @Test fun communityInk() = community(dark = false, look = Look.INK)
-    @Config(qualifiers = TALL) @Test fun communityOcean() = community(dark = false, look = Look.OCEAN)
-    @Test fun leaveQuestionPaper() = leaveQuestion(dark = false, look = Look.PAPER)
-    @Test fun leaveQuestionPaperDark() = leaveQuestion(dark = true, look = Look.PAPER)
-    @Test fun leaveQuestionNight() = leaveQuestion(dark = false, look = Look.NIGHT)
+    @Config(qualifiers = TALL) @Test fun communityPaperback() = community(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun communityAzulejo() = community(dark = false, look = Look.AZULEJO)
+    @Test fun leaveQuestionLibravio() = leaveQuestion(dark = false, look = Look.LIBRAVIO)
+    @Test fun leaveQuestionLibravioDark() = leaveQuestion(dark = true, look = Look.LIBRAVIO)
+    @Test fun leaveQuestionReadingRoom() = leaveQuestion(dark = false, look = Look.READING_ROOM)
     @Test fun leaveQuestionClassic() = leaveQuestion(dark = false, look = Look.CLASSIC)
     @Test fun leaveQuestionClassicDark() = leaveQuestion(dark = false, look = Look.CLASSIC_DARK)
-    @Test fun leaveQuestionSepia() = leaveQuestion(dark = false, look = Look.SEPIA)
+    @Test fun leaveQuestionCardCatalogue() = leaveQuestion(dark = false, look = Look.CARD_CATALOGUE)
     @Test fun leaveQuestionInk() = leaveQuestion(dark = false, look = Look.INK)
-    @Test fun leaveQuestionOcean() = leaveQuestion(dark = false, look = Look.OCEAN)
+    @Test fun leaveQuestionPaperback() = leaveQuestion(dark = false, look = Look.PAPERBACK)
+    @Test fun leaveQuestionAzulejo() = leaveQuestion(dark = false, look = Look.AZULEJO)
     @Config(qualifiers = "w320dp-h640dp-xxhdpi") @Test fun releasesMonthNarrow() = releasesMonth(dark = false, name = "releases-month-narrow")
     @Test fun friendsWithBookLight() = friendsWithBook(dark = false)
 }

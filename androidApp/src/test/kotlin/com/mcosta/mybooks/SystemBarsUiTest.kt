@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.core.view.WindowCompat
 import com.mcosta.mybooks.data.Look
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -30,16 +31,27 @@ class SystemBarsUiTest {
 
     @Test
     fun systemBarIconsFollowTheLookNotThePhone() {
-        var look by mutableStateOf(Look.NIGHT)
+        var look by mutableStateOf(Look.READING_ROOM)
+        var onBlock by mutableStateOf(false)
         lateinit var view: View
         compose.setContent {
             view = LocalView.current
-            MyBooksTheme(look) { Text("x") }
+            MyBooksTheme(look) { if (onBlock) TopAppBar(title = { Text("x") }) else TopAppBar(title = { Text("x") }, block = false) }
         }
         compose.waitForIdle()
         assertEquals(false to false, lightIcons(view))
-        look = Look.SEPIA
+        look = Look.INK
         compose.waitForIdle()
         assertEquals(true to true, lightIcons(view))
+        // Paperback: dark on its white top bar, light on its black tabs; light too on a page that opens with its block of colour.
+        look = Look.PAPERBACK
+        compose.waitForIdle()
+        assertEquals(true to false, lightIcons(view))
+        onBlock = true
+        compose.waitForIdle()
+        assertEquals(false to false, lightIcons(view))
+        onBlock = false
+        compose.waitForIdle()
+        assertEquals(true to false, lightIcons(view))
     }
 }

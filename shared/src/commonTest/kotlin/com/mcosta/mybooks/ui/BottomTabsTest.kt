@@ -51,11 +51,7 @@ class BottomTabsTest {
 
     @Test
     fun theOpenTabTakesTheWebappsColours() {
-        assertEquals(Color(0xFFF3DCA6), selectedTabColor(Look.NIGHT, lookColors(Look.NIGHT, false)))
-        val paper = lookColors(Look.PAPER, false)
-        assertEquals(paper.primary, selectedTabColor(Look.PAPER, paper))
-        val sepia = lookColors(Look.SEPIA, false)
-        assertEquals(sepia.primary, selectedTabColor(Look.SEPIA, sepia))
+        // The looks with a style of their own have their tabs' colours in it (LooksTest).
         // Classic as Goodreads: the open tab in its strongest ink, the others grey.
         val classic = lookColors(Look.CLASSIC_LIGHT, false)
         assertEquals(Color(0xFF1D1915), selectedTabColor(Look.CLASSIC_LIGHT, classic))

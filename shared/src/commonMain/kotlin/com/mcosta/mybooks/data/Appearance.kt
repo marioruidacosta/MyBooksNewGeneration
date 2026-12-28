@@ -8,10 +8,11 @@ import kotlinx.coroutines.flow.asStateFlow
 enum class BrainshelfLook { ARCADE, THEME }
 
 /**
- * How the app looks: one of the website's looks, Classic by default, or the wallpaper's colours (Android 12+); kept on
- * this device (never synced). A phone that had "Follow my wallpaper's colours" on keeps the wallpaper's look.
+ * How the app looks: one of the website's looks, or the wallpaper's colours (Android 12+); kept on this device (never
+ * synced). Someone new starts with Libravio. Whoever used the app before and never chose had Classic, and keeps it
+ * ([usedBefore] says so); a phone that had "Follow my wallpaper's colours" on keeps the wallpaper's look.
  */
-class Appearance(private val prefs: Preferences?) {
+class Appearance(private val prefs: Preferences?, private val usedBefore: () -> Boolean = { false }) {
     private val _look = MutableStateFlow(stored())
     val look: StateFlow<Look> = _look.asStateFlow()
 
@@ -31,8 +32,16 @@ class Appearance(private val prefs: Preferences?) {
     }
 
     private fun stored(): Look {
-        val name = prefs?.get(LOOK) ?: return if (prefs?.get(FOLLOW_WALLPAPER) == "true") Look.WALLPAPER else Look.CLASSIC
-        return Look.entries.firstOrNull { it.name == name } ?: RETIRED_LOOKS[name] ?: Look.CLASSIC
+        val name = prefs?.get(LOOK)
+        if (name != null) return Look.entries.firstOrNull { it.name == name } ?: RETIRED_LOOKS[name] ?: Look.CLASSIC
+        val first = when (prefs?.get(FOLLOW_WALLPAPER)) {
+            "true" -> Look.WALLPAPER
+            "false" -> Look.CLASSIC
+            else -> if (usedBefore()) Look.CLASSIC else Look.LIBRAVIO
+        }
+        // Kept at once: by the next start everyone has used the app before.
+        prefs?.set(LOOK, first.name)
+        return first
     }
 
     private companion object {

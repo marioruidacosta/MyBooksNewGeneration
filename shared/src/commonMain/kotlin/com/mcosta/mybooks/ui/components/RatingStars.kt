@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.semantics.semantics
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
 
 /**
  * 1–5 star rating. With [onRate] the stars are tappable: tapping star n rates n, tapping the
@@ -37,7 +38,7 @@ fun RatingStars(rating: Int?, onRate: ((Int?) -> Unit)?, modifier: Modifier = Mo
                 Icon(
                     if (filled) Icons.Filled.Star else Icons.Outlined.StarOutline,
                     contentDescription = if (onRate != null) "Rate $n" else null,
-                    tint = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
+                    tint = if (filled) LocalLookStyle.current?.starOn ?: MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                     modifier = Modifier.size(size).graphicsLayer { scaleX = scale; scaleY = scale }.semantics { this[StarScale] = scale },
                 )
             }

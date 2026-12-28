@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.physical
 
+import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,19 +14,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,6 +40,12 @@ import com.mcosta.mybooks.physical.withColumnAdded
 import com.mcosta.mybooks.physical.withShelfAdded
 import com.mcosta.mybooks.physical.withoutColumn
 import com.mcosta.mybooks.physical.withoutShelf
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.Scaffold
 
 private const val NEW_COLUMNS = 2
 private const val NEW_SHELVES = 4
@@ -83,7 +84,7 @@ fun BookcaseEditScreen(viewModel: PhysicalLibraryViewModel, bookcaseId: String?,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (readOnly) {
-                Text("Made by a newer version of $APP_NAME. Update the app to change it.", color = MaterialTheme.colorScheme.error)
+                Text("Made by a newer version of $APP_NAME. Update the app to change it.", color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
             }
             OutlinedTextField(
                 value = name, onValueChange = { name = it.take(MAX_BOOKCASE_NAME) },
@@ -173,7 +174,7 @@ fun BookcaseEditScreen(viewModel: PhysicalLibraryViewModel, bookcaseId: String?,
                             onDone()
                         }
                     },
-                ) { Text("Delete bookcase", color = MaterialTheme.colorScheme.error) }
+                ) { Text("Delete bookcase", color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
             }
         }
     }

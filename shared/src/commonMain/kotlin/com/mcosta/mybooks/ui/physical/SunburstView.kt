@@ -104,7 +104,7 @@ private fun SunburstDrawing(root: Slice, at: Slice, selected: Slice?, spot: Sunb
     val calm = LocalReduceMotion.current
     val colours = mapColours()
     val measurer = rememberTextMeasurer(cacheSize = 32)
-    val labels = remember(measurer) { SliceLabels(measurer) }
+    val labels = remember(measurer, colours.words) { SliceLabels(measurer, colours.words) }
     val by = spot.by
     // The slice it opens to grows from where it was; another way to divide starts afresh.
     var sight by remember(by) { mutableStateOf(Sight(at.start, at.end)) }
@@ -133,7 +133,7 @@ private suspend fun PointerInputScope.sunburstTaps(at: () -> Slice, spot: Sunbur
 }
 
 /** The names on the slices, laid out once for each size and room. */
-private class SliceLabels(private val measurer: TextMeasurer) {
+private class SliceLabels(private val measurer: TextMeasurer, private val words: FontFamily?) {
     private data class Key(val name: String, val size: Int, val bold: Boolean, val room: Int, val two: Boolean)
 
     private val lines = HashMap<Key, List<TextLayoutResult>>()
@@ -142,7 +142,7 @@ private class SliceLabels(private val measurer: TextMeasurer) {
     fun measure(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1)
 
     private fun style(density: Density, size: Int, bold: Boolean) =
-        TextStyle(fontSize = with(density) { size.dp.toSp() }, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal)
+        TextStyle(fontFamily = words, fontSize = with(density) { size.dp.toSp() }, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal)
 
     /** Letter by letter: close enough to choose where to cut, and quick for hundreds of names. */
     fun width(text: String, density: Density, size: Int, bold: Boolean): Float = text.sumOf { c ->
@@ -194,8 +194,8 @@ private fun DrawScope.drawSlice(
     val book = s.placed?.book
     val alpha = if (selected != null && s !== selected && book != null) 0.35f else 1f
     val shape = piece(a, z, inner + density, outer - density)
-    drawPath(shape, if (book != null) Color(coverColorArgb(book.title)) else if (first) c.first else c.ring, alpha)
-    drawPath(shape, if (s === selected) c.ink else c.paper, alpha, Stroke((if (arc > 8) 2f else 0.6f) * density))
+    drawPath(shape, if (book != null) (if (c.edge != null) c.ink else Color(coverColorArgb(book.title))) else if (first) c.first else c.ring, alpha)
+    drawPath(shape, if (s === selected) c.ink else c.edge.takeIf { book == null } ?: c.paper, alpha, Stroke((if (arc > 8) 2f else 0.6f) * density))
     if (arc <= 10) return
     val ink = if (book != null) SpineText else if (first) c.onFirst else c.ink
     val size = if (arc > 16) 13 else if (arc > 12) 11 else 10
@@ -227,7 +227,7 @@ private fun DrawScope.drawLines(lines: List<TextLayoutResult>, ink: Color, alpha
 
 /** What is open, how many books it has, and the way back. */
 private fun DrawScope.drawMiddle(at: Slice, inner: Float, c: MapColours, labels: SliceLabels) {
-    fun title(size: Int) = TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold, fontSize = size.dp.toSp())
+    fun title(size: Int) = TextStyle(fontFamily = c.heads, fontWeight = FontWeight.SemiBold, fontSize = size.dp.toSp())
     fun width(text: String, size: Int) = labels.measure(text, title(size)).size.width
     var size = 16
     val lines = mutableListOf<String>()
@@ -242,7 +242,7 @@ private fun DrawScope.drawMiddle(at: Slice, inner: Float, c: MapColours, labels:
         drawText(laid, ink, Offset(-laid.size.width / 2f, y - laid.size.height / 2f))
     }
     lines.forEachIndexed { i, l -> line(l, title(size), c.ink, (i - lines.size / 2f) * step) }
-    val small = TextStyle(fontSize = 12.dp.toSp())
+    val small = TextStyle(fontFamily = c.words, fontSize = 12.dp.toSp())
     val below = lines.size * step / 2
     line(countText(at.count, "book", "books"), small, c.soft, below + 5 * density)
     if (at.up != null) line("‹ Back", small, c.soft, below + 21 * density)

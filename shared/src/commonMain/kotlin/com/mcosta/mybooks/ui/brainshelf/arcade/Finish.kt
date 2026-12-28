@@ -3,7 +3,6 @@ package com.mcosta.mybooks.ui.brainshelf.arcade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,7 +18,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -42,9 +40,9 @@ import com.mcosta.mybooks.ui.components.LocalReduceMotion
 
 private val CONFETTI = listOf(0xFFFFD23F, 0xFFF15BB5, 0xFF1FB59A, 0xFF4F8CFF, 0xFFFF9F1C).map(::Color)
 
-/** Up to three gold stars for a score; one image to TalkBack ("2 of 3 stars"). They pop in when [animate]. */
+/** Up to three stars for a score, gold or in [ink]; one image to TalkBack ("2 of 3 stars"). They pop in when [animate]. */
 @Composable
-fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.displaySmall) {
+fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.displaySmall, ink: Color? = null) {
     val p = LocalBrainshelfPalette.current
     val n = starsFor(score)
     Row(modifier.clearAndSetSemantics { contentDescription = "$n of 3 stars" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -53,9 +51,9 @@ fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier, style: Te
             val scale = remember { Animatable(if (animate && on) 0f else 1f) }
             if (animate && on) LaunchedEffect(Unit) { scale.animateTo(1f, tween(300, delayMillis = i * 250)) }
             Text(
-                "★",
+                if (on || !p.outlineStars) "★" else "☆",
                 Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
-                color = if (on) p.goldInk else p.lineStrong,
+                color = ink ?: if (on) p.goldInk else p.lineStrong,
                 style = style,
             )
         }
@@ -68,7 +66,7 @@ fun PointsBar(score: Int, max: Int, label: String, modifier: Modifier = Modifier
     val p = LocalBrainshelfPalette.current
     val share = if (max > 0) score.toFloat() / max else 0f
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(p.surface).padding(14.dp),
+        modifier.fillMaxWidth().panel(p, RoundedCornerShape(16.dp)).padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(label, color = p.inkSoft, style = MaterialTheme.typography.labelLarge)
@@ -84,7 +82,7 @@ fun ShineBar(share: Float, modifier: Modifier = Modifier) {
     val fill = share.coerceIn(0f, 1f)
     val shine = rememberInfinite(2400)
     Box(
-        modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(50)).background(p.surfaceStrong).drawBehind {
+        modifier.fillMaxWidth().height(12.dp).filled(p, p.surfaceStrong, RoundedCornerShape(50)).drawBehind {
             val w = size.width * fill
             if (w <= 0f) return@drawBehind
             val shift = shine() * w * 2 - w

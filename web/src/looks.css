@@ -153,6 +153,9 @@
 :where(:root:not([data-theme^='classic'])) body { font-weight: var(--text-weight, 400); }
 :where(:root:not([data-theme^='classic'])) :is(h1, h2, h3, legend) { font-weight: var(--head); letter-spacing: var(--head-spacing); }
 :root:not([data-theme^='classic']) h1 { text-wrap: balance; }
+:root:not([data-theme^='classic']) .review-card__title { font-weight: var(--head); }
+/* On one line, with what doesn't fit beside it under it. */
+:root:not([data-theme^='classic']) .review-page__head h1 { flex: 1 0 auto; max-width: 100%; }
 :where(:root:not([data-theme^='classic'])) :is(button[type='submit'], button.primary) { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 650; }
 :where(:root:not([data-theme^='classic'])) :is(button[type='submit'], button.primary):hover:not(:disabled) { background: var(--primary); }
 :where(:root:not([data-theme^='classic'])) :is(input, select, textarea) { border-color: var(--rule-strong); }
@@ -206,7 +209,7 @@
 :root:not([data-theme^='classic']) .bottom-bar .nav-badge { background: var(--tab-on); color: var(--tabs); }
 :root:not([data-theme^='classic']) .app-bar .nav-badge { background: var(--face); color: var(--on-face); }
 /* Chips and other small pills take the look's corners. */
-:root:not([data-theme^='classic']) :is(button.chip, .tag-chip, .stats__review) { border-radius: var(--chip, 99px); }
+:root:not([data-theme^='classic']) :is(button.chip, .tag-chip, .stats__review, .quote-card__share) { border-radius: var(--chip, 99px); }
 /* What is wrong with a field is said in the look's red, not in a hint's grey. */
 :root:not([data-theme^='classic']) .field > small[role='alert'] { color: var(--error); }
 /* The cover in the slider keeps its frame and shadow. */
@@ -286,6 +289,8 @@
   background: var(--ledge); border-radius: 1px; box-shadow: 0 10px 14px -5px rgb(0 0 0 / 0.75);
 }
 :root[data-theme='reading-room'] .club-shelf { --plank: #6b4126; }
+:root[data-theme='azulejo'] .club-shelf { --plank: #1b49a8; }
+:root:is([data-theme='paperback'], [data-theme='ink']) .club-shelf { --plank: var(--ink); }
 /* Drawn covers are bound in cloth with a gilt frame. */
 :root[data-theme='reading-room'] .generated-cover__title, :root[data-theme='reading-room'] .generated-cover__author { color: #f3dba6; opacity: 1; }
 :root[data-theme='reading-room'] .generated-cover__face { padding: 14cqw 13cqw 12cqw 18cqw; }
@@ -402,7 +407,7 @@
 
 /* ---------- Paperback ---------- */
 
-:root[data-theme='paperback'] h1 { font-weight: 900; font-stretch: 86%; letter-spacing: -0.04em; line-height: 0.95; }
+:root[data-theme='paperback'] h1 { font-weight: 900; font-stretch: 86%; letter-spacing: -0.02em; line-height: 0.95; }
 :root[data-theme='paperback'] .wordmark { --name: 900; font-stretch: 88%; letter-spacing: -0.045em; }
 :root[data-theme='paperback'] .app-bar .wordmark { font-size: 1.625rem; }
 :root[data-theme='paperback'] .app-bar { border-bottom: 2px solid #141418; }
@@ -418,11 +423,11 @@
 :root[data-theme='paperback'] .status::before { width: 0.5rem; height: 1.25rem; border-radius: 0; }
 :root[data-theme='paperback'] .shelf-row { border-bottom: 0; }
 /* Its own detail: a page opens with one block of its colour, edge to edge, in big letters. */
-:root[data-theme='paperback'] :where(.activity, .community-head, .community-tabs, .notifications-page__head, .club-top, .club-head, .clubs__head, .person-head, .physical-case__head, .news-head, .manual-add__bar, main > h1:not(.visually-hidden)) {
+:root[data-theme='paperback'] :where(.activity, .community-head, .community-tabs, .notifications-page__head, .club-top, .club-head, .clubs__head, .person-head, .physical-case__head, .news-head, .review-page__head, .manual-add__bar, main > h1:not(.visually-hidden, .brainshelf *)) {
   --ink: #ffffff; --ink-soft: #ffffff; --rule: rgb(255 255 255 / 0.5); --rule-strong: #ffffff; --teal: #ffffff; --progress: #ffffff; --track: rgb(0 0 0 / 0.3);
   color: #ffffff; border-image: linear-gradient(var(--page) 0 0) fill 0 // var(--band-top, 2.5rem) 100vmax var(--band-foot, 1rem);
 }
-:root[data-theme='paperback'] :where(main > h1:not(.visually-hidden), .notifications-page__head, .physical-case__head, .news-head, .manual-add__bar) { margin-bottom: 2.25rem; }
+:root[data-theme='paperback'] :where(main > h1:not(.visually-hidden, .brainshelf *), .notifications-page__head, .physical-case__head, .news-head, .review-page__head, .manual-add__bar) { margin-bottom: 2.25rem; }
 :root[data-theme='paperback'] :is(.back-link, .physical-back) + :is(h1, .person-head, .physical-case__head) { --band-top: 6.25rem; }
 :root[data-theme='paperback'] .physical-back { margin-left: 0; }
 :root[data-theme='paperback'] .sign-in h1 { --page: #1f55c4; --band-top: 100vmax; }
@@ -470,6 +475,16 @@
 :root[data-theme='paperback'] .generated-cover__title { font-weight: 800; font-stretch: 82%; line-height: 1; font-size: 14cqw; letter-spacing: -0.02em; }
 :root[data-theme='paperback'] .generated-cover__author { color: #141418; opacity: 1; font-weight: 600; }
 
+/* ---------- Brainshelf when it follows the app's look (its own rules: brainshelf/arcade/arcade.css) ---------- */
+:root:not([data-theme^='classic']) .bs-themed .bs-star { text-shadow: none; }
+/* A star not won is an outline: in some looks its colour is as strong as a won one's. */
+:root:not([data-theme^='classic']) .bs-themed .bs-star:not(.bs-star--on) { color: transparent; -webkit-text-stroke: 1.5px var(--rule-strong); }
+/* On a game's own colour both take the tile's ink, whatever the look's gold is. */
+:root:not([data-theme^='classic']) .bs-themed .bs-tile .bs-star--on { color: var(--bs-tile-ink); }
+:root:not([data-theme^='classic']) .bs-themed .bs-tile .bs-star:not(.bs-star--on) { -webkit-text-stroke: 1px var(--bs-tile-ink); }
+:root:not([data-theme^='classic']) .bs-themed .board-row.me { --ink: var(--on-teal-soft); --ink-soft: var(--on-teal-soft); --bs-gold-ink: var(--on-teal-soft); color: var(--ink); }
+:root[data-theme='paperback'] .brainshelf .rank-ring { border-radius: 0; }
+
 /* ---------- Ink: only black and only white. Nothing below may use another colour, not even a grey ---------- */
 :root[data-theme='ink'] {
   color-scheme: light; --chip: 0;
@@ -496,13 +511,19 @@
 :root[data-theme='ink'] .bottom-bar { border-top: 4px solid #000000; }
 :root[data-theme='ink'] .bottom-bar :is(a[aria-current='page'], a[data-status='active'], button[data-current='true']) { background: #000000; }
 :root[data-theme='ink'] h1 { line-height: 1.02; }
+/* Brainshelf: its games keep their colours, as covers do; everything round them is black and white, with a line. */
+:root[data-theme='ink'] .brainshelf.bs-themed { --bs-bg: #ffffff; --bs-gold-fill: #000000; --bs-on-gold: #ffffff; --gold-deep: #000000; }
+:root[data-theme='ink'] .bs-themed :is(.bs-panel, .card, .bs-rowtile, .bs-pill, .bs-pot, .bs-b3--ghost, .btn, .tabs, .word-card) { border: 2px solid #000000; }
+:root[data-theme='ink'] .bs-themed :is(.bs-bar, .bs-steps li) { border: 2px solid #000000; box-sizing: border-box; }
+:root[data-theme='ink'] .bs-themed :is(.bs-b3, .bs-power, .btn, .bs-rowtile, .bs-answer) { box-shadow: 0 4px 0 #000000; }
+:root[data-theme='ink'] .bs-themed .bs-timer__track { stroke: #ffffff; }
 /* Its own detail: what is left to read is printed hatching, never a grey. */
 :root[data-theme='ink'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { height: 0.9375rem; border: 2px solid #000000; border-radius: 0; background: var(--hatch); }
 :root[data-theme='ink'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) > span { border-right: 3px solid #ffffff; border-radius: 0; }
 /* Where others have a softer grey, italics. */
 :root[data-theme='ink'] :is(.goal-pace, .hint, .shelf-meta, .feed-card__time, .news-when, .feed-book__details, .glance__facts dt, .book-hero__facts, .empty, .community-note) { font-style: italic; opacity: 1; }
 /* An error, and what can't be undone, is underlined. */
-:root[data-theme='ink'] :is(.error, button.danger, .save-badge--offline, .save-badge--rejected) { font-weight: 700; text-decoration: underline 2px; text-underline-offset: 3px; }
+:root[data-theme='ink'] :is(.error, small[role='alert'], .welcome-sheet small, .shelf-edit__error, button.danger, .club-menu__item--danger, .club-details__remove, .save-badge--offline, .save-badge--rejected) { font-weight: 700; text-decoration: underline 2px; text-underline-offset: 3px; }
 :root[data-theme='ink'] button.danger { border-color: transparent; }
 :root[data-theme='ink'] .map-key i { border: 2px solid #000000; }
 /* The row of spines over the sign-in: black cloth, white gaps of a shelf's uneven widths. */

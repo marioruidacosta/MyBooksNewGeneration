@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.brainshelf.arcade
 
+import com.mcosta.mybooks.ui.theme.LookStyle
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -14,6 +16,10 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import com.mcosta.mybooks.brainshelf.Kind
 import com.mcosta.mybooks.data.BrainshelfLook
+import com.mcosta.mybooks.ui.theme.LocalLookFonts
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.ui.theme.lookTypography
+import androidx.compose.material3.Shapes
 
 /** Every colour a Brainshelf screen uses; the two looks fill it in, so they cannot drift apart. */
 @Immutable
@@ -38,6 +44,15 @@ data class BrainshelfPalette(
     val solidTiles: Boolean,
     val tileInk: Color,
     val dark: Boolean,
+    /** The reader's own row on the board. */
+    val mine: Color,
+    val onMine: Color,
+    /** The line round a panel, in the app's own looks only. */
+    val panelLine: Color = Color.Unspecified,
+    /** The line round anything as white as the page, in a look with no other way to show it (Ink). */
+    val edge: Color = Color.Unspecified,
+    /** Stars not won are outlines: in some looks their colour is as strong as a won one's. */
+    val outlineStars: Boolean = false,
 )
 
 /** Dark ink on game colours. */
@@ -71,6 +86,8 @@ val ArcadePalette = BrainshelfPalette(
     solidTiles = false,
     tileInk = Color.White,
     dark = true,
+    mine = ArcadeGold.copy(alpha = 0.2f).compositeOver(white(0.08f)),
+    onMine = Color.White,
 )
 
 /** Material roles for fields and dialogs inside the arcade, so they are dark too. */
@@ -84,6 +101,8 @@ private val ArcadeScheme = darkColorScheme(
     outline = ArcadePalette.lineStrong, outlineVariant = ArcadePalette.line,
     error = ArcadePalette.error, onError = DarkInk,
 )
+
+private val ArcadeShapes = Shapes()
 
 /** WCAG contrast ratio; a see-through [a] is first laid over [b]. */
 fun contrast(a: Color, b: Color): Double {
@@ -102,10 +121,39 @@ private fun readableOn(fg: Color, bgs: List<Color>, min: Double = 4.5): Color {
 }
 
 /** The Follow look: the app theme's [scheme] in Brainshelf's roles, each text colour checked against its background. */
-fun themedPalette(scheme: ColorScheme, dark: Boolean): BrainshelfPalette {
+fun themedPalette(scheme: ColorScheme, dark: Boolean, style: LookStyle? = null): BrainshelfPalette {
+    val palette = materialPalette(scheme, dark)
+    return if (style == null) palette else palette.inLook(scheme, style)
+}
+
+/** The website's colours for the same look (web/src/brainshelf/arcade/arcade.css, .bs-themed). */
+private fun BrainshelfPalette.inLook(scheme: ColorScheme, style: LookStyle): BrainshelfPalette {
+    val card = scheme.surfaceContainerLow
+    val strong = scheme.surfaceVariant
+    val edge = if (strong == page) scheme.outline else Color.Unspecified
+    val goldFill = if (edge.isSpecified) style.gold else style.gold.copy(alpha = 0.75f).compositeOver(Color.White)
+    return copy(
+        glow = if (edge.isSpecified) page else glow,
+        surface = card,
+        surfaceStrong = strong,
+        ink = readableOn(scheme.onSurface, listOf(page, card, strong)),
+        inkSoft = readableOn(scheme.onSurfaceVariant, listOf(page, card)),
+        goldInk = readableOn(style.gold.copy(alpha = 0.4f).compositeOver(scheme.onSurface), listOf(page, card)),
+        goldFill = goldFill,
+        onGold = readable(Color.Black, goldFill),
+        mine = scheme.primaryContainer,
+        onMine = scheme.onPrimaryContainer,
+        panelLine = scheme.outlineVariant,
+        edge = edge,
+        outlineStars = true,
+    )
+}
+
+private fun materialPalette(scheme: ColorScheme, dark: Boolean): BrainshelfPalette {
     val page = scheme.background
     val surface = scheme.surfaceContainer
     val surfaceStrong = scheme.surfaceContainerHigh
+    val ink = readableOn(scheme.onSurface, listOf(page, surface, surfaceStrong))
     return BrainshelfPalette(
         page = page,
         glow = scheme.primary.copy(alpha = 0.12f).compositeOver(page),
@@ -113,7 +161,7 @@ fun themedPalette(scheme: ColorScheme, dark: Boolean): BrainshelfPalette {
         surfaceStrong = surfaceStrong,
         line = scheme.outlineVariant,
         lineStrong = scheme.outline,
-        ink = readableOn(scheme.onSurface, listOf(page, surface, surfaceStrong)),
+        ink = ink,
         inkSoft = readableOn(scheme.onSurfaceVariant, listOf(page, surface)),
         accent = scheme.primary,
         onAccent = readable(scheme.onPrimary, scheme.primary),
@@ -125,6 +173,8 @@ fun themedPalette(scheme: ColorScheme, dark: Boolean): BrainshelfPalette {
         solidTiles = true,
         tileInk = DarkInk,
         dark = dark,
+        mine = scheme.primary.copy(alpha = 0.2f).compositeOver(surface),
+        onMine = ink,
     )
 }
 
@@ -166,9 +216,16 @@ val LocalBrainshelfPalette = staticCompositionLocalOf { ArcadePalette }
 fun BrainshelfTheme(look: BrainshelfLook, content: @Composable () -> Unit) {
     val outer = MaterialTheme.colorScheme
     val arcade = look == BrainshelfLook.ARCADE
-    val palette = if (arcade) ArcadePalette else themedPalette(outer, outer.background.luminance() < 0.5f)
-    MaterialTheme(colorScheme = if (arcade) ArcadeScheme else outer) {
+    val palette = if (arcade) ArcadePalette else themedPalette(outer, outer.background.luminance() < 0.5f, LocalLookStyle.current)
+    // The arcade is one look whatever the app's is: Material's corners and the phone's typefaces, not the look's.
+    val type = if (arcade) lookTypography(null) else MaterialTheme.typography
+    val shapes = if (arcade) ArcadeShapes else MaterialTheme.shapes
+    MaterialTheme(colorScheme = if (arcade) ArcadeScheme else outer, shapes = shapes, typography = type) {
         // Plain text follows the palette, not the app theme's content colour (dark ink on the arcade page otherwise).
-        CompositionLocalProvider(LocalBrainshelfPalette provides palette, LocalContentColor provides palette.ink, content = content)
+        CompositionLocalProvider(
+            LocalBrainshelfPalette provides palette, LocalContentColor provides palette.ink,
+            LocalLookStyle provides if (arcade) null else LocalLookStyle.current, LocalLookFonts provides if (arcade) null else LocalLookFonts.current,
+            content = content,
+        )
     }
 }
