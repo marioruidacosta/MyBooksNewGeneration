@@ -1,13 +1,12 @@
 package com.mcosta.mybooks
 
 import android.app.Application
-import android.os.Looper
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModel
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.db.createAndroidDatabase
@@ -31,15 +30,12 @@ import com.mcosta.mybooks.social.model.Visibility
 import com.mcosta.mybooks.ui.social.ActivityScreen
 import com.mcosta.mybooks.ui.social.ActivityViewModel
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.time.Instant
 
@@ -54,16 +50,11 @@ class ClubsOnCommunityUiTest {
     private var clubsOpened = 0
     private var peopleOpened = 0
 
-    /** The feed's own work: it reads the library until it ends, so it has to end before the database closes. */
-    private var work: Job? = null
+    private var feedModel: ViewModel? = null
 
     @After
     fun tearDown() {
-        work?.cancel()
-        compose.waitUntil(10_000) {
-            shadowOf(Looper.getMainLooper()).idle()
-            work?.isCompleted != false
-        }
+        compose.endWork(feedModel)
         db.close()
     }
 
@@ -79,7 +70,7 @@ class ClubsOnCommunityUiTest {
             fake<ActivityService> { name -> if (name == "feed") feed() else error("offline") },
         )
         val vm = ActivityViewModel(social, repository)
-        work = vm.viewModelScope.coroutineContext.job
+        feedModel = vm
         val clubs = clubsViewModel(TestClubs(mine = mine), ana)
         compose.setContent {
             MyBooksTheme {

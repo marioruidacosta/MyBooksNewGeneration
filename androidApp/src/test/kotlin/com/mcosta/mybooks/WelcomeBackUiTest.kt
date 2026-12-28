@@ -85,8 +85,11 @@ class WelcomeBackUiTest {
         clock = { clock },
     )
 
+    private var home: HomeViewModel? = null
+
     @After
     fun tearDown() {
+        compose.endWork(home)
         db.close()
         context.deleteDatabase(dbName)
     }
@@ -109,6 +112,7 @@ class WelcomeBackUiTest {
         val vm = HomeViewModel(
             repo, ChallengeRepository(db.challengeDao()), welcome = WelcomeBack(away, MutableStateFlow(SyncStatus.Synced(clock)), { clock }) { away.value = false },
         )
+        home = vm
         measureDialogs()
         compose.setContent {
             CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
