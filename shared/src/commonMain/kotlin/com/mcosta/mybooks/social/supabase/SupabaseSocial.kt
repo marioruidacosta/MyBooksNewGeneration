@@ -24,6 +24,7 @@ import com.mcosta.mybooks.social.model.FriendWithBook
 import com.mcosta.mybooks.social.model.FeedCursor
 import com.mcosta.mybooks.social.model.FeedPage
 import com.mcosta.mybooks.social.model.FeedScope
+import com.mcosta.mybooks.social.model.InviteLink
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.model.PublicBookState
 import com.mcosta.mybooks.social.model.Profile
@@ -316,7 +317,9 @@ internal class SupabaseSocial(
     private val friends = object : FriendsService {
         override suspend fun friends(): List<Person> = call {
             val me = me()
-            profilesByIds(myFriendships().filter { it.status == "accepted" }.map { if (it.requester == me) it.addressee else it.requester })
+            val rows = myFriendships().filter { it.status == "accepted" }
+            val viaMyLink = rows.filter { it.fromLink && it.requester == me }.associate { it.addressee to it.respondedAt?.let(Instant::parse) }
+            profilesByIds(rows.map { if (it.requester == me) it.addressee else it.requester }).map { it.copy(fromMyLinkAt = viaMyLink[it.id]) }
         }
 
         override suspend fun incomingRequests(): List<Person> = call {
@@ -356,6 +359,11 @@ internal class SupabaseSocial(
                 put("accept", accept)
             })
             Unit
+        }
+
+        override suspend fun inviteLink(fresh: Boolean): InviteLink = call {
+            val row = client.postgrest.rpc("my_friend_link", buildJsonObject { put("fresh", fresh) }).decodeSingle<FriendLinkRow>()
+            InviteLink(row.code, Instant.parse(row.expiresAt))
         }
 
         override suspend fun cancelRequest(userId: String) = call {

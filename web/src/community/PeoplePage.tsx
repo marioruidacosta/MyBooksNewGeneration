@@ -3,6 +3,8 @@ import { useToast } from '../ui/toastContext'
 import { communityMessage } from './api'
 import { useCommunity } from './useCommunity'
 import { NeedsProfile } from './CommunityPage'
+import { InviteCard } from './InviteCard'
+import { friendSince } from './invite'
 import type { Person, Relationship, SearchResult } from './model'
 import { suggestionText } from './text'
 import { ConfirmDialog, LoadError, PersonRow } from './ui'
@@ -161,6 +163,7 @@ function People() {
     <main className="community-page">
       <button type="button" className="back-link" onClick={nav.openFeed}>Back to the community</button>
       <h1>People</h1>
+      <InviteCard />
       <Search onFriendsChanged={reload} />
       {lists.error && <LoadError message={lists.error} onRetry={reload} />}
       {data && data.incoming.length > 0 && (
@@ -199,11 +202,11 @@ function People() {
         <section aria-labelledby="people-friends">
           <h2 id="people-friends">Friends</h2>
           {data.friends.length === 0 ? (
-            <p className="community-note">No friends yet. Search for someone above.</p>
+            <p className="community-note">No friends yet. Send your link, or search for someone above.</p>
           ) : (
             <ul className="person-list">
               {data.friends.map((p) => (
-                <PersonRow key={p.id} person={p}>
+                <PersonRow key={p.id} person={p} detail={friendSince(p, Date.now()) ?? undefined}>
                   <button type="button" className="quiet" aria-label={`Remove ${p.displayName}`} onClick={() => setRemoving(p)}>Remove</button>
                 </PersonRow>
               ))}

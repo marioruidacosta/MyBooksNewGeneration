@@ -35,7 +35,15 @@ export type Person = {
   displayName: string
   avatarUrl: string | null
   visibility: Visibility
+  /** When they became my friend (ms), when that was through my invitation link. */
+  fromMyLinkAt?: number
 }
+
+/** My invitation link; it works until [expiresAt] (ms). */
+export type InviteLink = { code: string; expiresAt: number }
+
+/** Who an invitation link is from: me, a friend already, or someone new. Without an account there is no photo. */
+export type Invitation = { displayName: string; avatarUrl: string | null; state: 'mine' | 'friends' | 'new' }
 
 export type SearchResult = { person: Person; relationship: Relationship }
 
@@ -104,6 +112,8 @@ export type CommunityNews = {
   reviewYear: number | null
   /** In ms. */
   at: number
+  /** An `accepted` friend who came through my invitation link, so was never asked. */
+  fromLink?: boolean
 }
 
 export type FeedCursor = { createdAt: string; id: number }

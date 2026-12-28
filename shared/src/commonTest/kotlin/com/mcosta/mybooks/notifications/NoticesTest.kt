@@ -123,6 +123,13 @@ class NoticesTest {
         assertEquals(listOf(NoticeTarget.People, NoticeTarget.Person("eva"), NoticeTarget.Activity(8), NoticeTarget.Activity(7), NoticeTarget.Suggestions), all.map { it.target })
     }
 
+    @Test
+    fun aFriendFromMyLinkNeverHadARequest() {
+        val news = listOf(CommunityNews(CommunityNews.Kind.ACCEPTED, eva, null, null, null, null, at("2026-12-04T10:00"), fromLink = true))
+        val n = notices(inputs(news = news), empty, at("2026-12-06T10:00"), zone).single()
+        assertEquals("accepted:eva" to "Eva is your friend now, from your link", n.id to n.text)
+    }
+
     private fun entry(id: Long, who: Person, time: String) = FeedEntry(
         id, who, ActivityKind.FINISHED, null, null, at(time), FeedBook("b$id", null, "T$id", "A", null), null, 0, false,
     )

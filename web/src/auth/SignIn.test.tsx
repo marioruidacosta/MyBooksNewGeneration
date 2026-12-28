@@ -41,6 +41,20 @@ describe('SignIn', () => {
     )
   })
 
+  it('aGuestSeesWhoInvitedThem', () => {
+    render(<SignIn invitation={{ from: 'Ana' }} />)
+    expect(screen.getByRole('heading', { name: 'Ana invited you to Libravio' })).toBeInTheDocument()
+    expect(screen.getByText('Keep your books, and see what Ana is reading. Free, with only an email.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send code' })).toBeInTheDocument()
+  })
+
+  it('aGuestWhoseLinkEndedCanStillSignIn', () => {
+    render(<SignIn invitation="ended" />)
+    expect(screen.getByRole('heading', { name: 'Libravio' })).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('This invitation no longer works. Ask your friend for a new link.')
+    expect(screen.getByLabelText('Email')).toBeInTheDocument()
+  })
+
   it('showsTheServerError', async () => {
     verifyOtp.mockResolvedValue({ data: {}, error: { message: 'Token has expired or is invalid' } })
     const user = userEvent.setup({ delay: null })

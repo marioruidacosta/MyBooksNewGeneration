@@ -164,10 +164,10 @@
 /* Cards: one frame a look, wherever the site has a card. */
 :root:not([data-theme^='classic']) :is(
   .activity__track > li, .welcome, .feed-card, .challenge-card, .stat-tile, .review-card, .news-calendar, .add-way, .add-form,
-  .club-row, .club-card, .club-suggestion, .tidy-confirm, .cover-suggestion:not(.cover-suggestion--compact), .suggest-card
+  .club-row, .club-card, .club-suggestion, .tidy-confirm, .cover-suggestion:not(.cover-suggestion--compact), .suggest-card, .invite-card
 ) { background-color: var(--paper-low); border: var(--card-line); border-radius: var(--card); box-shadow: var(--card-shadow); }
 :root:not([data-theme^='classic']) :is(.dialog, .jump-box, .me__card, .top-more__panel, .club-menu__panel, .columns-list) { background: var(--paper-low); border: var(--card-line); border-radius: var(--card); }
-:root:not([data-theme^='classic']) :is(.bookcase-row, .club-pair button, .club-empty button, .club-note button, .club-votes, .club-date, .club-details__start, .club-details__mine, .club-note, .club-goes-on, .club-ask-cover, .feed-book, .welcome__answers button, .welcome-sheet > input, .club-suggestion__foot button, .club-details__mine button, .dialog--sheet .dialog__field input, .dialog--sheet .dialog__actions button, .club-next button, .map-stage) { border-radius: var(--radius); }
+:root:not([data-theme^='classic']) :is(.bookcase-row, .club-pair button, .club-empty button, .club-note button, .club-votes, .club-date, .club-details__start, .club-details__mine, .club-note, .club-goes-on, .club-ask-cover, .feed-book, .welcome__answers button, .welcome-sheet > input, .club-suggestion__foot button, .club-details__mine button, .dialog--sheet .dialog__field input, .dialog--sheet .dialog__actions button, .club-next button, .map-stage, .invite-card__link) { border-radius: var(--radius); }
 
 /* Progress. */
 :root:not([data-theme^='classic']) :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { background: var(--track); height: 0.5rem; }

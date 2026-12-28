@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +49,8 @@ import com.mcosta.mybooks.ui.look.LinearProgressIndicator
 import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.today
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -61,6 +64,7 @@ fun FriendsScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     var tab by rememberSaveable { mutableIntStateOf(initialTab) }
 
     // Come back from a profile (accept, remove, block…) to fresh lists.
@@ -111,11 +115,22 @@ fun FriendsScreen(
                 Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text("Find people") })
             }
             when (tab) {
-                0 -> PeopleList(
-                    people = state.friends,
-                    empty = "No friends yet. Tap Find people.",
-                    onOpen = onOpenPerson,
-                ) { }
+                0 -> LazyColumn(Modifier.fillMaxSize()) {
+                    item(key = "invite") {
+                        InviteCard(
+                            link = state.link,
+                            error = state.linkError,
+                            onRetry = viewModel::refresh,
+                            onCopied = { scope.launch { snackbar.showSnackbar("Link copied") } },
+                            onNewLink = viewModel::newLink,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                    if (state.friends.isEmpty()) item { EmptyText("No friends yet. Send your link, or tap Find people.") }
+                    items(state.friends, key = { it.id }) { person ->
+                        PersonRow(person, onClick = { onOpenPerson(person.id) }, detail = friendSince(person, today()))
+                    }
+                }
                 1 -> LazyColumn(Modifier.fillMaxSize()) {
                     if (state.incoming.isEmpty() && state.outgoing.isEmpty()) {
                         item { EmptyText("No requests. To send one, tap Find people.") }
@@ -159,14 +174,6 @@ fun FriendsScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun PeopleList(people: List<Person>, empty: String, onOpen: (String) -> Unit, actions: @Composable (Person) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize()) {
-        if (people.isEmpty()) item { EmptyText(empty) }
-        items(people, key = { it.id }) { person -> PersonRow(person, onClick = { onOpen(person.id) }) { actions(person) } }
     }
 }
 

@@ -30,6 +30,9 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
 - **Community** (optional, needs a Supabase project, see [docs/social-setup.md](docs/social-setup.md)):
   sign in with an email code, choose a username, find people, send and accept friend requests,
   block and report, choose who sees your activity, delete your account. Your library stays on the phone.
+- **Invitation link** (community): Community → People has a personal link to share or copy. Whoever opens it on the website and
+  accepts becomes a friend at once; someone without an account can create one there first. A link works for 30 days, a new one
+  turns the old one off, and it never works for someone you blocked.
 - **Activity** (community): starting, finishing, rating, reviewing and reading progress are shared
   automatically (switch off in Account, or per book with *Don't share this book*). The Activity
   screen shows your friends' and public readers' entries; like them, see who liked, report, or add

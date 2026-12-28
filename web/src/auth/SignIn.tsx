@@ -51,7 +51,10 @@ function forgetPending() {
   }
 }
 
-export function SignIn() {
+/** Opened from an invitation link: whose it is (null when that couldn't be asked), or a link that ended. */
+export type SignInInvitation = { from: string | null } | 'ended'
+
+export function SignIn({ invitation }: { invitation?: SignInInvitation } = {}) {
   const [pending] = useState(pendingEmail)
   const [email, setEmail] = useState(pending ?? '')
   const [token, setToken] = useState('')
@@ -133,8 +136,22 @@ export function SignIn() {
     <main className="sign-in">
       <div className="spines" aria-hidden="true" />
       {step === 'email' && <Mascot occasion={occasion} />}
-      <h1>{APP_NAME}</h1>
-      <p className="sign-in__lede">Your library, wherever you read. Enter your email to sign in.</p>
+      {invitation && invitation !== 'ended' ? (
+        <>
+          <h1 className="sign-in__invited">{invitation.from === null ? `You're invited to ${APP_NAME}` : `${invitation.from} invited you to ${APP_NAME}`}</h1>
+          <p className="sign-in__lede">
+            Keep your books, and see what {invitation.from === null ? 'your friends are' : `${invitation.from} is`} reading. Free, with only an email.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1>{APP_NAME}</h1>
+          <p className="sign-in__lede">Your library, wherever you read. Enter your email to sign in.</p>
+        </>
+      )}
+      {invitation === 'ended' && (
+        <p className="sign-in__notice" role="status">This invitation no longer works. Ask your friend for a new link.</p>
+      )}
       {expired && (
         <p className="sign-in__notice" role="status">
           You were signed out after 90 days without use. Sign in to open your library again. It&apos;s still on this device.

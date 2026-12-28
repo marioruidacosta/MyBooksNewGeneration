@@ -78,6 +78,8 @@ data class CommunityNews(
     val title: String?,
     val reviewYear: Int?,
     val at: Instant,
+    /** An accepted friend who came through my invitation link, so was never asked. */
+    val fromLink: Boolean = false,
 ) {
     enum class Kind { LIKE, ACCEPTED }
 }

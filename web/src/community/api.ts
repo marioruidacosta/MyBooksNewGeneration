@@ -4,11 +4,11 @@ import { parseCardData, withCoverLinks, type ReviewCardData } from '../year/revi
 import type { Status } from '../sync/model'
 import {
   FEED_PAGE_SIZE, NO_SCORE, type ActivityKind, type BookReview, type CommunityNews, type BookScore, type BookSuggestion, type FeedBook, type FeedCursor,
-  type BrainshelfDayCard, type FeedEntry, type FeedPage, type FeedScope, type FriendReading, type FriendWithBook, type Person, type Profile,
+  type BrainshelfDayCard, type FeedEntry, type FeedPage, type FeedScope, type FriendReading, type FriendWithBook, type Invitation, type InviteLink, type Person, type Profile,
   type Relationship, type ReportReason, type SearchResult, type SuggestedReader, type Visibility,
 } from './model'
 
-export type CommunityErrorKind = 'offline' | 'username_taken' | 'not_available' | 'rejected' | 'too_many' | 'sharing_off' | 'other'
+export type CommunityErrorKind = 'offline' | 'username_taken' | 'not_available' | 'rejected' | 'too_many' | 'sharing_off' | 'no_profile' | 'other'
 
 /** A failure the community pages can explain. Every call of [CommunityApi] throws only this. */
 export class CommunityError extends Error {
@@ -31,6 +31,8 @@ export function communityMessage(e: unknown): string {
       return "You've suggested a lot of books today. Try again tomorrow."
     case 'sharing_off':
       return 'Turn on sharing your activity to publish'
+    case 'no_profile':
+      return 'Join the community first.'
     default:
       return 'Something went wrong. Try again.'
   }
@@ -47,6 +49,7 @@ function toError(e: unknown): CommunityError {
   if (code === '22023') return new CommunityError('rejected', 'rejected')
   if (code === 'P0429') return new CommunityError('too_many', 'too many')
   if (code === 'P0403') return new CommunityError('sharing_off', 'sharing off')
+  if (code === 'P0409') return new CommunityError('no_profile', 'no profile')
   const message = error?.message ?? ''
   // How fetch fails with no connection (Chrome, Safari, Firefox), directly or as supabase-js passes it on.
   if (e instanceof TypeError || /failed to fetch|load failed|networkerror/i.test(message)) {
@@ -115,9 +118,10 @@ type NewsRow = PersonFields & {
   title: string | null
   review_year: number | null
   at: string
+  from_link?: boolean
 }
 
-type FriendshipRow = { requester: string; addressee: string; status: string }
+type FriendshipRow = { requester: string; addressee: string; status: string; responded_at?: string | null; from_link?: boolean }
 
 const COVERS_PAGE = 100
 
@@ -138,6 +142,16 @@ export function personFrom(client: SupabaseClient) {
     avatarUrl: row.avatar_path ? client.storage.from('avatars').getPublicUrl(row.avatar_path).data.publicUrl : null,
     visibility: row.visibility === 'public' ? 'public' : 'friends',
   })
+}
+
+/** Who the invitation link [code] is from; null when it doesn't work (any more). Works without an account. */
+export async function invitedBy(client: SupabaseClient, code: string): Promise<Invitation | null> {
+  const rows = ((await run(() => client.rpc('friend_link_person', { p_code: code }))) ?? []) as Array<{
+    display_name: string; avatar_path: string | null; state: Invitation['state']
+  }>
+  if (rows.length === 0) return null
+  const { displayName, avatarUrl } = personFrom(client)('', { username: '', ...rows[0] })
+  return { displayName, avatarUrl, state: rows[0].state }
 }
 
 /** A book as the server takes one. */
@@ -196,7 +210,7 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
   })
 
   const friendships = async () =>
-    (await run(() => client.from('friendships').select('requester, addressee, status'))) as FriendshipRow[]
+    (await run(() => client.from('friendships').select('requester, addressee, status, responded_at, from_link'))) as FriendshipRow[]
 
   const peopleByIds = async (ids: string[]): Promise<Person[]> => {
     if (ids.length === 0) return []
@@ -300,8 +314,23 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     },
 
     async friends(): Promise<Person[]> {
-      const rows = await friendships()
-      return peopleByIds(rows.filter((r) => r.status === 'accepted').map((r) => (r.requester === me ? r.addressee : r.requester)))
+      const rows = (await friendships()).filter((r) => r.status === 'accepted')
+      const viaMyLink = new Map(rows.flatMap((r) => (r.from_link && r.requester === me && r.responded_at ? [[r.addressee, Date.parse(r.responded_at)]] : [])))
+      const people = await peopleByIds(rows.map((r) => (r.requester === me ? r.addressee : r.requester)))
+      return people.map((p) => ({ ...p, fromMyLinkAt: viaMyLink.get(p.id) }))
+    },
+
+    /** My invitation link, made when I have none that works; [fresh] replaces it by a new one. */
+    async inviteLink(fresh = false): Promise<InviteLink> {
+      const [row] = (await run(() => client.rpc('my_friend_link', { fresh }))) as Array<{ code: string; expires_at: string }>
+      return { code: row.code, expiresAt: Date.parse(row.expires_at) }
+    },
+
+    invitation: (code: string): Promise<Invitation | null> => invitedBy(client, code),
+
+    /** Makes me friends with whoever the link [code] is from; their id. */
+    async acceptInvitation(code: string): Promise<string> {
+      return (await run(() => client.rpc('accept_friend_link', { p_code: code }))) as string
     },
 
     async incomingRequests(): Promise<Person[]> {
@@ -411,7 +440,7 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
           ? [{
               kind: r.kind, person: person(r.person_id, r), activityId: r.activity_id ?? null,
               activityKind: (r.activity_kind as ActivityKind | null) ?? null, title: r.title ?? null, reviewYear: r.review_year ?? null,
-              at: Date.parse(r.at),
+              at: Date.parse(r.at), fromLink: r.from_link ?? false,
             }]
           : [],
       )

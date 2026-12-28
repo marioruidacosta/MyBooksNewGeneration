@@ -203,7 +203,7 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
   for (const p of inputs.requests) add(`request:${p.id}`, 'friend-request', `${p.displayName} wants to be friends`, null, { to: 'people' }, true, personOf(p))
   for (const n of inputs.news) {
     if (n.kind === 'accepted') {
-      add(`accepted:${n.person.id}`, 'request-accepted', `${n.person.displayName} accepted your friend request`, n.at, { to: 'person', id: n.person.id }, true, personOf(n.person))
+      add(`accepted:${n.person.id}`, 'request-accepted', `${n.person.displayName} ${n.fromLink ? 'is your friend now, from your link' : 'accepted your friend request'}`, n.at, { to: 'person', id: n.person.id }, true, personOf(n.person))
     } else {
       const what = n.reviewYear !== null ? `your ${String(n.reviewYear)} in review`
         : n.activityKind === 'brainshelf_day' ? 'your Brainshelf result'

@@ -17,6 +17,7 @@ const PAGES: Record<string, string> = {
   'favourite-publishers': 'Favourite publishers',
   releases: 'New books in Portugal',
   brainshelf: 'Brainshelf',
+  invite: 'Invitation',
 }
 const COMMUNITY_PAGES: Record<string, string> = { clubs: 'Book clubs', club: 'Book club' }
 
