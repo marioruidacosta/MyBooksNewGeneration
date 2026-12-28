@@ -501,9 +501,10 @@ main.book-page { max-width: none; padding: 0; --cloth: #3e4a5c; }
 }
 /* Centred when it fits, scrolling from its top when it doesn't (centring alone would cut off the top). */
 .cover-slider__panel > * { margin-block: auto; }
-.cover-details { display: grid; gap: 0.5rem; width: min(100%, 19rem); font-size: 0.9375rem; text-align: left; }
-.cover-details dl { display: grid; gap: 0.375rem; margin: 0; }
-.cover-details dl > div { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 0.75rem; }
+/* As wide as its text, so that the text and not an empty column stands in the middle. */
+.cover-details { display: grid; gap: 0.5rem; max-width: min(100%, 19rem); font-size: 0.9375rem; text-align: left; }
+.cover-details dl { display: grid; grid-template-columns: auto minmax(0, auto); gap: 0.375rem 1.25rem; margin: 0; }
+.cover-details dl > div { display: contents; }
 .cover-details a { color: inherit; font-size: 0.8125rem; justify-self: start; }
 .cover-details dt { opacity: 0.75; }
 .cover-details dd { margin: 0; overflow-wrap: anywhere; }

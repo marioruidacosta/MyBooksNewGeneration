@@ -300,11 +300,6 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
         <option value="out">Lent out</option>
         <option value="in">Not lent</option>
       </select>
-      {filtered && (
-        <button type="button" className="toolbar__clear" onClick={() => setFilters(NO_FILTERS)}>
-          Clear filters
-        </button>
-      )}
     </>
   )
   const viewSwitch = (
@@ -325,6 +320,12 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
         </button>
       ))}
     </div>
+  )
+  // Last, after the order: the boxes keep their places when it comes and goes.
+  const clearFilters = filtered && (
+    <button type="button" className="toolbar__clear" onClick={() => setFilters(NO_FILTERS)}>
+      Clear filters
+    </button>
   )
   const sortControls = (
     <>
@@ -407,9 +408,10 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
           </button>
         )}
         {phone && viewSwitch}
-        {phone ? showFilters && <div id={filtersId} className="toolbar__filters">{filterControls}{sortControls}</div> : filterControls}
+        {phone ? showFilters && <div id={filtersId} className="toolbar__filters">{filterControls}{sortControls}{clearFilters}</div> : filterControls}
         {!phone && viewSwitch}
         {!phone && sortControls}
+        {!phone && clearFilters}
         {/* On a phone, Add is in the bottom bar. */}
         {!phone && (
           <button type="button" className="primary" onClick={onAdd}>

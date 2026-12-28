@@ -157,6 +157,22 @@ describe('the six looks', () => {
     for (const page of pages) expect(contrast('#ffffff', page), page).toBeGreaterThanOrEqual(4.5)
   })
 
+  it('theOpenTabStaysReadableUnderAFinger', () => {
+    // A phone keeps the tab it tapped hovered: a hover colour of its own made Ink's open tab black on black.
+    expect(css).not.toMatch(/\.bottom-bar [^{]*:hover[^{]*\{[^}]*color:/)
+  })
+
+  it('whatStandsOnAColouredBarKeepsTheBarBehindItWhenHovered', () => {
+    // The page's paper behind the bar's own white text left nothing to read.
+    const bar = css.match(/\.app-bar :is\(([^)]*)\):hover:not\(:disabled\) \{ background: color-mix\(in srgb, var\(--on-bar\)/)?.[1] ?? ''
+    for (const button of ['.me__button', '.bell', '.jump-hint']) expect(bar).toContain(button)
+    expect(css).toMatch(/\[data-theme='paperback'\] \.club-top :is\(\.club-back, \.club-icon-button\):hover:not\(:disabled\) \{ background: rgb\(255 255 255 \/ 0\.\d+\)/)
+  })
+
+  it('azulejosBookDetailsHaveAPlateOfTheirOwnOnTheTiles', () => {
+    expect(css).toMatch(/\[data-theme='azulejo'\] \.cover-slider__panel:not\(:first-child\) \{[^}]*background: #ffffff; border: 2px solid #1b49a8/)
+  })
+
   it('looksThatAreAlwaysLightOrDarkKeepTheirScheme', () => {
     for (const look of ['azulejo', 'catalogue', 'paperback', 'ink']) {
       expect(css, look).toMatch(new RegExp(`:root\\[data-theme='${look}'\\] \\{\\s*color-scheme: light;`))
