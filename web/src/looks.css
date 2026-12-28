@@ -396,35 +396,18 @@
   :root[data-theme='catalogue'] .book-hero__inner { max-width: 60rem; column-gap: 1.5rem; }
 }
 @media (max-width: 52rem) {
-  /* The card keeps the cover beside its title; swiped to the details, the title makes room for them. */
-  :root[data-theme='catalogue'] .book-hero__inner { grid-template-columns: 9.375rem minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr 1.875rem; gap: 0 1rem; }
-  /* The dots stand under whichever is longer, the cover or its words. */
-  :root[data-theme='catalogue'] .cover-slider { grid-column: 1 / -1; grid-row: 2 / 7; align-self: stretch; grid-template-rows: 1fr auto; }
-  :root[data-theme='catalogue'] .cover-slider__panel:first-child { justify-content: flex-start; }
   /* A short shadow: a long one ended in a hard line at the slider's edge, plain to see on the light card. */
   :root[data-theme='catalogue'] .book-hero .cover-large { box-shadow: var(--book-shadow); }
-  /* As high as the cover and its words together, never as its own list: what doesn't fit scrolls. */
-  :root[data-theme='catalogue'] .cover-slider__panel:not(:first-child) { align-self: stretch; height: auto; min-height: 14.0625rem; contain: size; }
-  :root[data-theme='catalogue'] .book-hero__text { display: contents; }
-  :root[data-theme='catalogue'] .book-hero__text > * { grid-column: 1 / -1; text-align: left; }
-  :root[data-theme='catalogue'] .book-hero__text > :is(h1, .book-hero__author, .book-hero__facts) { grid-column: 2; pointer-events: none; transition: opacity 120ms ease; }
-  :root[data-theme='catalogue'] .book-hero h1 { grid-row: 2; padding-top: 0.75rem; font-size: clamp(1rem, min(calc((100vw - 14.375rem) / (var(--longest, 1) * 0.56)), calc(11rem / var(--root-length, 1))), 1.625rem); line-height: 1.1; }
-  :root[data-theme='catalogue'] .book-hero__author { grid-row: 3; margin-top: 0.5rem; font-size: 1.0625rem; }
-  :root[data-theme='catalogue'] .book-hero__facts { grid-row: 4; }
-  :root[data-theme='catalogue'] .book-hero__state { margin-top: 0.75rem; justify-content: space-between; column-gap: 0.5rem; }
+  /* The card is narrower than the page: closer together, status and score still share a line. */
+  :root[data-theme='catalogue'] .book-hero__state { column-gap: 0.5rem; }
   :root[data-theme='catalogue'] .glance { margin-top: 1.75rem; }
   :root[data-theme='catalogue'] .book-section { margin-top: 3.75rem; }
   :root[data-theme='catalogue'] .book-main { margin-top: -2.75rem; }
-  :root[data-theme='catalogue'] .book-hero__inner:has(.cover-dots button:first-child[aria-selected='false']) :is(h1, .book-hero__author, .book-hero__facts) { opacity: 0; }
 }
 :root[data-theme='catalogue'] .stamp {
   display: block; justify-self: end; margin: 0.25rem 0.25rem 0.25rem 0; padding: 0.375rem 0.5625rem 0.25rem; transform: rotate(-7deg);
   border: 2px solid var(--stamp); border-radius: 0.25rem; color: var(--stamp); text-align: center; text-transform: uppercase;
   font: 700 0.9375rem/1.15 var(--typed);
-}
-@media (pointer: coarse) {
-  /* These two write from the left: the first star starts there too. */
-  :root:is([data-theme='catalogue'], [data-theme='paperback']) .book-hero .stars { margin-inline-start: -0.5625rem; }
 }
 /* Drawn covers: a cloth spine and a pasted label, whose room is its border: a line cut off would show in a padding. */
 :root[data-theme='catalogue'] .generated-cover::before { width: 11%; background: #3b2c20; }
@@ -482,12 +465,6 @@
 @media (min-width: 64rem) {
   /* The quote stands on the right: the block ends beside it. */
   :root[data-theme='paperback'] .activity { padding-right: 2rem; border-image-outset: 2.5rem 0 0.75rem 100vmax; }
-}
-@media (max-width: 52rem) {
-  /* The cover stands at the right, the title under it runs from the left. */
-  :root[data-theme='paperback'] .cover-slider__panel:first-child { justify-content: flex-end; padding-right: 3px; }
-  :root[data-theme='paperback'] .book-hero__text { text-align: left; }
-  :root[data-theme='paperback'] .book-hero__state { justify-content: space-between; }
 }
 :root[data-theme='paperback'] .book-hero { background-color: color-mix(in oklab, var(--cloth) 82%, #10151c); background-image: none; color: #ffffff; }
 :root[data-theme='paperback'] .book-hero h1 { font-stretch: 82%; }

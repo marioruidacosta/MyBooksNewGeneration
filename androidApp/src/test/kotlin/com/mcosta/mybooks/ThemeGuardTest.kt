@@ -22,10 +22,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
@@ -34,6 +36,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ApplicationProvider
@@ -121,8 +124,10 @@ class ThemeGuardTest {
             val layout = found.firstOrNull() ?: return@mapNotNull null
             val at = n.positionInRoot
             val lines = 0 until layout.lineCount
+            // Asked for, a centred text is laid out over all the room there was; drawn, it is only as wide as its box.
+            val spare = if (layout.layoutInput.style.textAlign == TextAlign.Center) (layout.multiParagraph.width - n.size.width) / 2 else 0f
             Words(
-                layout.layoutInput.text.text, (at.x + lines.minOf(layout::getLineLeft)) / density, (at.x + lines.maxOf(layout::getLineRight)) / density,
+                layout.layoutInput.text.text, (at.x - spare + lines.minOf(layout::getLineLeft)) / density, (at.x - spare + lines.maxOf(layout::getLineRight)) / density,
                 at.y / density, (at.y + layout.size.height) / density, (at.x + layout.size.width) / density, layout,
             )
         }
@@ -191,23 +196,39 @@ class ThemeGuardTest {
         everyLook { leaning({ it.text == life || it.text == name || it.text == "Dune Messiah" }, whole = false) }
     }
 
-    /** Card Catalogue writes the title beside the cover: a long one gets smaller, and never pushes the dots down. */
-    @Test
-    @Config(qualifiers = "w360dp-h740dp-xhdpi")
-    fun aLongTitleBesideTheCoverIsNoTallerThanTheCover() {
-        look = Look.CARD_CATALOGUE
-        val title = "As Intermitências da Morte e Outras Histórias Completas"
-        header(title, "José Saramago, Maria do Carmo Figueira")
-        compose.waitForIdle()
-        // The cover's own copy of the words comes first and is much smaller.
-        val beside = words().filter { it.left > 160 }
-        assertEquals(listOf(title, "José Saramago, Maria do Carmo Figueira"), beside.map { it.text })
-        assertTrue("the author ends ${beside.last().bottom} dp down", beside.last().bottom <= 16 + 16 + 225)
-        for (t in beside) {
-            assertEquals(null, brokenWord(t))
-            assertTrue("\"${t.text}\" is cut", !t.layout.hasVisualOverflow)
+    /** How far right of the page's left edge the middle of the cover itself is, in dp: the outermost thing 150 dp wide around the title drawn on it. */
+    private fun coverMiddle(title: String): Float {
+        fun all(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::all)
+        val density = compose.density.density
+        return all(compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().first()).firstNotNullOf { n ->
+            if (n.config.getOrNull(SemanticsProperties.Text)?.any { it.text == title } != true) return@firstNotNullOf null
+            generateSequence(n.layoutInfo) { it.parentInfo }.lastOrNull { abs(it.width / density - 150) < 1 }?.let { (it.coordinates.positionInRoot().x + it.width / 2) / density }
         }
     }
+
+    /** The cover, the title and the author under it, on a wide and on a narrow phone, with short and with long names. */
+    private fun coverAndNames() {
+        var names by mutableStateOf("Dune" to "Frank Herbert")
+        show { BookHeader(null, names.first, names.second, short, null, onAuthorShown = {}, onOpenBook = {}) }
+        for (each in listOf(names, "As Intermitências da Morte e Outras Histórias Completas" to "José Saramago, Maria do Carmo Figueira")) {
+            names = each
+            everyLook {
+                val page = compose.onAllNodes(isRoot()).fetchSemanticsNodes().first().size.width / compose.density.density / 2
+                val title = words().last { it.text == each.first }
+                val author = words().last { it.text == each.second }
+                val middles = listOf("cover" to coverMiddle(each.first), "title" to (title.left + title.right) / 2, "author" to (author.left + author.right) / 2)
+                val off = middles.filter { abs(it.second - page) > 2 }.map { "the ${it.first}'s middle is at ${it.second} dp, the page's at $page" }
+                (off + listOfNotNull(brokenWord(title), if (title.top < 225) "the title is beside the cover, not under it" else null)).takeIf { it.isNotEmpty() }?.joinToString()
+            }
+        }
+    }
+
+    @Test
+    fun theCoverTheTitleAndTheAuthorStandInTheMiddle() = coverAndNames()
+
+    @Test
+    @Config(qualifiers = "w320dp-h740dp-xhdpi")
+    fun theyStandInTheMiddleOfANarrowPhoneToo() = coverAndNames()
 
     @Test
     @Config(qualifiers = "w411dp-h1100dp-xhdpi")

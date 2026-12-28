@@ -22,6 +22,14 @@ describe('where things stand', () => {
     expect(looks).not.toMatch(/\[data-theme='paperback'\] \.cover-slider__panel:not\(:first-child\) \{[^}]*padding-top/)
   })
 
+  it('noLookMovesTheCoverTheTitleOrTheAuthorOffTheMiddle', () => {
+    // On a phone the base centres them all; Paperback put the cover right and the title left, Card Catalogue one beside the other.
+    for (const [, selector, body] of looks.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (!/\.cover-slider|\.book-hero(__text|__author|__state| h1)/.test(selector)) continue
+      expect(body, selector).not.toMatch(/text-align: (left|start|right)|justify-content: (flex-|space-)|display: contents|grid-(row|column)/)
+    }
+  })
+
   it('aBooksPageAndTheNewBooksWindowNeverGrowWiderThanTheScreen', () => {
     for (const grid of ['.book-main', '.book-form', '.author-panel', '.cover-author']) {
       expect(rule(theme, grid), grid).toMatch(/grid-template-columns: minmax\(0, 1fr\)|min-width: 0/)

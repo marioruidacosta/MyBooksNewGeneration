@@ -1,14 +1,11 @@
 package com.mcosta.mybooks.ui.detail
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,15 +37,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.data.Look
@@ -151,37 +143,27 @@ internal fun LookHeader(
                 Modifier.onSizeChanged { cloth?.height = it.height }.then(back).fillMaxWidth().padding(start = side, end = side, top = if (card) 16.dp else 14.dp, bottom = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Box {
-                    HorizontalPager(pages, Modifier.fillMaxWidth().height(coverHeight + edge * 2 + frame.under)) { page ->
-                        if (page == 0) {
-                            Box(Modifier.fillMaxSize(), contentAlignment = if (card) Alignment.TopStart else if (paperback) Alignment.TopEnd else Alignment.TopCenter) {
-                                if (look == Look.READING_ROOM) Box(
-                                    Modifier.align(Alignment.BottomCenter).width(256.dp).height(LEDGE).drawBehind { ledge(Offset.Zero, size.width, LEDGE) },
-                                )
-                                Framed(frame) {
-                                    Surface(shape = coverShape(6.dp), modifier = Modifier.sharedCover(shareKey).coverShadow(10.dp, 6.dp)) {
-                                        BookCover(coverUrl, Modifier.width(coverHeight * 2 / 3).height(coverHeight), title = title, authors = authors)
-                                    }
+                HorizontalPager(pages, Modifier.fillMaxWidth().height(coverHeight + edge * 2 + frame.under)) { page ->
+                    if (page == 0) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            if (look == Look.READING_ROOM) Box(
+                                Modifier.align(Alignment.BottomCenter).width(256.dp).height(LEDGE).drawBehind { ledge(Offset.Zero, size.width, LEDGE) },
+                            )
+                            Framed(frame) {
+                                Surface(shape = coverShape(6.dp), modifier = Modifier.sharedCover(shareKey).coverShadow(10.dp, 6.dp)) {
+                                    BookCover(coverUrl, Modifier.width(coverHeight * 2 / 3).height(coverHeight), title = title, authors = authors)
                                 }
                             }
-                        } else {
-                            // On the wall of tiles words need a plate of their own.
-                            val plate = if (look == Look.AZULEJO) Modifier.background(Color.White).border(2.dp, Cobalt).padding(horizontal = 14.dp, vertical = 10.dp) else Modifier
-                            Box(Modifier.fillMaxSize().then(plate), contentAlignment = Alignment.Center) { panel(page) }
                         }
-                    }
-                    if (card) {
-                        // The title is beside the cover, and makes room for the details when they are swiped in.
-                        val shown by animateFloatAsState(if (pages.targetPage == 0) 1f else 0f)
-                        NamesBesideCover(
-                            title, authors,
-                            Modifier.padding(start = coverHeight * 2 / 3 + 16.dp, top = 8.dp).fillMaxWidth().height(coverHeight - 8.dp).graphicsLayer { alpha = shown },
-                        )
+                    } else {
+                        // On the wall of tiles words need a plate of their own.
+                        val plate = if (look == Look.AZULEJO) Modifier.background(Color.White).border(2.dp, Cobalt).padding(horizontal = 14.dp, vertical = 10.dp) else Modifier
+                        Box(Modifier.fillMaxSize().then(plate), contentAlignment = Alignment.Center) { panel(page) }
                     }
                 }
                 dots()
                 addPhoto?.let { MaterialTheme(colours) { it() } }
-                if (!card) Names(title, authors, if (paperback) TextAlign.Start else TextAlign.Center, if (paperback) FontWeight.Bold else null)
+                Names(title, authors, poster = paperback)
             }
         }
     }
@@ -193,35 +175,12 @@ private fun Framed(frame: Frame, cover: @Composable () -> Unit) {
     else Box(Modifier.background(if (frame.white > 0.dp) Color.White else frame.colour).border(frame.line, frame.colour).padding(frame.white + frame.line)) { cover() }
 }
 
+/** The title and the author, in the middle under the cover in every look; a [poster]'s are larger and heavier. */
 @Composable
-private fun ColumnScope.Names(title: String, authors: String, align: TextAlign, authorWeight: FontWeight? = null) {
-    val poster = authorWeight != null
+private fun Names(title: String, authors: String, poster: Boolean) {
     Text(
-        title, if (poster) Modifier.fillMaxWidth() else Modifier, textAlign = align,
+        title, textAlign = TextAlign.Center,
         style = if (poster) MaterialTheme.typography.displaySmall.let { it.copy(lineHeight = it.fontSize) } else MaterialTheme.typography.headlineSmall,
     )
-    if (authors.isNotBlank()) Text(authors, if (poster) Modifier.fillMaxWidth() else Modifier, style = MaterialTheme.typography.titleMedium, fontWeight = authorWeight, textAlign = align)
-}
-
-/** Title and author beside the cover, no taller than it: a long title gets smaller until both fit and no word is broken. */
-@Composable
-private fun NamesBesideCover(title: String, authors: String, modifier: Modifier) = BoxWithConstraints(modifier) {
-    val head = MaterialTheme.typography.headlineSmall
-    val by = MaterialTheme.typography.titleMedium
-    val measurer = rememberTextMeasurer()
-    val room = constraints
-    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
-    val style = remember(title, authors, room, head, by, gap, measurer) {
-        val wide = Constraints(maxWidth = room.maxWidth)
-        val left = room.maxHeight - if (authors.isBlank()) 0 else gap + measurer.measure(authors, by, constraints = wide).size.height
-        val sizes = (20 downTo 11).map { head.copy(fontSize = head.fontSize * (it / 20f), lineHeight = head.lineHeight * (it / 20f)) }
-        sizes.firstOrNull { size ->
-            val text = measurer.measure(title, size, constraints = wide)
-            text.size.height <= left && (0 until text.lineCount - 1).none { line -> text.getLineEnd(line).let { title[it - 1].isLetter() && title[it].isLetter() } }
-        } ?: sizes.last()
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, Modifier.weight(1f, fill = false), style = style, overflow = TextOverflow.Ellipsis)
-        if (authors.isNotBlank()) Text(authors, style = by)
-    }
+    if (authors.isNotBlank()) Text(authors, style = MaterialTheme.typography.titleMedium, fontWeight = if (poster) FontWeight.Bold else null, textAlign = TextAlign.Center)
 }
