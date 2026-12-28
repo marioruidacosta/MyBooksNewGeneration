@@ -18,6 +18,8 @@ import com.mcosta.mybooks.ui.components.CoverRef
 import com.mcosta.mybooks.ui.detail.ProgressInput
 import com.mcosta.mybooks.ui.detail.parseProgress
 import com.mcosta.mybooks.ui.today as currentDate
+import com.mcosta.mybooks.sync.SyncStatus
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -64,6 +66,8 @@ class HomeViewModel(
     dated: DatedChallenges? = null,
     today: () -> LocalDate = { currentDate() },
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
+    /** Asks, after a break, about the book that was being read; null never asks. */
+    private val welcome: WelcomeBack? = null,
 ) : ViewModel() {
     val state: StateFlow<HomeState> = combine(
         repo.observeBooks(null, ""), challenges.observe(), pinnedTags?.tags ?: flowOf(emptyList()), dated?.challenges ?: flowOf(emptyList()),
@@ -90,6 +94,62 @@ class HomeViewModel(
             empty = books.isEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
+
+    /** The first answer from the cloud is in; a later sync doesn't take the question away again. */
+    private var cloudAnswered = false
+
+    /** The book asked about after a break ("Still reading Ulysses?"); null when there is nothing to ask. */
+    val asking: StateFlow<Asked?> = if (welcome == null) MutableStateFlow(null) else combine(
+        welcome.away, welcome.cloud, repo.observeBooks(null, ""),
+    ) { away, cloud, _ ->
+        if (cloud != SyncStatus.Off && cloud != SyncStatus.Syncing) cloudAnswered = true
+        if (!away || !cloudAnswered) return@combine null
+        // Read now: the books that came with this may be from before what the cloud just brought.
+        val books = repo.observeBooks(null, "").first()
+        val moved = repo.lastMoved()
+        val now = welcome.clock()
+        val book = bookToAskAbout(books, moved, now)
+        if (book == null && cloud is SyncStatus.Synced) welcome.answered()
+        book?.let { Asked(it, whereItStopped(it, moved[it.id] ?: 0L, now, timeZone)) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Now, by the clock the question goes by. */
+    fun now(): Long = welcome!!.clock()
+
+    /** Closes the question with an answer about its book. */
+    private fun answer(): Book? = asking.value?.book?.also { welcome?.answered?.invoke() }
+
+    /** "Still reading", now at [input]; false when that is no page (or percentage): the question stays. */
+    fun stillReading(input: String, byPages: Boolean): Boolean {
+        val book = asking.value?.book ?: return true
+        if (parseProgress(input, byPages) !is ProgressInput.Invalid) answer()
+        return updateProgress(book.id, input, byPages)
+    }
+
+    /** "Still reading", at the same place. */
+    fun noChange() {
+        answer()
+    }
+
+    /** "Finished" on [day], or on a day that isn't known (null); the celebration follows. */
+    fun finished(day: Long?) {
+        val book = answer() ?: return
+        viewModelScope.launch { repo.finish(book.id, day) }
+    }
+
+    /** "Stopped": Did not finish. Returns the book as it was, for [undoStopped]. */
+    fun stopped(): Book? {
+        val before = answer() ?: return null
+        viewModelScope.launch { repo.setStatus(before.id, ReadingStatus.DID_NOT_FINISH) }
+        return before
+    }
+
+    fun undoStopped(before: Book) {
+        viewModelScope.launch {
+            val now = repo.getBook(before.id) ?: return@launch
+            repo.save(before.copy(rating = now.rating, notes = now.notes))
+        }
+    }
 
     private val _progressError = MutableStateFlow<String?>(null)
     /** What's wrong with the progress typed in the quick-update sheet. */

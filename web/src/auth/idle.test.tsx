@@ -1,6 +1,6 @@
 import { act, render, renderHook, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { EXPIRED_KEY, LAST_USED_KEY } from './idle'
+import { answered, EXPIRED_KEY, isAway, LAST_USED_KEY, markUsed, onAway } from './idle'
 
 // The real supabase-js client, as in useSession.test.tsx: its storage is jsdom's localStorage.
 const KEY = 'sb-localhost-auth-token'
@@ -54,9 +54,9 @@ afterEach(() => {
 })
 
 describe('a session with no activity', () => {
-  it('sevenDaysWithoutUseSignsOut', async () => {
+  it('ninetyDaysWithoutUseSignsOut', async () => {
     seedSession()
-    lastUsed(7 * DAY + 1)
+    lastUsed(90 * DAY + 1)
     const { useSession } = await load()
     const { result } = renderHook(() => useSession())
     await flush()
@@ -67,7 +67,7 @@ describe('a session with no activity', () => {
 
   it('itEndsOnTheServerToo', async () => {
     seedSession()
-    lastUsed(8 * DAY)
+    lastUsed(91 * DAY)
     const { useSession } = await load()
     renderHook(() => useSession())
     await flush()
@@ -77,7 +77,7 @@ describe('a session with no activity', () => {
 
   it('offlineItStillSignsOutHere', async () => {
     seedSession()
-    lastUsed(8 * DAY)
+    lastUsed(91 * DAY)
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     const { useSession } = await load()
     const { result } = renderHook(() => useSession())
@@ -86,10 +86,10 @@ describe('a session with no activity', () => {
     expect(window.localStorage.getItem(KEY)).toBeNull()
   })
 
-  it('usedWithinSevenDaysItStays', async () => {
+  it('usedWithinNinetyDaysItStays', async () => {
     seedSession()
     // An hour short of the limit: the fake clock moves on while the session loads.
-    lastUsed(7 * DAY - HOUR)
+    lastUsed(90 * DAY - HOUR)
     const { useSession } = await load()
     const { result } = renderHook(() => useSession())
     await flush()
@@ -121,7 +121,7 @@ describe('a session with no activity', () => {
     const { result } = renderHook(() => useSession())
     await flush()
     expect(result.current.session?.user.id).toBe('u1')
-    lastUsed(8 * DAY)
+    lastUsed(91 * DAY)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(HOUR + 1_000)
     })
@@ -135,7 +135,7 @@ describe('a session with no activity', () => {
     const { useSession } = await load()
     const { result } = renderHook(() => useSession())
     await flush()
-    lastUsed(8 * DAY)
+    lastUsed(91 * DAY)
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'))
     })
@@ -148,7 +148,7 @@ describe('a session with no activity', () => {
     const { useSession } = await load()
     const { result } = renderHook(() => useSession())
     await flush()
-    lastUsed(6 * DAY)
+    lastUsed(89 * DAY)
     await act(async () => {
       await vi.advanceTimersByTimeAsync(2 * 60_000)
     })
@@ -160,7 +160,7 @@ describe('a session with no activity', () => {
   })
 
   it('signingInRestartsTheClockAndClearsTheNotice', async () => {
-    lastUsed(30 * DAY)
+    lastUsed(120 * DAY)
     window.localStorage.setItem(EXPIRED_KEY, '1')
     const { duringSignIn } = await load()
     await duringSignIn(async () => 'signed in', () => 'u1')
@@ -192,13 +192,57 @@ describe('a session with no activity', () => {
     await load()
     const { SignIn } = await import('./SignIn')
     render(<SignIn />)
-    expect(screen.getByText(/signed out after 7 days without use/)).toBeInTheDocument()
+    expect(screen.getByText(/signed out after 90 days without use/)).toBeInTheDocument()
   })
 
   it('anOrdinarySignInPageSaysNothing', async () => {
     await load()
     const { SignIn } = await import('./SignIn')
     render(<SignIn />)
-    expect(screen.queryByText(/signed out after 7 days/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/signed out after 90 days/)).not.toBeInTheDocument()
+  })
+})
+
+describe('coming back after a break', () => {
+  const NOW = 2_000 * DAY
+
+  it('fourteenDaysWithoutUseIsABreak', () => {
+    markUsed(NOW)
+    markUsed(NOW + 14 * DAY)
+    expect(isAway()).toBe(true)
+  })
+
+  it('aShorterTimeIsNot', () => {
+    markUsed(NOW)
+    markUsed(NOW + 14 * DAY - 1)
+    expect(isAway()).toBe(false)
+  })
+
+  it('theFirstUseEverIsNot', () => {
+    markUsed(NOW)
+    expect(isAway()).toBe(false)
+  })
+
+  it('itLastsUntilAnswered', () => {
+    markUsed(NOW)
+    markUsed(NOW + 20 * DAY)
+    markUsed(NOW + 20 * DAY + HOUR)
+    expect(isAway()).toBe(true)
+    answered()
+    expect(isAway()).toBe(false)
+  })
+
+  it('aPageAlreadyOpenIsTold', () => {
+    const told = vi.fn()
+    const stop = onAway(told)
+    markUsed(NOW)
+    expect(told).not.toHaveBeenCalled()
+    markUsed(NOW + 14 * DAY)
+    expect(told).toHaveBeenCalledTimes(1)
+    answered()
+    expect(told).toHaveBeenCalledTimes(2)
+    stop()
+    markUsed(NOW + 40 * DAY)
+    expect(told).toHaveBeenCalledTimes(2)
   })
 })

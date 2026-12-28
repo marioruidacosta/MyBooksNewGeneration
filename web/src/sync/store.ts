@@ -60,7 +60,7 @@ const OPEN_RETRY_MS = 500
 
 const isDeleted = (row: SyncRow): boolean => row.fields.deleted === true
 
-const isOffline = (s: SaveStatus): s is { offline: number } => typeof s === 'object' && 'offline' in s
+export const isOffline = (s: SaveStatus): s is { offline: number } => typeof s === 'object' && 'offline' in s
 const isSignedOut = (s: SaveStatus): boolean => typeof s === 'object' && 'signedOut' in s
 const isRejected = (s: SaveStatus): boolean => typeof s === 'object' && 'rejected' in s
 
@@ -860,8 +860,11 @@ export class LibraryStore {
       if (this.closed) return
       const all = page.rows.length < PULL_MAX || page.last <= after
       // Before the last page is told of, and not sooner: until then books may just not be here yet.
+      const first = all && !this.pulled
       if (all) this.pulled = true
       this.apply(page.rows, page.last)
+      // Told even when nothing was new: some of the page waits for the cloud's word.
+      if (first) this.emit()
       if (all) return
       after = page.last
     }

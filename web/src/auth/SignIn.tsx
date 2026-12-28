@@ -137,7 +137,7 @@ export function SignIn() {
       <p className="sign-in__lede">Your library, wherever you read. Enter your email to sign in.</p>
       {expired && (
         <p className="sign-in__notice" role="status">
-          You were signed out after 7 days without use. Sign in to open your library again. It&apos;s still on this device.
+          You were signed out after 90 days without use. Sign in to open your library again. It&apos;s still on this device.
         </p>
       )}
       {step === 'email' ? (

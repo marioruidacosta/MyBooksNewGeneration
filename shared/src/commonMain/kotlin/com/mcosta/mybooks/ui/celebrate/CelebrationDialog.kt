@@ -62,7 +62,7 @@ fun CelebrationDialog(celebration: Celebration, onRate: (Int) -> Unit, onSetGoal
                     BookCover(book.coverUrl, Modifier.width(96.dp).height(144.dp), title = book.title, authors = book.authors)
                 }
                 Text(book.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-                Text(celebration.line(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                celebration.line()?.let { Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }
                 celebration.challenge?.let { val shown = animatedProgress(it.percent / 100f); LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth()) }
                 Text("Your score", style = MaterialTheme.typography.labelLarge)
                 RatingStars(book.rating, onRate = { it?.let(onRate) }, size = 32.dp)
@@ -79,7 +79,7 @@ fun CelebrationDialog(celebration: Celebration, onRate: (Int) -> Unit, onSetGoal
             }
         },
         confirmButton = { TextButton(onClick = { onFinish(memory) }) { Text("Done") } },
-        dismissButton = if (celebration.challenge == null) {
+        dismissButton = if (celebration.offersGoal) {
             { TextButton(onClick = { onSetGoal(memory) }) { Text("Set a goal") } }
         } else {
             null

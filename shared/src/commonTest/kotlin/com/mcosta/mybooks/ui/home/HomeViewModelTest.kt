@@ -16,6 +16,11 @@ import com.mcosta.mybooks.ui.activity.ActivityCard
 import com.mcosta.mybooks.ui.activity.YearChallenge
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.components.CoverRef
+import com.mcosta.mybooks.data.FakeSyncQueueDao
+import com.mcosta.mybooks.sync.SyncRecorder
+import com.mcosta.mybooks.sync.SyncStatus
+import com.mcosta.mybooks.sync.SyncingBookDao
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -23,7 +28,9 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class HomeViewModelTest : MainDispatcherTest() {
     private val utc = TimeZone.UTC
@@ -129,5 +136,157 @@ class HomeViewModelTest : MainDispatcherTest() {
         vm.dismissFinish()
         assertNull(vm.finishPrompt.value)
         assertEquals(ReadingStatus.READING, repo.getBook(id)!!.status)
+    }
+
+    // ---- after a break ----
+
+    private val dayMs = 24L * 60 * 60 * 1000
+    private var clock = 1_000 * dayMs
+    private val away = MutableStateFlow(true)
+    private val cloud = MutableStateFlow<SyncStatus>(SyncStatus.Synced(0))
+    private var settled = 0
+    private val timed = BookRepository(
+        SyncingBookDao(FakeBookDao(), SyncRecorder(FakeSyncQueueDao(), { clock }, { true }, { it() })),
+        object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        },
+        clock = { clock },
+    )
+
+    private fun afterABreak() = HomeViewModel(
+        timed, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc,
+        welcome = WelcomeBack(away, cloud, { clock }) { settled++; away.value = false },
+    )
+
+    private suspend fun ulysses(): Long {
+        val id = (timed.save(Book(title = "Ulysses", status = ReadingStatus.READING, pageCount = 780)) as SaveResult.Saved).id
+        timed.setProgressPages(id, 412)
+        return id
+    }
+
+    @Test
+    fun afterABreakItAsksAboutTheBookLastBeingRead() = runTest {
+        ulysses()
+        clock += 20 * dayMs
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        assertEquals("Ulysses", vm.asking.value?.book?.title)
+        assertTrue(vm.asking.value!!.text.startsWith("Page 412 of 780, last updated on "))
+        assertEquals(0, settled)
+    }
+
+    @Test
+    fun withoutABreakItAsksNothing() = runTest {
+        ulysses()
+        clock += 20 * dayMs
+        away.value = false
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        assertNull(vm.asking.value)
+    }
+
+    @Test
+    fun aBookThatMovedOnElsewhereSettlesIt() = runTest {
+        ulysses()
+        clock += 3 * dayMs
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        assertNull(vm.asking.value)
+        assertEquals(1, settled)
+    }
+
+    @Test
+    fun itWaitsToHearWhatTheOtherDevicesDid() = runTest {
+        ulysses()
+        clock += 20 * dayMs
+        cloud.value = SyncStatus.Off
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        assertNull(vm.asking.value)
+        cloud.value = SyncStatus.Syncing
+        assertNull(vm.asking.value)
+        cloud.value = SyncStatus.Synced(1)
+        assertEquals("Ulysses", vm.asking.value?.book?.title)
+        // The next sync doesn't take it away again.
+        cloud.value = SyncStatus.Syncing
+        assertEquals("Ulysses", vm.asking.value?.book?.title)
+    }
+
+    @Test
+    fun offlineItAsksWithWhatIsHereButSettlesNothing() = runTest {
+        cloud.value = SyncStatus.Offline(0)
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        assertEquals(0, settled)
+        ulysses()
+        clock += 20 * dayMs
+        val later = afterABreak()
+        backgroundScope.launch(mainDispatcher) { later.asking.collect {} }
+        assertEquals("Ulysses", later.asking.value?.book?.title)
+    }
+
+    @Test
+    fun theThreeAnswersCloseIt() = runTest {
+        val id = ulysses()
+        clock += 20 * dayMs
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        assertFalse(vm.stillReading("", byPages = true))
+        assertEquals("Ulysses", vm.asking.value?.book?.title)
+        assertTrue(vm.stillReading("430", byPages = true))
+        assertNull(vm.asking.value)
+        assertEquals(430, timed.getBook(id)!!.currentPage)
+        assertEquals(1, settled)
+    }
+
+    @Test
+    fun noChangeClosesItAndLeavesTheBook() = runTest {
+        val id = ulysses()
+        clock += 20 * dayMs
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        vm.noChange()
+        assertNull(vm.asking.value)
+        assertEquals(412, timed.getBook(id)!!.currentPage)
+    }
+
+    @Test
+    fun finishedOnTheDayTold() = runTest {
+        val id = ulysses()
+        clock += 20 * dayMs
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        vm.finished(clock - dayMs)
+        assertNull(vm.asking.value)
+        val book = timed.getBook(id)!!
+        assertEquals(ReadingStatus.READ, book.status)
+        assertEquals(clock - dayMs, book.dateRead)
+        assertEquals(780, book.currentPage)
+        assertEquals(100, book.progressPercent)
+    }
+
+    @Test
+    fun finishedOnADayThatIsNotKnown() = runTest {
+        val id = ulysses()
+        clock += 20 * dayMs
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        vm.finished(null)
+        val book = timed.getBook(id)!!
+        assertEquals(ReadingStatus.READ, book.status)
+        assertNull(book.dateRead)
+    }
+
+    @Test
+    fun stoppedCanBeUndone() = runTest {
+        val id = ulysses()
+        clock += 20 * dayMs
+        val vm = afterABreak()
+        backgroundScope.launch(mainDispatcher) { vm.asking.collect {} }
+        val before = vm.stopped()!!
+        assertNull(vm.asking.value)
+        assertEquals(ReadingStatus.DID_NOT_FINISH, timed.getBook(id)!!.status)
+        vm.undoStopped(before)
+        assertEquals(before, timed.getBook(id))
     }
 }

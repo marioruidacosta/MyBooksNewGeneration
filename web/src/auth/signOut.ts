@@ -15,7 +15,7 @@ const WAIT_MS = 4000
  * Signs out of this browser. With an expired access token that cannot be refreshed (offline, a server that is down)
  * supabase-js keeps retrying for the better part of a minute and then gives up on signing out, returning the error and
  * keeping the session: the button would seem dead. So when it is offline, fails, or is slow, the stored session is dropped
- * here and the page told. (The server is not told then: its nightly job ends that session after 7 days without use.)
+ * here and the page told. (The server is not told then: its nightly job ends that session after 90 days without use.)
  * Only this device signs out: the account's other devices keep their own sessions.
  */
 export async function signOut(): Promise<void> {

@@ -13,10 +13,14 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /** How long this device's session lasts with no use. */
-const val SESSION_IDLE_LIMIT_MS: Long = 7L * 24 * 60 * 60 * 1000
+const val SESSION_IDLE_LIMIT_MS: Long = 90L * 24 * 60 * 60 * 1000
 
 private const val LAST_USED = "session.last-used"
 private const val EXPIRED = "session.expired"
+private const val AWAY = "session.away"
+
+/** Coming back after this long without use, home asks about the book that was being read. */
+const val AWAY_MS: Long = 14L * 24 * 60 * 60 * 1000
 
 /**
  * Each device keeps its own session for as long as it is used. After [SESSION_IDLE_LIMIT_MS] without use the session
@@ -46,8 +50,24 @@ class IdleSession(
     /** The session ended for lack of use, and the user hasn't been told yet. */
     val expired: StateFlow<Boolean> = _expired.asStateFlow()
 
+    private val _away = MutableStateFlow(settings?.get(AWAY) == "1")
+
+    /** The app was opened after a break of [AWAY_MS] or more, and home's question about it isn't answered yet. */
+    val away: StateFlow<Boolean> = _away.asStateFlow()
+
+    /** Home's question was answered, or there was nothing to ask. */
+    fun answered() = setAway(false)
+
+    private fun setAway(away: Boolean) {
+        settings?.set(AWAY, if (away) "1" else "0")
+        _away.value = away
+    }
+
     private fun markUsed() {
-        settings?.set(LAST_USED, clock().toString())
+        val now = clock()
+        val last = settings?.get(LAST_USED)?.toLongOrNull()
+        settings?.set(LAST_USED, now.toString())
+        if (last != null && now - last >= AWAY_MS) setAway(true)
     }
 
     /** Never true without a recorded use (a session from before this version starts counting now) or with a clock moved back. */
