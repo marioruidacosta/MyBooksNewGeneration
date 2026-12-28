@@ -54,9 +54,9 @@ describe('MeButton', () => {
     const account = within(card).getByRole('button', { name: 'Account' })
     expect(card.querySelector('.me__who')!.compareDocumentPosition(theme) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(theme.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    await user.selectOptions(theme, 'night')
-    expect(document.documentElement.dataset.theme).toBe('night')
-    expect(loadTheme()).toBe('night')
+    await user.selectOptions(theme, 'reading-room')
+    expect(document.documentElement.dataset.theme).toBe('reading-room')
+    expect(loadTheme()).toBe('reading-room')
   })
 
   it('onAWideScreenThePictureIs36pxAndOnAPhone32px', () => {

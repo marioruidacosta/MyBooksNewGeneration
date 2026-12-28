@@ -1,7 +1,7 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { LibraryStore } from '../sync/store'
 import { activityCards, cardFocus, challengesHref, type ActivityCard, type ChallengeFocus } from '../year/activityCards'
-import { countText, pace, paceText, percent, type ChallengeProgress } from '../year/challenge'
+import { bookCount, pace, paceText, percent, type ChallengeProgress } from '../year/challenge'
 import { CHALLENGE_PREFIX, datedPace, datedPaceText, datesText, parseDatedChallenge } from '../year/datedChallenge'
 
 function GoalEditor({ store, year }: { store: LibraryStore; year: number }) {
@@ -42,7 +42,7 @@ function Progress({ label, progress, line }: { label: string; progress: Challeng
   return (
     <>
       <p className="goal-count">
-        <span>{countText(progress)}</span>
+        <span><b>{read}</b> of {bookCount(goal)}</span>
         <span>{percent(progress)}%</span>
       </p>
       <span

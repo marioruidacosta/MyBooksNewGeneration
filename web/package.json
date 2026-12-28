@@ -15,7 +15,16 @@
     "check:reproducible": "node scripts/check-reproducible-build.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/albert-sans": "^6.0.0",
+    "@fontsource-variable/archivo": "^6.0.1",
+    "@fontsource-variable/eb-garamond": "^6.0.1",
+    "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource-variable/literata": "^5.3.0",
+    "@fontsource-variable/source-serif-4": "^6.0.1",
+    "@fontsource/alegreya-sans": "^6.0.1",
+    "@fontsource/courier-prime": "^6.0.0",
+    "@fontsource/marcellus": "^6.0.0",
+    "@fontsource/zilla-slab": "^6.0.0",
     "@supabase/supabase-js": "^2.78.0",
     "@tanstack/react-router": "^1.161.3",
     "@tanstack/react-table": "^8.21.3",

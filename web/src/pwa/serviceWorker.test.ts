@@ -35,7 +35,7 @@ describe('the service worker', () => {
     const precache = [...workboxOptions.globPatterns].join(' ')
     expect(precache).not.toMatch(/supabase|json/i)
     // And no catch-all route is left behind by a default.
-    expect(workboxOptions.runtimeCaching as unknown[]).toHaveLength(4)
+    expect(workboxOptions.runtimeCaching as unknown[]).toHaveLength(5)
   })
 
   it('onlyThePublicNewsFilesAreKeptForOffline', () => {
@@ -112,6 +112,15 @@ describe('the service worker', () => {
     expect(patterns).toMatch(/literata-latin-ext-wght/)
     expect(patterns).not.toMatch(/cyrillic|greek|vietnamese/)
     expect(patterns).not.toMatch(/\.map/)
+    // Libravio's own typeface comes with the app, as it is what someone new sees. The other looks' don't:
+    // each one is kept the first time its look is shown (one that is never chosen is never downloaded).
+    expect(patterns).toMatch(/figtree-latin-wght-normal/)
+    expect(patterns).not.toMatch(/garamond|alegreya|marcellus|albert|zilla|courier|archivo|source-serif/)
+    const rule = workboxOptions.runtimeCaching.find((r) => r.options.cacheName === 'mybooks-typefaces')
+    expect(rule?.handler).toBe('CacheFirst')
+    expect(rule?.options.expiration.maxEntries).toBe(40)
+    expect(matches(`${ORIGIN}/MyBooksNewGeneration/app/assets/zilla-slab-latin-700-normal-AbC123.woff2`)).toBe(true)
+    expect(matches('https://example.com/MyBooksNewGeneration/app/assets/zilla-slab-latin-700-normal-AbC123.woff2')).toBe(false)
     // The favicon is an SVG: the tab keeps its owl offline.
     expect(patterns).toMatch(/svg/)
     // A new version waits for the person's say-so (see updates.ts).

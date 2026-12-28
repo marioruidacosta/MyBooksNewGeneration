@@ -29,10 +29,9 @@ describe('theme', () => {
     // Not dimmed by opacity: that took them to about 1.6:1.
     const rule = /button\.star-btn \{[^}]*\}/.exec(css)?.[0] ?? ''
     expect(rule).not.toMatch(/opacity/)
-    const light = tokens(':root {')
-    const dark = tokens('@media (prefers-color-scheme: dark) {\n  :root')
-    const night = tokens(":root[data-theme='night']")
-    for (const t of [light, dark, night]) {
+    const light = tokens(":root[data-theme='classic-light'], :root[data-theme='classic'] {")
+    const dark = tokens(":root[data-theme='classic-dark'] {")
+    for (const t of [light, dark]) {
       for (const bg of ['--paper', '--paper-low', '--paper-deep']) {
         expect(contrast(t['--star-empty'], t[bg])).toBeGreaterThanOrEqual(3)
         expect(contrast(t['--star-on'] ?? t['--gold'], t[bg])).toBeGreaterThanOrEqual(4.5)
@@ -110,9 +109,6 @@ describe('phone layout rules', () => {
     const base = inMedia(PHONE, '.bottom-bar {')
     expect(base).toMatch(/background:\s*var\(--bar\)/)
     expect(base).not.toMatch(/color-mix|backdrop-filter/)
-    const night = inMedia(PHONE, "[data-theme='night'] .bottom-bar {")
-    expect(night).toMatch(/background:\s*var\(--paper\)/)
-    expect(night).not.toMatch(/color-mix/)
   })
 
   it('aShortPageStillFillsThePhoneScreen', () => {
@@ -156,9 +152,9 @@ describe('phone layout rules', () => {
     expect(rule).toMatch(/align-items: start/)
   })
 
-  it('aLightPaperStatusBarGetsADarkStripInTheInstalledApp', () => {
-    // black-translucent draws white status text; on light Paper that is white on cream. Night and dark Paper stay.
-    const strip = inMedia('@media (display-mode: standalone) and (prefers-color-scheme: light) {', "[data-theme='paper'] body::before")
+  it('aLightClassicStatusBarGetsADarkStripInTheInstalledApp', () => {
+    // black-translucent draws white status text; on light Classic that is white on cream. Its dark one stays.
+    const strip = inMedia('@media (display-mode: standalone) and (prefers-color-scheme: light) {', "[data-theme='classic'] body::before")
     expect(strip).toMatch(/height:\s*env\(safe-area-inset-top\)/)
     expect(strip).toMatch(/position:\s*fixed/)
     expect(strip).toMatch(/pointer-events:\s*none/)
@@ -173,13 +169,8 @@ describe('phone layout rules', () => {
   })
 })
 
-describe('the looks', () => {
+describe('classic', () => {
   const looks = {
-    paper: tokens(':root {'),
-    paperDark: tokens('@media (prefers-color-scheme: dark) {\n  :root'),
-    sepia: tokens(":root[data-theme='sepia'] {"),
-    ink: tokens(":root[data-theme='ink'] {"),
-    ocean: tokens(":root[data-theme='ocean'] {"),
     classicLight: tokens(":root[data-theme='classic-light'], :root[data-theme='classic'] {"),
     classicDark: tokens(":root[data-theme='classic-dark'] {"),
     classicAsTheSystemDark: tokens("@media (prefers-color-scheme: dark) {\n  :root[data-theme='classic']"),
@@ -198,15 +189,8 @@ describe('the looks', () => {
     expect(looks.classicAsTheSystemDark).toEqual(looks.classicDark)
   })
 
-  it('paperIsWarmIvory', () => {
-    expect(looks.paper['--paper']).toBe('#fbf9f4')
-    expect(looks.paper['--teal']).toBe('#b3462e')
-    expect(looks.paperDark['--paper']).toBe('#1a1a1a')
-    expect(looks.paperDark['--teal']).toBe('#f08a6e')
-  })
-
   it('theRemovedLooksAreGone', () => {
-    expect(css).not.toMatch(/'(sage|bordeaux|popart|midnight|graphite|dusk)'/)
+    expect(css).not.toMatch(/'(sage|bordeaux|popart|midnight|graphite|dusk|paper|night|sepia|ocean)'/)
     expect(css).not.toMatch(/data-palette/)
   })
 
@@ -229,16 +213,13 @@ describe('the looks', () => {
   })
 
   it('fixedLooksKeepTheirSchemeWhateverTheSystemSays', () => {
-    for (const look of ['sepia', 'ink', 'ocean']) {
-      expect(css, look).toMatch(new RegExp(`:root\\[data-theme='${look}'\\] \\{\\s*color-scheme: light;`))
-    }
     expect(css).toMatch(/:root\[data-theme='classic-light'\], :root\[data-theme='classic'\] \{\s*color-scheme: light;/)
     expect(css).toMatch(/:root\[data-theme='classic-dark'\] \{\s*color-scheme: dark;/)
   })
 
   it('lightFixedLooksGetTheDarkStatusStripInTheInstalledApp', () => {
-    // Always light, so the white status text always needs it (Paper only when the system is light).
-    for (const look of ['sepia', 'ink', 'ocean', 'classic-light']) {
+    // Always light, so the white status text always needs it.
+    for (const look of ['classic-light']) {
       const strip = inMediaOf('@media (display-mode: standalone) {', `[data-theme='${look}'] body::before`)
       expect(strip, look).toMatch(/height:\s*env\(safe-area-inset-top\)/)
     }
@@ -282,7 +263,6 @@ describe('the book page side column', () => {
       expect(declarations(heading), heading).toMatch(/font-size: 1\.375rem/)
       // Reading is a legend, so it takes the 1.5 line height of the page.
       expect(declarations(heading), heading).toMatch(/line-height: 1\.5/)
-      expect(css, heading).toMatch(new RegExp(`\\[data-theme='night'\\] ${heading.replace('.', '\\.')}[^{]*\\{ color: #f3dca6; \\}`))
     }
   })
 })

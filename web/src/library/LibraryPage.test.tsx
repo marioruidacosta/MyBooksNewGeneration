@@ -584,7 +584,8 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(30)
     // As the app shows it: 1 of 30 by 3 November, when an even pace would be 25.
     expect(screen.getByRole('heading', { name: '2026 Reading Challenge' })).toBeInTheDocument()
-    expect(screen.getByText('1 of 30 books')).toBeInTheDocument()
+    // The number read is its own element: a look can print it large.
+    expect(screen.getByText('of 30 books')).toHaveTextContent('1 of 30 books')
     expect(screen.getByText('3%')).toBeInTheDocument()
     expect(screen.getByText('24 books behind schedule')).toBeInTheDocument()
 
@@ -622,7 +623,7 @@ describe('LibraryPage', () => {
       expect(within(cards[2]).getByRole('link', { name: 'Autumn' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?challenge=c1`)
       expect(within(cards[1]).getByRole('link', { name: '2027 Reading Challenge' })).toHaveAttribute('href', `${import.meta.env.BASE_URL}challenges?year=2027`)
       expect(within(cards[0]).getByRole('spinbutton', { name: '2026 goal' })).toHaveValue(10)
-      expect(within(cards[2]).getByText('1 of 4 books')).toBeInTheDocument()
+      expect(within(cards[2]).getByText('of 4 books')).toHaveTextContent('1 of 4 books')
       expect(within(cards[2]).getByText('1 Oct – 31 Dec 2026 · On track')).toBeInTheDocument()
       expect(within(cards[1]).getByText('Starts on 1 January')).toBeInTheDocument()
       expect(within(cards[1]).queryByRole('spinbutton')).not.toBeInTheDocument()

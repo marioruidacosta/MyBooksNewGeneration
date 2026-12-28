@@ -1,40 +1,10 @@
 /*
  * MyBooks on the web: cloth and spine.
- * The palette is the app's (Theme.kt BookLight / BookDark), so the site and the phone are one product. The cloth tones
+ * The layout, and Classic's colours; the other looks are in looks.css. The cloth tones
  * are the app's generated-cover bindings (GeneratedCover.kt): each book wears its own, and the book page takes it on.
  */
 :root {
-  color-scheme: light dark;
-  --paper: #fbf9f4;
-  --paper-low: #f6f3ec;
-  --paper-deep: #f0ece3;
-  --paper-deeper: #e8e3d8;
-  --field: #ffffff;
-  --ink: #222222;
-  --ink-soft: #5a5652;
-  --rule: #d8d2c6;
-  --rule-strong: #8a847b;
-  /* Empty stars in the table: 3:1 or more on every row background (a lone icon needs 3:1). */
-  --star-empty: #8a847b;
-  --teal: #b3462e;
-  --on-teal: #ffffff;
-  --teal-soft: #f6ddd5;
-  --on-teal-soft: #7e2e1c;
-  --gold: #9a7400;
-  /* Full stars and scores: 4.5:1 or more on the theme's paper. */
-  --star-on: #866400;
-  --error: #b3261e;
-  --map-author: #b3462e; --map-tag: #2f6da8;
   --on-cloth: #f7f1e6;
-  /* The top and bottom bars: the paper, except where a look gives them their own (Classic's warm grey). */
-  --bar: var(--paper);
-
-  /* Status tabs, from the cloth bindings. */
-  --status-reading: #2f5d50;
-  --status-to-read: #7a5c2e;
-  --status-read: #33506b;
-  --status-unfinished: #6b645c;
-  --status-wishlist: #5b4a6e;
 
   --serif: 'Literata Variable', Literata, Georgia, 'Times New Roman', serif;
   --sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -43,37 +13,7 @@
   --weave:
     repeating-linear-gradient(0deg, rgb(255 255 255 / 0.035) 0 1px, transparent 1px 3px),
     repeating-linear-gradient(90deg, rgb(0 0 0 / 0.045) 0 1px, transparent 1px 3px);
-  --book-shadow: 0 1px 1px rgb(30 27 22 / 0.18), 3px 8px 18px -8px rgb(30 27 22 / 0.55);
   --radius: 0.375rem;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #1a1a1a;
-    --paper-low: #202020;
-    --paper-deep: #262524;
-    --paper-deeper: #302e2c;
-    --field: #141414;
-    --ink: #eeeae4;
-    --ink-soft: #b0aaa2;
-    --rule: #45423e;
-    --rule-strong: #8e8880;
-    --star-empty: #8e8880;
-    --teal: #f08a6e;
-    --on-teal: #2a0e06;
-    --teal-soft: #4a2a21;
-    --on-teal-soft: #fad3c7;
-    --gold: #d7c68c;
-    --star-on: var(--gold);
-    --error: #f2b8b5;
-    --map-author: #c98a2b; --map-tag: #5b92d6;
-    --status-reading: #6fb3a0;
-    --status-to-read: #c9a46a;
-    --status-read: #8fb0d2;
-    --status-unfinished: #a8a097;
-    --status-wishlist: #b9a3d4;
-    --book-shadow: 0 1px 1px rgb(0 0 0 / 0.5), 3px 8px 20px -6px rgb(0 0 0 / 0.8);
-  }
 }
 
 /* ---------- Base ---------- */
@@ -296,6 +236,7 @@ main.library-page { max-width: 90rem; }
 .goal-panel { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.375rem 1rem; }
 .goal-title { margin: 0; font-size: 1.125rem; }
 .goal-count { display: flex; justify-content: space-between; gap: 1rem; margin: 0; }
+.goal-count b { font-weight: inherit; }
 .goal-count > :last-child { color: var(--ink-soft); font-size: 0.875rem; }
 .goal-pace { margin: 0; color: var(--ink-soft); font-size: 0.875rem; }
 .goal-count, .goal-panel .goal-bar, .goal-pace { grid-column: 1 / -1; }
@@ -632,6 +573,8 @@ button.star.star--on { color: #f0d27a; }
 .glance__facts > div { display: flex; justify-content: space-between; gap: 0.75rem; }
 .glance__facts dt { color: var(--ink-soft); }
 .glance__facts dd { margin: 0; color: var(--ink); font-weight: 500; }
+/* Card Catalogue's date stamp (looks.css). */
+.stamp { display: none; }
 .glance__suggest button { width: 100%; }
 .book-form { display: grid; gap: 2.75rem; }
 fieldset.book-section { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -848,161 +791,8 @@ button.series__row:hover .series__title { text-decoration: underline; }
 .toast button:focus-visible { outline-color: var(--paper); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(0.5rem); } }
 
-/* ---------- Night: the reading room after dark ----------
- * Bottle-green walls, parchment text, brass for what you act on, and one lamp: a warm pool of light from the top
- * left that falls on the page and on the book. Always dark, whatever the system's preference.
- */
-:root[data-theme='night'] {
-  color-scheme: dark;
-  --paper: #0f1c18;
-  --paper-low: #13241f;
-  --paper-deep: #172b25;
-  --paper-deeper: #1e362e;
-  --field: #0b1512;
-  --ink: #efe6d2;
-  --ink-soft: #b9b09c;
-  --rule: #263a33;
-  --rule-strong: #5b6e65;
-  --star-empty: #7d9188;
-  --teal: #d9a54a;
-  --on-teal: #1b1305;
-  --teal-soft: #3b2f15;
-  --on-teal-soft: #f3dca6;
-  --gold: #e8c06a;
-  --star-on: var(--gold);
-  --error: #f2a39b;
-  --map-author: #c98a2b; --map-tag: #5b92d6;
-  --status-reading: #7fc4a8;
-  --status-to-read: #d9a54a;
-  --status-read: #8fb0d2;
-  --status-unfinished: #a8a097;
-  --status-wishlist: #c3a6dd;
-  --lamp: rgb(255 196 110);
-  --wood: #3a2517;
-  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.6), 4px 10px 22px -6px rgb(0 0 0 / 0.85);
-}
-[data-theme='night'] body {
-  background:
-    radial-gradient(70rem 40rem at 12% -12rem, rgb(255 196 110 / 0.11), transparent 70%),
-    radial-gradient(50rem 30rem at 100% 0, rgb(120 180 150 / 0.05), transparent 70%),
-    var(--paper);
-  background-attachment: fixed;
-}
-[data-theme='night'] ::selection { background: rgb(217 165 74 / 0.35); }
+/* ---------- Classic (the other looks are in looks.css) ---------- */
 
-[data-theme='night'] .app-bar {
-  background: color-mix(in srgb, var(--paper) 80%, transparent);
-  border-bottom-color: rgb(217 165 74 / 0.18);
-}
-[data-theme='night'] .wordmark { color: #f3dca6; }
-[data-theme='night'] .app-bar nav a[aria-current='page'], [data-theme='night'] .app-bar nav a[data-status='active'] { color: #f3dca6; }
-
-[data-theme='night'] h1 { color: #f6eedd; text-shadow: 0 0 40px rgb(255 196 110 / 0.18); }
-[data-theme='night'] input, [data-theme='night'] select, [data-theme='night'] textarea { border-color: #2c443b; }
-[data-theme='night'] button.primary, [data-theme='night'] button[type='submit'] {
-  background: linear-gradient(180deg, #e4b45c, #c8923a);
-  border-color: #a8772c;
-  box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.45), 0 2px 8px -2px rgb(0 0 0 / 0.6);
-  font-weight: 600;
-}
-[data-theme='night'] .goal-bar > span, [data-theme='night'] .shelf-progress > span {
-  background: linear-gradient(90deg, #c8923a, #f0c56e);
-  box-shadow: 0 0 10px rgb(240 197 110 / 0.5);
-}
-[data-theme='night'] .goal-bar, [data-theme='night'] .shelf-progress { background: #22382f; }
-
-/* The shelf: a wooden board the covers stand on, lit from above. */
-[data-theme='night'] .shelf-row {
-  position: relative; gap: 1.75rem; padding: 1.25rem 1.25rem 1rem;
-  border-bottom: 0;
-  background: radial-gradient(40rem 12rem at 20% 0, rgb(255 196 110 / 0.09), transparent 75%);
-}
-[data-theme='night'] .shelf-row::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 0.75rem;
-  background: linear-gradient(180deg, #6a4529 0, var(--wood) 35%, #24170e 100%);
-  box-shadow: 0 10px 18px -6px rgb(0 0 0 / 0.8);
-  border-radius: 2px;
-}
-[data-theme='night'] .shelf-book { position: relative; z-index: 1; padding-bottom: 0.875rem; }
-[data-theme='night'] .shelf-cover { width: 7.25rem; height: 10.875rem; }
-[data-theme='night'] .shelf-book { width: 7.25rem; }
-[data-theme='night'] .shelf-book a:hover .shelf-cover { box-shadow: var(--book-shadow), 0 0 0 1px rgb(240 197 110 / 0.5), 0 0 24px rgb(240 197 110 / 0.25); }
-
-[data-theme='night'] .library-table th { background: transparent; color: #a99f8a; border-bottom-color: rgb(217 165 74 / 0.3); }
-[data-theme='night'] .library-table td { border-bottom-color: #1d3029; }
-[data-theme='night'] .library-table tbody tr:hover td { background: rgb(255 196 110 / 0.05); }
-[data-theme='night'] .library-table tr[data-selected] td { background: rgb(217 165 74 / 0.14); }
-[data-theme='night'] .library-table td a { color: #f3ead6; }
-[data-theme='night'] .cover-card__cover { box-shadow: var(--book-shadow); }
-[data-theme='night'] .cover-card a:hover .cover-card__cover { box-shadow: var(--book-shadow), 0 0 0 1px rgb(240 197 110 / 0.5), 0 0 24px rgb(240 197 110 / 0.25); }
-[data-theme='night'] .toast { background: #f3ead6; color: #1b1305; border: 1px solid rgb(217 165 74 / 0.5); box-shadow: 0 12px 32px -8px rgb(0 0 0 / 0.85), 0 0 30px rgb(255 196 110 / 0.12); }
-[data-theme='night'] button.chip, [data-theme='night'] .tag-chip { background: #13241f; border-color: #2c443b; }
-[data-theme='night'] button.chip:hover:not(:disabled) { background: var(--teal-soft); border-color: var(--teal); }
-[data-theme='night'] .thumb, [data-theme='night'] .tidy-cover { box-shadow: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.04); }
-
-/* The book page: the book's cloth, deepened into the room, with the lamp on the cover. */
-[data-theme='night'] .book-hero {
-  background-color: color-mix(in srgb, var(--cloth) 38%, #08110e);
-  background-image:
-    radial-gradient(36rem 26rem at 22% 30%, rgb(255 196 110 / 0.2), transparent 70%),
-    var(--weave),
-    linear-gradient(180deg, transparent 50%, rgb(0 0 0 / 0.35));
-  border-bottom: 1px solid rgb(217 165 74 / 0.2);
-}
-[data-theme='night'] .book-hero .cover-large {
-  box-shadow: 0 2px 2px rgb(0 0 0 / 0.5), 8px 24px 44px -10px rgb(0 0 0 / 0.9), -18px -14px 60px -20px rgb(255 196 110 / 0.35);
-}
-[data-theme='night'] .book-hero h1 { color: #fbf3e2; text-shadow: 0 2px 30px rgb(255 196 110 / 0.25); }
-[data-theme='night'] .book-hero select { background: rgb(0 0 0 / 0.25); border-color: rgb(240 197 110 / 0.45); }
-[data-theme='night'] button.star.star--on { color: #f0c56e; text-shadow: 0 0 12px rgb(240 197 110 / 0.55); }
-[data-theme='night'] .book-section legend, [data-theme='night'] .book-section h2, [data-theme='night'] .glance h2, [data-theme='night'] .where-it-is h3 { color: #f3dca6; }
-[data-theme='night'] .field textarea { background: #0c1714; }
-
-[data-theme='night'] .spines { box-shadow: var(--book-shadow), 0 -30px 60px -20px rgb(255 196 110 / 0.25); }
-[data-theme='night'] .import-preview { border-left-color: var(--teal); }
-
-/* ---------- More looks ---------- */
-
-/* Sepia (a printed page under a lamp): light whatever the system says. */
-:root[data-theme='sepia'] {
-  color-scheme: light;
-  --paper: #f3e9d2; --paper-low: #ede1c6; --paper-deep: #e8dabd; --paper-deeper: #dfcfae; --field: #fbf5e6;
-  --ink: #3a2a1c; --ink-soft: #6b5843; --rule: #cdbb98; --rule-strong: #8a7558; --star-empty: #8a7558;
-  --teal: #8b2e2a; --on-teal: #fff7ec; --teal-soft: #e9d3a6; --on-teal-soft: #3a2612;
-  --gold: #a07c1c; --star-on: #7a5a0c; --error: #a3241c;
-  --map-author: #b3462e; --map-tag: #2f6da8;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-unfinished: #6b645c; --status-wishlist: #5b4a6e;
-  --book-shadow: 0 1px 1px rgb(58 42 28 / 0.25), 3px 8px 18px -8px rgb(58 42 28 / 0.6);
-}
-[data-theme='sepia'] body {
-  background: radial-gradient(70rem 40rem at 10% -10rem, rgb(255 236 190 / 0.7), transparent 70%), var(--paper);
-  background-attachment: fixed;
-}
-[data-theme='sepia'] :is(.wordmark, .book-section legend, .book-section h2, .glance h2, .where-it-is h3) { color: #6e2420; }
-[data-theme='sepia'] button.star.star--on { color: #b8892e; }
-
-/* Ink: pure white and black with a red accent, the most contrast (print, e-ink). Light whatever the system says. */
-:root[data-theme='ink'] {
-  color-scheme: light;
-  --paper: #ffffff; --paper-low: #f7f7f7; --paper-deep: #f2f2f2; --paper-deeper: #e6e6e6; --field: #ffffff;
-  --ink: #000000; --ink-soft: #3d3d3d; --rule: #cccccc; --rule-strong: #767676; --star-empty: #767676;
-  --teal: #c62828; --on-teal: #ffffff; --teal-soft: #f6d4d4; --on-teal-soft: #5c0e0e;
-  --gold: #8c6d00; --star-on: #846600; --error: #b00020;
-  --map-author: #b3462e; --map-tag: #2f6da8;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-unfinished: #6b645c; --status-wishlist: #5b4a6e;
-  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.22), 3px 8px 18px -8px rgb(0 0 0 / 0.5);
-}
-/* Ocean: light sea blue, navy text, teal accent. Light whatever the system says. */
-:root[data-theme='ocean'] {
-  color-scheme: light;
-  --paper: #eef6f8; --paper-low: #e6f1f4; --paper-deep: #dcebef; --paper-deeper: #cfe2e8; --field: #f8fcfd;
-  --ink: #0d2a3a; --ink-soft: #3f5a68; --rule: #b9d0d8; --rule-strong: #6a8794; --star-empty: #6a8794;
-  --teal: #00695c; --on-teal: #ffffff; --teal-soft: #c3e5e0; --on-teal-soft: #004d43;
-  --gold: #8c6d00; --star-on: #846600; --error: #b3261e;
-  --map-author: #b3462e; --map-tag: #2f6da8;
-  --status-reading: #2f5d50; --status-to-read: #8a5a1c; --status-read: #33506b; --status-unfinished: #6b645c; --status-wishlist: #5b4a6e;
-  --book-shadow: 0 1px 1px rgb(13 42 58 / 0.22), 3px 8px 18px -8px rgb(13 42 58 / 0.5);
-}
 /* Classic: Goodreads' app, colour for colour (taken from its screens): a white page under warm grey bars, dark grey
  * text, teal-green links; in its dark theme, a brown-black page under olive-grey bars. Its empty stars and field borders
  * take its own grey (#707070), as its lighter ones are under 3:1. Light, dark, or as the system is (data-theme classic). */
@@ -1064,11 +854,6 @@ button.series__row:hover .series__title { text-decoration: underline; }
   -webkit-mask-image: radial-gradient(ellipse 60% 62% at 62% 42%, #000 28%, transparent 100%);
   mask-image: radial-gradient(ellipse 60% 62% at 62% 42%, #000 28%, transparent 100%);
 }
-[data-theme='night'] .quote-day__portrait {
-  filter: grayscale(1) sepia(0.7) saturate(1.4) brightness(0.95); mix-blend-mode: luminosity; opacity: 0.3;
-}
-[data-theme='night'] .quote-day blockquote { color: #f3dca6; opacity: 0.62; text-shadow: 0 0 26px rgb(255 196 110 / 0.3); }
-[data-theme='night'] .quote-day figcaption { color: var(--ink-soft); }
 
 /* The quote at start: under the intro until it fades, then on its own; the portrait, when saved, behind the words. */
 /* Room under the quote for the hint; a long quote on a small screen scrolls. */
@@ -1093,9 +878,6 @@ button.series__row:hover .series__title { text-decoration: underline; }
 }
 @keyframes start-portrait {
   from { opacity: 0; }
-}
-[data-theme='night'] .start-quote__portrait {
-  filter: grayscale(1) sepia(0.7) saturate(1.4) brightness(0.95); mix-blend-mode: luminosity; opacity: 0.3;
 }
 
 /* Library, in a browser tab: the reading activity on the left, the quote on the right, behind nothing it could cover. */
@@ -1241,7 +1023,7 @@ button.jump-hint { display: inline-flex; align-items: center; gap: 0.375rem; pad
 .news-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1rem; margin-bottom: 1.25rem; }
 .news-layout { display: grid; grid-template-columns: minmax(0, 1fr) 17rem; gap: 3rem; align-items: start; }
 .news-filters { margin-bottom: 1.5rem; }
-button.chip[aria-pressed='true'], [data-theme='night'] button.chip[aria-pressed='true'] {
+button.chip[aria-pressed='true'] {
   background: var(--teal); border-color: var(--teal); color: var(--on-teal);
 }
 .news-day { margin-bottom: 2rem; }
@@ -1270,9 +1052,6 @@ button.chip[aria-pressed='true'], [data-theme='night'] button.chip[aria-pressed=
 .news-skeleton__line { height: 1.25rem; border-radius: var(--radius); background: var(--paper-deeper); animation: news-pulse 1.4s ease-in-out infinite; }
 .news-skeleton__line:nth-child(odd) { width: 85%; }
 @keyframes news-pulse { 50% { opacity: 0.45; } }
-[data-theme='night'] .news-calendar { background: #13241f; border-color: #2c443b; }
-[data-theme='night'] .news-title a { color: #f3ead6; }
-[data-theme='night'] .news-title a:hover { color: #f3dca6; }
 
 @media (max-width: 52rem) {
   .news-layout { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
@@ -1361,7 +1140,6 @@ html, body { overscroll-behavior-y: none; }
     background: var(--bar);
     border-top: 1px solid var(--rule);
   }
-  [data-theme='night'] .bottom-bar { background: var(--paper); border-top-color: rgb(217 165 74 / 0.18); }
   .bottom-bar a, .bottom-bar button {
     flex: 1; min-width: 0; min-height: var(--tabbar-h); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem;
     padding: 0.25rem 0; border: 0; border-radius: 0; background: none; color: var(--ink-soft);
@@ -1369,8 +1147,6 @@ html, body { overscroll-behavior-y: none; }
   }
   .bottom-bar a:hover, .bottom-bar button:hover:not(:disabled) { background: none; color: var(--ink); }
   .bottom-bar a[aria-current='page'], .bottom-bar a[data-status='active'], .bottom-bar button[data-current='true'], .bottom-bar button[aria-expanded='true'] { color: var(--teal); }
-  [data-theme='night'] .bottom-bar a[aria-current='page'], [data-theme='night'] .bottom-bar a[data-status='active'],
-  [data-theme='night'] .bottom-bar button[data-current='true'], [data-theme='night'] .bottom-bar button[aria-expanded='true'] { color: #f3dca6; }
 
   .more-backdrop { display: block; position: fixed; inset: 0; z-index: 9; background: rgb(15 12 8 / 0.4); }
   .more-sheet {
@@ -1416,17 +1192,16 @@ html, body { overscroll-behavior-y: none; }
 }
 .check-hit { display: inline-flex; flex-direction: row; align-items: center; justify-content: center; }
 
-/* The installed app draws under the status bar (black-translucent), whose text is white. On light Paper (or Classic) that would be
- * white on cream: a dark strip, as tall as the status bar, sits behind it. Night and dark Paper are dark already. */
+/* The installed app draws under the status bar (black-translucent), whose text is white. On light Classic that would be
+ * white on cream: a dark strip, as tall as the status bar, sits behind it. The dark one is dark already. */
 @media (display-mode: standalone) and (prefers-color-scheme: light) {
-  :root[data-theme='paper'] body::before, :root[data-theme='classic'] body::before {
+  :root[data-theme='classic'] body::before {
     content: ''; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
     background: #1e1b16; pointer-events: none;
   }
 }
-/* Sepia, Ink, Ocean and Classic light are light whatever the system says, so they always need the strip. */
+/* Classic light is light whatever the system says, so it always needs the strip. */
 @media (display-mode: standalone) {
-  :root[data-theme='sepia'] body::before, :root[data-theme='ink'] body::before, :root[data-theme='ocean'] body::before,
   :root[data-theme='classic-light'] body::before {
     content: ''; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
     background: #1e1b16; pointer-events: none;
@@ -1914,7 +1689,6 @@ button.club-open:focus-visible { outline: 0; }
 
 /* The plank stays while the books slide along it. */
 .club-shelf { --plank: #8a6844; list-style: none; display: flex; gap: 1rem; margin: 0; padding: 0.75rem 0.625rem 0; overflow-x: auto; scrollbar-width: thin; background: linear-gradient(var(--plank), var(--plank)) 0 calc(0.75rem + 93px) / 100% 9px no-repeat; }
-[data-theme='night'] .club-shelf { --plank: #5a3a22; }
 .club-shelf li { flex: none; width: 62px; text-align: center; }
 .club-shelf .club-cover { border-radius: 3px 4px 0 0; }
 .club-shelf button { display: block; min-height: 0; padding: 0; border: 0; border-radius: 3px 4px 0 0; background: none; }

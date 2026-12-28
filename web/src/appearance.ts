@@ -1,19 +1,22 @@
 /**
- * The site's looks, as the app's (shared/.../data/Look.kt), in its order: Classic (Goodreads' app, the default: light,
- * dark, or as the system is), Paper (warm ivory, following the system), Night (the reading room after dark), Sepia (a
- * printed page), Ink (black on white) and Ocean. All but Classic and Paper keep their light or dark whatever the system says.
+ * The site's looks, as the app's (shared/.../data/Look.kt), in its order: Libravio (what someone new sees, light or dark as
+ * the system is), Reading Room (dark), Azulejo, Card Catalogue, Paperback and Ink (light), then Classic (Goodreads' app:
+ * light, dark, or as the system is). looks.css draws the first six, theme.css Classic.
  */
-export type Theme = 'classic' | 'classic-light' | 'classic-dark' | 'paper' | 'night' | 'sepia' | 'ink' | 'ocean'
+export type Theme =
+  | 'libravio' | 'reading-room' | 'azulejo' | 'catalogue' | 'paperback' | 'ink'
+  | 'classic' | 'classic-light' | 'classic-dark'
 
 export const THEMES: { id: Theme; label: string }[] = [
+  { id: 'libravio', label: 'Libravio' },
+  { id: 'reading-room', label: 'Reading Room' },
+  { id: 'azulejo', label: 'Azulejo' },
+  { id: 'catalogue', label: 'Card Catalogue' },
+  { id: 'paperback', label: 'Paperback' },
+  { id: 'ink', label: 'Ink' },
   { id: 'classic', label: 'Classic' },
   { id: 'classic-light', label: 'Classic light' },
   { id: 'classic-dark', label: 'Classic dark' },
-  { id: 'paper', label: 'Paper' },
-  { id: 'night', label: 'Night' },
-  { id: 'sepia', label: 'Sepia' },
-  { id: 'ink', label: 'Ink' },
-  { id: 'ocean', label: 'Ocean' },
 ]
 
 /** Classic's modes, as Goodreads offers them, in its order. */
@@ -27,38 +30,54 @@ export const CLASSIC_MODES: { id: Theme; label: string }[] = [
 export const THEME_KEY = 'mybooks.theme'
 
 /** Looks no longer offered, and the nearest one each became (the app moves them the same way). index.html repeats these. */
-const RETIRED: Record<string, Theme> = { midnight: 'night', graphite: 'classic-dark', dusk: 'paper' }
-
-/** The colour of each look's bars that doesn't follow the system: Classic's warm grey, else the paper. index.html repeats these. */
-const BARS: Partial<Record<Theme, string>> = {
-  'classic-light': '#f3f1eb',
-  'classic-dark': '#33362e',
-  night: '#0f1c18',
-  sepia: '#f3e9d2',
-  ink: '#ffffff',
-  ocean: '#eef6f8',
+const RETIRED: Record<string, Theme> = {
+  paper: 'libravio', dusk: 'libravio', night: 'reading-room', midnight: 'reading-room', sepia: 'catalogue', ocean: 'azulejo',
+  graphite: 'classic-dark',
 }
 
-/** The look chosen in this browser; Classic until one is chosen (and for a look no longer offered), or the nearest. */
+/** The colour of each look's top bar, for the looks that don't follow the system. index.html repeats these. */
+const BARS: Partial<Record<Theme, string>> = {
+  'reading-room': '#4a2b1b',
+  azulejo: '#1b49a8',
+  catalogue: '#4a3a2c',
+  paperback: '#ffffff',
+  ink: '#ffffff',
+  'classic-light': '#f3f1eb',
+  'classic-dark': '#33362e',
+}
+
+/** The top bar of the looks that follow the system: [light, dark]. index.html repeats these. */
+const FOLLOWS: Partial<Record<Theme, [string, string]>> = {
+  libravio: ['#1f5d5b', '#18494a'],
+  classic: ['#f3f1eb', '#33362e'],
+}
+
+/** What this app keeps in the browser starts with one of these; other sites share the address. index.html repeats them. */
+const OWN_KEYS = /^(mybooks\.|libravio\.|sb-)/
+
+/**
+ * The look chosen in this browser, or the nearest to one no longer offered. Nobody chose yet: Classic for someone who was
+ * here before (it is what they had), Libravio for someone new. That is kept at once, so what the app stores next doesn't
+ * change the answer.
+ */
 export function loadTheme(): Theme {
   try {
-    const stored = window.localStorage.getItem(THEME_KEY) ?? ''
-    return THEMES.find((t) => t.id === stored)?.id ?? RETIRED[stored] ?? 'classic'
+    const stored = window.localStorage.getItem(THEME_KEY)
+    if (stored !== null) return THEMES.find((t) => t.id === stored)?.id ?? RETIRED[stored] ?? 'classic'
+    const first: Theme = Object.keys(window.localStorage).some((key) => OWN_KEYS.test(key)) ? 'classic' : 'libravio'
+    window.localStorage.setItem(THEME_KEY, first)
+    return first
   } catch {
-    return 'classic'
+    return 'libravio'
   }
 }
 
-/**
- * The colour the browser paints its own bars with (the status bar of the installed app, the address bar): the look's
- * bars. Classic and Paper follow the system, so they take their dark one too when the system is dark.
- */
+/** The colour the browser paints its own bars with (the status bar of the installed app, the address bar): the look's top bar. */
 export function themeColor(theme: Theme): string {
   const bar = BARS[theme]
   if (bar) return bar
   const dark = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches
-  if (theme === 'classic') return dark ? '#33362e' : '#f3f1eb'
-  return dark ? '#1a1a1a' : '#fbf9f4'
+  return (FOLLOWS[theme] ?? ['#ffffff', '#000000'])[dark ? 1 : 0]
 }
 
 /** Shows [theme] on the page (theme.css reads data-theme on the root element) and in the browser's bars. */

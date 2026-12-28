@@ -625,7 +625,7 @@ describe('BookPage', () => {
       />,
     )
     const inOrder = [
-      screen.getByText('Started'),
+      screen.getByText('Started', { selector: 'dt' }), // not the stamp, which only one look shows
       screen.getByRole('button', { name: 'Suggest to a friend' }),
       screen.getByRole('button', { name: 'Where it is' }),
     ]
