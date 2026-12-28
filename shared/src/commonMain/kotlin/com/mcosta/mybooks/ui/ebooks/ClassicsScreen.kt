@@ -48,6 +48,7 @@ import com.mcosta.mybooks.ui.look.OutlinedButton
 import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushEnd
 
 /** Free classics: search Project Gutenberg's public-domain books, download one into the library, read it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -143,9 +144,9 @@ private fun ClassicRow(
         }
         when {
             downloading -> CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            bookId != null && onRead != null -> TextButton(onClick = { onRead(bookId) }) { Text("Read now") }
-            bookId != null -> TextButton(onClick = { onOpenBook(bookId) }) { Text("Open") }
-            else -> TextButton(onClick = onDownload) { Text("Download") }
+            bookId != null && onRead != null -> TextButton(onClick = { onRead(bookId) }, modifier = Modifier.flushEnd()) { Text("Read now") }
+            bookId != null -> TextButton(onClick = { onOpenBook(bookId) }, modifier = Modifier.flushEnd()) { Text("Open") }
+            else -> TextButton(onClick = onDownload, modifier = Modifier.flushEnd()) { Text("Download") }
         }
     }
 }

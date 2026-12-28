@@ -18,6 +18,7 @@ import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.text.withStyle
@@ -115,9 +116,13 @@ fun SignInScreen(
                 BookSpines(Modifier.fillMaxWidth().height(72.dp).testTag(SIGN_IN_SPINES_TAG))
                 Spacer(Modifier.height(8.dp))
                 if (state.step == SignInStep.EMAIL) OwlMascot(Modifier.align(Alignment.CenterHorizontally), occasion = remember { currentOccasion() })
-                Text(APP_NAME, fontFamily = headFamily, fontWeight = FontWeight.SemiBold, fontSize = 44.sp)
+                // Under the owl, which stands in the middle, so do the words.
+                val align = if (state.step == SignInStep.EMAIL) TextAlign.Center else TextAlign.Start
+                Text(APP_NAME, Modifier.fillMaxWidth(), fontFamily = headFamily, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, textAlign = align)
                 Text(
                     "Your library, wherever you read. Enter your email to sign in.",
+                    Modifier.fillMaxWidth(),
+                    textAlign = align,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

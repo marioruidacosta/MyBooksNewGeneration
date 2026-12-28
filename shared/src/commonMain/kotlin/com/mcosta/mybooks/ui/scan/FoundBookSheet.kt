@@ -26,6 +26,8 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.components.AddToChoices
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.detail.bookDetails
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushIfFirst
 
 /**
  * A new book found by a scan, to look at before choosing what to do with it: the choices of its row, always in view under
@@ -60,9 +62,9 @@ fun FoundBookSheet(
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AddToChoices(onShelf, onAdd = onAdd)
-                TextButton(onClick = onSkip) { Text("Skip") }
+                TextButton(onClick = onSkip, modifier = Modifier.flushIfFirst()) { Text("Skip") }
             }
-            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Close") }
+            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End).flushEnd()) { Text("Close") }
         }
     }
 }

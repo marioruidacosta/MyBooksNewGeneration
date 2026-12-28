@@ -3,8 +3,6 @@ package com.mcosta.mybooks.ui.detail
 import com.mcosta.mybooks.ui.look.PageDot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,10 +36,10 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.look.DropdownMenu
+import com.mcosta.mybooks.ui.look.fadingScroll
 import com.mcosta.mybooks.ui.sharedCover
 import com.mcosta.mybooks.ui.theme.LocalLookStyle
 import androidx.compose.material3.ColorScheme
@@ -153,20 +151,10 @@ private fun AddCoverPhoto(onTakePhoto: () -> Unit, onChoosePhoto: (() -> Unit)?,
 @Composable
 private fun DetailsPanel(details: List<Pair<String, String>>, sourceUrl: String?) {
     val uris = LocalUriHandler.current
-    // Centred when it fits, scrolling within the cover's height when Wikidata adds more than fits.
-    Box(Modifier.fillMaxHeight().widthIn(max = 300.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for ((label, value) in details) {
-                Row {
-                    Text(
-                        label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.width(108.dp),
-                    )
-                    Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-            }
+    // In the middle as one block when it fits, scrolling within the cover's height when Wikidata adds more than fits.
+    Box(Modifier.fillMaxHeight().widthIn(max = 320.dp), contentAlignment = Alignment.Center) {
+        Column(Modifier.fadingScroll(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            DetailRows(details)
             sourceUrl?.let { url ->
                 Text(
                     "Wikidata",

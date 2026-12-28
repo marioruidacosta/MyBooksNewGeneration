@@ -282,7 +282,8 @@ export class NetworkStage {
       const name = n.kind === 'book' ? cut(n.name, 24) : n.name
       x.font = n.kind === 'tag' ? `600 14px ${serif}` : `${n.kind === 'author' ? '600 ' : ''}12px ${sans}`
       const half = x.measureText(name).width / 2 + 3
-      const py = n.y * k + top + (n.kind === 'tag' ? 0 : n.r * k + 9)
+      // Under its dot, never on it.
+      const py = n.y * k + top + n.r * k + (n.kind === 'tag' ? 11 : 9)
       // Whole names: moved in from the edges, and from under the zoom buttons.
       const right = this.width - (py > this.height - 168 ? 60 : 4)
       const px = Math.max(half + 4, Math.min(right - half, n.x * k + left))

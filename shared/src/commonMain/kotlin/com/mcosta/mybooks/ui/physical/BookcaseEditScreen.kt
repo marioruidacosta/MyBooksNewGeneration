@@ -80,7 +80,7 @@ fun BookcaseEditScreen(viewModel: PhysicalLibraryViewModel, bookcaseId: String?,
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()),
+            Modifier.padding(padding).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()).padding(top = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (readOnly) {

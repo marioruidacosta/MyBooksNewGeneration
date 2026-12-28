@@ -39,6 +39,7 @@ import com.mcosta.mybooks.ui.look.OutlinedButton
 import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.detail.rememberHeaderCloth
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,7 +107,7 @@ fun ReleaseBookScreen(
                     }
                 }
                 book.link?.let { link ->
-                    TextButton(onClick = { if (!uri.tryOpen(link)) cantOpen() }) { Text("View at the National Library") }
+                    TextButton(onClick = { if (!uri.tryOpen(link)) cantOpen() }, modifier = Modifier.flushStart()) { Text("View at the National Library") }
                 }
             }
         }

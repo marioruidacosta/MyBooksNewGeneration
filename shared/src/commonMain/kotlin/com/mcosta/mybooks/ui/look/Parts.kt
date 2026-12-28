@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,16 +15,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DatePickerColors
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -31,6 +37,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -246,6 +253,34 @@ fun AlertDialog(
     }
 }
 
+/** A window drawn by hand, as [AlertDialog] would be: the look's card in its line, or Material's own. */
+@Composable
+fun DialogCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val style = LocalLookStyle.current
+    if (style == null) Surface(modifier, AlertDialogDefaults.shape, AlertDialogDefaults.containerColor, tonalElevation = AlertDialogDefaults.TonalElevation, content = content)
+    else OnPage { Surface(modifier.framed(style, style.card), RoundedCornerShape(style.card), MaterialTheme.colorScheme.surfaceContainerLow, content = content) }
+}
+
+/** The window round a calendar; its [colors] are for the calendar inside it too. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickerDialog(
+    onDismissRequest: () -> Unit, confirmButton: @Composable () -> Unit, dismissButton: @Composable (() -> Unit)? = null,
+    content: @Composable ColumnScope.(colors: DatePickerColors) -> Unit,
+) {
+    val style = LocalLookStyle.current
+    if (style == null) {
+        androidx.compose.material3.DatePickerDialog(onDismissRequest, confirmButton, dismissButton = dismissButton) { content(DatePickerDefaults.colors()) }
+    } else {
+        OnPage {
+            val colors = DatePickerDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            androidx.compose.material3.DatePickerDialog(
+                onDismissRequest, confirmButton, Modifier.framed(style, style.card), dismissButton, RoundedCornerShape(style.card), tonalElevation = 0.dp, colors = colors,
+            ) { content(colors) }
+        }
+    }
+}
+
 private fun Modifier.framed(style: LookStyle, corner: Dp) = (style.frame()?.let { border(it, RoundedCornerShape(corner)) } ?: this).innerFrame(style)
 
 @Composable
@@ -264,6 +299,15 @@ fun DropdownMenu(expanded: Boolean, onDismissRequest: () -> Unit, modifier: Modi
     }
 }
 
+/** A field's label interrupts the line, and the field with it: below the line it gets the field's colour back. */
+@Composable
+private fun OnField(field: Color, label: @Composable () -> Unit) = Box(
+    Modifier.drawBehind {
+        val beside = 4.dp.toPx()
+        drawRect(field, Offset(-beside, size.height / 2), Size(size.width + 2 * beside, size.height / 2))
+    },
+) { label() }
+
 /** A text field on the look's field colour, with its line and corners. */
 @Composable
 fun OutlinedTextField(
@@ -277,7 +321,8 @@ fun OutlinedTextField(
     val style = LocalLookStyle.current
     val field = MaterialTheme.colorScheme.surfaceContainerLowest
     androidx.compose.material3.OutlinedTextField(
-        value, onValueChange, modifier, enabled, readOnly, textStyle ?: androidx.compose.material3.LocalTextStyle.current, label, placeholder, leadingIcon, trailingIcon, prefix,
+        value, onValueChange, modifier, enabled, readOnly, textStyle ?: androidx.compose.material3.LocalTextStyle.current,
+        if (style == null || label == null) label else ({ OnField(field, label) }), placeholder, leadingIcon, trailingIcon, prefix,
         suffix, supportingText, isError, visualTransformation, keyboardOptions, keyboardActions, singleLine, maxLines, minLines,
         shape = shape ?: OutlinedTextFieldDefaults.shape,
         colors = if (style == null) OutlinedTextFieldDefaults.colors()

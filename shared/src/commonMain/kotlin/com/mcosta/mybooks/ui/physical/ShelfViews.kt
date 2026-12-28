@@ -42,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -59,13 +58,13 @@ import androidx.compose.ui.zIndex
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.physical.ShelfItem
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sign
 import com.mcosta.mybooks.ui.look.coverShape
-import com.mcosta.mybooks.ui.look.coverLift
 
 /** How a shelf's books are shown: the list (to reorder), Cover Flow, or a curved shelf. */
 enum class ShelfView(val label: String) { LIST("List"), FLOW("Cover Flow"), CURVE("Curved shelf") }
@@ -128,7 +127,7 @@ fun CoverFlow(books: List<Book>, onOpen: (Long) -> Unit, modifier: Modifier = Mo
                 ) {
                     BookCover(
                         b.coverUrl,
-                        Modifier.fillMaxWidth().aspectRatio(2f / 3f).shadow(coverLift(10.dp), coverShape(4.dp)).clip(coverShape(4.dp)),
+                        Modifier.fillMaxWidth().aspectRatio(2f / 3f).coverShadow(10.dp).clip(coverShape(4.dp)),
                         title = b.title,
                         authors = b.authors,
                     )
@@ -204,7 +203,7 @@ fun CurvedShelf(items: List<ShelfItem>, onOpen: (Long) -> Unit, modifier: Modifi
                         ) {
                             BookCover(
                                 item.book.coverUrl,
-                                Modifier.fillMaxWidth().fillMaxHeight().shadow(coverLift(8.dp), coverShape(3.dp)).clip(coverShape(3.dp)),
+                                Modifier.fillMaxWidth().fillMaxHeight().coverShadow(8.dp, 3.dp).clip(coverShape(3.dp)),
                                 title = item.book.title,
                                 authors = item.book.authors,
                             )

@@ -77,8 +77,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.look.coverShape
-import com.mcosta.mybooks.ui.look.coverLift
+import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.look.progressHeight
 
 /** Covers per row in the book grids. */
@@ -268,7 +269,7 @@ private fun CurrentChallenge(state: ReadingActivityState, onSet: () -> Unit, mod
                     Text(current.pace.text(), style = factStyle(MaterialTheme.typography.bodyMedium), modifier = Modifier.weight(1f))
                     Text("${current.progress.percent}%", style = factStyle(MaterialTheme.typography.bodyMedium))
                 }
-                TextButton(onClick = onSet) { Text("Edit goal") }
+                TextButton(onClick = onSet, modifier = Modifier.flushStart()) { Text("Edit goal") }
             }
         }
     }
@@ -294,7 +295,7 @@ private fun DatedChallengeCard(progress: DatedProgress, onEdit: () -> Unit, modi
                 )
                 Text("${count.percent}%", style = factStyle(MaterialTheme.typography.bodyMedium))
             }
-            TextButton(onClick = onEdit) { Text("Edit challenge") }
+            TextButton(onClick = onEdit, modifier = Modifier.flushStart()) { Text("Edit challenge") }
         }
     }
 }
@@ -493,8 +494,7 @@ internal fun CoverRow(books: List<Book>, onOpenBook: (Long) -> Unit) {
         for (book in books) {
             Surface(
                 shape = coverShape(),
-                shadowElevation = coverLift(3.dp),
-                modifier = Modifier.weight(1f).aspectRatio(2f / 3f).clickable { onOpenBook(book.id) },
+                modifier = Modifier.weight(1f).aspectRatio(2f / 3f).coverShadow(3.dp).clickable { onOpenBook(book.id) },
             ) {
                 BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)
             }

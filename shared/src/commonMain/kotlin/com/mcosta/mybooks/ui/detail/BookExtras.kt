@@ -55,13 +55,15 @@ import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.look.Button
 import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.social.PersonAvatar
 import com.mcosta.mybooks.ui.releases.tryOpen
 import com.mcosta.mybooks.ui.theme.dataBarColor
 import kotlin.math.roundToInt
 import com.mcosta.mybooks.ui.look.coverShape
-import com.mcosta.mybooks.ui.look.coverLift
 import com.mcosta.mybooks.ui.look.fieldShape
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.look.progressHeight
 
 
@@ -94,7 +96,7 @@ fun CommunityReviews(
         )
         is CommunityState.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
             Text(state.message, style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.weight(1f))
-            TextButton(onClick = onRetry) { Text("Retry") }
+            TextButton(onClick = onRetry, modifier = Modifier.flushEnd()) { Text("Retry") }
         }
         is CommunityState.Loaded -> {
             if (state.score.ratings == 0 && state.reviews.isEmpty()) {
@@ -111,7 +113,7 @@ fun CommunityReviews(
                     if (state.loadingMore) {
                         CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
                     } else {
-                        TextButton(onClick = onMore) { Text("Show more reviews") }
+                        TextButton(onClick = onMore, modifier = Modifier.flushStart()) { Text("Show more reviews") }
                     }
                 }
             }
@@ -217,7 +219,7 @@ fun MoreByRow(state: MoreByState, onOpenBook: (Long) -> Unit, onShow: (AuthorBoo
                         Modifier.width(96.dp).clickable { more.inLibrary?.let { onOpenBook(it.id) } ?: onShow(book) },
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Surface(shape = coverShape(), shadowElevation = coverLift(3.dp), modifier = Modifier.width(96.dp).height(144.dp)) {
+                        Surface(shape = coverShape(), modifier = Modifier.width(96.dp).height(144.dp).coverShadow(3.dp)) {
                             BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)
                         }
                         Text(book.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

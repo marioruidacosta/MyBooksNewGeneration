@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react'
 import { coverColorCss } from './coverColor'
+import { longestWord } from './longestWord'
 
 /** A cover drawn for a book without one: its colour, a darker spine, the title in serif and the author below. */
 export function GeneratedCover({
@@ -14,7 +16,7 @@ export function GeneratedCover({
       {!compact && (
         // The face sits inside the cover, so its sizes (in cqw) are taken from the cover's own width.
         <span className="generated-cover__face">
-          <span className="generated-cover__title">{title}</span>
+          <span className="generated-cover__title" style={{ '--longest': longestWord(title) } as CSSProperties}>{title}</span>
           {author !== '' && <span className="generated-cover__author">{author}</span>}
         </span>
       )}

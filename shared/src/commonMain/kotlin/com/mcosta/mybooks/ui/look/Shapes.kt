@@ -4,6 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -42,3 +43,16 @@ fun FloatingActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, con
     if (style == null) androidx.compose.material3.FloatingActionButton(onClick, modifier, content = content)
     else androidx.compose.material3.FloatingActionButton(onClick, modifier, buttonShape(0.dp), style.button, style.onButton, FloatingActionButtonDefaults.elevation(), content = content)
 }
+
+/** What casts a cover's shadow: even corners, as [coverShape]'s uneven ones are drawn without blur, as a grey box behind the book. */
+@Composable
+fun castShape(corner: Dp = 4.dp): Shape = when (LocalLookStyle.current?.look) {
+    null -> RoundedCornerShape(corner)
+    Look.LIBRAVIO -> RoundedCornerShape(6)
+    Look.AZULEJO, Look.PAPERBACK, Look.INK -> RoundedCornerShape(0.dp)
+    else -> RoundedCornerShape(2.dp)
+}
+
+/** A cover's shadow. */
+@Composable
+fun Modifier.coverShadow(lift: Dp, corner: Dp = 4.dp): Modifier = shadow(coverLift(lift), castShape(corner), clip = false)

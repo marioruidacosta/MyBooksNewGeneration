@@ -49,6 +49,7 @@ import com.mcosta.mybooks.ui.look.LinearProgressIndicator
 import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushEnd
 import com.mcosta.mybooks.ui.today
 import kotlinx.coroutines.launch
 
@@ -145,7 +146,7 @@ fun FriendsScreen(
                     if (state.outgoing.isNotEmpty()) item { SectionTitle("Sent") }
                     items(state.outgoing, key = { "out-" + it.id }) { person ->
                         PersonRow(person, onClick = { onOpenPerson(person.id) }) {
-                            TextButton(onClick = { viewModel.cancel(person.id) }) { Text("Cancel") }
+                            TextButton(onClick = { viewModel.cancel(person.id) }, modifier = Modifier.flushEnd()) { Text("Cancel") }
                         }
                     }
                 }

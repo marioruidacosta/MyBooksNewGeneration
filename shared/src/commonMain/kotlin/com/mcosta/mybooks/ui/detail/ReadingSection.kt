@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
@@ -36,6 +35,7 @@ import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.localDate
 import com.mcosta.mybooks.ui.look.AlertDialog
 import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.DatePickerDialog
 import com.mcosta.mybooks.ui.look.LinearProgressIndicator
 import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.look.segmentShape
@@ -47,6 +47,7 @@ import kotlin.time.Clock
 import kotlin.time.Instant
 import com.mcosta.mybooks.ui.components.animatedProgress
 import com.mcosta.mybooks.ui.look.DayStamp
+import com.mcosta.mybooks.ui.look.flushEnd
 
 /** Start date and progress for a book being read. */
 @Composable
@@ -70,7 +71,7 @@ fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { pickingDate = true }) { Text("Change") }
+            TextButton(onClick = { pickingDate = true }, modifier = Modifier.flushEnd()) { Text("Change") }
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -143,7 +144,7 @@ internal fun DayPicker(initial: LocalDate, years: IntRange, onPicked: (LocalDate
             }) { Text("OK") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    ) {
-        DatePicker(state = state)
+    ) { colors ->
+        DatePicker(state = state, colors = colors)
     }
 }

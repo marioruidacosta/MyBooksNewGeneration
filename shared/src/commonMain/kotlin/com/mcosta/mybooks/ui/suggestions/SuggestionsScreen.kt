@@ -45,11 +45,11 @@ import com.mcosta.mybooks.ui.look.DropdownMenu
 import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.look.Scaffold
 import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.look.sectionCard
 import com.mcosta.mybooks.ui.look.sectionsAreCards
 import com.mcosta.mybooks.ui.look.underName
 import com.mcosta.mybooks.ui.look.coverShape
-import com.mcosta.mybooks.ui.look.coverLift
 
 /** All suggestions, a row per source, each book with its reason; refresh works them out again. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -121,7 +121,7 @@ private fun SuggestionCard(s: Suggestion, onOpen: (Suggestion) -> Unit, onNotInt
             Modifier.width(104.dp).combinedClickable(onClick = { onOpen(s) }, onLongClick = { menu = true }, onLongClickLabel = "Not interested"),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
-            Surface(shape = coverShape(), shadowElevation = coverLift(3.dp), modifier = Modifier.width(104.dp).height(156.dp)) {
+            Surface(shape = coverShape(), modifier = Modifier.width(104.dp).height(156.dp).coverShadow(3.dp)) {
                 BookCover(s.coverUrl, Modifier.fillMaxSize(), title = s.title, authors = s.authors)
             }
             Text(s.title, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)

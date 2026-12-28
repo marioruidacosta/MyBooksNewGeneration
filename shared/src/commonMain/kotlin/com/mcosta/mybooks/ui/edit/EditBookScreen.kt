@@ -63,6 +63,8 @@ import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.components.ReadAgainDialog
 import com.mcosta.mybooks.ui.components.StatusSelector
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.theme.LocalLookStyle
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
@@ -163,11 +165,11 @@ fun EditBookScreen(
             }
             if (!isNew) StatusSelector(f.status, viewModel::setStatus, Modifier.fillMaxWidth())
             state.readAgain?.let { ReadAgainDialog(it, onReadAgain = viewModel::startAgain, onCancel = viewModel::keepRead) }
-            RatingStars(f.rating, onRate = { r -> viewModel.update { it.copy(rating = r) } })
+            RatingStars(f.rating, onRate = { r -> viewModel.update { it.copy(rating = r) } }, modifier = Modifier.flushStart(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Field("ISBN", f.isbn, modifier = Modifier.weight(1f), keyboardOptions = isbnKeyboardOptions) { v -> viewModel.isbnChanged(v) }
                 IconButton(onClick = { typingIsbn = true }) { Icon(Icons.Filled.Dialpad, "Enter ISBN with the keypad") }
-                TextButton(onClick = viewModel::lookUp, enabled = state.canLookUp) { Text("Look up") }
+                TextButton(onClick = viewModel::lookUp, modifier = Modifier.flushEnd(), enabled = state.canLookUp) { Text("Look up") }
             }
             if (typingIsbn) IsbnKeypadSheet(onLookUp = viewModel::useIsbn, onDismiss = { typingIsbn = false })
             Field("Publisher", f.publisher) { v -> viewModel.update { it.copy(publisher = v) } }
@@ -184,7 +186,7 @@ fun EditBookScreen(
             if (f.coverUrl.startsWith(CoverStore.PREFIX)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Cover photo", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { viewModel.update { it.copy(coverUrl = "") } }) { Text("Remove") }
+                    TextButton(onClick = { viewModel.update { it.copy(coverUrl = "") } }, modifier = Modifier.flushEnd()) { Text("Remove") }
                 }
             } else {
                 Field("Cover URL", f.coverUrl, KeyboardType.Uri) { v -> viewModel.update { it.copy(coverUrl = v) } }

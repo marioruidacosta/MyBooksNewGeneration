@@ -106,7 +106,6 @@ import androidx.compose.ui.text.style.TextAlign
 import com.mcosta.mybooks.ui.components.OwlMascot
 import com.mcosta.mybooks.ui.look.FloatingActionButton
 import com.mcosta.mybooks.ui.look.SectionName
-import com.mcosta.mybooks.ui.look.coverLift
 import com.mcosta.mybooks.ui.look.coverShape
 import com.mcosta.mybooks.ui.look.ledge
 import com.mcosta.mybooks.ui.look.sectionCard
@@ -122,6 +121,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.coverShadow
 
 /** An empty library: how to put the first books in (as the website's library page). */
 @Composable
@@ -447,7 +447,7 @@ private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // The Reading row is the one place on Home whose covers move into the book page (one per book): the whole card.
-        Surface(shape = coverShape(6.dp), shadowElevation = coverLift(4.dp), modifier = Modifier.width(112.dp).height(READING_COVER).sharedCover("book-${book.id}")) {
+        Surface(shape = coverShape(6.dp), modifier = Modifier.width(112.dp).height(READING_COVER).sharedCover("book-${book.id}").coverShadow(4.dp, 6.dp)) {
             BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)
         }
         // The captions are below the shelf's edge.

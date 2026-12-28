@@ -30,11 +30,11 @@ const otherCount = (n: number) => `${String(n)} other ${n === 1 ? 'book' : 'book
 type Author = { name: string; info: AuthorInfo | null; loading: boolean }
 
 function AuthorPanel({ name, author, others, onOpenBook }: { name: string; author: Author | null; others: Book[]; onOpenBook?: (id: string) => void }) {
-  if (name === '') return <p className="hint">No author recorded for this book.</p>
+  if (name === '') return <p className="hint cover-author">No author recorded for this book.</p>
   const info = author?.info ?? null
   return (
-    <div className="author-panel">
-      <div className="author-panel__head">
+    <div className="cover-author">
+      <div className="cover-author__head">
         {info?.photoUrl && <img src={info.photoUrl} alt={name} />}
         <div>
           <strong>{info?.name ?? name}</strong>
@@ -51,9 +51,9 @@ function AuthorPanel({ name, author, others, onOpenBook }: { name: string; autho
           )}
         </>
       ) : (
-        author?.loading !== false && <p className="author-panel__wait">Looking up {name}…</p>
+        author?.loading !== false && <p className="cover-author__wait">Looking up {name}…</p>
       )}
-      <p className="author-panel__library">
+      <p className="cover-author__library">
         {others.length === 0 ? 'No other books by them in your library' : `In your library · ${otherCount(others.length)}`}
       </p>
       {others.length > 0 && (
@@ -156,7 +156,7 @@ export function CoverSlider({ book, books, onOpenBook, fetchAuthor = authorInfo,
             )}
           </div>
         </div>
-        <div className="cover-slider__panel cover-slider__panel--top" role="tabpanel" aria-label="Author">
+        <div className="cover-slider__panel" role="tabpanel" aria-label="Author">
           <AuthorPanel name={name} author={author} others={others} onOpenBook={onOpenBook} />
         </div>
       </div>

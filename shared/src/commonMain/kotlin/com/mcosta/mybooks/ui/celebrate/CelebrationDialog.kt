@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Celebration
 import androidx.compose.material3.Icon
@@ -37,8 +35,9 @@ import com.mcosta.mybooks.ui.components.Confetti
 import com.mcosta.mybooks.ui.look.AlertDialog
 import com.mcosta.mybooks.ui.look.LinearProgressIndicator
 import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.coverShadow
 import com.mcosta.mybooks.ui.look.coverShape
-import com.mcosta.mybooks.ui.look.coverLift
+import com.mcosta.mybooks.ui.look.fadingScroll
 
 /**
  * "Finished!": the book's cover popping in, what it means for the year, its score and what to remember of it, which
@@ -57,10 +56,10 @@ fun CelebrationDialog(celebration: Celebration, onRate: (Int) -> Unit, onSetGoal
         title = { Text("Finished!") },
         text = {
             // A small phone, or the keyboard, leaves less room than the picture and the field need.
-            Box(Modifier.verticalScroll(rememberScrollState())) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Surface(shape = coverShape(6.dp), shadowElevation = coverLift(8.dp), modifier = Modifier.scale(scale)) {
-                    BookCover(book.coverUrl, Modifier.width(96.dp).height(144.dp), title = book.title, authors = book.authors)
+            Box(Modifier.fadingScroll()) {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = coverShape(6.dp), modifier = Modifier.scale(scale).coverShadow(8.dp, 6.dp)) {
+                    BookCover(book.coverUrl, Modifier.width(88.dp).height(132.dp), title = book.title, authors = book.authors)
                 }
                 Text(book.title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
                 celebration.line()?.let { Text(it, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center) }

@@ -174,11 +174,15 @@ private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> U
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top,
         ) {
+            // The usual circle would vanish on an unread row, which has its colour, but for the looks whose rows stay pale.
+            val onTint = unread && look != Look.PAPERBACK && look != Look.INK
+            val circle = if (onTint) colors.surfaceContainerLow else colors.secondaryContainer
+            val drawn = if (onTint) colors.onSurface else colors.onSecondaryContainer
             if (n.who != null) {
-                PersonAvatar(n.who.avatarUrl, size = 48.dp)
+                PersonAvatar(n.who.avatarUrl, size = 48.dp, tint = circle, ink = drawn)
             } else {
-                Box(Modifier.size(48.dp).clip(CircleShape).background(colors.secondaryContainer), contentAlignment = Alignment.Center) {
-                    Icon(n.kind.icon(), contentDescription = null, tint = colors.onSecondaryContainer)
+                Box(Modifier.size(48.dp).clip(CircleShape).background(circle), contentAlignment = Alignment.Center) {
+                    Icon(n.kind.icon(), contentDescription = null, tint = drawn)
                 }
             }
             Column(Modifier.weight(1f)) {

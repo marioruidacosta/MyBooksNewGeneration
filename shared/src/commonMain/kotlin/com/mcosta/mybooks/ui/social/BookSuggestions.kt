@@ -53,6 +53,7 @@ import com.mcosta.mybooks.ui.look.OutlinedTextField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.flushIfFirst
 import com.mcosta.mybooks.ui.look.sectionCard
 import com.mcosta.mybooks.ui.look.sectionsAreCards
 
@@ -153,7 +154,7 @@ private fun SuggestionCard(
             FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { onAccept(suggestion, ReadingStatus.TO_READ) }) { Text("To read") }
                 OutlinedButton(onClick = { onAccept(suggestion, ReadingStatus.WISHLIST) }) { Text("To buy") }
-                TextButton(onClick = { onDismiss(suggestion) }) { Text("Dismiss") }
+                TextButton(onClick = { onDismiss(suggestion) }, modifier = Modifier.flushIfFirst()) { Text("Dismiss") }
             }
         }
     }

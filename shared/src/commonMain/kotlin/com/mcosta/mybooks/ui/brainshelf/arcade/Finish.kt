@@ -40,9 +40,9 @@ import com.mcosta.mybooks.ui.components.LocalReduceMotion
 
 private val CONFETTI = listOf(0xFFFFD23F, 0xFFF15BB5, 0xFF1FB59A, 0xFF4F8CFF, 0xFFFF9F1C).map(::Color)
 
-/** Up to three stars for a score, gold or in [ink]; one image to TalkBack ("2 of 3 stars"). They pop in when [animate]. */
+/** Up to three stars for a score, gold, or [onTile] in the tile's own ink; one image to TalkBack ("2 of 3 stars"). They pop in when [animate]. */
 @Composable
-fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.displaySmall, ink: Color? = null) {
+fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.displaySmall, onTile: Boolean = false) {
     val p = LocalBrainshelfPalette.current
     val n = starsFor(score)
     Row(modifier.clearAndSetSemantics { contentDescription = "$n of 3 stars" }, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -53,7 +53,7 @@ fun Stars(score: Int, animate: Boolean, modifier: Modifier = Modifier, style: Te
             Text(
                 if (on || !p.outlineStars) "★" else "☆",
                 Modifier.graphicsLayer { scaleX = scale.value; scaleY = scale.value },
-                color = ink ?: if (on) p.goldInk else p.lineStrong,
+                color = p.starColour(on, onTile),
                 style = style,
             )
         }

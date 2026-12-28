@@ -35,6 +35,8 @@ import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlinx.coroutines.flow.Flow
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushStart
 
 /** How many known names are offered while typing. */
 private const val OFFERED = 8
@@ -79,10 +81,10 @@ fun FavouriteNamesScreen(favourites: FavouriteNames, known: Flow<List<String>>, 
                     singleLine = true,
                     modifier = Modifier.weight(1f).testTag(words.inputTag),
                 )
-                TextButton(enabled = typed.isNotBlank(), onClick = { favourites.add(typed); typed = "" }) { Text("Add") }
+                TextButton(modifier = Modifier.flushEnd(), enabled = typed.isNotBlank(), onClick = { favourites.add(typed); typed = "" }) { Text("Add") }
             }
             for (name in offered) {
-                TextButton(onClick = { favourites.add(name); typed = "" }, modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { favourites.add(name); typed = "" }, modifier = Modifier.flushStart().fillMaxWidth()) {
                     Text(name, Modifier.fillMaxWidth())
                 }
             }

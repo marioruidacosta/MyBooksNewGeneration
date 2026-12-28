@@ -23,8 +23,6 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SyncProblem
-import androidx.compose.material3.AlertDialogDefaults
-import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -35,7 +33,6 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -52,10 +49,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import com.mcosta.mybooks.sync.SignOutCheck
 import com.mcosta.mybooks.sync.SyncStatus
 import com.mcosta.mybooks.sync.label
 import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.DialogCard
 import com.mcosta.mybooks.ui.look.LinearProgressIndicator
 import com.mcosta.mybooks.ui.look.OutlinedButton
 import com.mcosta.mybooks.ui.look.OutlinedTextField
@@ -69,6 +68,8 @@ import com.mcosta.mybooks.ui.LocalPlatformServices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushStart
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -137,7 +138,7 @@ fun AccountScreen(
                     PersonAvatar(profile.avatarUrl, size = 72.dp)
                     Column {
                         Text("@${profile.username}", style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = {
+                        TextButton(modifier = Modifier.flushStart(), onClick = {
                             scope.launch {
                                 try {
                                     camera.takePhoto()?.let(viewModel::setAvatar)
@@ -178,7 +179,7 @@ fun AccountScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f).padding(end = 16.dp)) {
                         Text("Share my reading activity", style = MaterialTheme.typography.titleSmall)
                         Text(
                             "Starting, finishing, rating, reviewing and progress on your books. Notes stay private.",
@@ -212,7 +213,7 @@ fun AccountScreen(
                             "${person.displayName} (@${person.username})",
                             modifier = Modifier.weight(1f).padding(horizontal = 12.dp),
                         )
-                        TextButton(onClick = { viewModel.unblock(person.id) }) { Text("Unblock") }
+                        TextButton(onClick = { viewModel.unblock(person.id) }, modifier = Modifier.flushEnd()) { Text("Unblock") }
                     }
                 }
             }
@@ -315,10 +316,9 @@ fun SyncStatusSection(info: SyncInfo, now: Long, onRetry: () -> Unit, modifier: 
  * Signing out while the library syncs. The library stays on this device unless the person ticks the box to remove it,
  * and only then does the dialog say what removing would lose ([check]).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KeepLibraryDialog(check: SignOutCheck, onKeep: () -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
-    BasicAlertDialog(onDismissRequest = onDismiss) { KeepLibraryCard(check, onKeep, onRemove, onCancel = onDismiss) }
+    Dialog(onDismissRequest = onDismiss) { KeepLibraryCard(check, onKeep, onRemove, onCancel = onDismiss) }
 }
 
 /** [KeepLibraryDialog]'s card, drawn like an alert dialog (on its own for screenshots, which can't draw dialog windows). */
@@ -332,16 +332,12 @@ fun KeepLibraryCard(
     startRemoving: Boolean = false,
 ) {
     var removing by rememberSaveable { mutableStateOf(startRemoving) }
-    Surface(
-        shape = AlertDialogDefaults.shape,
-        color = AlertDialogDefaults.containerColor,
-        tonalElevation = AlertDialogDefaults.TonalElevation,
-    ) {
+    DialogCard {
         Column(Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp, bottom = 18.dp)) {
             Text(
                 "Sign out?",
                 style = MaterialTheme.typography.headlineSmall,
-                color = AlertDialogDefaults.titleContentColor,
+                color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 if (removing) {
@@ -350,7 +346,7 @@ fun KeepLibraryCard(
                     "Your library stays in your account and on this phone. You'll see it again when you sign back in."
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = AlertDialogDefaults.textContentColor,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 16.dp),
             )
             Row(

@@ -87,6 +87,8 @@ import com.mcosta.mybooks.ui.physical.WhereItIsCard
 import com.mcosta.mybooks.ui.social.toSuggestedBook
 import com.mcosta.mybooks.ui.look.Scaffold
 import com.mcosta.mybooks.ui.look.SectionName
+import com.mcosta.mybooks.ui.look.flushEnd
+import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.look.sectionsAreCards
 import com.mcosta.mybooks.ui.look.underTabShape
 
@@ -246,7 +248,7 @@ fun BookDetailScreen(
                 if (suggestServices != null && sharing.hasProfile) {
                     OutlinedButton(onClick = { suggesting = true }, modifier = Modifier.fillMaxWidth()) { Text("Suggest to a friend") }
                 }
-                SectionCard("Your score") { RatingStars(b.rating, onRate = viewModel::rate, size = 32.dp) }
+                SectionCard("Your score") { RatingStars(b.rating, onRate = viewModel::rate, modifier = Modifier.flushStart(10.dp), size = 32.dp) }
                 if (b.status == ReadingStatus.READ) SectionCard("Reading dates") {
                     val read = b.dateRead
                     val text = when {
@@ -256,7 +258,7 @@ fun BookDetailScreen(
                     }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { pickingReadDate = true }) { Text(if (read == null) "Set" else "Change") }
+                        TextButton(onClick = { pickingReadDate = true }, modifier = Modifier.flushEnd()) { Text(if (read == null) "Set" else "Change") }
                     }
                     if (pickingReadDate) {
                         DayPicker(
