@@ -90,6 +90,7 @@ class FeedTextTest {
         val five = List(5) { entry(ActivityKind.WANT_TO_READ) }
         assertEquals("added 5 books to To read", groupText(FeedItem.Group(five[0].actor, ActivityKind.WANT_TO_READ, five)))
         assertEquals("added 2 books to To buy", groupText(FeedItem.Group(five[0].actor, ActivityKind.WANT_TO_BUY, five.take(2))))
+        assertEquals("added 5 books to Read", groupText(FeedItem.Group(five[0].actor, ActivityKind.FINISHED, five)))
     }
 
     @Test

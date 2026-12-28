@@ -205,15 +205,27 @@ class ShelfScanTest : MainDispatcherTest() {
     @Test
     fun withoutAShelfScanningIsUnchanged() = runTest {
         val vm = BatchScanViewModel(repo)
-        vm.setStatus(ReadingStatus.WISHLIST)
         vm.scanned(emma)
         advanceUntilIdle()
-        vm.confirm(emma)
+        vm.confirm(emma, ReadingStatus.WISHLIST)
         advanceUntilIdle()
         val book = all().single()
         assertEquals(ReadingStatus.WISHLIST, book.status)
         assertNull(book.shelfId)
         assertIs<ScanResult.Added>(result(vm, emma))
+    }
+
+    @Test
+    fun aPileGoesOnTheShelfInScanOrderNeverToBuy() = runTest {
+        val vm = BatchScanViewModel(repo, "s1")
+        vm.setPile(ReadingStatus.WISHLIST)
+        vm.scanned(emma)
+        vm.scanned(stoner)
+        advanceUntilIdle()
+        val books = all().sortedBy { it.shelfPosition }
+        assertEquals(listOf(emma, stoner), books.map { it.isbn })
+        assertEquals(listOf(ReadingStatus.TO_READ, ReadingStatus.TO_READ), books.map { it.status })
+        assertEquals(listOf("s1", "s1"), books.map { it.shelfId })
     }
 
     @Test

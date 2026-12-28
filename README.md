@@ -17,6 +17,9 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   de Portugal), **Google Books**, **Open Library**. If the first source to find the book has no cover,
   the others are asked for one.
   Scanning a book you already have opens it. Not found / offline → enter the details by hand.
+- **Scan a pile** (Scan books, also on the website): one choice under the camera, *Add everything I scan as* To read, To buy or
+  Read (without a finish date), adds each new book by itself, with Undo per book. *Ask me* waits for a choice for each book, and
+  is back every time the scanner opens. Books already in the library are left as they are.
 - **Library** tabs: All / Reading / To read / Read / Did not finish / To buy, plus search by title or author.
 - **Reading**: the start date is recorded when a book moves to Reading (tap *Change* to edit it);
   update progress by page number or percentage. Reading books show a progress bar in the list.

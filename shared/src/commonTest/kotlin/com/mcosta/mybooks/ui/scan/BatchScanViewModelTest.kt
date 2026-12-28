@@ -60,6 +60,59 @@ class BatchScanViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aPileAddsEveryNewBookAtOnceAndUndoTakesItOut() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.setPile(ReadingStatus.READ)
+        vm.scanned(dune)
+        assertIs<ScanResult.Added>(result(vm, dune))
+        assertEquals(ReadingStatus.READ, repo.findByIsbn(dune)!!.status)
+        assertNull(repo.findByIsbn(dune)!!.dateRead)
+        assertEquals(1, vm.state.value.addedAsPile)
+        vm.undo(dune)
+        assertNull(repo.findByIsbn(dune))
+        assertEquals(0, vm.state.value.addedAsPile)
+        // Scanned again after Undo, it is added again.
+        assertTrue(vm.scanned(dune))
+        assertIs<ScanResult.Added>(result(vm, dune))
+        // Another pile counts its own.
+        vm.setPile(ReadingStatus.WISHLIST)
+        assertEquals(0, vm.state.value.addedAsPile)
+    }
+
+    @Test
+    fun aPileLeavesTheBooksOfTheLibraryAsTheyAre() = runTest {
+        repo.save(Book(title = "Dune", isbn = dune, status = ReadingStatus.WISHLIST))
+        val vm = BatchScanViewModel(repo)
+        vm.setPile(ReadingStatus.READ)
+        vm.scanned(dune)
+        assertIs<ScanResult.AlreadyHave>(result(vm, dune))
+        assertEquals(ReadingStatus.WISHLIST, repo.observeBooks(null, "").first().single().status)
+    }
+
+    @Test
+    fun theSameBookInTwoEditionsIsAddedOnceByAPile() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.setPile(ReadingStatus.TO_READ)
+        vm.scanned(dune)
+        vm.scanned(duneAgain)
+        assertIs<ScanResult.Added>(result(vm, dune))
+        assertIs<ScanResult.AlreadyHave>(result(vm, duneAgain))
+        assertEquals(1, repo.observeBooks(null, "").first().size)
+    }
+
+    @Test
+    fun aBookAlreadyWaitingKeepsWaitingWhenAPileIsChosen() = runTest {
+        val vm = BatchScanViewModel(repo)
+        vm.scanned(dune)
+        vm.setPile(ReadingStatus.READ)
+        assertIs<ScanResult.Found>(result(vm, dune))
+        vm.setPile(null)
+        vm.scanned(emma)
+        assertIs<ScanResult.Found>(result(vm, emma))
+        assertEquals(0, repo.observeBooks(null, "").first().size)
+    }
+
+    @Test
     fun skipLeavesTheBookOut() = runTest {
         val vm = BatchScanViewModel(repo)
         vm.scanned(dune)
@@ -97,9 +150,8 @@ class BatchScanViewModelTest : MainDispatcherTest() {
         val vm = BatchScanViewModel(repo)
         vm.scanned(dune)
         vm.confirm(dune)
-        vm.setStatus(ReadingStatus.WISHLIST)
         vm.scanned(emma)
-        vm.confirm(emma)
+        vm.confirm(emma, ReadingStatus.WISHLIST)
         assertEquals(listOf(emma, dune), vm.state.value.items.map { it.isbn })
         assertEquals(ReadingStatus.TO_READ, repo.findByIsbn(dune)!!.status)
         assertEquals(ReadingStatus.WISHLIST, repo.findByIsbn(emma)!!.status)

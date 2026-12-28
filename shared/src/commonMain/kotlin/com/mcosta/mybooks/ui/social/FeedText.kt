@@ -44,7 +44,11 @@ fun starsDescription(rating: Int?): String? = rating?.coerceIn(0, 5)?.let { "Rat
 
 /** A grouped card's line, after the name: "added 5 books to To read". */
 fun groupText(group: FeedItem.Group): String =
-    "added ${group.entries.size} books to " + if (group.kind == ActivityKind.WANT_TO_BUY) "To buy" else "To read"
+    "added ${group.entries.size} books to " + when (group.kind) {
+        ActivityKind.WANT_TO_BUY -> "To buy"
+        ActivityKind.FINISHED -> "Read"
+        else -> "To read"
+    }
 
 /** A friend's line on a book's page, after their name: "read it", "is reading it · 40%", "wants to read it". */
 fun friendWithBookText(friend: FriendWithBook): String = when (friend.status) {

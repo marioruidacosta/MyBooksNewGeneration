@@ -81,6 +81,7 @@ describe('feed text', () => {
   it('groupText', () => {
     expect(groupText('want_to_read', 5)).toBe('added 5 books to To read')
     expect(groupText('want_to_buy', 2)).toBe('added 2 books to To buy')
+    expect(groupText('finished', 23)).toBe('added 23 books to Read')
   })
 })
 
@@ -96,7 +97,23 @@ describe('grouping', () => {
   it('aRunOfOneStaysASingleCard', () => expect(kinds(groupFeed([entry('want_to_read')]))).toEqual(['want_to_read']))
 
   it('otherKindsNeverGroup', () => {
-    expect(kinds(groupFeed([entry('finished'), entry('finished', { hoursAgo: 1 })]))).toEqual(['finished', 'finished'])
+    expect(kinds(groupFeed([entry('started'), entry('started', { hoursAgo: 1 })]))).toEqual(['started', 'started'])
+  })
+
+  /** [n] books finished, each [minutes] before the one above it. */
+  const finished = (n: number, minutes: number) => {
+    const first = entry('finished')
+    return Array.from({ length: n }, (_, i) => entry('finished', { createdAt: first.createdAt - i * minutes * 60_000 }))
+  }
+
+  it('aPileOfReadBooksMakesOneCard', () => {
+    expect(kinds(groupFeed(finished(3, 10)))).toEqual(['group3'])
+    expect(kinds(groupFeed(finished(23, 1)))).toEqual(['group23'])
+  })
+
+  it('booksFinishedOneByOneKeepTheirOwnCards', () => {
+    expect(kinds(groupFeed(finished(2, 1)))).toEqual(['finished', 'finished'])
+    expect(kinds(groupFeed(finished(3, 11)))).toEqual(['finished', 'finished', 'finished'])
   })
 
   it('anotherPersonBreaksTheRun', () => {
