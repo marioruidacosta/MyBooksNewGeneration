@@ -1,12 +1,12 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,6 +22,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.socialMessage
+import com.mcosta.mybooks.ui.look.OutlinedButton
 import kotlinx.coroutines.CancellationException
 
 /** My friends by name, loaded once, for [content]; until then what is going on, and [none] when there are none. */
@@ -43,7 +44,7 @@ fun WithFriends(load: suspend () -> List<Person>, none: String, content: @Compos
     val people = friends
     when {
         error != null -> {
-            Text(error!!, color = MaterialTheme.colorScheme.error)
+            Text(error!!, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
             OutlinedButton(onClick = { attempt++ }) { Text("Retry") }
         }
         people == null -> Text("Loading friends…", style = MaterialTheme.typography.bodyMedium)

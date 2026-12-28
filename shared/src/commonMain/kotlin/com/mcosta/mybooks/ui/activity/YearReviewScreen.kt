@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Share
@@ -34,15 +33,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,11 +60,19 @@ import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.domain.cardData
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Month
 import kotlin.math.roundToInt
 import com.mcosta.mybooks.ui.components.CountUp
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.cardShape
+import com.mcosta.mybooks.ui.look.lookCard
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
 
 /** A year of reading as a single card, made to be shared as a picture. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -163,7 +166,9 @@ private fun CardCover(b: CardBook, modifier: Modifier) = BookCover(b.cover, modi
 internal fun ReviewCard(c: ReviewCardData, onOpenBook: ((Long) -> Unit)?) {
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainerLow).padding(20.dp),
+        Modifier.fillMaxWidth().then(
+            LocalLookStyle.current?.let { Modifier.lookCard(it) } ?: Modifier.clip(cardShape(24.dp)).background(colors.surfaceContainerLow),
+        ).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Column {
@@ -199,7 +204,7 @@ internal fun ReviewCard(c: ReviewCardData, onOpenBook: ((Long) -> Unit)?) {
                         val id = b.bookId
                         val open = if (onOpenBook != null && id != null) Modifier.clickable { onOpenBook(id) } else Modifier
                         Column(Modifier.weight(1f).then(open), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            CardCover(b, Modifier.fillMaxWidth().height(140.dp).clip(RoundedCornerShape(6.dp)))
+                            CardCover(b, Modifier.fillMaxWidth().height(140.dp).clip(coverShape(6.dp)))
                             Text(b.title, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             RatingStars(b.rating, onRate = null, size = 14.dp)
                         }
@@ -221,7 +226,7 @@ internal fun ReviewCard(c: ReviewCardData, onOpenBook: ((Long) -> Unit)?) {
 
         HorizontalDivider()
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (b in c.mosaic) CardCover(b, Modifier.width(44.dp).height(66.dp).clip(RoundedCornerShape(3.dp)))
+            for (b in c.mosaic) CardCover(b, Modifier.width(44.dp).height(66.dp).clip(coverShape(3.dp)))
         }
         if (c.books > c.mosaic.size) {
             Text("and ${c.books - c.mosaic.size} more", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)

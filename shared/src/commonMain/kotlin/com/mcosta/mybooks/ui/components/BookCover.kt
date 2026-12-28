@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.Icon
@@ -19,6 +18,7 @@ import coil3.compose.SubcomposeAsyncImage
 import com.mcosta.mybooks.ui.LocalCoverStore
 import androidx.compose.ui.platform.testTag
 import com.mcosta.mybooks.ui.sharedCover
+import com.mcosta.mybooks.ui.look.coverShape
 
 /** The cover's place while its image loads: a soft shimmer (plain with reduced motion). */
 @Composable
@@ -49,7 +49,7 @@ fun BookCover(url: String?, modifier: Modifier = Modifier, title: String? = null
             }
         }
     }
-    Box(modifier.sharedCover(shareKey).clip(RoundedCornerShape(4.dp))) {
+    Box(modifier.sharedCover(shareKey).clip(coverShape())) {
         if (url.isNullOrBlank()) {
             placeholder()
         } else {

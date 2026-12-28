@@ -27,12 +27,16 @@ import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.brainshelf.BrainshelfHome
 import com.mcosta.mybooks.ui.brainshelf.brainshelfFor
-import com.mcosta.mybooks.ui.components.headerRuleColor
 import com.mcosta.mybooks.ui.components.classicStrongInk
 import com.mcosta.mybooks.ui.components.isClassic
-import com.mcosta.mybooks.ui.components.wordmarkColor
 import androidx.compose.ui.graphics.luminance
+import com.mcosta.mybooks.ui.look.LookTab
+import com.mcosta.mybooks.ui.look.LookTabs
 import com.mcosta.mybooks.ui.theme.LocalLook
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.ui.theme.PageColour
+import androidx.compose.material3.BadgeDefaults
+import androidx.compose.material3.contentColorFor
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -44,7 +48,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -175,6 +178,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarResult
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** Where a notice opens. New in Portugal opens on its newest month, the one notices are about. */
 fun noticeRoute(target: NoticeTarget): String = when (target) {
@@ -397,31 +401,42 @@ fun MyBooksNavHost(
                 // As the webapp's bar: 56 high under a thin line, the open tab in the accent, no pill.
                 val look = LocalLook.current
                 val scheme = MaterialTheme.colorScheme
-                Column(Modifier.background(scheme.surface).navigationBarsPadding()) {
-                HorizontalDivider(thickness = 1.dp, color = headerRuleColor(look, scheme))
+                val style = LocalLookStyle.current?.on(pageColour(backStack.last().destination.route))
+                val open: (BottomTab) -> Unit = { tab ->
+                    // A tab opens its own screen, as the webapp's links do: Home is the bottom of the stack.
+                    if (tab.route == Routes.LIBRARY) nav.popBackStack(Routes.LIBRARY, inclusive = false)
+                    else nav.navigate(tab.route) {
+                        popUpTo(Routes.LIBRARY)
+                        launchSingleTop = true
+                    }
+                }
+                val icon: @Composable (BottomTab, Modifier) -> Unit = { tab, size ->
+                    val badge = unseenSuggestions.takeIf { tab.route == Routes.ACTIVITY && it > 0 }
+                    BadgedBox(badge = {
+                        if (badge != null) {
+                            val described = if (badge == 1) "1 new book suggestion" else "$badge new book suggestions"
+                            // Read on the tabs' own colour, whether this tab is open or not.
+                            val on = style?.let { if (owner == tab.route) it.tabOnBack else it.tabs }
+                            Badge(
+                                Modifier.semantics { contentDescription = described },
+                                containerColor = style?.let { if (owner == tab.route) it.tabOn else it.onTabs } ?: BadgeDefaults.containerColor,
+                                contentColor = on ?: contentColorFor(BadgeDefaults.containerColor),
+                            ) { Text(if (badge > 9) "9+" else "$badge") }
+                        }
+                    }) { Icon(tab.icon, null, size) }
+                }
+                if (style != null) LookTabs(style, Modifier.testTag(TAB_BAR_TAG)) {
+                    for (tab in tabs) LookTab(style, selected = owner == tab.route, onClick = { open(tab) }, label = tab.label) { icon(tab, it) }
+                } else Column(Modifier.background(scheme.surface).navigationBarsPadding()) {
+                HorizontalDivider(thickness = 1.dp, color = scheme.outlineVariant)
                 Row(Modifier.fillMaxWidth().height(56.dp).testTag(TAB_BAR_TAG)) {
                     for (tab in tabs) {
                         val selected = owner == tab.route
                         TabItem(
                             selected = selected,
                             color = if (selected) selectedTabColor(look, scheme) else tabColor(look, scheme),
-                            // A tab opens its own screen, as the webapp's links do: Home is the bottom of the stack.
-                            onClick = {
-                                if (tab.route == Routes.LIBRARY) nav.popBackStack(Routes.LIBRARY, inclusive = false)
-                                else nav.navigate(tab.route) {
-                                    popUpTo(Routes.LIBRARY)
-                                    launchSingleTop = true
-                                }
-                            },
-                            icon = {
-                                val badge = unseenSuggestions.takeIf { tab.route == Routes.ACTIVITY && it > 0 }
-                                BadgedBox(badge = {
-                                    if (badge != null) {
-                                        val described = if (badge == 1) "1 new book suggestion" else "$badge new book suggestions"
-                                        Badge(Modifier.semantics { contentDescription = described }) { Text(if (badge > 9) "9+" else "$badge") }
-                                    }
-                                }) { Icon(tab.icon, null, Modifier.size(24.dp)) }
-                            },
+                            onClick = { open(tab) },
+                            icon = { icon(tab, Modifier.size(24.dp)) },
                             label = tab.label,
                         )
                     }
@@ -1034,11 +1049,19 @@ internal fun bottomTabs(community: Boolean) = listOfNotNull(
 
 const val TAB_BAR_TAG = "tab-bar"
 
-/** The open tab's colour, as the webapp's: Night's gold, Classic's strongest ink (as Goodreads), else the accent. */
+/** The open tab's colour in a look without a style of its own: Classic's strongest ink (as Goodreads), else the accent. */
 internal fun selectedTabColor(look: Look, c: ColorScheme): Color = when {
-    look == Look.NIGHT -> wordmarkColor(look, c)
     look.isClassic() -> classicStrongInk(c)
     else -> c.primary
+}
+
+/** The colour Paperback gives the part of the app [route] is in, as the website's (looks.css). */
+internal fun pageColour(route: String?): PageColour = when (route?.substringBefore('?')?.substringBefore('/')) {
+    "activity", "friends", "clubs", "club", "profile", "account", "notifications" -> PageColour.COMMUNITY
+    "add", "scan-several", "paste-isbns", "shelf-photo", "add-ebook", "classics" -> PageColour.ADD
+    "releases", "news", "favourite-authors", "favourite-publishers", "suggestions", "catalog" -> PageColour.NEW_BOOKS
+    "physical", "quotes" -> PageColour.SHELVES
+    else -> PageColour.HOME
 }
 
 /** The other tabs' colour: Goodreads' grey on Classic's light theme, else the look's soft ink. */

@@ -30,6 +30,7 @@ import com.mcosta.mybooks.library.LibrarySpace
 import com.mcosta.mybooks.platform.PlatformServices
 import com.mcosta.mybooks.ui.social.SignInGate
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
+import com.mcosta.mybooks.ui.theme.WithoutBars
 
 val LocalCoverStore = staticCompositionLocalOf<CoverStore> { error("No CoverStore provided") }
 val LocalPlatformServices = staticCompositionLocalOf<PlatformServices> { error("No PlatformServices provided") }
@@ -84,9 +85,11 @@ fun App(
             }
         }
         if (opening) {
-            Opening(show = true, container.startQuotes, reduceMotion, container.applicationScope, onIntroGone = { building = true }) {
-                LaunchIntroShown.value = true
-                opening = false
+            WithoutBars {
+                Opening(show = true, container.startQuotes, reduceMotion, container.applicationScope, onIntroGone = { building = true }) {
+                    LaunchIntroShown.value = true
+                    opening = false
+                }
             }
         }
     }

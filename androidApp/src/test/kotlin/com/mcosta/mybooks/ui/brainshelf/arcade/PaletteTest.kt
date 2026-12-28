@@ -22,6 +22,7 @@ import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import com.mcosta.mybooks.ui.theme.isDark
 import com.mcosta.mybooks.ui.theme.lookColors
+import com.mcosta.mybooks.ui.theme.lookStyle
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -49,6 +50,7 @@ class PaletteTest {
             "goldInk/page" to (p.goldInk to p.page),
             "goldInk/surface" to (p.goldInk to p.surface),
             "error/page" to (p.error to p.page),
+            "onMine/mine" to (p.onMine to p.mine),
         )
         if (p.solidTiles) for (k in Kind.entries) {
             pairs += "tileInk/top $k" to (p.tileInk to p.tileTop(k))
@@ -64,11 +66,34 @@ class PaletteTest {
     fun everyTextPairPassesAaInEveryLookAndBothModes() {
         val all = mutableListOf("arcade" to ArcadePalette)
         for (look in Look.entries - Look.WALLPAPER) for (systemDark in listOf(false, true)) {
-            all += "$look/$systemDark" to themedPalette(lookColors(look, systemDark), look.isDark(systemDark))
+            all += "$look/$systemDark" to themedPalette(lookColors(look, systemDark), look.isDark(systemDark), lookStyle(look, systemDark))
         }
         all += "wallpaper/light" to themedPalette(dynamicLightColorScheme(context), false)
         all += "wallpaper/dark" to themedPalette(dynamicDarkColorScheme(context), true)
         assertEquals(emptyList<String>(), all.flatMap { (name, p) -> failures(name, p) })
+    }
+
+    private fun follow(look: Look) = themedPalette(lookColors(look, false), look.isDark(false), lookStyle(look, false))
+
+    @Test
+    fun aLookOutlinesItsPanelsAndItsUnlitStars() {
+        for (look in Look.entries.filter { lookStyle(it, false) != null }) {
+            val p = follow(look)
+            assertEquals("$look", lookColors(look, false).outlineVariant, p.panelLine)
+            assertEquals("$look", true, p.outlineStars)
+        }
+        // Classic and the arcade stay as they were.
+        for (p in listOf(ArcadePalette, follow(Look.CLASSIC_LIGHT), follow(Look.CLASSIC_DARK))) {
+            assertEquals(Color.Unspecified, p.panelLine)
+            assertEquals(false, p.outlineStars)
+        }
+    }
+
+    @Test
+    fun onlyInkDrawsALineRoundWhatIsAsWhiteAsItsPage() {
+        assertEquals(Color.Black, follow(Look.INK).edge)
+        assertEquals("no grey glow", follow(Look.INK).page, follow(Look.INK).glow)
+        for (look in Look.entries - Look.INK - Look.WALLPAPER) assertEquals("$look", Color.Unspecified, follow(look).edge)
     }
 
     @Test
@@ -81,7 +106,7 @@ class PaletteTest {
     fun plainTextTakesThePalettesInkInBothLooks() {
         val seen = mutableMapOf<BrainshelfLook, Pair<Color, Color>>()
         compose.setContent {
-            MyBooksTheme(Look.PAPER) {
+            MyBooksTheme(Look.LIBRAVIO) {
                 BrainshelfLook.entries.forEach { look ->
                     BrainshelfTheme(look) { seen[look] = LocalContentColor.current to LocalBrainshelfPalette.current.ink }
                 }

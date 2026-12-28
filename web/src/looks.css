@@ -1,0 +1,559 @@
+/*
+ * The six looks: Libravio, Reading Room, Azulejo, Card Catalogue, Paperback, Ink. Loaded after theme.css, which holds the
+ * layout and Classic; no rule here touches Classic. A look has its typefaces, colours, corners, lines and one detail of its
+ * own; where things are and how they work never changes. The app has the same looks (Looks.kt, LookStyle.kt).
+ *
+ * Every look sets the same colours: the page (--paper), cards (--paper-low), what is pressed or set into a card
+ * (--paper-deep), fields, text, lines, links and chosen things (--teal), the main button (--primary), progress, the top bar
+ * and the tabs.
+ */
+
+/* ---------- Libravio: the owl. Petrol feathers, beak yellow, russet; light or dark as the system is ---------- */
+:root[data-theme='libravio'] {
+  color-scheme: light;
+  --paper: #eef4f2; --paper-low: #ffffff; --paper-deep: #e4edea; --paper-deeper: #d3e0dd; --field: #ffffff;
+  --ink: #17302f; --ink-soft: #4b6362; --rule: #d3e0dd; --rule-strong: #5f7f7d; --star-empty: #5f7f7d;
+  --teal: #1f5d5b; --on-teal: #ffffff; --teal-soft: #f3ddd2; --on-teal-soft: #6d2f1c;
+  --primary: #f2b632; --on-primary: #231503; --gold: #f2b632; --star-on: #8a5a00; --error: #b3102d;
+  --progress: #8f4630; --track: #ecdcd4;
+  --bar: #1f5d5b; --on-bar: #eaf5f2; --word: #ffffff; --bar-error: #ffd0d0;
+  --tabs: #1f5d5b; --on-tabs: #eaf5f2; --tab-on: #ffffff; --face: #f8e9cf; --on-face: #5b2a1a;
+  --map-author: #8f4630; --map-tag: #1f6fb0;
+  --status-reading: #2b7fc0; --status-to-read: #1f5d5b; --status-read: #8f4630; --status-unfinished: #84918f; --status-wishlist: #d18a00;
+  --hero-star: #f7c64c;
+  --serif: 'Literata Variable', Literata, Georgia, serif;
+  --sans: 'Figtree Variable', Figtree, system-ui, sans-serif;
+  --head: 650; --head-spacing: -0.015em;
+  --radius: 0.75rem; --card: 1.25rem; --card-line: 0 solid transparent;
+  --card-shadow: 0 1px 2px rgb(23 48 47 / 0.08), 0 8px 20px -12px rgb(23 48 47 / 0.25);
+  --book-shadow: 0 1px 2px rgb(20 40 40 / 0.25), 0 9px 16px -8px rgb(20 40 40 / 0.5);
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='libravio'] {
+    color-scheme: dark;
+    --paper: #101a1c; --paper-low: #1a282a; --paper-deep: #233436; --paper-deeper: #33403f; --field: #142022;
+    --ink: #e9f1ee; --ink-soft: #a9bcb9; --rule: #2f4244; --rule-strong: #7d9896; --star-empty: #7d9896;
+    --teal: #8fd0c6; --on-teal: #0c2322; --teal-soft: #4c2a1e; --on-teal-soft: #ffd9c8;
+    --star-on: #f2b632; --error: #ff9aa5; --progress: #e58d6c; --track: #33403f;
+    --bar: #18494a; --tabs: #18494a; --map-author: #e58d6c; --map-tag: #7db4ea;
+    --status-reading: #7db4ea; --status-to-read: #5fc0b2; --status-read: #e58d6c; --status-unfinished: #93a19f; --status-wishlist: #f2b632;
+    --card-shadow: none;
+    --book-shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 18px -8px rgb(0 0 0 / 0.8);
+  }
+}
+
+/* ---------- Reading Room: bottle green, walnut, brass, one lamp. Always dark ---------- */
+:root[data-theme='reading-room'] {
+  color-scheme: dark; --chip: 0.3125rem;
+  --paper: #14261d; --paper-low: #1b3126; --paper-deep: #243d30; --paper-deeper: #0c1a13; --field: #0f1f17;
+  --ink: #f1e7d0; --ink-soft: #c4bca3; --rule: #3a5143; --rule-strong: #9a9365; --star-empty: #9a9365;
+  --teal: #d9ac5a; --on-teal: #1d1304; --teal-soft: #46371a; --on-teal-soft: #f6dfa8;
+  --primary: #c4923d; --on-primary: #1d1304; --gold: #e6bb62; --star-on: #e6bb62; --error: #ffa898;
+  --progress: #dcae5a; --track: #0c1a13;
+  --bar: #4a2b1b; --on-bar: #e8d3ae; --word: #f0cf8a; --bar-error: #ffc3b5;
+  --tabs: #4a2b1b; --on-tabs: #e8d3ae; --tab-on: #ffe3a0; --face: #e0b45f; --on-face: #2a1a08;
+  --map-author: #d9ac5a; --map-tag: #8fb4e0;
+  --status-reading: #8fb4e0; --status-to-read: #7fc9a4; --status-read: #e08e74; --status-unfinished: #9d9786; --status-wishlist: #ecc25f;
+  --hero-star: #efc873;
+  --serif: 'EB Garamond Variable', 'EB Garamond', Garamond, Georgia, serif;
+  --sans: 'Alegreya Sans', 'Gill Sans', Calibri, sans-serif;
+  --head: 600; --head-spacing: 0;
+  --radius: 0.3125rem; --card: 0.3125rem; --card-line: 1px solid #6f6338;
+  --card-shadow: inset 0 0 0 3px #1b3126, inset 0 0 0 4px #4d5236;
+  --book-shadow: 0 1px 1px rgb(0 0 0 / 0.6), 4px 10px 16px -4px rgb(0 0 0 / 0.85);
+  --walnut:
+    repeating-linear-gradient(91deg, rgb(0 0 0 / 0.12) 0 2px, transparent 2px 7px, rgb(255 220 170 / 0.03) 7px 9px, transparent 9px 17px),
+    linear-gradient(180deg, #4a2b1b, #331c11);
+  --ledge: linear-gradient(180deg, #8a5a35, #5a3520 30%, #2f1a0f);
+  font-size: 106.25%;
+}
+
+/* ---------- Azulejo: cobalt painted on white glaze ---------- */
+:root[data-theme='azulejo'] {
+  color-scheme: light; --chip: 0.1875rem;
+  --paper: #f5f8fc; --paper-low: #ffffff; --paper-deep: #e8eff9; --paper-deeper: #dbe5f5; --field: #ffffff;
+  --ink: #10285c; --ink-soft: #4a5d87; --rule: #c3d2ea; --rule-strong: #2f5bb5; --star-empty: #2f5bb5;
+  --teal: #1b49a8; --on-teal: #ffffff; --teal-soft: #ffe39a; --on-teal-soft: #4a3300;
+  --primary: #1b49a8; --on-primary: #ffffff; --gold: #f0a91b; --star-on: #8f5c00; --error: #b81f1f;
+  --progress: #f0a91b; --track: #dbe5f5;
+  --bar: #1b49a8; --on-bar: #eef4ff; --word: #ffffff; --bar-error: #ffd9d9;
+  --tabs: #1b49a8; --on-tabs: #eef4ff; --tab-on: #ffd76a; --face: #ffd76a; --on-face: #3a2a00;
+  --map-author: #b8600b; --map-tag: #1b49a8;
+  --status-reading: #8a4a9c; --status-to-read: #1b49a8; --status-read: #2f8a5b; --status-unfinished: #8595b5; --status-wishlist: #f0a91b;
+  --hero-star: #8f5c00;
+  --serif: 'Marcellus', 'Trajan Pro', Georgia, serif;
+  --sans: 'Albert Sans Variable', 'Albert Sans', system-ui, sans-serif;
+  --head: 400; --head-spacing: 0;
+  --radius: 0.1875rem; --card: 0.1875rem; --card-line: 2px solid #1b49a8;
+  --card-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4px #9db6e2;
+  --book-shadow: 0 1px 2px rgb(16 40 92 / 0.3), 0 8px 14px -8px rgb(16 40 92 / 0.6);
+  --tile: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Crect width='60' height='60' fill='%23fff'/%3E%3Cg fill='%231b49a8'%3E%3Cpath d='M30 30C20 22 20 10 30 3c10 7 10 19 0 27zM30 30c10 8 10 20 0 27-10-7-10-19 0-27zM30 30C22 40 10 40 3 30c7-10 19-10 27 0zM30 30c8-10 20-10 27 0-7 10-19 10-27 0z'/%3E%3Cpath d='M0 0h14A14 14 0 0 1 0 14zM60 0v14A14 14 0 0 1 46 0zM0 60V46a14 14 0 0 1 14 14zM60 60H46a14 14 0 0 1 14-14z'/%3E%3C/g%3E%3Cg fill='none' stroke='%231b49a8' stroke-width='1.6'%3E%3Cpath d='M19 0A19 19 0 0 1 0 19M41 0a19 19 0 0 0 19 19M0 41a19 19 0 0 1 19 19M60 41a19 19 0 0 0-19 19'/%3E%3C/g%3E%3Cg fill='%23f0a91b'%3E%3Ccircle cx='30' cy='30' r='5'/%3E%3Ccircle cx='0' cy='0' r='6'/%3E%3Ccircle cx='60' cy='0' r='6'/%3E%3Ccircle cx='0' cy='60' r='6'/%3E%3Ccircle cx='60' cy='60' r='6'/%3E%3C/g%3E%3C/svg%3E");
+  --tile-petals: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cpath d='M30 30C20 22 20 10 30 3c10 7 10 19 0 27zM30 30c10 8 10 20 0 27-10-7-10-19 0-27zM30 30C22 40 10 40 3 30c7-10 19-10 27 0zM30 30c8-10 20-10 27 0-7 10-19 10-27 0z'/%3E%3Cpath d='M0 0h14A14 14 0 0 1 0 14zM60 0v14A14 14 0 0 1 46 0zM0 60V46a14 14 0 0 1 14 14zM60 60H46a14 14 0 0 1 14-14z'/%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='M19 0A19 19 0 0 1 0 19M41 0a19 19 0 0 0 19 19M0 41a19 19 0 0 1 19 19M60 41a19 19 0 0 0-19 19'/%3E%3C/g%3E%3C/svg%3E");
+  --tile-dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 60'%3E%3Cg fill='%23f0a91b'%3E%3Ccircle cx='30' cy='30' r='5'/%3E%3Ccircle cx='0' cy='0' r='6'/%3E%3Ccircle cx='60' cy='0' r='6'/%3E%3Ccircle cx='0' cy='60' r='6'/%3E%3Ccircle cx='60' cy='60' r='6'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ---------- Card Catalogue: index cards in a wooden drawer ---------- */
+:root[data-theme='catalogue'] {
+  color-scheme: light; --chip: 0.25rem;
+  --paper: #c9cfc3; --paper-low: #fdf5de; --paper-deep: #f0e6c9; --paper-deeper: #e3d8b6; --field: #fffcf0;
+  --ink: #24304a; --ink-soft: #4b525c; --rule: #a9bfd2; --rule-strong: #5c6575; --star-empty: #5c6575;
+  --teal: #24416b; --on-teal: #ffffff; --teal-soft: #dfe6d2; --on-teal-soft: #24416b;
+  --primary: #24416b; --on-primary: #ffffff; --gold: #c98a12; --star-on: #704800; --error: #9c1622;
+  --progress: #24416b; --track: #e3d8b6;
+  --bar: #4a3a2c; --on-bar: #f4e8cb; --word: #fdf0cf; --bar-error: #ffc9c0;
+  --tabs: #4a3a2c; --on-tabs: #f4e8cb; --tab-on: #ffd98a; --face: #fdf5de; --on-face: #4a3a2c;
+  --map-author: #9c1622; --map-tag: #24416b;
+  --status-reading: #8a4f94; --status-to-read: #24416b; --status-read: #3f7a4e; --status-unfinished: #8f8a72; --status-wishlist: #c98a12;
+  --hero-star: #704800; --red-line: #c2404a; --stamp: #b3202c;
+  --serif: 'Zilla Slab', Rockwell, Georgia, serif;
+  --sans: 'Zilla Slab', Rockwell, Georgia, serif;
+  --typed: 'Courier Prime', 'Courier New', monospace;
+  --head: 700; --head-spacing: 0;
+  --radius: 0.25rem; --card: 0.375rem; --card-line: 0 solid transparent;
+  --card-shadow: inset 0 1px 0 #ffffff, 0 1px 2px rgb(50 45 30 / 0.35), 0 5px 10px -6px rgb(50 45 30 / 0.5);
+  --book-shadow: 0 1px 2px rgb(40 35 20 / 0.4), 0 6px 10px -6px rgb(40 35 20 / 0.7);
+  font-size: 104%;
+}
+
+/* ---------- Paperback: flat colour, square corners, big heavy lettering ---------- */
+:root[data-theme='paperback'] {
+  color-scheme: light; --chip: 0;
+  --page: #d33a1f;
+  --paper: #ffffff; --paper-low: #ffffff; --paper-deep: #efeff1; --paper-deeper: #e4e4e6; --field: #ffffff;
+  --ink: #141418; --ink-soft: #55555e; --rule: #141418; --rule-strong: #141418; --star-empty: #141418;
+  --teal: #141418; --on-teal: #ffffff; --teal-soft: #141418; --on-teal-soft: #ffffff;
+  --primary: #141418; --on-primary: #ffffff; --gold: #f3b400; --star-on: #141418; --error: #b8004a;
+  --progress: #d33a1f; --track: #e4e4e6;
+  --bar: #ffffff; --on-bar: #141418; --word: #141418; --bar-error: #b8004a;
+  --tabs: #141418; --on-tabs: #c9c9d0; --tab-on: #ffffff; --tab-on-back: #d33a1f; --face: #141418; --on-face: #ffffff;
+  --map-author: #d33a1f; --map-tag: #2a55c9;
+  --status-reading: #d33a1f; --status-to-read: #0b7a63; --status-read: #2a55c9; --status-unfinished: #8b8b94; --status-wishlist: #f3b400;
+  --hero-star: #ffffff;
+  --serif: 'Archivo Variable', Archivo, 'Arial Black', Arial, sans-serif;
+  --sans: 'Archivo Variable', Archivo, Arial, sans-serif;
+  --head: 800; --head-spacing: -0.025em;
+  --radius: 0; --card: 0; --card-line: 2px solid #141418; --card-shadow: none; --book-shadow: none;
+}
+/* Each part of the site has a colour. */
+:root[data-theme='paperback']:has(main:is(.community-page, .notifications-page)) { --page: #0b6e5a; --progress: #0b6e5a; }
+:root[data-theme='paperback']:has(main:is(.add-page, .scan-page, .import-page, .tidy-page)) { --page: #1f55c4; --progress: #1f55c4; }
+:root[data-theme='paperback']:has(main:is(.releases-page, .news-page, .favourite-names-page)) { --page: #6b3fb5; --progress: #6b3fb5; }
+:root[data-theme='paperback']:has(main:is(.physical-page, .quotes-page)) { --page: #9a4b00; --progress: #9a4b00; }
+
+/* ---------- The installed app draws under the status bar, whose text is white: a dark strip behind it ---------- */
+@media (display-mode: standalone) {
+  :root[data-theme='paperback'] body::before, :root[data-theme='ink'] body::before {
+    content: ''; position: fixed; z-index: 30; top: 0; left: 0; right: 0; height: env(safe-area-inset-top);
+    background: #000000; pointer-events: none;
+  }
+}
+
+/* ---------- What every look shares ---------- */
+
+:where(:root:not([data-theme^='classic'])) body { font-weight: var(--text-weight, 400); }
+:where(:root:not([data-theme^='classic'])) :is(h1, h2, h3, legend) { font-weight: var(--head); letter-spacing: var(--head-spacing); }
+:root:not([data-theme^='classic']) h1 { text-wrap: balance; }
+:root:not([data-theme^='classic']) .review-card__title { font-weight: var(--head); }
+/* On one line, with what doesn't fit beside it under it. */
+:root:not([data-theme^='classic']) .review-page__head h1 { flex: 1 0 auto; max-width: 100%; }
+:where(:root:not([data-theme^='classic'])) :is(button[type='submit'], button.primary) { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 650; }
+:where(:root:not([data-theme^='classic'])) :is(button[type='submit'], button.primary):hover:not(:disabled) { background: var(--primary); }
+:where(:root:not([data-theme^='classic'])) :is(input, select, textarea) { border-color: var(--rule-strong); }
+:where(:root:not([data-theme^='classic'])) button { border-width: 1.5px; font-weight: 600; }
+
+/* Cards: one frame a look, wherever the site has a card. */
+:root:not([data-theme^='classic']) :is(
+  .activity__track > li, .welcome, .feed-card, .challenge-card, .stat-tile, .review-card, .news-calendar, .add-way, .add-form,
+  .club-row, .club-card, .club-suggestion, .tidy-confirm, .cover-suggestion:not(.cover-suggestion--compact), .suggest-card
+) { background-color: var(--paper-low); border: var(--card-line); border-radius: var(--card); box-shadow: var(--card-shadow); }
+:root:not([data-theme^='classic']) :is(.dialog, .jump-box, .me__card, .top-more__panel, .club-menu__panel, .columns-list) { background: var(--paper-low); border: var(--card-line); border-radius: var(--card); }
+:root:not([data-theme^='classic']) :is(.bookcase-row, .club-pair button, .club-empty button, .club-note button, .club-votes, .club-date, .club-details__start, .club-details__mine, .club-note, .club-goes-on, .club-ask-cover, .feed-book, .welcome__answers button, .welcome-sheet > input, .club-suggestion__foot button, .club-details__mine button, .dialog--sheet .dialog__field input, .dialog--sheet .dialog__actions button, .club-next button, .map-stage) { border-radius: var(--radius); }
+
+/* Progress. */
+:root:not([data-theme^='classic']) :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { background: var(--track); height: 0.5rem; }
+:root:not([data-theme^='classic']) :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) > span { background: var(--progress); }
+:root:not([data-theme^='classic']) .month-bars__bar { background: var(--progress); }
+:root:not([data-theme^='classic']) .club-track__mine { background: var(--progress); }
+
+/* The top bar. */
+:root:not([data-theme^='classic']) .app-bar { background: var(--bar); color: var(--on-bar); backdrop-filter: none; border-bottom: 0; }
+:root:not([data-theme^='classic']) .wordmark { font-weight: var(--name, 700); }
+:root:not([data-theme^='classic']) .app-bar .wordmark { color: var(--word); }
+:root:not([data-theme^='classic']) .app-bar :is(.me__button, .bell, button.jump-hint, .jump-hint kbd, .save-badge, nav > a, .top-more > button) { color: var(--on-bar); }
+:root:not([data-theme^='classic']) .app-bar button.jump-hint:not(.jump-hint--icon) { border-color: color-mix(in srgb, var(--on-bar) 55%, transparent); }
+:root:not([data-theme^='classic']) .app-bar :is(.bell, .jump-hint, .top-more > button):hover:not(:disabled) { background: color-mix(in srgb, var(--on-bar) 14%, transparent); color: var(--on-bar); }
+:root:not([data-theme^='classic']) .app-bar :is(nav > a, .top-more > button):is([data-status='active'], [aria-current='page'], [data-current='true'], [aria-expanded='true']) { color: var(--bar-on, var(--word)); border-bottom-color: currentColor; font-weight: 700; }
+:root:not([data-theme^='classic']) .app-bar :is(.save-badge--offline, .save-badge--rejected) { color: var(--bar-error); }
+:root:not([data-theme^='classic']) .app-bar .save-badge button { color: inherit; border-color: currentColor; }
+:root:not([data-theme^='classic']) .app-bar :focus-visible { outline-color: var(--on-bar); }
+:root:not([data-theme^='classic']) :is(.me__card, .top-more__panel) { color: var(--ink); }
+:root:not([data-theme^='classic']) :is(.me__card, .top-more__panel) :focus-visible { outline-color: var(--teal); }
+:root:not([data-theme^='classic']) .me__button .avatar { background-color: var(--face); color: var(--on-face); }
+
+/* The tabs. */
+:root:not([data-theme^='classic']) .bottom-bar { background: var(--tabs); border-top: 0; }
+:root:not([data-theme^='classic']) .bottom-bar :is(a, button) { color: var(--on-tabs); }
+:root:not([data-theme^='classic']) .bottom-bar :is(a, button):hover:not(:disabled) { color: var(--on-tabs); }
+:root:not([data-theme^='classic']) .bottom-bar :is(a[aria-current='page'], a[data-status='active'], button[data-current='true']) { color: var(--tab-on); font-weight: 700; }
+:root:not([data-theme^='classic']) .bottom-bar :focus-visible { outline-color: var(--tab-on); outline-offset: -3px; }
+
+/* A book's page. */
+:root:not([data-theme^='classic']) button.star.star--on { color: var(--hero-star); }
+:root:not([data-theme^='classic']) .add-form .stars button.star.star--on { color: var(--star-on); }
+:root:not([data-theme^='classic']) .book-hero__facts { opacity: 0.85; }
+:root:not([data-theme^='classic']) .book-hero .field > :is(span, label) { opacity: 0.9; }
+:root:not([data-theme^='classic']) .glance { color: var(--ink); }
+:root:not([data-theme^='classic']) .glance__facts dt { color: var(--ink-soft); }
+
+/* What waits, counted on a tab or the bell. */
+:root:not([data-theme^='classic']) .bottom-bar .nav-badge { background: var(--tab-on); color: var(--tabs); }
+:root:not([data-theme^='classic']) .app-bar .nav-badge { background: var(--face); color: var(--on-face); }
+/* Chips and other small pills take the look's corners. */
+:root:not([data-theme^='classic']) :is(button.chip, .tag-chip, .stats__review, .quote-card__share) { border-radius: var(--chip, 99px); }
+/* What is wrong with a field is said in the look's red, not in a hint's grey. */
+:root:not([data-theme^='classic']) .field > small[role='alert'] { color: var(--error); }
+/* The cover in the slider keeps its frame and shadow. */
+:root:not([data-theme^='classic']) .cover-slider__track { padding-block: 0.75rem 1.125rem; }
+:root:not([data-theme^='classic']) .cover-slider__panel:first-child { overflow: visible; }
+:root:not([data-theme^='classic']) .community-cover.generated-cover { display: flex; }
+@media (max-width: 52rem) {
+  :root:not([data-theme^='classic']) .community-head__links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :root:not([data-theme^='classic']) .community-head__links > * { padding-inline: 0.375rem; }
+}
+/* At a glance is a card too, but in Paperback, which has none on a book's page. */
+:root:not([data-theme^='classic']):not([data-theme='paperback']) .glance { padding: 1rem 1.125rem 1.125rem; background: var(--paper-low); border: var(--card-line); border-radius: var(--card); box-shadow: var(--card-shadow); }
+@media (min-width: 52.0625rem) {
+  /* Under the cover the card is narrow: Paper and Ebook keep their whole names. */
+  :root:not([data-theme^='classic']):not([data-theme='paperback']) .glance { padding-inline: 0.875rem; }
+  :root:not([data-theme^='classic']) .glance .medium-choice label { gap: 0.3125rem; padding: 0 0.25rem; }
+  :root:not([data-theme^='classic']) .glance .medium-choice input { margin: 0; }
+}
+
+/* ---------- Libravio ---------- */
+
+/* 1.5rem is a pill on a button of one line, and only a round corner on a row that is a button. */
+:where(:root[data-theme='libravio']) button { border-radius: 1.5rem; }
+:root[data-theme='libravio'] .columns summary { border-radius: 1.5rem; }
+:root[data-theme='libravio'] .notice-row { border-radius: 0; }
+:root[data-theme='libravio'] .view-switch button:first-child { border-radius: 99px 0 0 99px; }
+:root[data-theme='libravio'] .view-switch button:last-child { border-radius: 0 99px 99px 0; }
+:root[data-theme='libravio'] :is(.club-details__start, .welcome__answers button, .club-suggestion__foot button, .club-details__mine button) { border-radius: 99px; }
+:root[data-theme='libravio'] :is(input, select):not([type='checkbox'], [type='radio'], .status-select) { border-radius: 0.875rem; }
+:root[data-theme='libravio'] .app-bar { border-radius: 0 0 1.375rem 1.375rem; }
+:root[data-theme='libravio'] .generated-cover, :root[data-theme='libravio'] .cover-img, :root[data-theme='libravio'] .community-cover { border-radius: 4% 8% 8% 4% / 3% 5% 5% 3%; }
+/* The rims of its glasses, around whoever is reading. */
+:root[data-theme='libravio'] .me__button .avatar { box-shadow: 0 0 0 3px #15100e; }
+/* Its own detail: the open tab looks through the owl's glasses. */
+:root[data-theme='libravio'] .bottom-bar { border-radius: 1.375rem 1.375rem 0 0; }
+:root[data-theme='libravio'] .bottom-bar :is(a[aria-current='page'], a[data-status='active'], button[data-current='true']) > svg {
+  box-sizing: content-box; width: 19px; height: 19px; padding: 6px; margin: -13px 0 1px; border-radius: 50%;
+  background: #fffaf0; color: #17120f; box-shadow: 0 0 0 3.5px #15100e;
+}
+:root[data-theme='libravio'] .bottom-bar :is(a[aria-current='page'], a[data-status='active']) .nav-badge { left: calc(50% + 0.75rem); background: var(--gold); color: #231503; }
+:root[data-theme='libravio'] .book-hero { margin-top: -1.375rem; padding-top: 1.375rem; border-radius: 0 0 1.875rem 1.875rem; background-color: color-mix(in oklab, var(--cloth) 74%, #10151c); }
+:root[data-theme='libravio'] .book-hero :is(.back, select) { border-radius: 99px; background-color: rgb(0 0 0 / 0.25); }
+:root[data-theme='libravio'] .shelf-row { border-bottom: 0; }
+
+/* ---------- Reading Room ---------- */
+
+:root[data-theme='reading-room'] body {
+  background: radial-gradient(44rem 30rem at 50% 6rem, rgb(255 205 120 / 0.15), transparent 72%), var(--paper);
+  background-attachment: fixed;
+}
+:root[data-theme='reading-room'] ::selection { background: rgb(217 172 90 / 0.4); }
+:root[data-theme='reading-room'] .app-bar { background: var(--walnut); border-bottom: 2px solid #a67c36; box-shadow: 0 8px 18px -8px rgb(0 0 0 / 0.8); }
+:root[data-theme='reading-room'] .bottom-bar { background: var(--walnut); border-top: 2px solid #a67c36; }
+:root[data-theme='reading-room'] .bottom-bar :is(a, button) { font-size: 0.75rem; }
+:root[data-theme='reading-room'] .wordmark { --name: 600; letter-spacing: 0; }
+:root[data-theme='reading-room'] .app-bar .wordmark { font-size: 1.625rem; }
+:root[data-theme='reading-room'] :is(button[type='submit'], button.primary):not(.brainshelf *) { background: linear-gradient(180deg, #e6bd6c, #c4923d); border-color: #8f6a28; font-weight: 700; }
+:root[data-theme='reading-room'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { height: 0.5625rem; border: 1px solid #6f6338; border-radius: 1px; }
+/* Its own detail: the books being read stand on a walnut shelf in the lamplight, their captions below its edge. */
+:root[data-theme='reading-room'] .shelf-row { gap: 1.75rem; padding: 0.75rem 1rem 0.5rem; margin-inline: -0.75rem; border-bottom: 0; background: var(--ledge) 0 10.5rem / 100% 0.9rem no-repeat, linear-gradient(180deg, rgb(0 0 0 / 0.55), transparent) 0 11.4rem / 100% 0.9rem no-repeat; background-attachment: local, local; }
+:root[data-theme='reading-room'] .shelf-book a { gap: 1.5rem; }
+:root[data-theme='reading-room'] .shelf-title { font-size: 1rem; }
+:root[data-theme='reading-room'] .shelf-meta { font-size: 0.8125rem; }
+:root[data-theme='reading-room'] .shelf-book a:hover .shelf-cover { transform: none; box-shadow: var(--book-shadow), 0 0 26px rgb(255 205 120 / 0.35); }
+:root[data-theme='reading-room'] .book-hero {
+  background-color: color-mix(in oklab, var(--cloth) 40%, #0c140f);
+  background-image: radial-gradient(22rem 18rem at 50% 9rem, rgb(255 205 120 / 0.32), transparent 72%), linear-gradient(180deg, transparent 40%, rgb(0 0 0 / 0.35));
+  border-bottom: 1px solid #6f6338;
+}
+@media (min-width: 52.0625rem) {
+  /* The lamp hangs over the cover, which stands at the left here. */
+  :root[data-theme='reading-room'] .book-hero { background-image: radial-gradient(28rem 24rem at max(8.5rem, 50% - 23.5rem) 11rem, rgb(255 205 120 / 0.32), transparent 72%), linear-gradient(180deg, transparent 40%, rgb(0 0 0 / 0.35)); }
+}
+:root[data-theme='reading-room'] .cover-slider__panel:first-child { position: relative; }
+:root[data-theme='reading-room'] .cover-slider__panel:first-child::after {
+  content: ''; position: absolute; left: 50%; bottom: 0; width: 16rem; max-width: 100%; height: 0.8125rem; transform: translateX(-50%);
+  background: var(--ledge); border-radius: 1px; box-shadow: 0 10px 14px -5px rgb(0 0 0 / 0.75);
+}
+:root[data-theme='reading-room'] .club-shelf { --plank: #6b4126; }
+:root[data-theme='azulejo'] .club-shelf { --plank: #1b49a8; }
+:root:is([data-theme='paperback'], [data-theme='ink']) .club-shelf { --plank: var(--ink); }
+/* Drawn covers are bound in cloth with a gilt frame. */
+:root[data-theme='reading-room'] .generated-cover__title, :root[data-theme='reading-room'] .generated-cover__author { color: #f3dba6; opacity: 1; }
+:root[data-theme='reading-room'] .generated-cover__face { padding: 14cqw 13cqw 12cqw 18cqw; }
+:root[data-theme='reading-room'] .generated-cover__face::before { content: ''; position: absolute; inset: 4% 5% 4% 11%; border: 1px solid rgb(231 190 110 / 0.75); pointer-events: none; }
+
+/* ---------- Azulejo ---------- */
+
+/* Its own detail: a band of painted tiles under the top bar, and on a book's page a wall of them in the book's own colour. */
+/* Marcellus has one weight: never a smeared bold. */
+:root[data-theme='azulejo'] { font-synthesis-weight: none; }
+:root[data-theme='azulejo'] .app-bar { margin-bottom: 22px; }
+:root[data-theme='azulejo'] .app-bar::after {
+  content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 22px;
+  background: var(--tile) 0 0 / 22px 22px #ffffff; border-block: 2px solid #1b49a8; background-origin: border-box;
+}
+:root[data-theme='azulejo'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { border-radius: 0; }
+:root[data-theme='azulejo'] .status::before { width: 0.625rem; height: 0.625rem; border-radius: 0; transform: rotate(45deg); }
+:root[data-theme='azulejo'] .shelf-row { border-bottom: 0; }
+:root[data-theme='azulejo'] :is(.activity__track > li) { padding: 1.125rem 1.25rem; }
+:root[data-theme='azulejo'] .glance { top: 6rem; }
+:root[data-theme='azulejo'] .news-calendar { top: 6.5rem; }
+:root[data-theme='azulejo'] .book-hero { position: relative; isolation: isolate; color: var(--ink); background: var(--paper); }
+:root[data-theme='azulejo'] .book-hero::before, :root[data-theme='azulejo'] .book-hero::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 13rem; }
+:root[data-theme='azulejo'] .book-hero::before { background: linear-gradient(var(--cloth), var(--cloth)) #ffffff; -webkit-mask: var(--tile-petals) 50% 0 / 65px 65px; mask: var(--tile-petals) 50% 0 / 65px 65px; }
+:root[data-theme='azulejo'] .book-hero::after { background: var(--tile-dots) 50% 0 / 65px 65px; border-bottom: 2px solid #1b49a8; }
+:root[data-theme='azulejo'] .book-hero .back { background: #ffffff; border: 2px solid #1b49a8; color: var(--ink); }
+:root[data-theme='azulejo'] .book-hero .back:hover:not(:disabled) { background: var(--paper-deep); }
+:root[data-theme='azulejo'] .book-hero select { background: var(--field); border-color: var(--rule-strong); }
+:root[data-theme='azulejo'] .book-hero button.star { color: var(--star-empty); }
+:root[data-theme='azulejo'] .book-hero button.star.star--on { color: var(--hero-star); }
+:root[data-theme='azulejo'] .book-hero .cover-large { outline: 9px solid #ffffff; box-shadow: 0 0 0 11px #1b49a8, 0 22px 30px -6px rgb(16 40 92 / 0.5); }
+@media (min-width: 52.0625rem) {
+  /* Beside the cover the title stands on a glazed plate, as a street's name does on its wall. */
+  :root[data-theme='azulejo'] .book-hero__text { justify-self: start; min-width: min(26rem, 100%); padding: 1.25rem 1.75rem 1.5rem; background: #ffffff; border: 2px solid #1b49a8; box-shadow: inset 0 0 0 4px #ffffff, inset 0 0 0 5px #9db4de; }
+}
+/* Drawn covers: a glazed plate with a white rim. */
+:root[data-theme='azulejo'] .generated-cover { border-radius: 0; box-shadow: 0 0 0 1px #1b49a8, var(--book-shadow); }
+:root[data-theme='azulejo'] .generated-cover__face { padding: 15cqw 13cqw 13cqw 16cqw; }
+:root[data-theme='azulejo'] .generated-cover::before { inset: 0; width: auto; background: none; border: 7cqw solid #ffffff; }
+
+/* ---------- Card Catalogue ---------- */
+
+:root[data-theme='catalogue'] .app-bar { border-bottom: 3px solid #b08d4f; }
+:root[data-theme='catalogue'] .bottom-bar { border-top: 3px solid #b08d4f; }
+:root[data-theme='catalogue'] .bottom-bar :is(a, button) { font-size: 0.75rem; }
+:root[data-theme='catalogue'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { border-radius: 1px; }
+/* Typed on the card: dates, counts and other facts. */
+:root[data-theme='catalogue'] :is(.goal-pace, .goal-count > :last-child, .shelf-meta, .glance__facts dd, .feed-card__time, .news-when, .feed-book__details) { font-family: var(--typed); font-size: 0.875rem; }
+/* Its own detail: a section is an index card with its name on the tab, and a red line under the card's heading. */
+:root[data-theme='catalogue'] :is(.activity__head, .shelf > h2, .friends-reading > h2, .suggested > h2, .community-page > h2) { margin-bottom: 0 !important; }
+:root[data-theme='catalogue'] :is(.activity__head > h2, .shelf > h2, .friends-reading > h2, .suggested > h2, .community-page > h2) {
+  width: fit-content; padding: 0.4375rem 0.9375rem 0.3125rem; border-radius: 0.4375rem 0.4375rem 0 0; background: var(--paper-low);
+  font-size: 1.0625rem; line-height: 1.25; position: relative; z-index: 1; box-shadow: 0 -1px 2px rgb(50 45 30 / 0.25);
+}
+:root[data-theme='catalogue'] .activity .activity__track > li { border-radius: 0 var(--card) var(--card) var(--card); }
+:root[data-theme='catalogue'] .goal-title { padding-bottom: 0.25rem; margin-bottom: 0.25rem; border-bottom: 2px solid var(--red-line); }
+:root[data-theme='catalogue'] .shelf-row { padding: 0.875rem; border-bottom: 0; background: var(--paper-low); border-radius: 0 var(--card) var(--card) var(--card); box-shadow: var(--card-shadow); }
+:where(:root[data-theme='catalogue']) :where(main, dialog, .dialog) button:where(:not(.quiet, .link, .link-button)) { background: var(--paper-low); }
+:where(:root[data-theme='catalogue']) .columns summary { background: var(--paper-low); }
+:root[data-theme='catalogue'] .friends-reading ul { padding: 0.875rem; background: var(--paper-low); border-radius: 0 var(--card) var(--card) var(--card); box-shadow: var(--card-shadow); }
+:root[data-theme='catalogue'] .friends-reading__face { box-shadow: 0 0 0 2px var(--paper-low); }
+:root[data-theme='catalogue'] .community-tabs { gap: 0.25rem; border-bottom: 4px solid var(--paper-low); }
+:root[data-theme='catalogue'] .community-tabs button.chip { padding: 0.25rem 0.875rem; border: 0; border-radius: 0.4375rem 0.4375rem 0 0; background: var(--paper-deeper); color: var(--ink-soft); }
+:root[data-theme='catalogue'] .community-tabs button.chip[aria-pressed='true'] { background: var(--paper-low); color: var(--ink); }
+/* A book's page: each section a card, its name on the tab. */
+:root[data-theme='catalogue'] :is(.glance, .book-section) { position: relative; top: auto; max-height: none; overflow: visible; margin-top: 4.5rem; border-radius: 0 var(--card) var(--card) var(--card); }
+:root[data-theme='catalogue'] .book-main { margin-top: 0; gap: 0; }
+:root[data-theme='catalogue'] .book-form { gap: 0; }
+:root[data-theme='catalogue'] .book-section { padding: 1.125rem; background: var(--paper-low); box-shadow: var(--card-shadow); }
+:root[data-theme='catalogue'] .glance > h2:first-child, :root[data-theme='catalogue'] .book-section > :is(legend, h2):first-child {
+  position: absolute; left: 0; bottom: 100%; margin: 0; padding: 0.4375rem 0.9375rem 0.3125rem; border-radius: 0.4375rem 0.4375rem 0 0;
+  background: var(--paper-low); font-size: 1.0625rem; line-height: 1.25;
+}
+:root[data-theme='catalogue'] .status::before { width: 0.4375rem; height: 1.125rem; }
+/* A book's page is one large card. */
+:root[data-theme='catalogue'] .book-hero { background: none; color: var(--ink); padding: 1.25rem 1rem 0; }
+:root[data-theme='catalogue'] .book-hero__inner { background: var(--paper-low); border-radius: var(--card); box-shadow: var(--card-shadow); max-width: 62rem; padding: 0.5rem 1rem 1.25rem; }
+:root[data-theme='catalogue'] .book-hero .back { grid-column: 1 / -1; border-color: transparent; color: var(--teal); margin-bottom: 0.25rem; }
+:root[data-theme='catalogue'] .book-hero .back:hover:not(:disabled) { background: var(--paper-deep); }
+:root[data-theme='catalogue'] .book-hero select { background: var(--field); border-color: var(--rule-strong); }
+:root[data-theme='catalogue'] .book-hero button.star { color: var(--star-empty); }
+:root[data-theme='catalogue'] .book-hero button.star.star--on { color: var(--hero-star); }
+@media (min-width: 52.0625rem) {
+  /* The large card is as wide as the cards under it, and its text starts where theirs do. */
+  :root[data-theme='catalogue'] .book-hero { padding-inline: max(2rem, env(safe-area-inset-left)) max(2rem, env(safe-area-inset-right)); }
+  :root[data-theme='catalogue'] .book-hero__inner { max-width: 60rem; column-gap: 1.5rem; }
+}
+@media (max-width: 52rem) {
+  /* The card keeps the cover beside its title; swiped to the details, the title makes room for them. */
+  :root[data-theme='catalogue'] .book-hero__inner { grid-template-columns: 9.375rem minmax(0, 1fr); grid-template-rows: auto auto auto auto 1fr; gap: 0 1rem; }
+  :root[data-theme='catalogue'] .cover-slider { grid-column: 1 / -1; grid-row: 2 / 6; }
+  :root[data-theme='catalogue'] .cover-slider__panel:first-child { justify-content: flex-start; }
+  :root[data-theme='catalogue'] .book-hero__text { display: contents; }
+  :root[data-theme='catalogue'] .book-hero__text > * { grid-column: 1 / -1; text-align: left; }
+  :root[data-theme='catalogue'] .book-hero__text > :is(h1, .book-hero__author, .book-hero__facts) { grid-column: 2; pointer-events: none; transition: opacity 120ms ease; }
+  :root[data-theme='catalogue'] .book-hero h1 { grid-row: 2; padding-top: 0.75rem; font-size: 1.625rem; line-height: 1.1; }
+  :root[data-theme='catalogue'] .book-hero__author { grid-row: 3; margin-top: 0.5rem; font-size: 1.0625rem; }
+  :root[data-theme='catalogue'] .book-hero__facts { grid-row: 4; }
+  :root[data-theme='catalogue'] .book-hero__state { margin-top: 0.75rem; justify-content: space-between; column-gap: 0.5rem; }
+  :root[data-theme='catalogue'] .glance { margin-top: 1.75rem; }
+  :root[data-theme='catalogue'] .book-section { margin-top: 3.75rem; }
+  :root[data-theme='catalogue'] .book-main { margin-top: -2.75rem; }
+  :root[data-theme='catalogue'] .book-hero__inner:has(.cover-dots button:first-child[aria-selected='false']) :is(h1, .book-hero__author, .book-hero__facts) { opacity: 0; }
+}
+:root[data-theme='catalogue'] .stamp {
+  display: block; justify-self: end; margin: 0.25rem 0.25rem 0.25rem 0; padding: 0.375rem 0.5625rem 0.25rem; transform: rotate(-7deg);
+  border: 2px solid var(--stamp); border-radius: 0.25rem; color: var(--stamp); text-align: center; text-transform: uppercase;
+  font: 700 0.9375rem/1.15 var(--typed);
+}
+/* Drawn covers: a cloth spine and a pasted label. */
+:root[data-theme='catalogue'] .generated-cover::before { width: 11%; background: #3b2c20; }
+:root[data-theme='catalogue'] .generated-cover__face { padding: 12cqw 7cqw 8cqw 18cqw; }
+:root[data-theme='catalogue'] .generated-cover__title { padding: 4cqw 4cqw 3cqw; background: #fdf5de; color: #24304a; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25); font-size: 10.5cqw; }
+
+/* ---------- Paperback ---------- */
+
+:root[data-theme='paperback'] h1 { font-weight: 900; font-stretch: 86%; letter-spacing: -0.02em; line-height: 0.95; }
+:root[data-theme='paperback'] .wordmark { --name: 900; font-stretch: 88%; letter-spacing: -0.045em; }
+:root[data-theme='paperback'] .app-bar .wordmark { font-size: 1.625rem; }
+:root[data-theme='paperback'] .app-bar { border-bottom: 2px solid #141418; }
+:root[data-theme='paperback'] .bottom-bar :is(a[aria-current='page'], a[data-status='active'], button[data-current='true']) { background: var(--page); }
+:root[data-theme='paperback'] :is(.avatar, .club-face, .friends-reading__face, .notice-row__icon) { border-radius: 0; }
+/* The tint of what is chosen is black here: what is only new or marked takes a light one, for its black text. */
+:root[data-theme='paperback'] :is(.notice-item--unread, .notice-row--unread, .notice-row--unread:hover) { background: var(--paper-deep); }
+:root[data-theme='paperback'] .library-table tr[data-selected] td { background: var(--paper-deep); }
+:root[data-theme='paperback'] .me__button { border-radius: 0; }
+:root[data-theme='paperback'] .me__button .avatar { background-color: var(--page); color: #ffffff; }
+:where(:root[data-theme='paperback']) button { border-width: 2px; }
+:root[data-theme='paperback'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { height: 0.75rem; border-radius: 0; }
+:root[data-theme='paperback'] .status::before { width: 0.5rem; height: 1.25rem; border-radius: 0; }
+:root[data-theme='paperback'] .shelf-row { border-bottom: 0; }
+/* Its own detail: a page opens with one block of its colour, edge to edge, in big letters. */
+:root[data-theme='paperback'] :where(.activity, .community-head, .community-tabs, .notifications-page__head, .club-top, .club-head, .clubs__head, .person-head, .physical-case__head, .news-head, .review-page__head, .manual-add__bar, main > h1:not(.visually-hidden, .brainshelf *)) {
+  --ink: #ffffff; --ink-soft: #ffffff; --rule: rgb(255 255 255 / 0.5); --rule-strong: #ffffff; --teal: #ffffff; --progress: #ffffff; --track: rgb(0 0 0 / 0.3);
+  color: #ffffff; border-image: linear-gradient(var(--page) 0 0) fill 0 // var(--band-top, 2.5rem) 100vmax var(--band-foot, 1rem);
+}
+:root[data-theme='paperback'] :where(main > h1:not(.visually-hidden, .brainshelf *), .notifications-page__head, .physical-case__head, .news-head, .review-page__head, .manual-add__bar) { margin-bottom: 2.25rem; }
+:root[data-theme='paperback'] :is(.back-link, .physical-back) + :is(h1, .person-head, .physical-case__head) { --band-top: 6.25rem; }
+:root[data-theme='paperback'] .physical-back { margin-left: 0; }
+:root[data-theme='paperback'] .sign-in h1 { --page: #1f55c4; --band-top: 100vmax; }
+:root[data-theme='paperback'] :is(.club-head, .clubs__head) { --band-top: 1rem; }
+:root[data-theme='paperback'] .club-top { --band-foot: 0px; }
+:root[data-theme='paperback'] :is(.person-head, .club-head, .clubs__head) { margin-bottom: 2.25rem; }
+:root[data-theme='paperback'] .club-head .club-faces { --around: var(--page); }
+:root[data-theme='paperback'] .club-top .club-menu__panel { --ink: #141418; --rule: #141418; color: #141418; }
+:root[data-theme='paperback'] .community-head { margin-bottom: 0; --band-foot: 1.25rem; }
+:root[data-theme='paperback'] .community-head:not(:has(+ .community-tabs)) { margin-bottom: 2.25rem; --band-foot: 1rem; }
+:root[data-theme='paperback'] .community-tabs { padding-top: 1.25rem; margin-bottom: 2.25rem; --band-top: 0px; }
+:root[data-theme='paperback'] :where(.activity, .community-head, .community-tabs, .notifications-page__head, .clubs__head, .physical-case__head, .manual-add__bar) :is(button, a) { color: #ffffff; border-color: #ffffff; background: none; }
+:root[data-theme='paperback'] .community-head__links > *, :root[data-theme='paperback'] main > :is(.back-link, .physical-back):first-child, :root[data-theme='paperback'] .manual-add__bar > button { background: #ffffff; color: #141418; border-color: #ffffff; }
+:root[data-theme='paperback'] .community-tabs button.chip[aria-pressed='true'] { background: #ffffff; color: #141418; }
+/* This year's count, as large as a price on a cover. */
+:root[data-theme='paperback'] .activity { --band-foot: 0.75rem; padding-bottom: 0.25rem; margin-bottom: 1rem; }
+:root[data-theme='paperback'] .activity .activity__track > li { padding: 0; border: 0; background: none; }
+:root[data-theme='paperback'] .activity .goal-count { align-items: baseline; }
+:root[data-theme='paperback'] .activity .goal-count > :first-child { font-size: 1.75rem; font-weight: 800; font-stretch: 82%; letter-spacing: -0.03em; line-height: 0.9; }
+:root[data-theme='paperback'] .activity .goal-count b { font-size: 4.625rem; font-weight: 900; font-stretch: 76%; letter-spacing: -0.05em; }
+:root[data-theme='paperback'] .activity input { color: #141418; background: #ffffff; border-color: #ffffff; }
+@media (min-width: 64rem) {
+  /* The quote stands on the right: the block ends beside it. */
+  :root[data-theme='paperback'] .activity { padding-right: 2rem; border-image-outset: 2.5rem 0 0.75rem 100vmax; }
+}
+@media (max-width: 52rem) {
+  /* The cover stands at the right, the title under it runs from the left. */
+  :root[data-theme='paperback'] .book-hero .back { position: relative; z-index: 2; margin-bottom: 0; }
+  :root[data-theme='paperback'] .cover-slider { margin-top: -2.75rem; }
+  :root[data-theme='paperback'] .cover-slider__panel:first-child { justify-content: flex-end; padding-right: 3px; }
+  :root[data-theme='paperback'] .book-hero__text { text-align: left; }
+  :root[data-theme='paperback'] .book-hero__state { justify-content: space-between; }
+}
+:root[data-theme='paperback'] .book-hero { background-color: color-mix(in oklab, var(--cloth) 82%, #10151c); background-image: none; color: #ffffff; }
+:root[data-theme='paperback'] .book-hero h1 { font-stretch: 82%; }
+:root[data-theme='paperback'] .book-hero__author { font-weight: 700; }
+:root[data-theme='paperback'] .book-hero .back, :root[data-theme='paperback'] .book-hero select { background: #ffffff; color: #141418; border-color: #ffffff; }
+:root[data-theme='paperback'] .book-hero button.star { color: #ffffff; }
+:root[data-theme='paperback'] .book-hero .cover-large { outline: 3px solid #ffffff; box-shadow: none; }
+/* Drawn covers: a block of colour over a white foot. */
+:root[data-theme='paperback'] .generated-cover { border-radius: 0; background-image: linear-gradient(180deg, transparent 58%, #f4f1e8 58%); }
+:root[data-theme='paperback'] .cover-img, :root[data-theme='paperback'] .community-cover { border-radius: 0; }
+:root[data-theme='paperback'] .generated-cover::before { content: none; }
+:root[data-theme='paperback'] .generated-cover__face { padding: 7cqw 8cqw; }
+:root[data-theme='paperback'] .generated-cover__title { font-weight: 800; font-stretch: 82%; line-height: 1; font-size: 14cqw; letter-spacing: -0.02em; }
+:root[data-theme='paperback'] .generated-cover__author { color: #141418; opacity: 1; font-weight: 600; }
+
+/* ---------- Brainshelf when it follows the app's look (its own rules: brainshelf/arcade/arcade.css) ---------- */
+:root:not([data-theme^='classic']) .bs-themed .bs-star { text-shadow: none; }
+/* A star not won is an outline: in some looks its colour is as strong as a won one's. */
+:root:not([data-theme^='classic']) .bs-themed .bs-star:not(.bs-star--on) { color: transparent; -webkit-text-stroke: 1.5px var(--rule-strong); }
+/* On a game's own colour both take the tile's ink, whatever the look's gold is. */
+:root:not([data-theme^='classic']) .bs-themed .bs-tile .bs-star--on { color: var(--bs-tile-ink); }
+:root:not([data-theme^='classic']) .bs-themed .bs-tile .bs-star:not(.bs-star--on) { -webkit-text-stroke: 1px var(--bs-tile-ink); }
+:root:not([data-theme^='classic']) .bs-themed .board-row.me { --ink: var(--on-teal-soft); --ink-soft: var(--on-teal-soft); --bs-gold-ink: var(--on-teal-soft); color: var(--ink); }
+:root[data-theme='paperback'] .brainshelf .rank-ring { border-radius: 0; }
+
+/* ---------- Ink: only black and only white. Nothing below may use another colour, not even a grey ---------- */
+:root[data-theme='ink'] {
+  color-scheme: light; --chip: 0;
+  --paper: #ffffff; --paper-low: #ffffff; --paper-deep: #ffffff; --paper-deeper: #ffffff; --field: #ffffff;
+  --ink: #000000; --ink-soft: #000000; --rule: #000000; --rule-strong: #000000; --star-empty: #000000;
+  --teal: #000000; --on-teal: #ffffff; --teal-soft: #000000; --on-teal-soft: #ffffff;
+  --primary: #000000; --on-primary: #ffffff; --gold: #000000; --star-on: #000000; --error: #000000;
+  --progress: #000000; --track: #ffffff;
+  --bar: #ffffff; --on-bar: #000000; --word: #000000; --bar-error: #000000;
+  --tabs: #ffffff; --on-tabs: #000000; --tab-on: #ffffff; --tab-on-back: #000000; --face: #000000; --on-face: #ffffff;
+  --map-author: #000000; --map-tag: #ffffff; --map-edge: #000000;
+  --status-reading: #000000; --status-to-read: #000000; --status-read: #000000; --status-unfinished: #000000; --status-wishlist: #000000;
+  --hero-star: #000000; --on-cloth: #ffffff;
+  --serif: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --sans: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, serif;
+  --head: 900; --head-spacing: -0.02em; --name: 900; --text-weight: 450;
+  --radius: 0; --card: 0; --card-line: 2.5px solid #000000; --card-shadow: none; --book-shadow: 0 0 0 1.5px #000000; --weave: none;
+  --hatch: repeating-linear-gradient(135deg, #000000 0 1.4px, #ffffff 1.4px 5px);
+  font-size: 103%;
+}
+:where(:root[data-theme='ink']) button { border-width: 2px; }
+:where(:root[data-theme='ink']) :is(input, select, textarea) { border-width: 2px; }
+:root[data-theme='ink'] .app-bar { border-bottom: 4px solid #000000; }
+:root[data-theme='ink'] .bottom-bar { border-top: 4px solid #000000; }
+:root[data-theme='ink'] .bottom-bar :is(a[aria-current='page'], a[data-status='active'], button[data-current='true']) { background: #000000; }
+:root[data-theme='ink'] h1 { line-height: 1.02; }
+/* Brainshelf: its games keep their colours, as covers do; everything round them is black and white, with a line. */
+:root[data-theme='ink'] .brainshelf.bs-themed { --bs-bg: #ffffff; --bs-gold-fill: #000000; --bs-on-gold: #ffffff; --gold-deep: #000000; }
+:root[data-theme='ink'] .bs-themed :is(.bs-panel, .card, .bs-rowtile, .bs-pill, .bs-pot, .bs-b3--ghost, .btn, .tabs, .word-card) { border: 2px solid #000000; }
+:root[data-theme='ink'] .bs-themed :is(.bs-bar, .bs-steps li) { border: 2px solid #000000; box-sizing: border-box; }
+:root[data-theme='ink'] .bs-themed :is(.bs-b3, .bs-power, .btn, .bs-rowtile, .bs-answer) { box-shadow: 0 4px 0 #000000; }
+:root[data-theme='ink'] .bs-themed .bs-timer__track { stroke: #ffffff; }
+/* Its own detail: what is left to read is printed hatching, never a grey. */
+:root[data-theme='ink'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { height: 0.9375rem; border: 2px solid #000000; border-radius: 0; background: var(--hatch); }
+:root[data-theme='ink'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) > span { border-right: 3px solid #ffffff; border-radius: 0; }
+/* Where others have a softer grey, italics. */
+:root[data-theme='ink'] :is(.goal-pace, .hint, .shelf-meta, .feed-card__time, .news-when, .feed-book__details, .glance__facts dt, .book-hero__facts, .empty, .community-note) { font-style: italic; opacity: 1; }
+/* An error, and what can't be undone, is underlined. */
+:root[data-theme='ink'] :is(.error, small[role='alert'], .welcome-sheet small, .shelf-edit__error, button.danger, .club-menu__item--danger, .club-details__remove, .save-badge--offline, .save-badge--rejected) { font-weight: 700; text-decoration: underline 2px; text-underline-offset: 3px; }
+:root[data-theme='ink'] button.danger { border-color: transparent; }
+:root[data-theme='ink'] .map-key i { border: 2px solid #000000; }
+/* The row of spines over the sign-in: black cloth, white gaps of a shelf's uneven widths. */
+:root[data-theme='ink'] .spines { background: repeating-linear-gradient(90deg, #000000 0 2rem, #ffffff 2rem 2.1875rem, #000000 2.1875rem 3.25rem, #ffffff 3.25rem 3.4375rem, #000000 3.4375rem 6rem, #ffffff 6rem 6.1875rem); }
+:root[data-theme='ink'] button:disabled { opacity: 1; background: #ffffff; color: #000000; border-color: #000000; border-style: dashed; font-style: italic; font-weight: 400; }
+:root[data-theme='ink'] .status::before { content: none; }
+:root[data-theme='ink'] .shelf-row { border-bottom: 0; }
+:root[data-theme='ink'] .shelf-cover { transition: none; }
+:root[data-theme='ink'] .book-hero { background: #ffffff; color: #000000; border-bottom: 4px solid #000000; }
+:root[data-theme='ink'] .book-hero :is(.back, select) { background: #ffffff; border: 2px solid #000000; }
+:root[data-theme='ink'] .book-hero .back:hover:not(:disabled) { background: #000000; color: #ffffff; }
+:root[data-theme='ink'] .book-hero button.star { color: #000000; }
+:root[data-theme='ink'] .book-hero .cover-large { box-shadow: 0 0 0 3px #000000; }
+:root[data-theme='ink'] :is(.generated-cover, .cover-img, .community-cover) { border-radius: 0; }
+:root[data-theme='ink'] .generated-cover { background: #000000 !important; }
+:root[data-theme='ink'] .generated-cover::before { content: none; }
+:root[data-theme='ink'] .generated-cover__author { opacity: 1; }
+:root[data-theme='ink'] .generated-cover__title { font-weight: 800; }
+:root[data-theme='ink'] .bottom-bar .nav-badge { background: #000000; color: #ffffff; }
+:root[data-theme='ink'] .bottom-bar :is(a[aria-current='page'], a[data-status='active']) .nav-badge { background: #ffffff; color: #000000; }
+:root[data-theme='ink'] ::placeholder { color: #000000; opacity: 1; font-style: italic; }
+:root[data-theme='ink'] :is(.quote-day blockquote, .quote-day figcaption, .share-state, .book-hero .field > span, .book-hero .field > label, .cover-details dt) { opacity: 1; }
+:root[data-theme='ink'] .cover-dots button::before { opacity: 1; background: #ffffff; box-shadow: inset 0 0 0 1.5px #000000; }
+:root[data-theme='ink'] .cover-dots button[aria-selected='true']::before { background: #000000; }
+:root[data-theme='ink'] .community-head__links > * { font-size: 0.875rem; }
+:root[data-theme='ink'] .activity__dots > span:not(.is-on) { background: #ffffff; box-shadow: inset 0 0 0 1.5px #000000; }
+/* New, or marked: a heavy black bar, the words stay black on white. */
+:root[data-theme='ink'] :is(.notice-item--unread, .notice-row--unread, .notice-row:hover, .club-open:hover::after) { background: #ffffff; }
+:root[data-theme='ink'] :is(.notice-item--unread, .notice-row--unread) { box-shadow: inset 0.5rem 0 0 #000000; }
+:root[data-theme='ink'] .notice-row { padding-left: 1.25rem; }
+:root[data-theme='ink'] .library-table tr[data-selected] td { background: #ffffff; box-shadow: inset 0 3px 0 #000000, inset 0 -3px 0 #000000; }
+:root[data-theme='ink'] .avatar { background-color: #000000 !important; color: #ffffff; }
+:root[data-theme='ink'] .club-track::before { background: var(--hatch); outline: 1px solid #000000; }

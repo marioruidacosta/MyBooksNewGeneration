@@ -152,7 +152,7 @@ class LibraryViewsShotTest {
         fill()
         val vm = PhysicalLibraryViewModel(repo, store)
         for ((url, colour) in pictures) vm.spot.network.covers[url] = cover(colour)
-        var look by mutableStateOf(Look.PAPER)
+        var look by mutableStateOf(Look.LIBRAVIO)
         compose.setContent {
             CompositionLocalProvider(LocalReduceMotion provides true, LocalCoverStore provides covers) {
                 MyBooksTheme(look) { PhysicalLibraryScreen(vm, onOpenBookcase = {}, onAdd = {}, onOpenUnplaced = {}, onOpenBook = {}) }
@@ -166,7 +166,7 @@ class LibraryViewsShotTest {
             look = l
             shoot("network-${l.name.lowercase()}")
         }
-        look = Look.PAPER
+        look = Look.LIBRAVIO
         press("Franz Kafka")
         top()
         shoot("network-chosen")
@@ -177,7 +177,7 @@ class LibraryViewsShotTest {
             look = l
             shoot("sunburst-${l.name.lowercase()}")
         }
-        look = Look.PAPER
+        look = Look.LIBRAVIO
         press("Column B")
         top()
         shoot("sunburst-column")

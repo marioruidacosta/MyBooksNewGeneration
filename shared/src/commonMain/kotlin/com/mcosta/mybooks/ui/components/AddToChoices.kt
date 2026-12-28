@@ -1,11 +1,11 @@
 package com.mcosta.mybooks.ui.components
 
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
 
 /** Where a new book can go: To read, To buy, Read. Onto a physical shelf it's in your hands, so not To buy. */
 fun addToChoices(onShelf: Boolean): List<ReadingStatus> =

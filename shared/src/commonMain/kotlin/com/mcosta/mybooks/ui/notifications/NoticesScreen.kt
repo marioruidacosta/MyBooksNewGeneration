@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.notifications
 
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.factStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,14 +28,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -55,11 +55,18 @@ import com.mcosta.mybooks.notifications.NoticeTarget
 import com.mcosta.mybooks.notifications.ago
 import com.mcosta.mybooks.notifications.noticeParts
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.social.PersonAvatar
 import com.mcosta.mybooks.ui.social.clubs.ClubIcons
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 import kotlin.time.Instant
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.data.Look
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 
 /**
  * The notifications page: one row per notice, newest first, with who it is about, when, and the book's cover; unread
@@ -107,7 +114,7 @@ fun NoticesScreen(
                     actions = if (n.kind != NoticeKind.LENT || !viewModel.canReturn) null else {
                         {
                             // On the unread tint, the ink made for it: the phone's own colours can hide the usual one.
-                            val ink = if (n.id !in read) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.primary
+                            val ink = if (n.id !in read) unreadInk() else MaterialTheme.colorScheme.primary
                             val colors = ButtonDefaults.textButtonColors(contentColor = ink)
                             TextButton(onClick = { returned(n) }, colors = colors) { Text("Returned") }
                             TextButton(onClick = { viewModel.later(n) }, colors = colors) { Text("Remind me later") }
@@ -135,13 +142,29 @@ private fun NoticeKind.icon(): ImageVector = when (this) {
     else -> Icons.Outlined.Notifications
 }
 
+/** What an unread one stands on. Where the tint of what is chosen is black, a new one keeps its black words on white. */
+@Composable
+private fun unreadBack(): Color = when (LocalLookStyle.current?.look) {
+    Look.PAPERBACK -> MaterialTheme.colorScheme.surfaceVariant
+    Look.INK -> MaterialTheme.colorScheme.surface
+    else -> MaterialTheme.colorScheme.primaryContainer
+}
+
+@Composable
+private fun unreadInk(): Color =
+    if (LocalLookStyle.current?.look.let { it == Look.PAPERBACK || it == Look.INK }) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
+
 @Composable
 private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> Unit, actions: (@Composable () -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
+    val look = LocalLookStyle.current?.look
+    val ink = if (unread) unreadInk() else colors.onSurfaceVariant
     Column(
         Modifier.fillMaxWidth()
             // Unread: tinted, in full ink, with a dot; read: plain and a little grey.
-            .background(if (unread) colors.primaryContainer else colors.surface)
+            .background(if (unread) unreadBack() else if (look == null) colors.surface else Color.Transparent)
+            // Ink has no tint: a heavy bar marks it.
+            .then(if (unread && look == Look.INK) Modifier.drawBehind { drawRect(Color.Black, size = Size(8.dp.toPx(), size.height)) } else Modifier)
             .clickable(onClick = onClick)
             .padding(16.dp, 12.dp)
             .then(if (unread) Modifier.testTag("notice-unread") else Modifier),
@@ -166,13 +189,13 @@ private fun NoticeRow(n: Notice, unread: Boolean, time: String, onClick: () -> U
                         }
                     },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                    color = ink,
                 )
                 Spacer(Modifier.size(2.dp))
-                Text(time, style = MaterialTheme.typography.bodySmall, color = if (unread) colors.onPrimaryContainer else colors.onSurfaceVariant)
+                Text(time, style = factStyle(MaterialTheme.typography.bodySmall), color = ink)
             }
             if (n.book != null) {
-                BookCover(n.book.cover, Modifier.size(40.dp, 60.dp).clip(MaterialTheme.shapes.extraSmall), title = n.book.title, authors = n.book.authors)
+                BookCover(n.book.cover, Modifier.size(40.dp, 60.dp).clip(coverShape()), title = n.book.title, authors = n.book.authors)
             }
             if (unread) Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(colors.primary))
         }

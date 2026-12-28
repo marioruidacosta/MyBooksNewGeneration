@@ -1,5 +1,9 @@
 package com.mcosta.mybooks.ui.brainshelf.arcade
 
+import androidx.compose.ui.graphics.isUnspecified
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -52,7 +56,8 @@ fun Button3D(
 ) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val shadow = lerp(color, Color.Black, 0.35f)
+    val p = LocalBrainshelfPalette.current
+    val shadow = if (p.edge.isSpecified) p.edge else lerp(color, Color.Black, 0.35f)
     Box(
         modifier
             .alpha(if (enabled) 1f else 0.5f)
@@ -63,8 +68,7 @@ fun Button3D(
             }
             .offset { IntOffset(0, if (pressed && enabled) PRESS_DP.dp.roundToPx() else 0) }
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(color)
+            .filled(p, color, RoundedCornerShape(14.dp))
             .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -86,15 +90,23 @@ fun PowerUp(label: String, onClick: () -> Unit, enabled: Boolean, modifier: Modi
 /** A small rounded chip on the stronger surface (the points pot, the timer). */
 @Composable
 fun Pill(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val p = LocalBrainshelfPalette.current
     Row(
         modifier
-            .clip(RoundedCornerShape(50))
-            .background(LocalBrainshelfPalette.current.surfaceStrong)
+            .filled(p, p.surfaceStrong, RoundedCornerShape(50))
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
 }
+
+/** [color] in [shape]; where that is the page's own colour and the look has a line for it, with that line round it. */
+fun Modifier.filled(p: BrainshelfPalette, color: Color, shape: Shape): Modifier =
+    clip(shape).background(color).then(if (p.edge.isSpecified && color == p.page) Modifier.border(2.dp, p.edge, shape) else Modifier)
+
+/** A panel or a row on the page: the look's card, with its line. */
+fun Modifier.panel(p: BrainshelfPalette, shape: Shape, color: Color = p.surface): Modifier =
+    if (p.edge.isSpecified || p.panelLine.isUnspecified) filled(p, color, shape) else clip(shape).background(color).border(1.dp, p.panelLine, shape)
 
 /** A 2 dp dashed outline (open answer slots, the bridge gap); drawn only. */
 fun Modifier.dashedBorder(color: Color, radius: Dp = 12.dp): Modifier = drawBehind {

@@ -65,6 +65,7 @@ import org.readium.r2.shared.util.http.DefaultHttpClient
 import org.readium.r2.streamer.PublicationOpener
 import org.readium.r2.streamer.parser.DefaultPublicationParser
 import java.io.File
+import com.mcosta.mybooks.ui.theme.WithoutBars
 
 /** What the reader's bars show. */
 data class ReaderChrome(
@@ -150,7 +151,7 @@ class ReaderActivity : FragmentActivity(), ReaderActions {
         val frame = FragmentContainerView(this).apply { id = View.generateViewId() }
         val bars = ComposeView(this).apply {
             setContent {
-                MyBooksTheme { ReaderBars(chrome, looks.look, readAloudUi, viewModel, this@ReaderActivity, onBack = { finish() }) }
+                MyBooksTheme { WithoutBars { ReaderBars(chrome, looks.look, readAloudUi, viewModel, this@ReaderActivity, onBack = { finish() }) } }
             }
         }
         setContentView(

@@ -127,7 +127,7 @@ export class SunburstStage {
     const depth = rings(this.at)
     const peers = this.at.up ? [...slicesOf(this.at.up)].filter((s) => rings(s) === depth && s.up === this.at.up) : [this.at]
     ring(peers.flatMap((p) => p.kids), 1)
-    this.drawMiddle(x, edges[0], c.ink, c.soft)
+    this.drawMiddle(x, edges[0], c.ink, c.soft, c.serif || SERIF, c.sans || SANS)
   }
 
   private drawSlice(
@@ -144,9 +144,9 @@ export class SunburstStage {
     x.arc(0, 0, inner + 1, z, a, true)
     x.closePath()
     x.globalAlpha = dim ? 0.35 : 1
-    x.fillStyle = book ? coverColorCss(book.title) : first ? c.first : c.ring
+    x.fillStyle = book ? (c.edge ? c.ink : coverColorCss(book.title)) : first ? c.first : c.ring
     x.fill()
-    x.strokeStyle = s === this.selected ? c.ink : c.paper
+    x.strokeStyle = s === this.selected ? c.ink : (!book && c.edge) || c.paper
     x.lineWidth = arc > 8 ? 2 : 0.6
     x.stroke()
     if (arc <= 10) {
@@ -154,7 +154,7 @@ export class SunburstStage {
       return
     }
     x.fillStyle = book ? CREAM : first ? c.onFirst : c.ink
-    x.font = `${book ? '' : '600 '}${arc > 16 ? '13' : arc > 12 ? '11' : '10'}px ${SANS}`
+    x.font = `${book ? '' : '600 '}${arc > 16 ? '13' : arc > 12 ? '11' : '10'}px ${c.sans || SANS}`
     const width = (t: string) => x.measureText(t).width
     const turn = (a + z) / 2
     x.save()
@@ -173,10 +173,10 @@ export class SunburstStage {
     x.globalAlpha = 1
   }
 
-  private drawMiddle(x: CanvasRenderingContext2D, inner: number, ink: string, soft: string) {
+  private drawMiddle(x: CanvasRenderingContext2D, inner: number, ink: string, soft: string, serif: string, sans: string) {
     let size = 16
     const font = () => {
-      x.font = `600 ${String(size)}px ${SERIF}`
+      x.font = `600 ${String(size)}px ${serif}`
     }
     font()
     const lines: string[] = []
@@ -192,7 +192,7 @@ export class SunburstStage {
     x.fillStyle = ink
     const step = size + 2
     lines.forEach((l, i) => x.fillText(l, 0, (i - lines.length / 2) * step))
-    x.font = `12px ${SANS}`
+    x.font = `12px ${sans}`
     x.fillStyle = soft
     x.fillText(countBooks(this.at.count), 0, (lines.length * step) / 2 + 5)
     if (this.at.up) x.fillText('‹ Back', 0, (lines.length * step) / 2 + 21)

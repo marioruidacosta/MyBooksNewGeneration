@@ -6,6 +6,8 @@ export const SERIF = '"Literata Variable", Literata, Georgia, serif'
 const NAMES = {
   paper: '--paper', ring: '--paper-deeper', ink: '--ink', soft: '--ink-soft',
   first: '--teal-soft', onFirst: '--on-teal-soft', author: '--map-author', tag: '--map-tag',
+  /** Set only by a look without colours: lines and rings are drawn in it, and books' slices in the text's colour. */
+  edge: '--map-edge', serif: '--serif', sans: '--sans',
 } as const
 export type MapColours = Record<keyof typeof NAMES, string>
 

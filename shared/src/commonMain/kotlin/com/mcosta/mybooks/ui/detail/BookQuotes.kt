@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.ui.components.plainError
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,12 +14,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,6 +39,8 @@ import com.mcosta.mybooks.domain.Quote
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.tidyPageText
 import com.mcosta.mybooks.ui.LocalPlatformServices
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.OutlinedTextField
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -186,7 +187,7 @@ private fun QuoteDialog(
         confirmButton = { TextButton(onClick = { onSave(text, page) }, enabled = text.isNotBlank()) { Text("Save") } },
         dismissButton = {
             Row {
-                if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+                if (onDelete != null) TextButton(onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
         },

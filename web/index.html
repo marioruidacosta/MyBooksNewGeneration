@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f3f1eb" />
+    <meta name="theme-color" content="#1f5d5b" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Libravio" />
@@ -14,20 +14,25 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>Libravio</title>
     <script>
-      // The chosen look before the first paint, so a Night page never flashes light (src/appearance.ts keeps the rule,
-      // and the colours of themeColor() there).
+      // The chosen look before the first paint, so a dark page never flashes light (src/appearance.ts keeps the rules
+      // of loadTheme() and themeColor(), repeated here).
       try {
         var look = localStorage.getItem('mybooks.theme')
-        var moved = { midnight: 'night', graphite: 'classic-dark', dusk: 'paper' }
-        if (Object.prototype.hasOwnProperty.call(moved, look)) look = moved[look]
-        var bars = { 'classic-light': '#f3f1eb', 'classic-dark': '#33362e', night: '#0f1c18', sepia: '#f3e9d2', ink: '#ffffff', ocean: '#eef6f8' }
-        if (look !== 'classic' && look !== 'paper' && !Object.prototype.hasOwnProperty.call(bars, look)) look = 'classic'
+        if (look === null) {
+          look = Object.keys(localStorage).some(function (key) { return /^(mybooks\.|libravio\.|sb-)/.test(key) }) ? 'classic' : 'libravio'
+          localStorage.setItem('mybooks.theme', look)
+        }
+        var has = function (map, key) { return Object.prototype.hasOwnProperty.call(map, key) }
+        var moved = { paper: 'libravio', dusk: 'libravio', night: 'reading-room', midnight: 'reading-room', sepia: 'catalogue', ocean: 'azulejo', graphite: 'classic-dark' }
+        if (has(moved, look)) look = moved[look]
+        var bars = { 'reading-room': '#4a2b1b', azulejo: '#1b49a8', catalogue: '#4a3a2c', paperback: '#ffffff', ink: '#ffffff', 'classic-light': '#f3f1eb', 'classic-dark': '#33362e' }
+        var follows = { libravio: ['#1f5d5b', '#18494a'], classic: ['#f3f1eb', '#33362e'] }
+        if (!has(bars, look) && !has(follows, look)) look = 'classic'
         document.documentElement.dataset.theme = look
         var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-        var follows = look === 'classic' ? (dark ? '#33362e' : '#f3f1eb') : (dark ? '#1a1a1a' : '#fbf9f4')
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', bars[look] || follows)
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', bars[look] || follows[look][dark ? 1 : 0])
       } catch (e) {
-        document.documentElement.dataset.theme = 'classic'
+        document.documentElement.dataset.theme = 'libravio'
       }
     </script>
   </head>

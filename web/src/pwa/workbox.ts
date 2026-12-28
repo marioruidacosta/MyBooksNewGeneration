@@ -11,8 +11,9 @@ import type { GenerateSWOptions } from 'workbox-build'
  * never in a cache the service worker could serve to someone else.
  */
 export const workboxOptions = {
-  // The shell: html, js, css, the icons, and only the Latin and Latin-ext Literata files (Cyrillic, Greek and
-  // Vietnamese are fetched by a page that needs them). No source maps, no json, nothing by default.
+  // The shell: html, js, css, the icons, and Libravio's two typefaces, only their Latin and Latin-ext files (Cyrillic,
+  // Greek and Vietnamese are fetched by a page that needs them, and so are the other looks' typefaces: kept once shown,
+  // below). No source maps, no json, nothing by default.
   globPatterns: [
     '**/*.{html,js,css,png,svg}',
     // The plain owls: what shows when an outfit can't be fetched. The outfits are kept as they are shown (below).
@@ -20,6 +21,8 @@ export const workboxOptions = {
     'owl/reading.webp',
     '**/literata-latin-wght-*.woff2',
     '**/literata-latin-ext-wght-*.woff2',
+    '**/figtree-latin-wght-normal-*.woff2',
+    '**/figtree-latin-ext-wght-normal-*.woff2',
   ],
   sourcemap: false,
   // A deep link such as /app/book/1 opens the shell offline. (The docs/ pages are outside this scope and untouched.)
@@ -80,6 +83,17 @@ export const workboxOptions = {
         cacheName: 'mybooks-owls',
         // The day's two owls and their clips, the plain ones and theirs, the hop, and a few of the day before.
         expiration: { maxEntries: 12 },
+        cacheableResponse: { statuses: [200] },
+      },
+    },
+    {
+      // The typefaces of the other looks, once shown. Their names carry their contents, so a kept one never goes stale.
+      urlPattern: ({ url, sameOrigin }: { url: URL; sameOrigin: boolean }) =>
+        sameOrigin && /^\/MyBooksNewGeneration\/app\/assets\/[\w-]+\.woff2$/.test(url.pathname),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'mybooks-typefaces',
+        expiration: { maxEntries: 40, purgeOnQuotaError: true },
         cacheableResponse: { statuses: [200] },
       },
     },

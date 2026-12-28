@@ -1,10 +1,21 @@
 package com.mcosta.mybooks.ui.activity
 
+import com.mcosta.mybooks.ui.look.errorLine
+import com.mcosta.mybooks.ui.look.factStyle
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.ElevatedCard
+import com.mcosta.mybooks.ui.look.FilledTonalButton
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedCard
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.LocalDate
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SegmentedButton
 import com.mcosta.mybooks.ui.today as currentDate
 import com.mcosta.mybooks.ui.localDate
@@ -29,33 +40,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +76,10 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.coverLift
+import com.mcosta.mybooks.ui.look.progressHeight
 
 /** Covers per row in the book grids. */
 private const val GRID_COLUMNS = 4
@@ -258,11 +262,11 @@ private fun CurrentChallenge(state: ReadingActivityState, onSet: () -> Unit, mod
             } else {
                 Text(current.progress.countText(), style = MaterialTheme.typography.headlineSmall)
                 val shown = animatedProgress(current.progress.percent / 100f)
-                LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().height(8.dp))
+                LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().height(progressHeight(8.dp)))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (current.pace == Pace.Complete) DoneOwl(Modifier.padding(end = 8.dp).size(64.dp))
-                    Text(current.pace.text(), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text("${current.progress.percent}%", style = MaterialTheme.typography.bodyMedium)
+                    Text(current.pace.text(), style = factStyle(MaterialTheme.typography.bodyMedium), modifier = Modifier.weight(1f))
+                    Text("${current.progress.percent}%", style = factStyle(MaterialTheme.typography.bodyMedium))
                 }
                 TextButton(onClick = onSet) { Text("Edit goal") }
             }
@@ -280,15 +284,15 @@ private fun DatedChallengeCard(progress: DatedProgress, onEdit: () -> Unit, modi
             Text(c.name, style = MaterialTheme.typography.titleLarge)
             Text(count.countText(), style = MaterialTheme.typography.headlineSmall)
             val shown = animatedProgress(count.percent / 100f)
-            LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().height(8.dp))
+            LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().height(progressHeight(8.dp)))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (progress.pace == Pace.Complete) DoneOwl(Modifier.padding(end = 8.dp).size(64.dp))
                 Text(
                     "${c.datesText()} · ${if (progress.pace == Pace.Upcoming) "Starts on ${c.start.shortText()}" else progress.pace.text()}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = factStyle(MaterialTheme.typography.bodyMedium),
                     modifier = Modifier.weight(1f),
                 )
-                Text("${count.percent}%", style = MaterialTheme.typography.bodyMedium)
+                Text("${count.percent}%", style = factStyle(MaterialTheme.typography.bodyMedium))
             }
             TextButton(onClick = onEdit) { Text("Edit challenge") }
         }
@@ -299,8 +303,8 @@ private fun DatedChallengeCard(progress: DatedProgress, onEdit: () -> Unit, modi
 @Composable
 private fun KindChoice(dates: Boolean, onChange: (Boolean) -> Unit) {
     SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        SegmentedButton(selected = !dates, onClick = { onChange(false) }, shape = SegmentedButtonDefaults.itemShape(0, 2), label = { Text("A year") })
-        SegmentedButton(selected = dates, onClick = { onChange(true) }, shape = SegmentedButtonDefaults.itemShape(1, 2), label = { Text("Dates") })
+        SegmentedButton(selected = !dates, onClick = { onChange(false) }, shape = segmentShape(0, 2), label = { Text("A year") })
+        SegmentedButton(selected = dates, onClick = { onChange(true) }, shape = segmentShape(1, 2), label = { Text("Dates") })
     }
 }
 
@@ -348,7 +352,7 @@ private fun DatedDialog(
                     isError = error != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = { TextButton(onClick = { error = onSave(name, goal, start, end) }) { Text("Save") } },
@@ -410,7 +414,7 @@ private fun GoalDialog(
                     isError = error != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = { TextButton(onClick = { error = onSave(year, goal) }) { Text("Save") } },
@@ -488,8 +492,8 @@ internal fun CoverRow(books: List<Book>, onOpenBook: (Long) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for (book in books) {
             Surface(
-                shape = RoundedCornerShape(4.dp),
-                shadowElevation = 3.dp,
+                shape = coverShape(),
+                shadowElevation = coverLift(3.dp),
                 modifier = Modifier.weight(1f).aspectRatio(2f / 3f).clickable { onOpenBook(book.id) },
             ) {
                 BookCover(book.coverUrl, Modifier.fillMaxSize(), title = book.title, authors = book.authors)

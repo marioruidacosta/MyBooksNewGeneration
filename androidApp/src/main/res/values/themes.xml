@@ -1,5 +1,5 @@
 <resources>
-    <!-- The window's background is also the launch screen's: Classic, the default look (light or dark as the phone is). On
+    <!-- The window's background is also the launch screen's: Classic's (light or dark as the phone is). On
          Android 13+ the launch screen takes the chosen look's paper instead (the styles below, set by MainActivity), so
          starting the app goes from the launch screen into the opening in the same colour, without a flash. -->
     <style name="Theme.MyBooks" parent="android:Theme.Material.Light.NoActionBar">
@@ -7,9 +7,9 @@
     </style>
 
     <!-- Each look's launch screen: its paper (Looks.kt). Classic (as the phone) keeps Theme.MyBooks; the wallpaper's
-         colours are only known once the app runs, so its launch screen is Paper's. -->
-    <style name="Theme.MyBooks.Launch.Paper" parent="Theme.MyBooks">
-        <item name="android:windowBackground">@color/launch_paper</item>
+         colours are only known once the app runs, so its launch screen is Libravio's. -->
+    <style name="Theme.MyBooks.Launch.Libravio" parent="Theme.MyBooks">
+        <item name="android:windowBackground">@color/launch_libravio</item>
     </style>
     <style name="Theme.MyBooks.Launch.ClassicLight" parent="Theme.MyBooks">
         <item name="android:windowBackground">@color/launch_classic_light</item>
@@ -17,16 +17,19 @@
     <style name="Theme.MyBooks.Launch.ClassicDark" parent="Theme.MyBooks">
         <item name="android:windowBackground">@color/launch_classic_dark</item>
     </style>
-    <style name="Theme.MyBooks.Launch.Night" parent="Theme.MyBooks">
-        <item name="android:windowBackground">@color/launch_night</item>
+    <style name="Theme.MyBooks.Launch.ReadingRoom" parent="Theme.MyBooks">
+        <item name="android:windowBackground">@color/launch_reading_room</item>
     </style>
-    <style name="Theme.MyBooks.Launch.Sepia" parent="Theme.MyBooks">
-        <item name="android:windowBackground">@color/launch_sepia</item>
+    <style name="Theme.MyBooks.Launch.CardCatalogue" parent="Theme.MyBooks">
+        <item name="android:windowBackground">@color/launch_card_catalogue</item>
+    </style>
+    <style name="Theme.MyBooks.Launch.Paperback" parent="Theme.MyBooks">
+        <item name="android:windowBackground">@color/launch_paperback</item>
     </style>
     <style name="Theme.MyBooks.Launch.Ink" parent="Theme.MyBooks">
         <item name="android:windowBackground">@color/launch_ink</item>
     </style>
-    <style name="Theme.MyBooks.Launch.Ocean" parent="Theme.MyBooks">
-        <item name="android:windowBackground">@color/launch_ocean</item>
+    <style name="Theme.MyBooks.Launch.Azulejo" parent="Theme.MyBooks">
+        <item name="android:windowBackground">@color/launch_azulejo</item>
     </style>
 </resources>

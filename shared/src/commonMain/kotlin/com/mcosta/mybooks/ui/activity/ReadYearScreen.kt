@@ -20,9 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -33,6 +31,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.formatDate
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** The books read in a year as a cover grid, or the read books without a date as a list to fix. */
 @OptIn(ExperimentalMaterial3Api::class)

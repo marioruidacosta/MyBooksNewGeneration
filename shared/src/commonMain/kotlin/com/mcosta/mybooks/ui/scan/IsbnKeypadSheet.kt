@@ -1,18 +1,15 @@
 package com.mcosta.mybooks.ui.scan
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -27,6 +24,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.domain.Isbn
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.FilledTonalButton
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedCard
 
 private val KEYS: List<KeypadKey> = "123456789".map { KeypadKey.Digit(it) } + listOf(KeypadKey.X, KeypadKey.Digit('0'), KeypadKey.Back)
 
@@ -54,7 +55,7 @@ fun IsbnKeypadSheet(onLookUp: (isbn13: String) -> Unit, onDismiss: () -> Unit) {
                 }
             }
             if (state.verdict == KeypadVerdict.Wrong) {
-                Text("The last digit doesn't match. Check the number.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                Text("The last digit doesn't match. Check the number.", color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = MaterialTheme.typography.bodyMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (prefix in listOf("978", "979")) {

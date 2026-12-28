@@ -1,5 +1,9 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.data.Look
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
@@ -27,9 +31,14 @@ internal fun Face(person: Person, size: Dp, modifier: Modifier = Modifier) = Per
     initials = initials(person.displayName, person.username).take(1), tint = TINTS[tintIndex(person.id)],
 )
 
-/** A line of [width] around a picture, in [color]; [gap] away from it. */
-internal fun Modifier.ringed(color: Color, width: Dp, gap: Dp = 0.dp): Modifier = drawBehind {
-    drawCircle(color, size.minDimension / 2 + (gap + width).toPx())
+/** A line of [width] around a picture, in [color]; [gap] away from it. Square where the pictures are (Paperback). */
+@Composable
+internal fun Modifier.ringed(color: Color, width: Dp, gap: Dp = 0.dp): Modifier {
+    val square = LocalLookStyle.current?.look == Look.PAPERBACK
+    return drawBehind {
+        val out = (gap + width).toPx()
+        if (square) drawRect(color, Offset(-out, -out), Size(size.width + 2 * out, size.height + 2 * out)) else drawCircle(color, size.minDimension / 2 + out)
+    }
 }
 
 private const val MAX_FACES = 5

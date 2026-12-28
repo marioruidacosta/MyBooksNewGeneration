@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.ui.components.plainError
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,6 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.SyncProblem
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Checkbox
@@ -30,13 +30,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -44,7 +39,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -61,6 +55,12 @@ import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.sync.SignOutCheck
 import com.mcosta.mybooks.sync.SyncStatus
 import com.mcosta.mybooks.sync.label
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.coroutines.delay
 import kotlin.time.Clock
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +68,7 @@ import com.mcosta.mybooks.social.model.Visibility
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.Scaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -118,7 +119,7 @@ fun AccountScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            state.openFailure?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error) }
+            state.openFailure?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
             if (profile == null) {
                 if (state.profileLoaded) {
                     // Signed in without a community profile: it's optional; the account's other settings are below.
@@ -166,7 +167,7 @@ fun AccountScreen(
                         SegmentedButton(
                             selected = profile.visibility == value,
                             onClick = { viewModel.setVisibility(value) },
-                            shape = SegmentedButtonDefaults.itemShape(i, 2),
+                            shape = segmentShape(i, 2),
                             label = { Text(label) },
                         )
                     }
@@ -218,7 +219,7 @@ fun AccountScreen(
 
             HorizontalDivider()
             TextButton(onClick = { confirmDelete = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Delete account", color = MaterialTheme.colorScheme.error)
+                Text("Delete account", color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
             }
         }
     }
@@ -252,7 +253,7 @@ fun AccountScreen(
             },
             confirmButton = {
                 TextButton(onClick = { confirmDelete = false; viewModel.deleteAccount() }) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Delete", color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
                 }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
@@ -289,13 +290,13 @@ fun SyncStatusSection(info: SyncInfo, now: Long, onRetry: () -> Unit, modifier: 
                         )
                     }
                     info.status is SyncStatus.Failed -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Couldn't sync ·", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        Text("Couldn't sync ·", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
                         TextButton(onClick = onRetry, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("Retry") }
                     }
                     else -> Text(
                         info.status.label(now),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                        color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface, textDecoration = if (failed) errorLine else null,
                     )
                 }
             }
@@ -372,7 +373,7 @@ fun KeepLibraryCard(
                     Text(
                         warning,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
+                        color = MaterialTheme.colorScheme.error, textDecoration = errorLine,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                 }
@@ -383,7 +384,7 @@ fun KeepLibraryCard(
             ) {
                 TextButton(onClick = onCancel) { Text("Cancel") }
                 if (removing) {
-                    TextButton(onClick = onRemove) { Text(check.removeLabel, color = MaterialTheme.colorScheme.error) }
+                    TextButton(onClick = onRemove) { Text(check.removeLabel, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
                 } else {
                     TextButton(onClick = onKeep) { Text("Sign out") }
                 }

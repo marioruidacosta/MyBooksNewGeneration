@@ -19,24 +19,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,7 +48,6 @@ import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -66,10 +59,17 @@ import com.mcosta.mybooks.platform.ImageSharer
 import com.mcosta.mybooks.ui.LocalCoverStore
 import com.mcosta.mybooks.ui.LocalPlatformServices
 import com.mcosta.mybooks.ui.components.coverColorArgb
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.cancellation.CancellationException
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.theme.serifFamily
+import com.mcosta.mybooks.ui.look.cardShape
 
 private val ON_CLOTH = Color(0xFFF7F1E6)
 
@@ -149,10 +149,10 @@ private fun described(text: String) = if (text.length > 200) text.take(200) + "â
 private fun QuoteCard(item: QuoteItem, onOpenBook: (Long) -> Unit, onShare: (() -> Unit)?) {
     val (quote, book) = item
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(6.dp)).background(Color(coverColorArgb(book.title)))
+        Modifier.fillMaxWidth().clip(cardShape(6.dp)).background(Color(coverColorArgb(book.title)))
             .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 10.dp),
     ) {
-        Text(quote.text, color = ON_CLOTH, fontFamily = FontFamily.Serif, fontSize = 19.sp, lineHeight = 28.sp)
+        Text(quote.text, color = ON_CLOTH, fontFamily = serifFamily, fontSize = 19.sp, lineHeight = 28.sp)
         FlowRow(
             Modifier.fillMaxWidth().padding(top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -162,7 +162,7 @@ private fun QuoteCard(item: QuoteItem, onOpenBook: (Long) -> Unit, onShare: (() 
                 Text(
                     book.title,
                     color = ON_CLOTH,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = serifFamily,
                     fontStyle = FontStyle.Italic,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline,

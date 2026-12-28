@@ -67,6 +67,8 @@ export function AtAGlance({ book, suggest, whereItIs }: Props) {
           </div>
         )}
       </dl>
+      {/* A look can stamp the day it was started, as a library card is (Card Catalogue); the row above says it. */}
+      {book.dateStarted !== null && <span className="stamp" aria-hidden="true"><span>Started</span><br /><span>{formatDay(book.dateStarted)}</span></span>}
       {suggest}
       {whereItIs}
       {book.lentTo !== null && <p>{lentText(book.lentTo, book.lentOn)}</p>}

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.ui.components.ProgressField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,17 +9,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +34,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.localDate
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.LinearProgressIndicator
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn
@@ -45,6 +46,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 import com.mcosta.mybooks.ui.components.animatedProgress
+import com.mcosta.mybooks.ui.look.DayStamp
 
 /** Start date and progress for a book being read. */
 @Composable
@@ -71,8 +73,13 @@ fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
             TextButton(onClick = { pickingDate = true }) { Text("Change") }
         }
 
-        Text("Progress", style = MaterialTheme.typography.labelLarge)
-        Text(progressText(book) ?: "No progress yet", style = MaterialTheme.typography.bodyMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Progress", style = MaterialTheme.typography.labelLarge)
+                Text(progressText(book) ?: "No progress yet", style = MaterialTheme.typography.bodyMedium)
+            }
+            book.dateStarted?.let { DayStamp("Started", formatDate(it)) }
+        }
         book.progressPercent?.let { val shown = animatedProgress(it / 100f); LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth()) }
 
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -81,19 +88,19 @@ fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
                 SegmentedButton(
                     selected = byPages,
                     onClick = { byPages = true },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2),
+                    shape = segmentShape(0, 2),
                     label = { Text("Pages") },
                 )
                 SegmentedButton(
                     selected = !byPages,
                     onClick = { byPages = false },
-                    shape = SegmentedButtonDefaults.itemShape(1, 2),
+                    shape = segmentShape(1, 2),
                     label = { Text("%") },
                 )
             }
             Button(onClick = submit, enabled = input.isNotEmpty()) { Text("Update") }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = MaterialTheme.typography.bodySmall) }
     }
 
     if (finishing) {

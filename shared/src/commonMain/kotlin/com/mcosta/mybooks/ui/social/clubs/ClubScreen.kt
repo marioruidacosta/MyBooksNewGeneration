@@ -27,11 +27,9 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -67,7 +65,11 @@ import com.mcosta.mybooks.social.model.MAX_CLUB_READINGS
 import com.mcosta.mybooks.social.monthText
 import com.mcosta.mybooks.social.suggestedText
 import com.mcosta.mybooks.ui.components.OwlMascot
+import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.theme.LocalLook
+import com.mcosta.mybooks.ui.look.Scaffold
+import com.mcosta.mybooks.ui.look.PageBlock
+import com.mcosta.mybooks.ui.look.underBar
 
 /** One club: the books it reads and how far each member is, its suggestions, what it has read and its members. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,10 +125,15 @@ private fun ClubPage(club: Club, state: ClubState, viewModel: ClubViewModel, onO
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(16.dp, 0.dp, 16.dp, 24.dp)) {
         item(key = "head", contentType = "head") {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                ClubHeading(club.name, style = ClubType.clubName)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Faces(joined.map { it.person }, MaterialTheme.colorScheme.background)
-                    Soft(membersText(joined.size))
+                PageBlock(Modifier.padding(top = underBar), bleed = 16.dp) {
+                    ClubHeading(club.name, style = ClubType.clubName)
+                    Row(
+                        Modifier.padding(top = 10.dp, bottom = if (LocalLook.current == Look.PAPERBACK) 14.dp else 0.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Faces(joined.map { it.person }, MaterialTheme.colorScheme.background)
+                        Soft(membersText(joined.size))
+                    }
                 }
                 state.error?.let { LoadProblem(it, viewModel::load) }
             }
@@ -250,7 +257,12 @@ private fun SuggestionCard(
 /** The books read together, standing on a plank that stays while they slide along it. Each opens its details. */
 @Composable
 private fun Shelf(books: List<EarlierBook>, onOpen: (Long) -> Unit) {
-    val plank = if (LocalLook.current == Look.NIGHT) Color(0xFF5A3A22) else Color(0xFF8A6844)
+    val plank = when (LocalLook.current) {
+        Look.READING_ROOM -> Color(0xFF6B4126)
+        Look.AZULEJO -> Color(0xFF1B49A8)
+        Look.PAPERBACK, Look.INK -> MaterialTheme.colorScheme.onSurface
+        else -> Color(0xFF8A6844)
+    }
     LazyRow(
         Modifier.fillMaxWidth().drawBehind { drawRect(plank, Offset(0f, 105.dp.toPx()), Size(size.width, 9.dp.toPx())) },
         contentPadding = PaddingValues(10.dp, 12.dp, 10.dp, 0.dp), horizontalArrangement = Arrangement.spacedBy(16.dp),

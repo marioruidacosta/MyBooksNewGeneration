@@ -48,7 +48,7 @@ class FinishedDialogUiTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val book = Book(id = 1, title = "Stoner", authors = "John Williams", status = ReadingStatus.READ, rating = 4, dateRead = 1_710_244_800_000)
-    private var look by mutableStateOf(Look.PAPER)
+    private var look by mutableStateOf(Look.LIBRAVIO)
 
     private fun show(content: @Composable () -> Unit) {
         measureDialogs()

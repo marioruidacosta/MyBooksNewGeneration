@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.ViewModel
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.db.createAndroidDatabase
@@ -49,8 +50,13 @@ class ClubsOnCommunityUiTest {
     private var clubsOpened = 0
     private var peopleOpened = 0
 
+    private var feedModel: ViewModel? = null
+
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        compose.endWork(feedModel)
+        db.close()
+    }
 
     private fun community(mine: MyClubs = tuesday, feed: () -> FeedPage) {
         val repository = BookRepository(db.bookDao(), object : BookLookupService {
@@ -64,6 +70,7 @@ class ClubsOnCommunityUiTest {
             fake<ActivityService> { name -> if (name == "feed") feed() else error("offline") },
         )
         val vm = ActivityViewModel(social, repository)
+        feedModel = vm
         val clubs = clubsViewModel(TestClubs(mine = mine), ana)
         compose.setContent {
             MyBooksTheme {

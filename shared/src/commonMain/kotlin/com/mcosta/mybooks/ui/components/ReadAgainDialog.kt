@@ -1,11 +1,11 @@
 package com.mcosta.mybooks.ui.components
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.ui.formatDate
+import com.mcosta.mybooks.ui.look.AlertDialog
 
 /** Asked before a Read [book] goes back to Reading: its finish date goes. */
 @Composable

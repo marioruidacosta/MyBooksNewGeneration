@@ -1,12 +1,12 @@
 package com.mcosta.mybooks.ui.components
 
+import com.mcosta.mybooks.ui.look.pillShape
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,7 +39,7 @@ fun ProgressField(value: String, onValueChange: (String) -> Unit, hint: String, 
         keyboardActions = KeyboardActions(onDone = { onDone() }),
         modifier = modifier.width(88.dp).height(40.dp),
         decorationBox = { field ->
-            Box(Modifier.fillMaxSize().border(1.dp, outline, CircleShape).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().border(1.dp, outline, pillShape()).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
                 if (value.isEmpty()) {
                     Text(hint, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                 }

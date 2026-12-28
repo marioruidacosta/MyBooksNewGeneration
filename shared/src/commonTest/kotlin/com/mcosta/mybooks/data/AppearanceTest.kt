@@ -11,12 +11,27 @@ class AppearanceTest {
     }
 
     @Test
-    fun classicByDefaultAndTheChoiceIsRemembered() {
+    fun someoneNewStartsWithLibravioAndKeepsIt() {
         val prefs = MemoryPreferences()
-        assertEquals(Look.CLASSIC, Appearance(prefs).look.value)
-        Appearance(prefs).setLook(Look.SEPIA)
-        assertEquals(Look.SEPIA, Appearance(prefs).look.value)
-        assertEquals("SEPIA", prefs.values["appearance.look"])
+        assertEquals(Look.LIBRAVIO, Appearance(prefs).look.value)
+        // Kept at once: at the next start the app has been used, and must not turn to Classic.
+        assertEquals("LIBRAVIO", prefs.values["appearance.look"])
+        assertEquals(Look.LIBRAVIO, Appearance(prefs, usedBefore = { true }).look.value)
+    }
+
+    @Test
+    fun someoneWhoNeverChoseKeepsClassic() {
+        val prefs = MemoryPreferences()
+        assertEquals(Look.CLASSIC, Appearance(prefs, usedBefore = { true }).look.value)
+        assertEquals("CLASSIC", prefs.values["appearance.look"])
+    }
+
+    @Test
+    fun theChoiceIsRemembered() {
+        val prefs = MemoryPreferences()
+        Appearance(prefs).setLook(Look.AZULEJO)
+        assertEquals(Look.AZULEJO, Appearance(prefs, usedBefore = { true }).look.value)
+        assertEquals("AZULEJO", prefs.values["appearance.look"])
     }
 
     @Test
@@ -50,9 +65,9 @@ class AppearanceTest {
     fun aChosenLookWinsOverTheOldSwitch() {
         val prefs = MemoryPreferences().apply {
             values["appearance.followWallpaper"] = "true"
-            values["appearance.look"] = "NIGHT"
+            values["appearance.look"] = "INK"
         }
-        assertEquals(Look.NIGHT, Appearance(prefs).look.value)
+        assertEquals(Look.INK, Appearance(prefs).look.value)
     }
 
     @Test
@@ -63,7 +78,11 @@ class AppearanceTest {
 
     @Test
     fun aLookNoLongerOfferedMovesToTheNearestOne() {
-        for ((old, now) in listOf("MIDNIGHT" to Look.NIGHT, "GRAPHITE" to Look.CLASSIC_DARK, "DUSK" to Look.PAPER)) {
+        val moved = mapOf(
+            "PAPER" to Look.LIBRAVIO, "DUSK" to Look.LIBRAVIO, "NIGHT" to Look.READING_ROOM, "MIDNIGHT" to Look.READING_ROOM,
+            "SEPIA" to Look.CARD_CATALOGUE, "OCEAN" to Look.AZULEJO, "GRAPHITE" to Look.CLASSIC_DARK, "INK" to Look.INK,
+        )
+        for ((old, now) in moved) {
             val prefs = MemoryPreferences().apply { values["appearance.look"] = old }
             assertEquals(now, Appearance(prefs).look.value, old)
         }
@@ -72,7 +91,7 @@ class AppearanceTest {
     @Test
     fun withoutStorageItStillWorksForTheSession() {
         val appearance = Appearance(null)
-        appearance.setLook(Look.NIGHT)
-        assertEquals(Look.NIGHT, appearance.look.value)
+        appearance.setLook(Look.READING_ROOM)
+        assertEquals(Look.READING_ROOM, appearance.look.value)
     }
 }

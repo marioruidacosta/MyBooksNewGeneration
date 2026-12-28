@@ -12,7 +12,6 @@ import com.mcosta.mybooks.platform.ScanFrame
 import com.mcosta.mybooks.platform.CameraRead
 import com.mcosta.mybooks.platform.CameraHandle
 import com.mcosta.mybooks.data.covers.guessTitleAuthor
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.ui.layout.ContentScale
 import coil3.compose.AsyncImage
 import androidx.compose.foundation.clickable
@@ -32,23 +31,18 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.QrCodeScanner
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,7 +62,13 @@ import com.mcosta.mybooks.ui.LocalPlatformServices
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.AddToChoices
 import com.mcosta.mybooks.ui.library.label
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /**
  * Scan books in a row with the live camera and its wide frame: a book read (barcode or printed ISBN) that isn't in the
@@ -157,7 +157,7 @@ fun BatchScanScreen(
                     SegmentedButton(
                         selected = coverMode == cover,
                         onClick = { coverMode = cover; review = null },
-                        shape = SegmentedButtonDefaults.itemShape(i, 2),
+                        shape = segmentShape(i, 2),
                         label = { Text(label) },
                     )
                 }

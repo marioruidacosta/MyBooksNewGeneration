@@ -9,11 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -22,6 +20,8 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.OutlinedButton
 
 /** Who liked an entry; tapping a person opens their profile. */
 @OptIn(ExperimentalMaterial3Api::class)

@@ -325,7 +325,7 @@ class ClubsShotTest {
         for (l in Look.entries) {
             look = l
             for ((name, sheet) in sheets) {
-                if (l != Look.PAPER && l != Look.NIGHT && "start" !in name && name != "ask" && name != "edit") continue
+                if (l != Look.LIBRAVIO && l != Look.READING_ROOM && "start" !in name && name != "ask" && name != "edit") continue
                 compose.waitForIdle()
                 vm.open(sheet)
                 compose.waitForIdle()

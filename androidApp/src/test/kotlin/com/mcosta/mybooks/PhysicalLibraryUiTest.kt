@@ -962,7 +962,8 @@ class PhysicalLibraryUiTest {
         compose.waitForIdle()
         assertTrue(vm.spot.network.camera != null)
         compose.onNodeWithContentDescription("Show everything").performClick()
-        compose.onNodeWithTag("network").performTouchInput { click(Offset(4f, 4f)) }
+        // Inside the frame's rounded corner: outside it nothing is tapped.
+        compose.onNodeWithTag("network").performTouchInput { click(Offset(8f, 8f)) }
         compose.waitForIdle()
         assertEquals(null, vm.spot.network.selected)
         compose.onNodeWithTag("network").performTouchInput { swipe(Offset(20f, 20f), Offset(120f, 60f)) }

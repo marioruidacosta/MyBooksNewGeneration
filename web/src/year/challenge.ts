@@ -50,7 +50,7 @@ export function pace(progress: ChallengeProgress, today: Date): Pace {
   return { kind: 'on_track' }
 }
 
-const bookCount = (n: number) => (n === 1 ? '1 book' : `${n} books`)
+export const bookCount = (n: number) => (n === 1 ? '1 book' : `${n} books`)
 
 export function paceText(p: Pace): string {
   switch (p.kind) {

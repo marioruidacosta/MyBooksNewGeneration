@@ -34,7 +34,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
@@ -43,6 +42,7 @@ import com.mcosta.mybooks.quotes.BookQuote
 import com.mcosta.mybooks.quotes.StartQuotes
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.theme.serifFamily
 
 const val START_QUOTE_TAG = "start-quote"
 const val START_QUOTE_PORTRAIT_TAG = "start-quote-portrait"
@@ -103,7 +103,7 @@ fun StartQuote(quote: BookQuote, portraitUrl: String?, reduceMotion: Boolean, he
                 quote.text,
                 color = colors.ink,
                 style = MaterialTheme.typography.headlineSmall.copy(localeList = LocaleList(quote.lang)),
-                fontFamily = FontFamily.Serif,
+                fontFamily = serifFamily,
                 fontStyle = FontStyle.Italic,
             )
             Column {

@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,16 +20,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +54,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,30 +66,52 @@ import androidx.compose.ui.unit.sp
 import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.Button
+import com.mcosta.mybooks.ui.look.DropdownMenu
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.Card
+import com.mcosta.mybooks.ui.look.buttonShape
+import com.mcosta.mybooks.ui.look.cardShape
+import com.mcosta.mybooks.ui.look.coverLift
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.fieldShape
+import com.mcosta.mybooks.ui.theme.LocalLookFonts
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.ui.theme.headFamily
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.TextUnit
 
 /** The serif titles of the clubs, in the website's sizes (theme.css, "Book clubs"). */
 internal object ClubType {
-    private fun serif(size: Double, line: Double) =
-        TextStyle(fontFamily = FontFamily.Serif, fontWeight = FontWeight(650), fontSize = size.sp, lineHeight = line.sp)
+    @Composable
+    private fun serif(size: Double, line: Double): TextStyle {
+        val spacing = LocalLookFonts.current?.spacing ?: TextUnit.Unspecified
+        return TextStyle(fontFamily = headFamily, fontWeight = FontWeight(650), fontSize = size.sp, lineHeight = line.sp, letterSpacing = spacing)
+    }
 
-    val clubName = serif(29.0, 33.0).copy(letterSpacing = (-0.015).em)
-    val sheet = serif(23.0, 29.0)
-    val book = serif(22.0, 26.0)
-    val question = serif(21.0, 26.0)
-    val section = serif(19.0, 25.0)
-    val row = serif(17.0, 21.0)
-    val part = serif(16.0, 21.0)
+    val clubName: TextStyle @Composable get() = serif(29.0, 33.0).let { plain ->
+        LocalLookFonts.current?.let { plain.copy(fontFamily = it.poster, letterSpacing = it.posterSpacing) } ?: plain.copy(letterSpacing = (-0.015).em)
+    }
+    val sheet: TextStyle @Composable get() = serif(23.0, 29.0)
+    val book: TextStyle @Composable get() = serif(22.0, 26.0)
+    val question: TextStyle @Composable get() = serif(21.0, 26.0)
+    val section: TextStyle @Composable get() = serif(19.0, 25.0)
+    val row: TextStyle @Composable get() = serif(17.0, 21.0)
+    val part: TextStyle @Composable get() = serif(16.0, 21.0)
 
     /** The words between the titles, set a little closer than Material's. */
-    val body = TextStyle(fontSize = 15.5.sp, lineHeight = 21.sp)
-    val strong = body.copy(fontWeight = FontWeight.SemiBold)
-    val small = TextStyle(fontSize = 14.sp, lineHeight = 19.sp)
-    val tiny = TextStyle(fontSize = 13.sp, lineHeight = 17.sp)
-    val label = small.copy(fontWeight = FontWeight.SemiBold)
+    @Composable
+    private fun words(size: Double, line: Double) = LocalLookFonts.current.let { TextStyle(fontFamily = it?.body, fontWeight = it?.textWeight, fontSize = size.sp * (it?.scale ?: 1f), lineHeight = line.sp * (it?.scale ?: 1f)) }
+
+    val body: TextStyle @Composable get() = words(15.5, 21.0)
+    val strong: TextStyle @Composable get() = body.copy(fontWeight = FontWeight.SemiBold)
+    val small: TextStyle @Composable get() = words(14.0, 19.0)
+    val tiny: TextStyle @Composable get() = words(13.0, 17.0)
+    val label: TextStyle @Composable get() = small.copy(fontWeight = FontWeight.SemiBold)
 }
 
-internal val clubCardShape = RoundedCornerShape(14.dp)
-internal val clubFieldShape = RoundedCornerShape(10.dp)
+internal val clubCardShape: Shape @Composable get() = cardShape(14.dp)
+internal val clubFieldShape: Shape @Composable get() = fieldShape(10.dp)
 
 /** What a button does, when its label alone doesn't say to whom or to which book. */
 internal fun Modifier.named(name: String): Modifier = semantics { contentDescription = name }
@@ -107,7 +126,10 @@ internal fun ClubHeading(text: String, modifier: Modifier = Modifier, style: Tex
 
 @Composable
 internal fun ClubCard(modifier: Modifier = Modifier, border: Color = MaterialTheme.colorScheme.outlineVariant, content: @Composable () -> Unit) =
-    Surface(modifier.fillMaxWidth(), clubCardShape, MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, border), content = content)
+    LocalLookStyle.current.let { look ->
+        if (look == null) Surface(modifier.fillMaxWidth(), clubCardShape, MaterialTheme.colorScheme.surfaceContainerLow, border = BorderStroke(1.dp, border), content = content)
+        else Card(modifier.fillMaxWidth()) { content() }
+    }
 
 /** The place in a card for something to do about its book. */
 @Composable
@@ -140,12 +162,13 @@ internal fun ClubButton(
     val padding = PaddingValues(if (small) 14.dp else 6.dp, 4.dp)
     val size = modifier.heightIn(min = if (small) 40.dp else 46.dp)
     if (primary) {
-        val colors = with(MaterialTheme.colorScheme) { if (danger) ButtonDefaults.buttonColors(error, onError) else ButtonDefaults.buttonColors() }
-        Button(onClick, size, enabled, clubFieldShape, colors, contentPadding = padding) { label() }
+        val colors = with(MaterialTheme.colorScheme) { if (danger) ButtonDefaults.buttonColors(error, onError) else null }
+        Button(onClick, size, enabled, buttonShape(10.dp), colors, contentPadding = padding) { label() }
     } else {
         val ink = ButtonDefaults.outlinedButtonColors(container, contentColor = MaterialTheme.colorScheme.onSurface)
         val line = MaterialTheme.colorScheme.outline
-        OutlinedButton(onClick, size, enabled, clubFieldShape, ink, border = BorderStroke(1.dp, if (enabled) line else line.copy(alpha = 0.4f)), contentPadding = padding) { label() }
+        val border = if (LocalLookStyle.current == null) BorderStroke(1.dp, if (enabled) line else line.copy(alpha = 0.4f)) else null
+        OutlinedButton(onClick, size, enabled, buttonShape(10.dp), ink, border, padding) { label() }
     }
 }
 
@@ -160,7 +183,7 @@ internal fun ClubLink(text: String, onClick: () -> Unit, modifier: Modifier = Mo
 @Composable
 internal fun ClubChip(text: String, chosen: Boolean, onClick: () -> Unit) {
     val colors = with(MaterialTheme.colorScheme) { FilterChipDefaults.filterChipColors(selectedContainerColor = primary, selectedLabelColor = onPrimary) }
-    FilterChip(chosen, onClick, { Text(text, style = ClubType.small) }, Modifier.heightIn(min = 36.dp), shape = CircleShape, colors = colors)
+    FilterChip(chosen, onClick, { Text(text, style = ClubType.small) }, Modifier.heightIn(min = 36.dp), shape = LocalLookStyle.current?.let { RoundedCornerShape(it.chip) } ?: CircleShape, colors = colors)
 }
 
 internal class MenuItem(val label: String, val danger: Boolean = false, val onClick: () -> Unit)
@@ -174,15 +197,13 @@ internal fun MoreMenu(label: String, items: List<MenuItem>, enabled: Boolean) {
         DropdownMenu(open, onDismissRequest = { open = false }, containerColor = MaterialTheme.colorScheme.background) {
             for (item in items) {
                 DropdownMenuItem(
-                    text = { Text(item.label, color = if (item.danger) MaterialTheme.colorScheme.error else Color.Unspecified) },
+                    text = { Text(item.label, color = if (item.danger) MaterialTheme.colorScheme.error else Color.Unspecified, textDecoration = if (item.danger) errorLine else null) },
                     onClick = { open = false; item.onClick() },
                 )
             }
         }
     }
 }
-
-private val coverShape = RoundedCornerShape(4.dp)
 
 /**
  * The website's --book-shadow: drawn, since the system's own shadow lies apart from a book low on a long page. The far one is only for
@@ -196,10 +217,12 @@ private val farShadow = Shadow(18.dp, Color.Black.copy(alpha = 0.55f), spread = 
 internal fun ClubCover(book: CoverBook, width: Dp, modifier: Modifier = Modifier) {
     // A cover doesn't grow with the text size, so its words don't either; a small one's are smaller, as on the website.
     val words = Density(LocalDensity.current.density, if (width < 70.dp) 0.88f else 1.08f)
+    val coverShape = coverShape()
+    val flat = coverLift(1.dp) == 0.dp
     CompositionLocalProvider(LocalDensity provides words) {
         BookCover(
             book.coverUrl,
-            modifier.clearAndSetSemantics {}.dropShadow(coverShape, nearShadow).then(if (width < 50.dp) Modifier else Modifier.dropShadow(coverShape, farShadow)).size(width, width * 1.5f).clip(coverShape),
+            modifier.clearAndSetSemantics {}.then(if (flat) Modifier else Modifier.dropShadow(coverShape, nearShadow)).then(if (flat || width < 50.dp) Modifier else Modifier.dropShadow(coverShape, farShadow)).size(width, width * 1.5f).clip(coverShape),
             title = book.title, authors = book.authors,
         )
     }

@@ -234,7 +234,7 @@ export class NetworkStage {
     for (const { book, hub } of this.net.links) {
       const on = !lit || book === this.selected || hub === this.selected
       x.globalAlpha = on ? (lit ? 0.9 : 0.5) : 0.08
-      x.strokeStyle = c[hub.kind as 'tag' | 'author']
+      x.strokeStyle = c.edge || c[hub.kind as 'tag' | 'author']
       x.lineWidth = Math.sqrt(k)
       x.beginPath()
       x.moveTo(book.x * k + left, book.y * k + top)
@@ -249,7 +249,7 @@ export class NetworkStage {
       x.fillStyle = c[n.kind]
       x.fill()
       x.lineWidth = 2 * k
-      x.strokeStyle = c.paper
+      x.strokeStyle = c.edge || c.paper
       x.stroke()
     }
     const s = this.selected
@@ -263,11 +263,11 @@ export class NetworkStage {
         text.stroke()
       }
     }
-    this.drawNames(text, lit, c.ink, c.paper)
+    this.drawNames(text, lit, c.ink, c.paper, c.serif || SERIF, c.sans || SANS)
   }
 
   /** The names that fit, the most important first; the closer the look, the more of them. */
-  private drawNames(x: CanvasRenderingContext2D, lit: Set<Dot> | null, ink: string, paper: string) {
+  private drawNames(x: CanvasRenderingContext2D, lit: Set<Dot> | null, ink: string, paper: string, serif: string, sans: string) {
     const { k, x: left, y: top } = this.at
     const rank = (n: Dot) => (n === this.selected ? 1e6 : n.kind === 'tag' ? 1e5 : 0) + (n.kind === 'book' ? 0 : n.near.length)
     const named = this.net.nodes
@@ -280,7 +280,7 @@ export class NetworkStage {
     x.lineWidth = 4
     for (const n of named) {
       const name = n.kind === 'book' ? cut(n.name, 24) : n.name
-      x.font = n.kind === 'tag' ? `600 14px ${SERIF}` : `${n.kind === 'author' ? '600 ' : ''}12px ${SANS}`
+      x.font = n.kind === 'tag' ? `600 14px ${serif}` : `${n.kind === 'author' ? '600 ' : ''}12px ${sans}`
       const half = x.measureText(name).width / 2 + 3
       const py = n.y * k + top + (n.kind === 'tag' ? 0 : n.r * k + 9)
       // Whole names: moved in from the edges, and from under the zoom buttons.

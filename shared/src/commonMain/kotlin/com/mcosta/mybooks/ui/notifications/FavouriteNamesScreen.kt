@@ -16,11 +16,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -34,7 +31,10 @@ import androidx.compose.ui.unit.dp
 import com.mcosta.mybooks.data.FavouriteNames
 import com.mcosta.mybooks.domain.publisherMatchKey
 import com.mcosta.mybooks.domain.searchKey
+import com.mcosta.mybooks.ui.look.OutlinedTextField
+import com.mcosta.mybooks.ui.look.TopAppBar
 import kotlinx.coroutines.flow.Flow
+import com.mcosta.mybooks.ui.look.Scaffold
 
 /** How many known names are offered while typing. */
 private const val OFFERED = 8

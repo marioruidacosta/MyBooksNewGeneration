@@ -1,5 +1,9 @@
 package com.mcosta.mybooks.ui.social
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -74,7 +78,8 @@ fun CommunityFeed(
                 HorizontalDivider()
             }
         }
-        if (items.isNotEmpty()) item(key = "feed", contentType = "heading") { CommunityHeading("Feed", Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp)) }
+        if (items.isNotEmpty()) item(key = "feed", contentType = "heading") { // On no card, as what it names isn't on one either.
+            Text("Feed", Modifier.padding(16.dp, 16.dp, 16.dp, 4.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium) }
         itemsIndexed(items, key = { _, item -> item.key }) { index, item ->
             // Keyed on the number of entries too: a new page can join the last (grouped) card without changing its key.
             if (index == items.lastIndex) LaunchedEffect(item.key, state.entries.size) { callbacks.onLoadMore() }

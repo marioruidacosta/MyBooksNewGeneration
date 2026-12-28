@@ -4,11 +4,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -25,6 +22,9 @@ import com.mcosta.mybooks.physical.Bookcase
 import com.mcosta.mybooks.physical.findShelf
 import com.mcosta.mybooks.ui.detail.SectionCard
 import com.mcosta.mybooks.ui.library.lentText
+import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.OutlinedButton
+import com.mcosta.mybooks.ui.look.segmentShape
 
 /** 1st, 2nd, 3rd, 4th, 11th, 21st… */
 fun ordinal(n: Int): String {
@@ -65,11 +65,11 @@ fun WhereItIsCard(
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(
                     selected = !ebook, onClick = { if (ebook) asking = true },
-                    shape = SegmentedButtonDefaults.itemShape(0, 2),
+                    shape = segmentShape(0, 2),
                 ) { Text("Paper") }
                 SegmentedButton(
                     selected = ebook, onClick = { if (!ebook) onEbook?.invoke() },
-                    shape = SegmentedButtonDefaults.itemShape(1, 2),
+                    shape = segmentShape(1, 2),
                 ) { Text("Ebook") }
             }
         }

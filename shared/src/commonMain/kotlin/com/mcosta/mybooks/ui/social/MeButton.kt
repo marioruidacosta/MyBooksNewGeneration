@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.ManageAccounts
-import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -36,11 +36,18 @@ import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.Profile
 import com.mcosta.mybooks.social.model.SessionState
+import com.mcosta.mybooks.ui.look.DropdownMenu
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.look.GlassesRim
+import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import com.mcosta.mybooks.data.Look
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Color
 
 /** Up to two initials of a name ("Mario Costa" is "MC"); else the first letter of [fallback]. */
 internal fun initials(name: String?, fallback: String): String {
@@ -127,7 +134,12 @@ fun MeAvatarButton(me: MeState, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.testTag("me-button").semantics { contentDescription = "Your account: ${me.handle}" },
     ) {
-        PersonAvatar(me.profile?.avatarUrl, size = 32.dp, initials = me.initials)
+        val style = LocalLookStyle.current
+        // Libravio's stands in the rim of the owl's glasses, Paperback's on the page's colour.
+        val rim = if (style?.look == Look.LIBRAVIO) Modifier.border(3.dp, GlassesRim, CircleShape).padding(3.dp) else Modifier
+        val printed = style?.look == Look.PAPERBACK
+        val size = if (style?.look == Look.LIBRAVIO) 30.dp else 32.dp
+        PersonAvatar(me.profile?.avatarUrl, rim, size, me.initials, if (printed) style.page else style?.face, if (printed) Color.White else style?.onFace)
     }
 }
 
@@ -155,6 +167,6 @@ fun MeCard(me: MeState, leaving: SignOutState, onOpenAccount: () -> Unit, onSign
             enabled = !leaving.preparingSignOut && !leaving.busy,
             onClick = onSignOut,
         )
-        leaving.message?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error) }
+        leaving.message?.let { Text(it, Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
     }
 }

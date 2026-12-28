@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.social.clubs
 
+import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -11,7 +12,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -27,6 +27,7 @@ import com.mcosta.mybooks.social.CLUB_FULL
 import com.mcosta.mybooks.social.model.MAX_CLUB_NAME
 import com.mcosta.mybooks.social.model.MAX_CLUB_PEOPLE
 import com.mcosta.mybooks.social.model.Person
+import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.social.FriendPicker
 import com.mcosta.mybooks.ui.social.WithFriends
 import com.mcosta.mybooks.ui.social.fitText
@@ -92,7 +93,7 @@ fun StartClubSheet(state: ClubsState, loadFriends: suspend () -> List<Person>, o
             FriendPicker(friends, chosen, onToggle = { chosen = chosen.toggled(it) }, max = max)
             if (chosen.size >= max) Text(CLUB_FULL, style = MaterialTheme.typography.bodySmall)
         }
-        state.startProblem?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        state.startProblem?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine) }
         SheetButtons(
             if (state.starting) "Starting…" else "Start club", enabled = name.isNotBlank() && !state.starting,
             onConfirm = { onStart(name.trim(), chosen.toList()) }, onDismiss,

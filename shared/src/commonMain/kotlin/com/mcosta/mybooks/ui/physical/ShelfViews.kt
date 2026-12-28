@@ -34,7 +34,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,10 +59,13 @@ import androidx.compose.ui.zIndex
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.physical.ShelfItem
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.look.segmentShape
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.sign
+import com.mcosta.mybooks.ui.look.coverShape
+import com.mcosta.mybooks.ui.look.coverLift
 
 /** How a shelf's books are shown: the list (to reorder), Cover Flow, or a curved shelf. */
 enum class ShelfView(val label: String) { LIST("List"), FLOW("Cover Flow"), CURVE("Curved shelf") }
@@ -76,7 +78,7 @@ fun <T> Segments(choices: List<T>, chosen: T, label: (T) -> String, onChoose: (T
             SegmentedButton(
                 selected = c == chosen,
                 onClick = { onChoose(c) },
-                shape = SegmentedButtonDefaults.itemShape(i, choices.size),
+                shape = segmentShape(i, choices.size),
                 icon = {},
                 // One line always: a long label ("Month added") shrinks to fit its segment rather than wrap or be cut.
                 label = {
@@ -126,7 +128,7 @@ fun CoverFlow(books: List<Book>, onOpen: (Long) -> Unit, modifier: Modifier = Mo
                 ) {
                     BookCover(
                         b.coverUrl,
-                        Modifier.fillMaxWidth().aspectRatio(2f / 3f).shadow(10.dp, RoundedCornerShape(4.dp)).clip(RoundedCornerShape(4.dp)),
+                        Modifier.fillMaxWidth().aspectRatio(2f / 3f).shadow(coverLift(10.dp), coverShape(4.dp)).clip(coverShape(4.dp)),
                         title = b.title,
                         authors = b.authors,
                     )
@@ -202,7 +204,7 @@ fun CurvedShelf(items: List<ShelfItem>, onOpen: (Long) -> Unit, modifier: Modifi
                         ) {
                             BookCover(
                                 item.book.coverUrl,
-                                Modifier.fillMaxWidth().fillMaxHeight().shadow(8.dp, RoundedCornerShape(3.dp)).clip(RoundedCornerShape(3.dp)),
+                                Modifier.fillMaxWidth().fillMaxHeight().shadow(coverLift(8.dp), coverShape(3.dp)).clip(coverShape(3.dp)),
                                 title = item.book.title,
                                 authors = item.book.authors,
                             )

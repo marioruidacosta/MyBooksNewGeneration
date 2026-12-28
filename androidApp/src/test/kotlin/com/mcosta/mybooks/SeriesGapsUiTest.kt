@@ -95,7 +95,7 @@ class SeriesGapsUiTest {
         add("God Emperor of Dune", "4", ReadingStatus.TO_READ)
         runBlocking { repo.lend(dune, "Ana", 1_760_000_000_000) }
         var searched: String? = null
-        var look by mutableStateOf(Look.PAPER)
+        var look by mutableStateOf(Look.LIBRAVIO)
         val vm = BookDetailViewModel(repo, dune, saves)
         compose.setContent {
             CompositionLocalProvider(

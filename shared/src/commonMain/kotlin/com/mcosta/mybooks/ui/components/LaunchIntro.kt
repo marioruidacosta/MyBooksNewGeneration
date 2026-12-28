@@ -35,7 +35,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -47,6 +46,7 @@ import com.mcosta.mybooks.domain.currentOccasion
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.mcosta.mybooks.ui.theme.headFamily
 
 const val LAUNCH_INTRO_TAG = "launch-intro"
 
@@ -148,7 +148,7 @@ fun LaunchIntro(reduceMotion: Boolean, occasion: Occasion = currentOccasion(), o
                 Text(
                     APP_NAME,
                     color = colors.word,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = headFamily,
                     fontWeight = FontWeight.SemiBold,
                     // In dp, not sp, and on one line: with the owl beside it, a large font scale would break the name.
                     fontSize = with(LocalDensity.current) { 52.dp.toSp() },

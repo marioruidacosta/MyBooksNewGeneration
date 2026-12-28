@@ -48,7 +48,7 @@ class ShelfViewsShotTest {
 
     @Test
     fun everyView() {
-        var look by mutableStateOf(Look.PAPER)
+        var look by mutableStateOf(Look.LIBRAVIO)
         var curve by mutableStateOf(false)
         compose.setContent {
             MyBooksTheme(look) {
@@ -62,7 +62,7 @@ class ShelfViewsShotTest {
                 }
             }
         }
-        for (l in listOf(Look.CLASSIC, Look.NIGHT, Look.SEPIA)) for (c in listOf(false, true)) {
+        for (l in listOf(Look.CLASSIC, Look.READING_ROOM, Look.CARD_CATALOGUE)) for (c in listOf(false, true)) {
             look = l
             curve = c
             compose.waitForIdle()
