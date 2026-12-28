@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.social.supabase
 
 import com.mcosta.mybooks.MainDispatcherTest
+import com.mcosta.mybooks.social.model.InviteLink
 import com.mcosta.mybooks.social.SocialConfig
 import com.mcosta.mybooks.social.SocialException
 import com.mcosta.mybooks.domain.ReadingStatus
@@ -423,6 +424,38 @@ class SupabaseSocialTest : MainDispatcherTest() {
         val social = social(mapOf("/rest/v1/rpc/community_news" to listOf(200 to "[]")))
         assertEquals(emptyList(), social.services.activity.communityNews(kotlin.time.Instant.parse("2026-12-01T00:00:00Z")))
         assertEquals("2026-12-01T00:00:00Z", Json.parseToJsonElement(bodyOf("/rest/v1/rpc/community_news")).jsonObject["since"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun communityNewsSaysWhoCameThroughMyLink() = runTest {
+        val row = """{"kind":"accepted","person_id":"r","username":"rui","display_name":"Rui","at":"2026-12-28T10:00:00Z","from_link":true}"""
+        val social = social(mapOf("/rest/v1/rpc/community_news" to listOf(200 to "[$row]")))
+        assertTrue(social.services.activity.communityNews(kotlin.time.Instant.parse("2026-12-01T00:00:00Z")).single().fromLink)
+    }
+
+    @Test
+    fun myInvitationLinkAndANewOne() = runTest {
+        val row = """[{"code":"abc","expires_at":"2027-01-26T12:00:00Z"}]"""
+        val social = social(mapOf("/rest/v1/rpc/my_friend_link" to listOf(200 to row)))
+        assertEquals(InviteLink("abc", kotlin.time.Instant.parse("2027-01-26T12:00:00Z")), social.services.friends.inviteLink(fresh = true))
+        assertEquals("""{"fresh":true}""", bodyOf("/rest/v1/rpc/my_friend_link"))
+    }
+
+    @Test
+    fun onlyMyOwnLinksFriendsAreMarked() = runTest {
+        fun friendship(from: String, to: String, link: Boolean) =
+            """{"requester":"$from","addressee":"$to","status":"accepted","responded_at":"2026-12-28T10:00:00Z","from_link":$link}"""
+        fun profile(id: String) = """{"id":"$id","username":"$id","display_name":"$id"}"""
+        val social = social(
+            mapOf(
+                "/rest/v1/friendships" to listOf(200 to listOf(friendship("me", "rui", true), friendship("ana", "me", true), friendship("me", "eva", false)).joinToString(",", "[", "]")),
+                "/rest/v1/profiles" to listOf(200 to listOf("rui", "ana", "eva").joinToString(",", "[", "]") { profile(it) }),
+            ),
+        )
+        assertEquals(
+            listOf("ana" to null, "eva" to null, "rui" to kotlin.time.Instant.parse("2026-12-28T10:00:00Z")),
+            social.services.friends.friends().map { it.id to it.fromMyLinkAt },
+        )
     }
 
     @Test

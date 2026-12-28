@@ -65,7 +65,7 @@ private fun listText(names: List<String>): String {
 fun longDate(day: LocalDate): String = "${dayText(day)} ${day.year}"
 
 /** "31 January". */
-private fun dayText(day: LocalDate) = "${day.day} ${MONTHS[day.month.number - 1]}"
+internal fun dayText(day: LocalDate) = "${day.day} ${MONTHS[day.month.number - 1]}"
 
 /** "31 January", with the year when it is more than about half a year away, before or after. */
 private fun shortDate(day: LocalDate, today: LocalDate) = if (abs(today.daysUntil(day)) <= 183) dayText(day) else longDate(day)

@@ -198,6 +198,8 @@ main.sign-in { max-width: 26rem; padding-top: calc(6rem + env(safe-area-inset-to
   box-shadow: var(--book-shadow);
 }
 .sign-in h1 { font-size: 3rem; }
+.sign-in h1.sign-in__invited { font-size: clamp(1.75rem, 8vw, 2.25rem); line-height: 1.15; overflow-wrap: anywhere; text-align: center; text-wrap: balance; }
+.sign-in__invited + .sign-in__lede { text-align: center; text-wrap: balance; }
 .sign-in__lede { color: var(--ink-soft); margin: 0.5rem 0 2rem; font-size: 1.0625rem; }
 .sign-in__notice { margin: -1rem 0 1.25rem; padding: 0.625rem 0.75rem; border: 1px solid var(--rule); border-radius: 6px; color: var(--ink); }
 .sign-in form { display: flex; flex-direction: column; gap: 0.875rem; }
@@ -1234,6 +1236,18 @@ main.community-page, main.challenges-page { max-width: 46rem; }
 .community-page section, .challenges-page section { margin-top: 2rem; }
 .community-page h2, .challenges-page h2 { font-size: 1.25rem; margin: 0 0 0.75rem; }
 .back-link { margin-bottom: 1rem; }
+.community-page .invite-card { margin: 1rem 0 0; padding: 1rem; display: grid; gap: 0.75rem; background: var(--paper-low); border: 1px solid var(--rule); border-radius: 12px; }
+.invite-card :is(h2, p) { margin: 0; }
+.invite-card p { color: var(--ink-soft); line-height: 1.5; }
+.invite-card__link { display: flex; align-items: center; gap: 0.5rem; min-height: 3rem; padding: 0.125rem 0.25rem 0.125rem 0.875rem; background: var(--paper); border: 1px solid var(--rule-strong); border-radius: 10px; }
+.invite-card__link span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.invite-card button.primary { min-height: 3rem; }
+.invite-card button.quiet { color: var(--teal); font-weight: 600; }
+.invite-card__until button.quiet { min-height: 0; padding: 0.125rem 0.25rem; }
+.invite-ask { display: grid; justify-items: center; gap: 0.75rem; padding-top: 0.5rem; text-align: center; }
+.invite-ask__body { margin: 0; color: var(--ink-soft); text-align: center; }
+.dialog .invite-ask__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.invite-ask__actions button { min-height: 3rem; }
 
 .avatar { flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; object-fit: cover; background: var(--teal-soft); color: var(--on-teal-soft); font-family: var(--serif); font-weight: 600; }
 .person-link { color: var(--ink); font-weight: 600; text-decoration: none; }

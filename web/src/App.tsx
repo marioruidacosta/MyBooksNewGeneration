@@ -17,7 +17,7 @@ import {
   useRouter,
   useLocation,
 } from '@tanstack/react-router'
-import { SignIn } from './auth/SignIn'
+import { SignIn, type SignInInvitation } from './auth/SignIn'
 import { signOut } from './auth/signOut'
 import { useSession } from './auth/useSession'
 import { AccountEmailContext } from './shell/account'
@@ -47,7 +47,7 @@ import { TopMore } from './shell/TopMore'
 import { useCommitOnHide } from './ui/useCommitOnHide'
 import { BottomBar } from './shell/BottomBar'
 import { createClubsApi } from './clubs/api'
-import { createCommunityApi } from './community/api'
+import { createCommunityApi, invitedBy } from './community/api'
 import { CommunityProvider } from './community/CommunityProvider'
 import { shelfIds } from './physical/model'
 import { bookcasesOf } from './physical/places'
@@ -84,6 +84,7 @@ const ActivityEntryPage = lazy(() => import('./community/ActivityEntryPage').the
 const ClubsPage = lazy(() => import('./clubs/ClubsPage').then((m) => ({ default: m.ClubsPage })))
 const ClubPage = lazy(() => import('./clubs/ClubPage').then((m) => ({ default: m.ClubPage })))
 const CommunityPage = lazy(() => import('./community/CommunityPage').then((m) => ({ default: m.CommunityPage })))
+const InviteDialog = lazy(() => import('./community/InviteDialog').then((m) => ({ default: m.InviteDialog })))
 const PeoplePage = lazy(() => import('./community/PeoplePage').then((m) => ({ default: m.PeoplePage })))
 const PersonPage = lazy(() => import('./community/PersonPage').then((m) => ({ default: m.PersonPage })))
 const AccountPage = lazy(() => import('./community/AccountPage').then((m) => ({ default: m.AccountPage })))
@@ -430,6 +431,41 @@ function CommunityFeedRoute() {
 function ActivityEntryRoute() {
   const { id } = activityEntryRoute.useParams()
   return <CommunityRoutePage><ActivityEntryPage id={Number(id)} /></CommunityRoutePage>
+}
+
+/** Someone's invitation link: a guest signs in first (the address stays), then is asked over their library. */
+function InviteRoute() {
+  const { code } = inviteRoute.useParams()
+  const signedIn = useOptionalStore() !== null
+  const navigate = useNavigate()
+  // Choosing a name takes the whole page.
+  const [joining, setJoining] = useState(false)
+  if (!signedIn) return <InvitedSignIn key={code} code={code} />
+  return (
+    <>
+      {!joining && <LibraryRoute />}
+      <PageBoundary>
+        <Suspense fallback={null}>
+          <InviteDialog key={code} code={code} onJoining={setJoining} onClose={() => void navigate({ to: '/', replace: true })} />
+        </Suspense>
+      </PageBoundary>
+    </>
+  )
+}
+
+function InvitedSignIn({ code }: { code: string }) {
+  const [invitation, setInvitation] = useState<SignInInvitation | null>(null)
+  useEffect(() => {
+    let live = true
+    invitedBy(supabase, code).then(
+      (from) => live && setInvitation(from ? { from: from.displayName } : 'ended'),
+      () => live && setInvitation({ from: null }),
+    )
+    return () => {
+      live = false
+    }
+  }, [code])
+  return invitation === null ? loadingPage : <SignIn invitation={invitation} />
 }
 
 function ClubRoute() {
@@ -792,6 +828,13 @@ const clubRoute = createRoute({
   component: ClubRoute,
 })
 
+// Open to everyone: a guest has no account yet.
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invite/$code',
+  component: InviteRoute,
+})
+
 const peopleRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/community/people',
@@ -929,7 +972,7 @@ const brainshelfRoute = createRoute({
   beforeLoad: requireSession,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, clubsRoute, clubRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, clubsRoute, clubRoute, inviteRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
 
 const router = createRouter({
   routeTree,

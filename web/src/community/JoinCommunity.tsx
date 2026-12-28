@@ -6,8 +6,8 @@ import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { useCommunity } from './useCommunity'
 import { normalizeUsername, usernameProblem } from './text'
 
-/** Choosing how other readers see you: the step before the community opens. */
-export function JoinCommunity() {
+/** Choosing how other readers see you: the step before the community opens. [onJoined] runs once the profile is made. */
+export function JoinCommunity({ lead = 'Follow what your friends are reading, and share your own.', onJoined }: { lead?: string; onJoined?: () => void }) {
   const { api, setProfile } = useCommunity()
   const store = useOptionalStore()
   const usernameId = useId()
@@ -42,6 +42,7 @@ export function JoinCommunity() {
       // Joining here: there are no exclusions kept on a phone from before, so the site can post this account's books.
       store?.setPref(SHARE_EXCLUSIONS_SYNCED, '1')
       setProfile(profile)
+      onJoined?.()
     } catch (err) {
       setError(communityMessage(err))
       setBusy(false)
@@ -51,7 +52,7 @@ export function JoinCommunity() {
   return (
     <main className="community-page community-join">
       <h1>Join the community</h1>
-      <p className="community-lead">Follow what your friends are reading, and share your own.</p>
+      <p className="community-lead">{lead}</p>
       <ul className="community-points">
         <li>From now on, changes to your books are shared: what you start, finish, score and review.</li>
         <li>Only friends see them unless you make your profile public.</li>

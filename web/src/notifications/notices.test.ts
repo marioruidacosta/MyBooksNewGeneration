@@ -67,6 +67,14 @@ describe('the bell', () => {
     expect(all.map((n) => n.target)).toEqual([{ to: 'people' }, { to: 'person', id: 'eva' }, { to: 'activity', id: 8 }, { to: 'activity', id: 7 }, { to: 'suggestions' }])
   })
 
+  it('aFriendFromMyLinkNeverHadARequest', () => {
+    const news: CommunityNews[] = [
+      { kind: 'accepted', person: eva, activityId: null, activityKind: null, title: null, reviewYear: null, at: at('2026-12-04T10:00'), fromLink: true },
+    ]
+    const [n] = notices(inputs({ news }), emptyState, at('2026-12-06T10:00'), opts)
+    expect(n).toMatchObject({ id: 'accepted:eva', text: 'Eva is your friend now, from your link', target: { to: 'person', id: 'eva' } })
+  })
+
   it('whatHappensInMyClubs', () => {
     const club = { club: 3, clubName: 'Tuesday readers' }
     const from = { name: 'Rui', avatarUrl: null }

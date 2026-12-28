@@ -13,6 +13,7 @@ import com.mcosta.mybooks.social.model.FriendWithBook
 import com.mcosta.mybooks.social.model.FeedCursor
 import com.mcosta.mybooks.social.model.FeedPage
 import com.mcosta.mybooks.social.model.FeedScope
+import com.mcosta.mybooks.social.model.InviteLink
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.model.PublicBookState
 import com.mcosta.mybooks.social.model.Profile
@@ -69,6 +70,8 @@ interface FriendsService {
     suspend fun respond(requesterId: String, accept: Boolean)
     suspend fun cancelRequest(userId: String)
     suspend fun removeFriend(userId: String)
+    /** My invitation link, made when I have none that works; [fresh] replaces it by a new one. */
+    suspend fun inviteLink(fresh: Boolean = false): InviteLink = throw SocialException(SocialException.Kind.NOT_AVAILABLE, "not available")
 }
 
 interface SafetyService {

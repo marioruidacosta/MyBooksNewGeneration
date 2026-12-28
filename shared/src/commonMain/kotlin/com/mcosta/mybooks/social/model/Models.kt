@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.social.model
 
+import kotlin.time.Instant
+
 /** Who can see a person's activity (enforced from social part 2). */
 enum class Visibility { FRIENDS, PUBLIC }
 
@@ -32,7 +34,12 @@ data class Person(
     val displayName: String,
     val avatarUrl: String?,
     val visibility: Visibility = Visibility.FRIENDS,
+    /** When they became my friend, when that was through my invitation link. */
+    val fromMyLinkAt: Instant? = null,
 )
+
+/** My invitation link; it works until [expiresAt]. */
+data class InviteLink(val code: String, val expiresAt: Instant)
 
 data class SearchResult(val person: Person, val relationship: Relationship)
 

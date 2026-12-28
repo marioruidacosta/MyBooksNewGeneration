@@ -13,6 +13,7 @@ import com.mcosta.mybooks.social.model.FeedCursor
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.FeedPage
 import com.mcosta.mybooks.social.model.FeedScope
+import com.mcosta.mybooks.social.model.InviteLink
 import com.mcosta.mybooks.social.model.Person
 import com.mcosta.mybooks.social.model.Profile
 import com.mcosta.mybooks.social.model.PublicBookState
@@ -221,7 +222,19 @@ class FakeSocial {
         }
     }
 
+    /** My invitation link; [failLink] makes the calls fail. A fresh one counts on. */
+    var link = InviteLink("k7Qm2vRtAb12", Instant.parse("2027-01-26T12:00:00Z"))
+    var failLink = false
+    val linkCalls = mutableListOf<Boolean>()
+
     val friendsService = object : FriendsService {
+        override suspend fun inviteLink(fresh: Boolean): InviteLink {
+            check()
+            if (failLink) throw SocialException(SocialException.Kind.OTHER, "no link")
+            linkCalls += fresh
+            if (fresh) link = link.copy(code = "nEw00000000${linkCalls.size}")
+            return link
+        }
         override suspend fun friends(): List<Person> {
             check(); val me = me(); return friendsSet.filter { me in it }.mapNotNull { pair -> profiles[(pair - me).single()]?.let(::person) }
         }

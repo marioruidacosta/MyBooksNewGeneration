@@ -255,7 +255,7 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
     for (p in inputs.requests) add("request:${p.id}", NoticeKind.FRIEND_REQUEST, "${p.displayName} wants to be friends", null, NoticeTarget.People, true, p.asNoticePerson())
     for (n in inputs.news) when (n.kind) {
         CommunityNews.Kind.ACCEPTED ->
-            add("accepted:${n.person.id}", NoticeKind.REQUEST_ACCEPTED, "${n.person.displayName} accepted your friend request", n.at, NoticeTarget.Person(n.person.id), true, n.person.asNoticePerson())
+            add("accepted:${n.person.id}", NoticeKind.REQUEST_ACCEPTED, "${n.person.displayName} ${if (n.fromLink) "is your friend now, from your link" else "accepted your friend request"}", n.at, NoticeTarget.Person(n.person.id), true, n.person.asNoticePerson())
         CommunityNews.Kind.LIKE -> {
             val what = when {
                 n.reviewYear != null -> "your ${n.reviewYear} in review"

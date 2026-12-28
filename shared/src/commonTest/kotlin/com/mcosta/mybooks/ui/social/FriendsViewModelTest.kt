@@ -131,4 +131,45 @@ class FriendsViewModelTest : MainDispatcherTest() {
         assertEquals("You're offline", vm.state.value.message)
         assertEquals(listOf("bruno"), vm.state.value.incoming.map { it.username })
     }
+
+    @Test
+    fun myLinkComesWithTheListsAndIsAskedForOnce() = runTest {
+        fake.signInAs(ana)
+        val vm = vm()
+        assertEquals("k7Qm2vRtAb12", vm.state.value.link?.code)
+        vm.refresh()
+        assertEquals(listOf(false), fake.linkCalls)
+    }
+
+    @Test
+    fun aNewLinkReplacesTheOldOne() = runTest {
+        fake.signInAs(ana)
+        val vm = vm()
+        vm.newLink()
+        assertEquals(listOf(false, true), fake.linkCalls)
+        assertEquals(fake.link, vm.state.value.link)
+    }
+
+    @Test
+    fun theListsShowWithoutALinkAndRetryAsksForItAgain() = runTest {
+        request(bruno, ana)
+        fake.signInAs(ana)
+        fake.failLink = true
+        val vm = vm()
+        assertEquals(listOf("bruno"), vm.state.value.incoming.map { it.username })
+        assertEquals("Something went wrong. Try again.", vm.state.value.linkError)
+        assertEquals(null, vm.state.value.message)
+        fake.failLink = false
+        vm.refresh()
+        assertEquals("k7Qm2vRtAb12", vm.state.value.link?.code)
+        assertEquals(null, vm.state.value.linkError)
+    }
+
+    @Test
+    fun signingOutForgetsTheLink() = runTest {
+        fake.signInAs(ana)
+        val vm = vm()
+        fake.services.auth.signOut()
+        assertEquals(null, vm.state.value.link)
+    }
 }

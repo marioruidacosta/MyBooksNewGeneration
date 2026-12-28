@@ -96,6 +96,7 @@ internal data class CommunityNewsRow(
     val title: String? = null,
     @SerialName("review_year") val reviewYear: Int? = null,
     val at: String,
+    @SerialName("from_link") val fromLink: Boolean = false,
 )
 
 /** Null for a kind this version doesn't know. */
@@ -111,6 +112,7 @@ internal fun CommunityNewsRow.toNews(avatarUrl: (String?) -> String?): Community
     title = title,
     reviewYear = reviewYear,
     at = Instant.parse(at),
+    fromLink = fromLink,
 )
 
 internal fun ReadingStatus.dbValue() = when (this) {
@@ -174,7 +176,16 @@ internal data class NewProfileRow(
 )
 
 @Serializable
-internal data class FriendshipRow(val requester: String, val addressee: String, val status: String)
+internal data class FriendshipRow(
+    val requester: String,
+    val addressee: String,
+    val status: String,
+    @SerialName("responded_at") val respondedAt: String? = null,
+    @SerialName("from_link") val fromLink: Boolean = false,
+)
+
+@Serializable
+internal data class FriendLinkRow(val code: String, @SerialName("expires_at") val expiresAt: String)
 
 @Serializable
 internal data class NewReportRow(

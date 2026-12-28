@@ -82,6 +82,7 @@ function fakeApi(over: Partial<CommunityApi> = {}): CommunityApi {
     cancelRequest: vi.fn(async () => {}),
     removeFriend: vi.fn(async () => {}),
     suggestedReaders: vi.fn(async () => []),
+    inviteLink: vi.fn(async () => ({ code: 'k7Qm2vRtAb12', expiresAt: 0 })),
     block: vi.fn(async () => {}),
     unblock: vi.fn(async () => {}),
     blockedPeople: vi.fn(async () => []),
@@ -745,14 +746,14 @@ describe('the server calls', () => {
   it('communityNewsTellsLikesAndAcceptedRequests', async () => {
     const c = client([
       { kind: 'like', person_id: 'p1', username: 'rui', display_name: 'Rui', avatar_path: null, activity_id: 7, activity_kind: 'finished', title: 'Os Maias', review_year: null, at: '2026-12-28T10:00:00Z' },
-      { kind: 'accepted', person_id: 'p2', username: 'ana', display_name: 'Ana', avatar_path: null, activity_id: null, activity_kind: null, title: null, review_year: null, at: '2026-12-27T09:00:00Z' },
+      { kind: 'accepted', person_id: 'p2', username: 'ana', display_name: 'Ana', avatar_path: null, activity_id: null, activity_kind: null, title: null, review_year: null, at: '2026-12-27T09:00:00Z', from_link: true },
       { kind: 'something-new', person_id: 'p3', username: 'x', display_name: 'X', avatar_path: null, activity_id: null, activity_kind: null, title: null, review_year: null, at: '2026-12-27T09:00:00Z' },
     ])
     const news = await createCommunityApi(c, 'me').communityNews(Date.parse('2026-12-01T00:00:00Z'))
     expect(c.rpc).toHaveBeenCalledWith('community_news', { since: '2026-12-01T00:00:00.000Z' })
     expect(news).toMatchObject([
       { kind: 'like', person: { displayName: 'Rui' }, activityId: 7, activityKind: 'finished', title: 'Os Maias', at: Date.parse('2026-12-28T10:00:00Z') },
-      { kind: 'accepted', person: { displayName: 'Ana' } },
+      { kind: 'accepted', person: { displayName: 'Ana' }, fromLink: true },
     ])
     expect(news).toHaveLength(2)
   })
