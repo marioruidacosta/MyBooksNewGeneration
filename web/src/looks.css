@@ -181,7 +181,7 @@
 :root:not([data-theme^='classic']) .app-bar .wordmark { color: var(--word); }
 :root:not([data-theme^='classic']) .app-bar :is(.me__button, .bell, button.jump-hint, .jump-hint kbd, .save-badge, nav > a, .top-more > button) { color: var(--on-bar); }
 :root:not([data-theme^='classic']) .app-bar button.jump-hint:not(.jump-hint--icon) { border-color: color-mix(in srgb, var(--on-bar) 55%, transparent); }
-:root:not([data-theme^='classic']) .app-bar :is(.bell, .jump-hint, .top-more > button):hover:not(:disabled) { background: color-mix(in srgb, var(--on-bar) 14%, transparent); color: var(--on-bar); }
+:root:not([data-theme^='classic']) .app-bar :is(.me__button, .bell, .jump-hint, .top-more > button):hover:not(:disabled) { background: color-mix(in srgb, var(--on-bar) 14%, transparent); color: var(--on-bar); }
 :root:not([data-theme^='classic']) .app-bar :is(nav > a, .top-more > button):is([data-status='active'], [aria-current='page'], [data-current='true'], [aria-expanded='true']) { color: var(--bar-on, var(--word)); border-bottom-color: currentColor; font-weight: 700; }
 :root:not([data-theme^='classic']) .app-bar :is(.save-badge--offline, .save-badge--rejected) { color: var(--bar-error); }
 :root:not([data-theme^='classic']) .app-bar .save-badge button { color: inherit; border-color: currentColor; }
@@ -193,7 +193,6 @@
 /* The tabs. */
 :root:not([data-theme^='classic']) .bottom-bar { background: var(--tabs); border-top: 0; }
 :root:not([data-theme^='classic']) .bottom-bar :is(a, button) { color: var(--on-tabs); }
-:root:not([data-theme^='classic']) .bottom-bar :is(a, button):hover:not(:disabled) { color: var(--on-tabs); }
 :root:not([data-theme^='classic']) .bottom-bar :is(a[aria-current='page'], a[data-status='active'], button[data-current='true']) { color: var(--tab-on); font-weight: 700; }
 :root:not([data-theme^='classic']) .bottom-bar :focus-visible { outline-color: var(--tab-on); outline-offset: -3px; }
 
@@ -316,6 +315,8 @@
 :root[data-theme='azulejo'] .book-hero::before, :root[data-theme='azulejo'] .book-hero::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; height: 13rem; }
 :root[data-theme='azulejo'] .book-hero::before { background: linear-gradient(var(--cloth), var(--cloth)) #ffffff; -webkit-mask: var(--tile-petals) 50% 0 / 65px 65px; mask: var(--tile-petals) 50% 0 / 65px 65px; }
 :root[data-theme='azulejo'] .book-hero::after { background: var(--tile-dots) 50% 0 / 65px 65px; border-bottom: 2px solid #1b49a8; }
+/* On the wall of tiles words need a plate of their own, as large as the framed cover; a pixel of room keeps its line out of the cover's edge. */
+:root[data-theme='azulejo'] .cover-slider__panel:not(:first-child) { flex-basis: calc(100% - 2px); height: calc(14.0625rem + 22px); margin: -11px 1px; padding: 10px 14px; background: #ffffff; border: 2px solid #1b49a8; }
 :root[data-theme='azulejo'] .book-hero .back { background: #ffffff; border: 2px solid #1b49a8; color: var(--ink); }
 :root[data-theme='azulejo'] .book-hero .back:hover:not(:disabled) { background: var(--paper-deep); }
 :root[data-theme='azulejo'] .book-hero select { background: var(--field); border-color: var(--rule-strong); }
@@ -440,6 +441,7 @@
 :root[data-theme='paperback'] .community-head:not(:has(+ .community-tabs)) { margin-bottom: 2.25rem; --band-foot: 1rem; }
 :root[data-theme='paperback'] .community-tabs { padding-top: 1.25rem; margin-bottom: 2.25rem; --band-top: 0px; }
 :root[data-theme='paperback'] :where(.activity, .community-head, .community-tabs, .notifications-page__head, .clubs__head, .physical-case__head, .manual-add__bar) :is(button, a) { color: #ffffff; border-color: #ffffff; background: none; }
+:root[data-theme='paperback'] .club-top :is(.club-back, .club-icon-button):hover:not(:disabled) { background: rgb(255 255 255 / 0.16); }
 :root[data-theme='paperback'] .community-head__links > *, :root[data-theme='paperback'] main > :is(.back-link, .physical-back):first-child, :root[data-theme='paperback'] .manual-add__bar > button { background: #ffffff; color: #141418; border-color: #ffffff; }
 :root[data-theme='paperback'] .community-tabs button.chip[aria-pressed='true'] { background: #ffffff; color: #141418; }
 /* This year's count, as large as a price on a cover. */
@@ -458,6 +460,8 @@
   :root[data-theme='paperback'] .book-hero .back { position: relative; z-index: 2; margin-bottom: 0; }
   :root[data-theme='paperback'] .cover-slider { margin-top: -2.75rem; }
   :root[data-theme='paperback'] .cover-slider__panel:first-child { justify-content: flex-end; padding-right: 3px; }
+  /* Words start under the way back, which only the cover stands beside. */
+  :root[data-theme='paperback'] .cover-slider__panel:not(:first-child) { padding-top: 2.5rem; }
   :root[data-theme='paperback'] .book-hero__text { text-align: left; }
   :root[data-theme='paperback'] .book-hero__state { justify-content: space-between; }
 }

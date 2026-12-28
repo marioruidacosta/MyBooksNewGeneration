@@ -1275,6 +1275,23 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('link', { name: /Bravo/ })).toBeInTheDocument()
   }, T)
 
+  it.each([true, false])('clearFiltersComesAfterTheFiltersAndTheOrder (phone: %s)', async (phone) => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READ' })])
+    const user = userEvent.setup({ delay: null })
+    setPhone(phone)
+    show(store)
+    if (phone) await user.click(screen.getByRole('button', { name: 'Filters' }))
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'READ')
+    const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+    const clear = () => screen.getByRole('button', { name: 'Clear filters' })
+    expect(follows(screen.getByLabelText('Filter by lending'), clear())).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Table' }))
+    expect(follows(screen.getByText('Columns'), clear())).toBe(true)
+    await user.click(screen.getByRole('button', { name: 'Covers' }))
+    expect(follows(screen.getByRole('combobox', { name: 'Sort covers' }), clear())).toBe(true)
+    if (!phone) expect(follows(clear(), screen.getByRole('button', { name: 'Add a book' }))).toBe(true)
+  }, T)
+
   it('aWideScreenShowsTheFiltersAndNoFiltersButton', async () => {
     const store = await open([book('a', { title: 'Alpha' })])
     setPhone(false)
