@@ -144,6 +144,16 @@ describe('mergeBooks', () => {
     expect(store.bookTimes('keep')).toMatchObject({ shelf_id: 4000, shelf_position: 4000 })
   })
 
+  it('theKeptBookTakesThePlaceInUpNextAndUndoGivesItBack', async () => {
+    const store = await open()
+    for (const id of ['first', 'keep', 'drop']) store.create(book({ id }))
+    store.setPref('home.upNext', 'drop\nfirst')
+    const { undo } = await mergeBooks(store, store.book('keep') as Book, store.book('drop') as Book)
+    expect(store.pref('home.upNext')).toBe('keep\nfirst')
+    undo()
+    expect(store.pref('home.upNext')).toBe('drop\nfirst')
+  })
+
   it('undoLeavesAPlaceChangedSinceTheMerge', async () => {
     const store = await open()
     addCase(store)

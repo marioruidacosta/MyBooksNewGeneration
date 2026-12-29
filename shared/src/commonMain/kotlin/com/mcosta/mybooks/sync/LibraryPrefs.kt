@@ -6,6 +6,7 @@ import com.mcosta.mybooks.data.FavouriteAuthors
 import com.mcosta.mybooks.data.FavouritePublishers
 import com.mcosta.mybooks.data.LoanReminder
 import com.mcosta.mybooks.data.PinnedTags
+import com.mcosta.mybooks.data.UpNext
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import com.mcosta.mybooks.physical.BOOKCASE_PREFIX
 import com.mcosta.mybooks.physical.BookcaseStore
@@ -28,10 +29,11 @@ class LibraryPrefs(
     private val favouritePublishers: FavouritePublishers? = null,
     private val loanReminder: LoanReminder? = null,
     private val clubCovers: ClubCovers? = null,
+    private val upNext: UpNext? = null,
 ) : SyncedPrefs {
     override val keys: Collection<String>
         get() = listOf(PinnedTags.KEY, HiddenSuggestions.KEY) + shares?.exclusionKeys().orEmpty() + bookcases?.keys.orEmpty() +
-            challenges?.keys.orEmpty() + clubCovers?.keys.orEmpty() + listOfNotNull(favouriteAuthors?.key, favouritePublishers?.key, loanReminder?.let { LoanReminder.KEY })
+            challenges?.keys.orEmpty() + clubCovers?.keys.orEmpty() + listOfNotNull(favouriteAuthors?.key, favouritePublishers?.key, loanReminder?.let { LoanReminder.KEY }, upNext?.let { UpNext.KEY })
 
     override fun get(key: String): String? = when (key) {
         PinnedTags.KEY -> pinned.stored()
@@ -39,6 +41,7 @@ class LibraryPrefs(
         FavouriteAuthors.KEY -> favouriteAuthors?.stored()
         FavouritePublishers.KEY -> favouritePublishers?.stored()
         LoanReminder.KEY -> loanReminder?.stored()
+        UpNext.KEY -> upNext?.stored()
         else -> when {
             isShareExclusionKey(key) -> shares?.exclusionValue(key)
             key.startsWith(BOOKCASE_PREFIX) -> bookcases?.value(key)
@@ -48,6 +51,10 @@ class LibraryPrefs(
         }
     }
 
+    override fun bookMoved(from: String, to: String) {
+        upNext?.bookMoved(from, to)
+    }
+
     override fun set(key: String, value: String?) {
         when (key) {
             PinnedTags.KEY -> pinned.pulled(value)
@@ -55,6 +62,7 @@ class LibraryPrefs(
             FavouriteAuthors.KEY -> favouriteAuthors?.pulled(value)
             FavouritePublishers.KEY -> favouritePublishers?.pulled(value)
             LoanReminder.KEY -> loanReminder?.pulled(value)
+            UpNext.KEY -> upNext?.pulled(value)
             else -> when {
                 isShareExclusionKey(key) -> shares?.storeExclusion(key, value)
                 key.startsWith(BOOKCASE_PREFIX) -> bookcases?.pulled(key, value)

@@ -48,6 +48,7 @@ import com.mcosta.mybooks.social.leaveText
 import com.mcosta.mybooks.social.longDate
 import com.mcosta.mybooks.social.membersText
 import com.mcosta.mybooks.social.model.Club
+import com.mcosta.mybooks.social.model.CoverBook
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.MAX_CLUB_PEOPLE
 import com.mcosta.mybooks.social.model.Person
@@ -139,9 +140,12 @@ private fun Ask(
     SheetButtons(confirm, !busy, onConfirm, onDismiss, danger)
 }
 
+@Composable
+private fun SheetBook(book: FeedBook, width: Dp, vararg lines: String?) = SheetBook(CoverBook(book.title, book.authors, book.coverUrl), width, *lines)
+
 /** The book a sheet is about, with [lines] under its title. */
 @Composable
-private fun SheetBook(book: FeedBook, width: Dp, vararg lines: String?) =
+internal fun SheetBook(book: CoverBook, width: Dp, vararg lines: String?) =
     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
         ClubCover(book, width)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

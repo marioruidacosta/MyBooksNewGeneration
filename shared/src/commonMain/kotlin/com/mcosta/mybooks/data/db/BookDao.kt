@@ -8,6 +8,9 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.searchKey
 import kotlinx.coroutines.flow.Flow
 
+/** A book's id here, and the one it syncs under. */
+data class BookKey(val id: Long, val uuid: String)
+
 @Dao
 interface BookDao {
     /** [status] null = all books. [query] must come from [searchPattern]. */
@@ -30,6 +33,10 @@ interface BookDao {
 
     @Query("SELECT * FROM books WHERE id = :id AND deleted = 0")
     suspend fun getById(id: Long): BookEntity?
+
+    /** The books in To read. */
+    @Query("SELECT id, uuid FROM books WHERE deleted = 0 AND status = 'TO_READ'")
+    fun observeToRead(): Flow<List<BookKey>>
 
     @Query("SELECT * FROM books WHERE isbn = :isbn AND deleted = 0")
     suspend fun findByIsbn(isbn: String): BookEntity?

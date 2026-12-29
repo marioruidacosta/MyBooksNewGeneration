@@ -13,6 +13,10 @@ import com.mcosta.mybooks.ui.activity.yearChallenge
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.hasTag
 import com.mcosta.mybooks.data.PinnedTags
+import com.mcosta.mybooks.data.UP_NEXT_PLACES
+import com.mcosta.mybooks.data.UpNext
+import com.mcosta.mybooks.domain.ShelfIdea
+import com.mcosta.mybooks.domain.ideasFromShelves
 import kotlinx.coroutines.flow.flowOf
 import com.mcosta.mybooks.ui.components.CoverRef
 import com.mcosta.mybooks.ui.detail.ProgressInput
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 
 /** The most covers a shelf row fans out. */
 const val SHELF_COVERS = 5
@@ -43,6 +48,12 @@ data class HomeState(
     val loaded: Boolean = false,
     /** Books being read, most recently started first. */
     val reading: List<Book> = emptyList(),
+    /** The books to read next, in the order chosen. */
+    val upNext: List<Book> = emptyList(),
+    /** Up next has a free place, and To read a book for it. */
+    val canChoose: Boolean = false,
+    /** Books of To read worth a place in Up next; none while it has no free one. */
+    val ideas: List<ShelfIdea> = emptyList(),
     /** To read, To buy, Read, then All books. */
     val shelves: List<Shelf> = emptyList(),
     val year: Int = 0,
@@ -68,17 +79,26 @@ class HomeViewModel(
     timeZone: TimeZone = TimeZone.currentSystemDefault(),
     /** Asks, after a break, about the book that was being read; null never asks. */
     private val welcome: WelcomeBack? = null,
+    /** The books to read next; null shows none. */
+    private val upNext: UpNext? = null,
 ) : ViewModel() {
     val state: StateFlow<HomeState> = combine(
         repo.observeBooks(null, ""), challenges.observe(), pinnedTags?.tags ?: flowOf(emptyList()), dated?.challenges ?: flowOf(emptyList()),
-    ) { books, goals, pins, withDates ->
+        upNext?.chosen ?: flowOf(null),
+    ) { books, goals, pins, withDates, chosen ->
         val date = today()
+        val waiting = books.filter { it.status == ReadingStatus.TO_READ }.associateBy { it.id }
+        val next = chosen.orEmpty().mapNotNull { waiting[it] }
+        val canChoose = chosen != null && next.size < UP_NEXT_PLACES && next.size < waiting.size
         val current = goals.firstOrNull { it.year == date.year }?.let { yearChallenge(books, it.year, it.goal, date, timeZone) }
         val others = goals.filter { it.year != date.year }.map { yearChallenge(books, it.year, it.goal, date, timeZone) }
         HomeState(
             loaded = true,
             reading = books.filter { it.status == ReadingStatus.READING }
                 .sortedWith(compareByDescending<Book> { it.dateStarted ?: Long.MIN_VALUE }.thenByDescending { it.dateAdded }),
+            upNext = next,
+            canChoose = canChoose,
+            ideas = if (canChoose) ideasFromShelves(books, next.map { it.id }, date.atStartOfDayIn(timeZone).toEpochMilliseconds(), timeZone) else emptyList(),
             shelves = SHELVES.filter { it != ReadingStatus.DID_NOT_FINISH || books.any { b -> b.status == it } }.map { status ->
                 val shelf = if (status == null) books else books.filter { it.status == status }
                 Shelf(
@@ -137,18 +157,44 @@ class HomeViewModel(
         viewModelScope.launch { repo.finish(book.id, day) }
     }
 
-    /** "Stopped": Did not finish. Returns the book as it was, for [undoStopped]. */
+    /** "Stopped": Did not finish. Returns the book as it was, for [undo]. */
     fun stopped(): Book? {
         val before = answer() ?: return null
         viewModelScope.launch { repo.setStatus(before.id, ReadingStatus.DID_NOT_FINISH) }
         return before
     }
 
-    fun undoStopped(before: Book) {
+    /** Puts a book whose status was just changed back as it was. */
+    fun undo(before: Book) {
         viewModelScope.launch {
             val now = repo.getBook(before.id) ?: return@launch
             repo.save(before.copy(rating = now.rating, notes = now.notes))
         }
+    }
+
+    /** The books of To read that aren't in Up next yet, to choose from. */
+    suspend fun toChoose(): List<Book> {
+        val chosen = state.value.upNext.map { it.id }
+        return repo.observeBooks(ReadingStatus.TO_READ, "").first().filter { it.id !in chosen }
+    }
+
+    /** Gives a book of To read the next free place. */
+    fun addToUpNext(id: Long) = changeUpNext { it.add(id) }
+
+    fun removeFromUpNext(id: Long) = changeUpNext { it.remove(id) }
+
+    /** One place up (-1) or down (1). */
+    fun moveInUpNext(id: Long, by: Int) = changeUpNext { it.move(id, by) }
+
+    private fun changeUpNext(change: suspend (UpNext) -> Unit) {
+        val list = upNext ?: return
+        viewModelScope.launch { change(list) }
+    }
+
+    /** Starts a book: its place in Up next is free again. Returns it as it was, for [undo]. */
+    fun startReading(book: Book): Book {
+        viewModelScope.launch { repo.setStatus(book.id, ReadingStatus.READING) }
+        return book
     }
 
     private val _progressError = MutableStateFlow<String?>(null)

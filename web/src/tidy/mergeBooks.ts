@@ -7,6 +7,7 @@ import { bookcasesOf, SHELF_FIELDS } from '../physical/places'
 import { shelfIds } from '../physical/model'
 import { combineRows, withShelfPair } from '../sync/twin'
 import { statusDates } from '../book/status'
+import { replaceInUpNext, UP_NEXT } from '../upnext/list'
 
 /** Supabase Storage as merging needs it: the cover bucket's copy (the real `supabase.storage` fits). */
 export type PhotoStorage = {
@@ -143,6 +144,7 @@ export async function mergeBooks(
   }
 
   const quotes = store.quotes(drop.id)
+  const upNext = store.pref(UP_NEXT)
   // "Don't share" on either copy wins: the kept book is about to take on what the private one holds (a score, a review).
   // Set first, so that nothing of it can be posted.
   const keptKey = SHARE_EXCLUDED_PREFIX + keep.id
@@ -153,6 +155,8 @@ export async function mergeBooks(
   }
   for (const q of quotes) store.edit('quotes', q.id, { book_id: keep.id })
   store.remove('books', drop.id)
+  replaceInUpNext(store, drop.id, keep.id)
+  const upNextNow = store.pref(UP_NEXT)
   const wrote = { ...changes }
   const mediumAt = store.bookTimes(keep.id).medium
   const undo = () => {
@@ -170,6 +174,7 @@ export async function mergeBooks(
       if (Object.keys(back).length > 0) store.edit('books', keep.id, back, { origin: 'bulk', restamp: place })
     }
     store.restoreBook(dropBefore, dropTimes)
+    if (upNextNow !== upNext && store.pref(UP_NEXT) === upNextNow) store.setPref(UP_NEXT, upNext)
     const onKeep = new Set(store.quotes(keep.id).map((q) => q.id))
     for (const q of quotes) if (onKeep.has(q.id)) store.edit('quotes', q.id, { book_id: dropBefore.id })
     // Last, once the kept book no longer holds the private copy's words.

@@ -15,6 +15,7 @@ import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.QuoteRepository
 import com.mcosta.mybooks.data.ReadingEvents
+import com.mcosta.mybooks.data.UpNext
 import com.mcosta.mybooks.data.authors.GoogleBooksAuthorSearch
 import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.AppDatabase
@@ -61,6 +62,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
@@ -198,6 +200,9 @@ class LibrarySpace(
     /** Tags shown as rows on the home screen. */
     val pinnedTags = PinnedTags(libraryPrefs, prefChanged, prefScope)
 
+    /** The books to read next, chosen by hand (synced). */
+    val upNext = UpNext(libraryPrefs, database.bookDao().observeToRead().map { all -> all.associate { it.uuid to it.id } }, prefChanged, prefScope)
+
     /** The authors whose new books the bell tells about (synced). */
     val favouriteAuthors = FavouriteAuthors(libraryPrefs, prefChanged, prefScope)
 
@@ -292,7 +297,7 @@ class LibrarySpace(
             challenges = database.challengeDao(),
             queue = database.syncQueueDao(),
             state = database.syncStateDao(),
-            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors, favouritePublishers, loanReminder, clubCovers),
+            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors, favouritePublishers, loanReminder, clubCovers, upNext),
             shareState = database.shareStateDao(),
         ),
         syncRecorder, spaceScope, device.clock, sharing?.tracker, coverStore, ebookFiles,
@@ -303,6 +308,7 @@ class LibrarySpace(
     override suspend fun open() {
         libraryPrefs.load()
         pinnedTags.reload()
+        upNext.reload()
         favouriteAuthors.reload()
         favouritePublishers.reload()
         loanReminder.reload()

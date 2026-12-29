@@ -300,6 +300,9 @@ class AppContainer(
     /** Tags shown as rows on the home screen. */
     val pinnedTags get() = space.pinnedTags
 
+    /** The books to read next, chosen by hand. */
+    val upNext get() = space.upNext
+
     /** The authors whose new books the bell tells about (synced with the library). */
     val favouriteAuthors get() = space.favouriteAuthors
 

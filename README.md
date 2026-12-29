@@ -64,6 +64,9 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   author) through the share sheet, or as a download on a computer.
 - **Staying signed in**: each device keeps its own session. After 90 days without use it asks you to sign in again, and
   your library stays on the device. A nightly job on the server ends sessions of devices that never come back.
+- **Up next**: under *Reading now*, five places for the books to read next, chosen from To read and put in order by hand
+  (tap a book to start it; its own page has *Add to Up next* too). Below, *Ideas from your shelves*: up to three books from
+  To read, each with its reason (the next in a series, an author given 5 stars, or how long it has been waiting).
 - **Welcome back**: after two weeks or more away, home asks once about the book last being read ("Still reading …?"):
   *Still reading* takes the page it is at now, *Finished* the day (or "Don't know"), and *Stopped* moves it to Did not
   finish, with Undo. The same on Android and the website.

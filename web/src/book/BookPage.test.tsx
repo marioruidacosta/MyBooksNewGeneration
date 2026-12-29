@@ -15,6 +15,7 @@ import { AtAGlance } from './AtAGlance'
 import { BookPage } from './BookPage'
 import { ToastProvider } from '../ui/Toast'
 import { PHONE_QUERY } from '../ui/usePhone'
+import { UP_NEXT, UP_NEXT_FULL } from '../upnext/list'
 
 const T = 15_000
 
@@ -93,6 +94,32 @@ describe('BookPage', () => {
     show(await open())
     expect(await screen.findByRole('heading', { name: 'Blindness' })).toBeInTheDocument()
     expect(screen.queryByRole('tablist', { name: 'Cover, details and author' })).not.toBeInTheDocument()
+  }, T)
+
+  it('aBookInToReadJoinsUpNextAndLeavesItFromItsOwnPage', async () => {
+    const store = await open()
+    const user = userEvent.setup({ delay: null })
+    show(store)
+    await user.click(screen.getByRole('button', { name: 'Add to Up next' }))
+    expect(store.pref(UP_NEXT)).toBe('1')
+    await user.click(screen.getByRole('button', { name: 'Remove from Up next' }))
+    expect(store.pref(UP_NEXT)).toBeNull()
+    act(() => store.edit('books', '1', { status: 'READ' }))
+    expect(screen.queryByRole('button', { name: 'Add to Up next' })).not.toBeInTheDocument()
+  }, T)
+
+  it('withFiveBooksInUpNextTheBookPageSaysSo', async () => {
+    const store = await open()
+    const five = ['a', 'b', 'c', 'd', 'e']
+    act(() => {
+      five.forEach((id) => store.create(book({ id, title: id })))
+      store.setPref(UP_NEXT, five.join('\n'))
+    })
+    const user = userEvent.setup({ delay: null })
+    render(<ToastProvider><BookPage store={store} owner="u1" id="1" storage={fakeStorage().storage} onBack={() => {}} coverSources={noCovers} /></ToastProvider>)
+    await user.click(screen.getByRole('button', { name: 'Add to Up next' }))
+    expect(await screen.findByText(UP_NEXT_FULL)).toBeInTheDocument()
+    expect(store.pref(UP_NEXT)).toBe(five.join('\n'))
   }, T)
 
   it('aReviewOverTheLimitIsNotSaved', async () => {

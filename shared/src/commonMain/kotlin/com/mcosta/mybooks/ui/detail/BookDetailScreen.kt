@@ -71,6 +71,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.data.MAX_REVIEW_LENGTH
+import com.mcosta.mybooks.data.UP_NEXT_FULL
 import com.mcosta.mybooks.data.authors.AuthorBook
 import com.mcosta.mybooks.data.releases.storeLinksFor
 import com.mcosta.mybooks.domain.Book
@@ -216,6 +217,20 @@ fun BookDetailScreen(
                 StatusSelector(b.status, viewModel::setStatus, Modifier.fillMaxWidth())
                 val again by viewModel.readAgain.collectAsStateWithLifecycle()
                 again?.let { ReadAgainDialog(it, onReadAgain = viewModel::startAgain, onCancel = viewModel::keepRead) }
+                val inUpNext by viewModel.inUpNext.collectAsStateWithLifecycle()
+                inUpNext?.let { chosen ->
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.changeUpNext {
+                                scope.launch {
+                                    snackbar.currentSnackbarData?.dismiss()
+                                    snackbar.showSnackbar(UP_NEXT_FULL)
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text(if (chosen) "Remove from Up next" else "Add to Up next") }
+                }
                 val isEbook by viewModel.isEbook.collectAsStateWithLifecycle()
                 isEbook?.let { asEbook ->
                     WhereItIsCard(

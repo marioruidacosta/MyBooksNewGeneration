@@ -2,10 +2,14 @@ package com.mcosta.mybooks.sync
 
 import com.mcosta.mybooks.data.FavouritePublishers
 import com.mcosta.mybooks.data.PinnedTags
+import com.mcosta.mybooks.data.UpNext
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -68,6 +72,21 @@ class LibraryPrefsTest {
         assertEquals("Antígona", synced.get("publishers.favourites"))
         synced.set("publishers.favourites", "Caminho")
         assertEquals(listOf("Caminho"), publishers.names.value)
+        assertEquals(1, changed.size)      // not sent back
+    }
+
+    @Test
+    fun upNextSyncsAndFollowsABookThatTakesTheCloudsId() = runTest {
+        val upNext = UpNext(prefs, flowOf(mapOf("a" to 1L, "b" to 2L)), onChanged = { changed += it }, scope = now)
+        val synced = LibraryPrefs(pinned, hidden, upNext = upNext)
+        upNext.add(1)
+        assertEquals(listOf("home.upNext"), changed)
+        assertTrue("home.upNext" in synced.keys)
+        assertEquals("a", synced.get("home.upNext"))
+        synced.set("home.upNext", "b\na")
+        assertEquals(listOf(2L, 1L), upNext.chosen.first())
+        synced.bookMoved("a", "cloud")
+        assertEquals("b\ncloud", synced.get("home.upNext"))
         assertEquals(1, changed.size)      // not sent back
     }
 

@@ -41,7 +41,7 @@ fun seriesOrder(number: String?): Double =
     number?.substringBefore('-')?.trim()?.toDoubleOrNull() ?: Double.MAX_VALUE
 
 /** Beyond this a series number is taken for something else (a year). */
-private const val MAX_SERIES_NUMBER = 200
+internal const val MAX_SERIES_NUMBER = 200
 
 /**
  * The whole numbers a series is missing, from 1 to the highest in the library: "1", "2", "4" miss 3. "1-3" fills three;

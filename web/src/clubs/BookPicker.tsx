@@ -40,12 +40,21 @@ function BookRow({ book, cover, details, disabled, onPick }: { book: FeedBook; c
 /**
  * Chooses a book: my own, in the order I like and with my library's covers, as I type and, with a [lookup], any other when I ask for it. [onPick] gets it as the community
  * sees it (no private cover photo), with my book's id when it is mine. With [details], my books also say their status,
- * publisher and year.
+ * publisher and year. [only] narrows my books, and [none] says there are none of those.
  */
 export function BookPicker({
-  store, lookup = null, details = false, disabled = false, onPick,
-}: { store: LibraryStore; lookup?: Lookup | null; details?: boolean; disabled?: boolean; onPick: (book: FeedBook, id: string | null) => void }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  store, lookup = null, details = false, disabled = false, only, none = 'Your library is empty.', onPick,
+}: {
+  store: LibraryStore
+  lookup?: Lookup | null
+  details?: boolean
+  disabled?: boolean
+  only?: (book: Book) => boolean
+  none?: string
+  onPick: (book: FeedBook, id: string | null) => void
+}) {
+  const all = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = only ? all.filter(only) : all
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<{ query: string; books: Found[] } | null>(null)
   const [searching, setSearching] = useState(false)
@@ -106,7 +115,7 @@ export function BookPicker({
           ))}
         </div>
       )}
-      {mine.length === 0 && <p className="field-hint">{books.length === 0 ? 'Your library is empty.' : 'Nothing in your library.'}</p>}
+      {mine.length === 0 && <p className="field-hint">{books.length === 0 ? none : only ? 'No book matches.' : 'Nothing in your library.'}</p>}
       {mine.length > 0 && (
         <ul className="club-picks" aria-label="Your books" ref={list}>
           {mine.slice(0, limit).map((b) => {
