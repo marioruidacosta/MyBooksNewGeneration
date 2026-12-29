@@ -30,6 +30,12 @@ describe('where things stand', () => {
     }
   })
 
+  it('theScannersSwitchIsOneSwitchAndItsButtonsShowOverTheBlackPicture', () => {
+    // ISBN | Cover were two rounded boxes side by side; the black buttons of Paperback and Ink vanished on the camera's black.
+    expect(theme).not.toMatch(/\.scan-mode button/)
+    expect(looks).toMatch(/:is\(\[data-theme='paperback'\], \[data-theme='ink'\]\) \.scan-stage \.primary \{[^}]*border-color: #ffffff/)
+  })
+
   it('aBooksPageAndTheNewBooksWindowNeverGrowWiderThanTheScreen', () => {
     for (const grid of ['.book-main', '.book-form', '.author-panel', '.cover-author']) {
       expect(rule(theme, grid), grid).toMatch(/grid-template-columns: minmax\(0, 1fr\)|min-width: 0/)

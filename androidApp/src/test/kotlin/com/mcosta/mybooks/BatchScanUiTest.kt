@@ -6,8 +6,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
+import com.mcosta.mybooks.data.Look
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -61,11 +66,12 @@ class BatchScanUiTest {
 
     private val dune = "9780441013593"
     private val emma = "9780141439587"
+    private val unknown = "9789720000002"
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val dbName = "batch-scan-${System.nanoTime()}.db"
     private val db = createAndroidDatabase(context, dbName)
     private val repo = BookRepository(db.bookDao(), object : BookLookupService {
-        override suspend fun lookup(isbn: String): LookupResult = LookupResult.Found(
+        override suspend fun lookup(isbn: String): LookupResult = if (isbn == unknown) LookupResult.NotFound else LookupResult.Found(
             if (isbn == dune) Book(title = "Dune", authors = "Frank Herbert", publisher = "Ace", publishedYear = 2005, pageCount = 592, description = "A desert planet.")
             else Book(title = "Emma", authors = "Jane Austen"),
         )
@@ -96,13 +102,13 @@ class BatchScanUiTest {
         context.deleteDatabase(dbName)
     }
 
-    private fun show(shelf: String? = null, services: PlatformServices = this.services) {
+    private fun show(shelf: String? = null, services: PlatformServices = this.services, look: () -> Look = { Look.LIBRAVIO }) {
         val vm = BatchScanViewModel(repo, shelf)
         compose.setContent {
             CompositionLocalProvider(
                 LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers"),
                 LocalPlatformServices provides services,
-            ) { MyBooksTheme { BatchScanScreen(vm, onAddManually = {}, onOpenBook = {}) } }
+            ) { MyBooksTheme(look = look()) { BatchScanScreen(vm, onAddManually = {}, onOpenBook = {}) } }
         }
         compose.waitForIdle()
     }
@@ -156,6 +162,58 @@ class BatchScanUiTest {
         inSheet("Skip").performClick()
         waitForSheetGone()
         compose.onNodeWithText("Not added").assertIsDisplayed()
+    }
+
+    /** On a narrow phone too, in every look: the row's choices share one line, from the cover's edge. */
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xxhdpi")
+    fun theChoicesOfARowStandOnOneLineUnderTheCover() {
+        val look = mutableStateOf(Look.CLASSIC)
+        show(look = { look.value })
+        compose.runOnUiThread { read(CameraRead.Barcode(dune)) }
+        waitFor("Dune")
+        for (each in Look.entries) {
+            look.value = each
+            compose.waitForIdle()
+            // The first "To read" is the pile's choice, above.
+            val first = compose.onAllNodesWithText("To read").onLast().getBoundsInRoot()
+            assertEquals("$each", 16f, first.left.value, 1f)
+            assertEquals("$each", first.top.value, compose.onNodeWithText("Skip").getBoundsInRoot().top.value, 1f)
+        }
+    }
+
+    @Test
+    fun aPileOfReadBooksIsAddedWithOneChoice() {
+        runBlocking { repo.save(Book(title = "Emma", authors = "Jane Austen", isbn = emma, status = ReadingStatus.TO_READ)) }
+        show()
+        compose.onNodeWithText("Add everything I scan as").assertIsDisplayed()
+        // It opens on Ask me, today's way.
+        compose.onNodeWithText("Ask me").assertIsSelected()
+        for (text in listOf("To read", "To buy")) compose.onNodeWithText(text).assertIsDisplayed()
+        compose.onNodeWithText("Read").performClick()
+        compose.onNodeWithText("New books go straight to Read, without a finish date").assertIsDisplayed()
+        for (isbn in listOf(dune, emma, unknown)) compose.runOnUiThread { read(CameraRead.Barcode(isbn)) }
+        waitFor("1 added as Read, without a finish date")
+        compose.onNodeWithText("Added to Read").assertExists()
+        compose.onNodeWithText("Already in To read, left as it is").assertExists()
+        compose.onNodeWithText("Not found").assertExists()
+        compose.onNodeWithText("Add by hand").assertExists()
+        val added = library().single { it.isbn == dune }
+        assertEquals(ReadingStatus.READ to null, added.status to added.dateRead)
+        compose.onNodeWithText("Undo").performClick()
+        waitFor("New books go straight to Read, without a finish date")
+        assertEquals(listOf("Emma"), library().map { it.title })
+    }
+
+    @Test
+    fun ontoAShelfAPileIsNeverToBuyAndACoverIsAlwaysAsked() {
+        show(shelf = "s1")
+        compose.onNodeWithText("Ask me").assertIsSelected()
+        assertEquals(0, compose.onAllNodesWithText("To buy").fetchSemanticsNodes().size)
+        // A cover's title is checked by the reader anyway, who chooses there.
+        compose.onNodeWithText("Cover").performClick()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText("Add everything I scan as").fetchSemanticsNodes().size)
     }
 
     /** The scanner's own error text is for a developer: the page says what to do instead. */

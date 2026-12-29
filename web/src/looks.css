@@ -539,6 +539,10 @@
 :root[data-theme='ink'] button:disabled:not(.bs-arcade *) { opacity: 1; background: #ffffff; color: #000000; border-color: #000000; border-style: dashed; font-style: italic; font-weight: 400; }
 :root[data-theme='ink'] button.quiet:disabled { border-color: transparent; }
 :root[data-theme='ink'] .club-ask-cover { border: 2px solid #000000; }
+/* Black buttons over the camera's black picture need an edge. */
+:root:is([data-theme='paperback'], [data-theme='ink']) .scan-stage .primary { border-color: #ffffff; }
+/* A scanned row with nothing to open isn't a button switched off. */
+:root[data-theme='ink'] button.scan-list__book:disabled { border-color: transparent; font-style: normal; font-weight: inherit; }
 :root[data-theme='ink'] .status::before { content: none; }
 :root[data-theme='ink'] .shelf-row { border-bottom: 0; }
 :root[data-theme='ink'] .shelf-cover { transition: none; }

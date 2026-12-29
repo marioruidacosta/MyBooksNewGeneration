@@ -51,33 +51,42 @@ export const starsLabel = (rating: number | null): string | null =>
 /** Books added this close together (each to the previous) by the same person make one card. */
 export const GROUP_WINDOW_MS = 24 * 60 * 60 * 1000
 
+/** Books added as Read in one go (a pile scanned): at least this many, each this close to the previous. */
+const PILE_MIN = 3
+const PILE_WINDOW_MS = 10 * 60 * 1000
+
 export type FeedItem =
   | { type: 'single'; key: string; entry: FeedEntry }
   | { type: 'group'; key: string; actor: Person; kind: ActivityKind; entries: FeedEntry[] }
 
-const groupable = (kind: ActivityKind) => kind === 'want_to_read' || kind === 'want_to_buy'
+/** How close together entries of this kind join; null: never. */
+const joinWindow = (kind: ActivityKind): number | null =>
+  kind === 'want_to_read' || kind === 'want_to_buy' ? GROUP_WINDOW_MS : kind === 'finished' ? PILE_WINDOW_MS : null
 
 /**
  * The feed's entries (newest first) as cards: consecutive "wants to read" (or "wants to buy") entries by the same
- * person, each within a day of the previous one, make one card. Run on the whole loaded list, so that a run split by a
+ * person, each within a day of the previous one, make one card. So do three or more "finished" within minutes of each
+ * other: a pile added as Read, while books finished one by one keep their own cards. Run on the whole loaded list, so that a run split by a
  * page boundary joins up.
  */
 export function groupFeed(entries: FeedEntry[]): FeedItem[] {
   const items: FeedItem[] = []
   let run: FeedEntry[] = []
   const flush = () => {
-    if (run.length === 1) items.push({ type: 'single', key: `e:${run[0].id}`, entry: run[0] })
-    else if (run.length > 1) {
+    if (run.length < (run[0]?.kind === 'finished' ? PILE_MIN : 2)) {
+      items.push(...run.map((entry): FeedItem => ({ type: 'single', key: `e:${entry.id}`, entry })))
+    } else {
       items.push({ type: 'group', key: `g:${run[0].id}`, actor: run[0].actor, kind: run[0].kind, entries: run })
     }
     run = []
   }
   for (const entry of entries) {
     const last = run[run.length - 1]
-    const joins = last !== undefined && groupable(entry.kind) && entry.kind === last.kind &&
-      entry.actor.id === last.actor.id && last.createdAt - entry.createdAt <= GROUP_WINDOW_MS
+    const within = joinWindow(entry.kind)
+    const joins = last !== undefined && within !== null && entry.kind === last.kind &&
+      entry.actor.id === last.actor.id && last.createdAt - entry.createdAt <= within
     if (!joins) flush()
-    if (groupable(entry.kind)) run.push(entry)
+    if (within !== null) run.push(entry)
     else items.push({ type: 'single', key: `e:${entry.id}`, entry })
   }
   flush()
@@ -86,7 +95,7 @@ export function groupFeed(entries: FeedEntry[]): FeedItem[] {
 
 /** A grouped card's line, after the name. */
 export const groupText = (kind: ActivityKind, count: number): string =>
-  `added ${count} books to ${kind === 'want_to_buy' ? 'To buy' : 'To read'}`
+  `added ${count} books to ${kind === 'want_to_buy' ? 'To buy' : kind === 'finished' ? 'Read' : 'To read'}`
 
 /** A friend's line on a book's page, after their name. */
 export function friendWithBookText(friend: FriendWithBook): string {

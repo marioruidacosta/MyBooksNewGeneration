@@ -1,6 +1,8 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { defaultLookup, normalizeIsbn, type Lookup } from '../add/lookup'
 import { ManualAdd } from '../add/ManualAdd'
+import { ReleaseCover } from '../releases/ReleaseCover'
+import { CoverImage } from '../covers/CoverImage'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
 import { CoverContext } from '../covers/storage'
 import { STATUS_LABELS } from '../library/filters'
@@ -10,6 +12,7 @@ import { browserDevices, COVER_FRAME, ISBN_FRAME, type CoverReader, type ScanDev
 import { guessTitleAuthor } from './coverGuess'
 import { FoundDialog } from './FoundDialog'
 import { findIsbn, isBookBarcode } from './isbnFinder'
+import { PileChoice } from './PileChoice'
 import { ScanChoices } from './ScanChoices'
 import { ScanSession, type CoverUpload, type ScanItem } from './session'
 import { problemText } from '../ui/problemText'
@@ -26,8 +29,8 @@ function says(item: ScanItem, status: Status | undefined): string {
   switch (item.result) {
     case 'looking': return 'Looking it up…'
     case 'added': return `Added to ${status ? STATUS_LABELS[status] : 'your library'}`
-    case 'have': return `Already in ${status ? STATUS_LABELS[status] : 'your library'}`
-    case 'notFound': return 'Not found in the book databases'
+    case 'have': return `Already in ${status ? STATUS_LABELS[status] : 'your library'}, left as it is`
+    case 'notFound': return 'Not found'
     case 'failed': return "Couldn't look it up"
     case 'undone': return 'Undone'
     case 'placed': return 'On this shelf'
@@ -57,7 +60,7 @@ type Props = {
 /**
  * Scan books with the camera (as the app's Scan books): a wide frame; a book read (barcode or printed ISBN) that isn't
  * in the library waits on its row for To read, To buy, Read or Skip (no To buy onto a shelf), and opens its details from
- * there; or Enter manually. The camera stays on while the page is open and visible.
+ * there. For a pile of books one choice under the camera adds each new one by itself. Or Enter manually. The camera stays on while the page is open and visible.
  */
 
 export function ScanPage({ store, lookup = defaultLookup, shelfId, title, devices = browserDevices, upload, onOpenBook, onDone }: Props) {
@@ -71,9 +74,9 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
   useSyncExternalStore(store.subscribe, () => store.books())
   const [cameraError, setCameraError] = useState<string | null>(null)
   // Enter manually: its screen over this one, so the books scanned so far stay listed.
-  const [manual, setManual] = useState(false)
+  const [manual, setManual] = useState<{ isbn?: string } | null>(null)
   const video = useRef<HTMLVideoElement>(null)
-  const closeManual = useCallback(() => setManual(false), [])
+  const closeManual = useCallback(() => setManual(null), [])
   // Cover mode: one photo of the front cover, for books with no barcode and no printed ISBN.
   const [coverMode, setCoverMode] = useState(false)
   const reading = useRef(true)
@@ -214,7 +217,7 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
     <main className="scan-page">
       <h1>{shelfId ? `Scan onto ${title ?? 'this shelf'}` : 'Scan books'}</h1>
       {shelfId && <p className="hint">Scan the books from left to right.</p>}
-      <div className="scan-mode" role="group" aria-label="What to read">
+      <div className="view-switch scan-mode" role="group" aria-label="What to read">
         <button type="button" aria-pressed={!coverMode} onClick={() => { setCoverMode(false); setReview(null) }}>ISBN</button>
         <button type="button" aria-pressed={coverMode} onClick={() => setCoverMode(true)}>Cover</button>
       </div>
@@ -257,8 +260,9 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
         </form>
       )}
       {cameraError && <p className="error" role="alert">{cameraError}</p>}
+      {!coverMode && <PileChoice session={session} />}
       <div className="scan-actions">
-        <button type="button" onClick={() => setManual(true)}>Enter manually</button>
+        <button type="button" onClick={() => setManual({})}>Enter manually</button>
         <button type="button" className="primary" onClick={onDone}>Done</button>
       </div>
       {manual && (
@@ -266,11 +270,12 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
           store={store}
           lookup={lookup}
           shelfId={shelfId}
+          initial={manual.isbn === undefined ? undefined : { isbn: manual.isbn }}
           over
           onBack={closeManual}
           onAdded={(id) => {
-            session.addedByHand(id)
-            setManual(false)
+            session.addedByHand(id, manual.isbn)
+            setManual(null)
           }}
         />
       )}
@@ -295,9 +300,16 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
                 aria-haspopup={item.found ? 'dialog' : undefined}
                 onClick={() => (book ? onOpenBook(book.id) : setDetails(item.isbn))}
               >
-                <strong>{book?.title ?? item.found?.title ?? (item.isbn.startsWith('cover-') ? 'From the cover' : `ISBN ${item.isbn}`)}</strong>
-                {(book || item.found) && <span className="hint">{book?.authors ?? item.found?.authors.join(', ')}</span>}
-                <span className={item.result === 'notFound' || item.result === 'failed' ? 'error' : 'hint'}>{says(item, book?.status)}</span>
+                <span className="scan-cover" aria-hidden="true">
+                  {book ? <CoverImage book={book} />
+                    : item.found ? <ReleaseCover book={{ title: item.found.title, authors: item.found.authors, cover: item.found.coverUrl }} />
+                      : <span className="scan-cover--none">{item.result === 'notFound' && '?'}</span>}
+                </span>
+                <span className="scan-list__text">
+                  <strong>{book?.title ?? item.found?.title ?? (item.isbn.startsWith('cover-') ? 'From the cover' : `ISBN ${item.isbn}`)}</strong>
+                  {(book || item.found) && <span className="hint">{book?.authors ?? item.found?.authors.join(', ')}</span>}
+                  <span className={item.result === 'notFound' || item.result === 'failed' ? 'error' : 'hint'}>{says(item, book?.status)}</span>
+                </span>
               </button>
               {item.match && (
                 <span className="scan-match">
@@ -314,16 +326,20 @@ export function ScanPage({ store, lookup = defaultLookup, shelfId, title, device
               )}
               {item.result === 'failed' && <button type="button" onClick={() => void session.retry(item.isbn)}>Retry</button>}
               {item.result === 'notFound' && (
-                // No catalogue knows it: it is added from a photo of its cover, taken at the top of the page.
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCoverMode(true)
-                    window.scrollTo?.({ top: 0 })
-                  }}
-                >
-                  Scan its cover
-                </button>
+                // No catalogue knows it: typed in, or added from a photo of its cover, taken at the top of the page.
+                <span className="scan-missing">
+                  <button type="button" className="quiet" onClick={() => setManual({ isbn: item.isbn })}>Add by hand</button>
+                  <button
+                    type="button"
+                    className="quiet"
+                    onClick={() => {
+                      setCoverMode(true)
+                      window.scrollTo?.({ top: 0 })
+                    }}
+                  >
+                    Scan its cover
+                  </button>
+                </span>
               )}
             </li>
           )

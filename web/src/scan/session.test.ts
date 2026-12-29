@@ -106,9 +106,8 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     const s = new ScanSession(store, lookup)
     await s.scanned(DUNE)
     await s.confirm(DUNE)
-    s.setStatus('WISHLIST')
     await s.scanned(EMMA)
-    await s.confirm(EMMA)
+    await s.confirm(EMMA, 'WISHLIST')
     expect(s.items().map((i) => i.isbn)).toEqual([EMMA, DUNE])
     expect(byIsbn(DUNE)?.status).toBe('TO_READ')
     expect(byIsbn(EMMA)?.status).toBe('WISHLIST')
@@ -218,6 +217,62 @@ describe('a scan session (the app’s batch scan, one for one)', () => {
     await s.scanned(EMMA)
     await s.confirm(EMMA, 'WISHLIST')
     expect(byIsbn(EMMA)?.status).toBe('WISHLIST')
+  })
+
+  it('aPileAddsEveryNewBookAtOnceAndUndoTakesItOut', async () => {
+    const s = new ScanSession(store, lookup)
+    s.setPile('READ')
+    await s.scanned(DUNE)
+    expect(result(s, DUNE)).toBe('added')
+    expect(byIsbn(DUNE)).toMatchObject({ status: 'READ', dateRead: null })
+    s.undo(DUNE)
+    expect(byIsbn(DUNE)).toBeUndefined()
+    // Scanned again after Undo, it is added again.
+    await s.scanned(DUNE)
+    expect(byIsbn(DUNE)?.status).toBe('READ')
+  })
+
+  it('aPileLeavesTheBooksOfTheLibraryAsTheyAre', async () => {
+    store.create(book('d', { isbn: DUNE, title: 'Dune', status: 'WISHLIST' }))
+    const s = new ScanSession(store, lookup)
+    s.setPile('READ')
+    await s.scanned(DUNE)
+    expect(result(s, DUNE)).toBe('have')
+    expect(store.books()).toEqual([expect.objectContaining({ id: 'd', status: 'WISHLIST' })])
+  })
+
+  it('thePileIsTheOneChosenWhenTheBookWasScanned', async () => {
+    let answer: (book: Found) => void = () => {}
+    const slow: Lookup = { ...lookup, lookupIsbn: (isbn) => (isbn === EMMA ? new Promise((r) => { answer = r }) : lookup.lookupIsbn(isbn)) }
+    const s = new ScanSession(store, slow)
+    await s.scanned(DUNE)
+    s.setPile('READ')
+    // One already waiting for its answer keeps waiting.
+    expect(result(s, DUNE)).toBe('found')
+    const scan = s.scanned(EMMA)
+    s.setPile(null)
+    answer(found(EMMA, 'Emma', 'Jane Austen'))
+    await scan
+    expect(byIsbn(EMMA)?.status).toBe('READ')
+    expect(byIsbn(DUNE)).toBeUndefined()
+  })
+
+  it('aPileOntoAShelfGoesOnItInScanOrderNeverToBuy', async () => {
+    const s = new ScanSession(store, lookup, { shelfId: 's1' })
+    s.setPile('WISHLIST')
+    await Promise.all([s.scanned(DUNE), s.scanned(EMMA)])
+    expect(byIsbn(DUNE)).toMatchObject({ status: 'TO_READ', shelfId: 's1' })
+    expect(byIsbn(EMMA)?.shelfPosition ?? 0).toBeGreaterThan(byIsbn(DUNE)?.shelfPosition ?? Infinity)
+  })
+
+  it('aBookNotFoundAndAddedByHandKeepsItsRow', async () => {
+    const s = new ScanSession(store, lookup)
+    await s.scanned(UNKNOWN)
+    await s.scanned(EMMA)
+    store.create(book('h', { title: 'By hand', isbn: UNKNOWN }))
+    s.addedByHand('h', UNKNOWN)
+    expect(s.items().map((i) => [i.isbn, i.result])).toEqual([[EMMA, 'found'], [UNKNOWN, 'added']])
+    expect(s.items()[1].bookId).toBe('h')
   })
 
   const photo = new Blob(['jpeg'], { type: 'image/jpeg' })

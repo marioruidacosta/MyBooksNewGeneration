@@ -31,7 +31,7 @@ sealed interface ScanResult {
      * title and first author, offered with "Use details" (publisher, year, ISBN).
      */
     data class CoverAdded(val book: Book, val match: AuthorBook? = null) : ScanResult
-    /** Found in a book database and not in the library: waits for a choice (a scan never adds a book by itself). */
+    /** Found in a book database and not in the library: waits for a choice (without a pile, a scan never adds a book by itself). */
     data class Found(val book: Book) : ScanResult
     /** Left out with Skip. */
     data object Skipped : ScanResult
@@ -61,16 +61,22 @@ data class ScanItem(val isbn: String, val result: ScanResult)
 data class BatchScanState(
     /** Newest scan first. */
     val items: List<ScanItem> = emptyList(),
-    /** The shelf scanned books go to: To read or To buy. */
-    val status: ReadingStatus = ReadingStatus.TO_READ,
+    /** What every new book scanned from now on is added as; null: each one waits for its own choice ("Ask me"). */
+    val pile: ReadingStatus? = null,
 ) {
+    /** The books added this time to [pile]. */
+    val addedAsPile: Int get() = items.count { item ->
+        val book = (item.result as? ScanResult.Added)?.book ?: (item.result as? ScanResult.CoverAdded)?.book
+        book != null && book.status == pile
+    }
     val added: Int get() = items.count { it.result is ScanResult.Added || it.result is ScanResult.CoverAdded }
     val placed: Int get() = items.count { it.result is ScanResult.Added || it.result is ScanResult.CoverAdded || it.result is ScanResult.Placed }
 }
 
 /**
  * Scanning several books in a row: each barcode is looked up, and a book not in the library waits for a choice (the
- * reader chooses; nothing is added by itself), with Undo per book added. One already in the library is handled at once.
+ * reader chooses), with Undo per book added. For a pile of books the reader can choose once ([setPile]): each new book is
+ * then added by itself. One already in the library is handled at once.
  */
 class BatchScanViewModel(
     private val repo: BookRepository,
@@ -86,7 +92,10 @@ class BatchScanViewModel(
 
     val scanningOntoShelf: Boolean get() = shelfId != null
 
-    /** One scan at a time onto a shelf, in order: a slow lookup must not swap two books. */
+    /**
+     * One scan at a time onto a shelf, in order: a slow lookup must not swap two books. Without a shelf a pile's books are
+     * looked up together but added one at a time: two editions of a book must not both be new.
+     */
     private val inOrder = Mutex()
 
     init {
@@ -109,8 +118,9 @@ class BatchScanViewModel(
         }
     }
 
-    fun setStatus(status: ReadingStatus) {
-        _state.update { it.copy(status = status) }
+    /** What every new book scanned from now on is added as; null: each one waits for its own choice. */
+    fun setPile(status: ReadingStatus?) {
+        _state.update { it.copy(pile = if (shelfId != null) status?.inHand() else status) }
     }
 
     /** A scanned ISBN; one already scanned this time is not looked up again (returns false), unless it was left out. */
@@ -118,12 +128,12 @@ class BatchScanViewModel(
         val before = _state.value.items.firstOrNull { it.isbn == isbn }?.result
         if (before != null && before != ScanResult.Skipped && before !is ScanResult.Undone) return false
         _state.update { s -> s.copy(items = listOf(ScanItem(isbn, ScanResult.Looking)) + s.items.filter { it.isbn != isbn }) }
-        viewModelScope.launch { resolve(isbn) }
+        startResolving(isbn)
         return true
     }
 
     /** Add the book found, to [status] (the reader's choice for it), onto a shelf at its end. */
-    fun confirm(isbn: String, status: ReadingStatus = _state.value.status) {
+    fun confirm(isbn: String, status: ReadingStatus = ReadingStatus.TO_READ) {
         val found = _state.value.items.firstOrNull { it.isbn == isbn }?.result as? ScanResult.Found ?: return
         set(isbn, ScanResult.Looking)
         viewModelScope.launch {
@@ -138,11 +148,25 @@ class BatchScanViewModel(
         if (_state.value.items.firstOrNull { it.isbn == isbn }?.result is ScanResult.Found) set(isbn, ScanResult.Skipped)
     }
 
-    private suspend fun resolve(isbn: String) {
-        val shelf = shelfId
-        if (shelf == null) set(isbn, find(isbn))
-        else inOrder.withLock { set(isbn, onShelf(find(isbn), shelf)) }
+    private fun startResolving(isbn: String) {
+        // The choice as it is now, when the book is scanned: a slow lookup doesn't take a later one.
+        val pile = _state.value.pile
+        viewModelScope.launch { resolve(isbn, pile) }
     }
+
+    private suspend fun resolve(isbn: String, pile: ReadingStatus?) {
+        val shelf = shelfId
+        if (shelf == null) {
+            val found = find(isbn)
+            set(isbn, if (pile == null) found else inOrder.withLock { addedTo(pile, isbn, found) })
+        } else {
+            inOrder.withLock { set(isbn, onShelf(addedTo(pile, isbn, find(isbn)), shelf)) }
+        }
+    }
+
+    /** A new book [found], added as [pile]; without a pile it waits for its choice. */
+    private suspend fun addedTo(pile: ReadingStatus?, isbn: String, found: ScanResult): ScanResult =
+        if (pile != null && found is ScanResult.Found) save(isbn, found.book.copy(status = pile)) else found
 
     /** What was found, put at the end of [shelf]. A To buy book in your hands is now yours: it becomes To read. */
     private suspend fun onShelf(found: ScanResult, shelf: String): ScanResult = when (found) {
@@ -204,7 +228,7 @@ class BatchScanViewModel(
      * with the photo as its cover (onto a shelf: at its end). One with the same title and first author already in the
      * library isn't added again. Returns the scan list's key for it.
      */
-    fun addFromCover(title: String, authors: String, photo: ByteArray, status: ReadingStatus = _state.value.status): String {
+    fun addFromCover(title: String, authors: String, photo: ByteArray, status: ReadingStatus = ReadingStatus.TO_READ): String {
         val key = "cover-${++covers}"
         _state.update { it.copy(items = listOf(ScanItem(key, ScanResult.Looking)) + it.items) }
         viewModelScope.launch {
@@ -287,7 +311,7 @@ class BatchScanViewModel(
         val item = _state.value.items.firstOrNull { it.isbn == isbn } ?: return
         if (item.result !is ScanResult.Failed) return
         set(isbn, ScanResult.Looking)
-        viewModelScope.launch { resolve(isbn) }
+        startResolving(isbn)
     }
 
     private fun set(isbn: String, result: ScanResult) {

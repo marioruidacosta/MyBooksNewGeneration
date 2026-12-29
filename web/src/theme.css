@@ -1396,10 +1396,25 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 .scan-actions .primary { margin-left: auto; }
 .scan-list { list-style: none; margin: 0; padding: 0; }
 .scan-list li { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0; border-bottom: 1px solid var(--rule); }
-.scan-list__book { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; text-align: left; }
+.scan-list__book { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.75rem; text-align: left; padding-left: 0; }
+.scan-list__text { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 0.125rem; overflow-wrap: anywhere; }
+.scan-cover { flex: none; display: block; width: 2.875rem; }
+.scan-cover > * { display: flex; width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; }
+.scan-cover--none { align-items: center; justify-content: center; border: 1px dashed var(--rule-strong); border-radius: 3px; color: var(--ink-soft); font: 600 1.125rem var(--serif); }
+.scan-missing { display: flex; flex-direction: column; align-items: flex-end; }
+.scan-list__text strong { color: var(--ink); }
+.scan-list button.quiet:not(.scan-list__book) { color: var(--teal); font-weight: 600; }
+/* One choice for a pile of books: a row of equal parts the width of the camera. */
+.scan-pile { margin: 0.875rem 0; }
+.scan-pile p { margin: 0; }
+.scan-pile > p:first-child { font-weight: 600; font-size: 0.875rem; }
+.scan-pile .view-switch { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0.5rem 0; }
+.scan-pile .view-switch button { padding-inline: 0.25rem; }
+.scan-pile [role='status']:empty { display: none; }
+.scan-pile [role='status'] strong { color: var(--teal); }
 /* A row with nothing to open (not found, left out) reads normally. */
 .scan-list__book:disabled { opacity: 1; }
-.scan-list__open { flex: none; color: var(--ink-soft, inherit); font-size: 1.25rem; }
+.scan-list__open { flex: none; padding-right: 0.5rem; color: var(--ink-soft, inherit); font-size: 1.25rem; }
 /* A long description scrolls behind the choices, which stay in view at the foot of the dialog. */
 .scan-details__foot {
   position: sticky; bottom: -1.25rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem;
@@ -1407,8 +1422,7 @@ button.friends-reading__open { display: block; width: 100%; padding: 0; border: 
 }
 .scan-details__foot .scan-choice { flex-basis: auto; }
 .physical-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.scan-mode { display: inline-flex; margin: 0.5rem 0; }
-.scan-mode button[aria-pressed='true'] { background: var(--teal-soft); color: var(--on-teal-soft); border-color: var(--teal); }
+.scan-mode { margin: 0.5rem 0; }
 .scan-stage--cover { aspect-ratio: 3 / 4; max-height: 70vh; }
 .scan-frame--cover { left: 19%; right: 19%; aspect-ratio: 2 / 3; max-height: 90%; }
 .scan-start { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; }

@@ -73,7 +73,7 @@ describe('the scan page', () => {
     const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }))
     const list = await screen.findByRole('list', { name: 'Scanned books' })
-    const row = (await within(list).findByText('Dune')).closest('li') as HTMLElement
+    const row = (await within(list).findByText('Dune', { selector: 'strong' })).closest('li') as HTMLElement
     expect(within(row).getByText('Not in your library')).toBeInTheDocument()
     expect(store.books()).toHaveLength(0)
     await user.click(within(row).getByRole('button', { name: 'To read' }))
@@ -88,7 +88,7 @@ describe('the scan page', () => {
     expect(screen.queryByText('Add the books to')).not.toBeInTheDocument()
     expect(screen.queryByRole('radio')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Scanner details' })).not.toBeInTheDocument()
-    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Dune', { selector: 'strong' })).closest('li') as HTMLElement
     await user.click(within(row).getByRole('button', { name: 'To buy' }))
     expect(await within(row).findByText('Added to To buy')).toBeInTheDocument()
     expect(store.books().find((b) => b.isbn === DUNE)?.status).toBe('WISHLIST')
@@ -97,7 +97,7 @@ describe('the scan page', () => {
   it('aBookAlreadyReadIsAddedToReadWithNoReadDate', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }))
-    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Dune', { selector: 'strong' })).closest('li') as HTMLElement
     // The same choices in the same order as Android and as adding by hand.
     expect(within(within(row).getByRole('group', { name: 'Add to' })).getAllByRole('button').map((b) => b.textContent))
       .toEqual(['To read', 'To buy', 'Read', 'Skip'])
@@ -109,7 +109,7 @@ describe('the scan page', () => {
   it('skipLeavesAScannedBookOut', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }))
-    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Dune', { selector: 'strong' })).closest('li') as HTMLElement
     await user.click(within(row).getByRole('button', { name: 'Skip' }))
     expect(await within(row).findByText('Not added')).toBeInTheDocument()
     expect(store.books()).toHaveLength(0)
@@ -117,7 +117,7 @@ describe('the scan page', () => {
 
   it('aReadFlashesTheFrame', async () => {
     const { container } = show(fakeDevices({ codes: [DUNE] }))
-    await screen.findByText('Dune')
+    await screen.findByText('Dune', { selector: 'strong' })
     expect(container.querySelector('.scan-frame--read')).not.toBeNull()
   })
 
@@ -131,7 +131,7 @@ describe('the scan page', () => {
   it('aPrintedIsbnShowsTheBookAndWaitsForTheReader', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ texts: ['ISBN 978-0-441-01359-3', 'ISBN 978-0-441-01359-3'] }))
-    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Dune', { selector: 'strong' })).closest('li') as HTMLElement
     expect(within(row).getByText('Not in your library')).toBeInTheDocument()
     expect(store.books()).toHaveLength(0)
     await user.click(within(row).getByRole('button', { name: 'To read' }))
@@ -210,7 +210,7 @@ describe('the scan page', () => {
 
   it('theSameBookInViewIsListedOnce', async () => {
     show(fakeDevices({ codes: [DUNE, DUNE, DUNE, DUNE] }))
-    await screen.findByText('Dune')
+    await screen.findByText('Dune', { selector: 'strong' })
     await act(() => new Promise((r) => setTimeout(r, 700)))
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
@@ -238,11 +238,11 @@ describe('the scan page', () => {
   it('backFromEnterIsbnManuallyKeepsTheScannedBooks', async () => {
     const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }))
-    expect(await screen.findByText('Dune')).toBeInTheDocument()
+    expect(await screen.findByText('Dune', { selector: 'strong' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Enter manually' }))
     await user.click(within(screen.getByRole('dialog', { name: 'Enter manually' })).getByRole('button', { name: '← Back' }))
     expect(screen.queryByRole('dialog', { name: 'Enter manually' })).not.toBeInTheDocument()
-    expect(screen.getByText('Dune')).toBeInTheDocument()
+    expect(screen.getByText('Dune', { selector: 'strong' })).toBeInTheDocument()
   })
 
   it('onAShelfABookEnteredByHandGoesOnTheShelf', async () => {
@@ -308,13 +308,87 @@ describe('the scan page', () => {
     expect(screen.queryByRole('button', { name: 'Use details' })).not.toBeInTheDocument()
   })
 
-  it('aBookNoCatalogueKnowsIsAddedFromItsCover', async () => {
+  /** A camera whose next barcode the test gives, after its choices. */
+  function scanner(extra: { shelfId?: string } = {}) {
+    const codes: string[] = []
+    show({ ...fakeDevices(), barcode: async () => ({ read: () => codes.shift() ?? null }) }, extra)
+    return (isbn: string) => codes.push(isbn)
+  }
+  const pile = () => screen.getByRole('group', { name: 'Add everything I scan as' })
+  const choices = () => within(pile()).getAllByRole('button')
+
+  it('aPileOfReadBooksIsAddedWithOneChoice', async () => {
+    const user = userEvent.setup()
+    const scan = scanner()
+    // It opens on Ask me, today's way.
+    expect(choices().map((b) => b.textContent)).toEqual(['Ask me', 'To read', 'To buy', 'Read'])
+    expect(choices().map((b) => b.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false', 'false'])
+    await user.click(within(pile()).getByRole('button', { name: 'Read' }))
+    expect(screen.getByText('New books go straight to Read, without a finish date')).toBeInTheDocument()
+    scan(DUNE)
+    const row = (await screen.findByText('Dune', { selector: 'strong' })).closest('li') as HTMLElement
+    expect(within(row).getByText('Added to Read')).toBeInTheDocument()
+    expect(within(row).queryByRole('group')).not.toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('1 added as Read, without a finish date')
+    expect(store.books()[0]).toMatchObject({ status: 'READ', dateRead: null })
+    await user.click(within(row).getByRole('button', { name: 'Undo' }))
+    expect(store.books()).toHaveLength(0)
+    expect(screen.queryByText(/added as Read/)).not.toBeInTheDocument()
+    await user.click(within(pile()).getByRole('button', { name: 'To buy' }))
+    expect(screen.getByText('New books go straight to To buy')).toBeInTheDocument()
+  })
+
+  it('aBookOfTheLibraryIsLeftAsItIs', async () => {
+    addBook(store, dune)
+    const user = userEvent.setup()
+    const scan = scanner()
+    await user.click(within(pile()).getByRole('button', { name: 'Read' }))
+    scan(DUNE)
+    expect(await screen.findByText('Already in To read, left as it is')).toBeInTheDocument()
+    expect(store.books()[0].status).toBe('TO_READ')
+  })
+
+  it('ontoAShelfAPileIsNeverToBuyAndACoverIsAlwaysAsked', async () => {
+    const user = userEvent.setup()
+    scanner({ shelfId: 's1' })
+    expect(choices().map((b) => b.textContent)).toEqual(['Ask me', 'To read', 'Read'])
+    // A cover's title is checked by the reader anyway, who chooses there.
+    await user.click(screen.getByRole('button', { name: 'Cover' }))
+    expect(screen.queryByRole('group', { name: 'Add everything I scan as' })).not.toBeInTheDocument()
+  })
+
+  it('eachRowShowsItsCover', async () => {
+    vi.spyOn(lookup, 'lookupIsbn').mockResolvedValueOnce({ ...dune, coverUrl: 'https://c/dune.jpg' })
+    const { container } = show(fakeDevices({ codes: [DUNE, '9780141439587'] }))
+    await screen.findByText('Dune', { selector: 'strong' })
+    expect(await screen.findByText('Not found')).toBeInTheDocument()
+    const rows = [...container.querySelectorAll('.scan-list li')]
+    expect(rows[1].querySelector('img')).toHaveAttribute('src', 'https://c/dune.jpg')
+    expect(rows[0].querySelector('.scan-cover--none')).toHaveTextContent('?')
+  })
+
+  it('aBookNoCatalogueKnowsIsAddedByHandOrFromItsCover', async () => {
+    const user = userEvent.setup()
+    vi.spyOn(lookup, 'lookupIsbn').mockResolvedValueOnce(null)
+    show(fakeDevices({ codes: [DUNE] }))
+    await user.click(await screen.findByRole('button', { name: 'Add by hand' }))
+    const over = screen.getByRole('dialog', { name: 'Enter manually' })
+    expect(within(over).getByDisplayValue(DUNE)).toBeInTheDocument()
+    await user.type(within(over).getByLabelText('Title *'), 'Mine')
+    await user.click(within(within(over).getByRole('group', { name: 'Add to' })).getByRole('button', { name: 'Read' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Enter manually' })).not.toBeInTheDocument())
+    // The same row, now the book's.
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByRole('listitem')).toHaveTextContent('Mine')
+    expect(screen.getByRole('listitem')).toHaveTextContent('Added to Read')
+  })
+
+  it('aBookNoCatalogueKnowsCanBeAddedFromItsCover', async () => {
     const user = userEvent.setup()
     vi.spyOn(lookup, 'lookupIsbn').mockResolvedValueOnce(null)
     show(fakeDevices({ codes: [DUNE] }))
     await user.click(await screen.findByRole('button', { name: 'Scan its cover' }))
     expect(screen.getByRole('button', { name: 'Cover' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.queryByRole('button', { name: 'Add by hand' })).not.toBeInTheDocument()
   })
 
   it('onAShelfAnEbookSaysWhatToDo', async () => {
@@ -330,7 +404,7 @@ describe('the scan page', () => {
     const user = userEvent.setup()
     show(fakeDevices({ codes: [DUNE] }), { shelfId: 's1', title: 'Shelf A1' })
     expect(screen.getByRole('heading', { name: 'Scan onto Shelf A1' })).toBeInTheDocument()
-    const row = (await screen.findByText('Dune')).closest('li') as HTMLElement
+    const row = (await screen.findByText('Dune', { selector: 'strong' })).closest('li') as HTMLElement
     await user.click(within(row).getByRole('button', { name: 'To read' }))
     await waitFor(() => expect(store.books().find((b) => b.isbn === DUNE)?.shelfId).toBe('s1'))
   })

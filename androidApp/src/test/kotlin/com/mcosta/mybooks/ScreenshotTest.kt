@@ -447,10 +447,46 @@ class ScreenshotTest {
         vm.scanned("9780441013593")
         vm.scanned("9789720046857")       // Memorial do Convento: already in the library
         vm.scanned("9789720000004")
-        vm.setStatus(ReadingStatus.WISHLIST)
         vm.scanned("9789722036504")
         shoot("scan-several", dark, ready = { vm.state.value.items.none { it.result == ScanResult.Looking } }) {
             BatchScanScreen(vm, onAddManually = {}, onOpenBook = {})
+        }
+    }
+
+    /** A pile of read books with one choice, under the live camera: added, in the library, unknown, and one still waiting. */
+    private fun scanPile(dark: Boolean, look: Look = Look.LIBRAVIO) {
+        sampleLibrary()
+        val finder = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = when (isbn) {
+                "9789722036504" -> LookupResult.Found(Book(title = "A Cidade e as Serras", authors = "Eça de Queirós"))
+                "9780141439587" -> LookupResult.Found(Book(title = "Emma", authors = "Jane Austen"))
+                "9786073160315" -> LookupResult.Found(Book(title = "Pedro Páramo", authors = "Juan Rulfo"))
+                else -> LookupResult.NotFound
+            }
+        })
+        val vm = BatchScanViewModel(finder)
+        fun settled() = vm.state.value.items.none { it.result == ScanResult.Looking }
+        val live = PlatformServices(
+            services.scanner, services.camera, services.shrinker, services.documents,
+            liveScanner = object : com.mcosta.mybooks.platform.LiveScanner {
+                @Composable
+                override fun Camera(
+                    modifier: Modifier, frame: com.mcosta.mybooks.platform.ScanFrame, onRead: (com.mcosta.mybooks.platform.CameraRead) -> Unit,
+                    onUnavailable: (String) -> Unit, onReady: (com.mcosta.mybooks.platform.CameraHandle?) -> Unit,
+                ) = Box(modifier.background(androidx.compose.ui.graphics.Color.Black))
+            },
+        )
+        vm.scanned("9789722036504")
+        shoot(
+            named("scan-pile", look), dark, look = look, ready = ::settled,
+            then = {
+                vm.setPile(ReadingStatus.READ)
+                for (isbn in listOf("9789720000002", "9789720046857", "9786073160315", "9780141439587")) vm.scanned(isbn)
+                compose.waitUntil(10_000) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); settled() }
+                compose.waitForIdle()
+            },
+        ) {
+            CompositionLocalProvider(LocalPlatformServices provides live) { BatchScanScreen(vm, onAddManually = {}, onOpenBook = {}) }
         }
     }
 
@@ -1052,6 +1088,14 @@ class ScreenshotTest {
     @Test fun scanDetailsAzulejo() = scanDetails(dark = false, look = Look.AZULEJO)
 
     @Test fun scanSeveralLight() = batchScan(dark = false)
+    @Config(qualifiers = TALL) @Test fun scanPileLight() = scanPile(dark = false)
+    @Config(qualifiers = TALL) @Test fun scanPileDark() = scanPile(dark = true)
+    @Config(qualifiers = TALL) @Test fun scanPileClassic() = scanPile(dark = false, look = Look.CLASSIC)
+    @Config(qualifiers = TALL) @Test fun scanPileReadingRoom() = scanPile(dark = false, look = Look.READING_ROOM)
+    @Config(qualifiers = TALL) @Test fun scanPileAzulejo() = scanPile(dark = false, look = Look.AZULEJO)
+    @Config(qualifiers = TALL) @Test fun scanPileCardCatalogue() = scanPile(dark = false, look = Look.CARD_CATALOGUE)
+    @Config(qualifiers = TALL) @Test fun scanPilePaperback() = scanPile(dark = false, look = Look.PAPERBACK)
+    @Config(qualifiers = TALL) @Test fun scanPileInk() = scanPile(dark = false, look = Look.INK)
     @Config(qualifiers = TALL) @Test fun yearReviewLight() = yearReview(dark = false)
     @Config(qualifiers = TALL) @Test fun yearReviewDark() = yearReview(dark = true)
     @Config(qualifiers = TALL) @Test fun quotesReadingRoom() = quotes(dark = false, look = Look.READING_ROOM)

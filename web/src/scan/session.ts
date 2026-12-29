@@ -36,15 +36,15 @@ export type ScanItem = {
 
 /**
  * Scanning books in a row, on the website: a book not in the library is shown and waits for [confirm] (Add) or [skip]
- * (the reader chooses; nothing is added by itself), then goes to the chosen status (or, scanning onto a shelf, at its
- * end); one already in the library isn't added again (onto a shelf it moves there at once, a To buy one becoming To
+ * (the reader chooses), then goes to the chosen status (or, scanning onto a shelf, at its end). For a pile of books the
+ * reader can choose once ([setPile]): each new book is then added by itself. One already in the library isn't added again (onto a shelf it moves there at once, a To buy one becoming To
  * read; Undo puts it back). Newest first.
  */
 export class ScanSession {
   private list: ScanItem[] = []
   private listeners = new Set<() => void>()
   private chain: Promise<void> = Promise.resolve()
-  private status: Status = 'TO_READ'
+  private pileStatus: Status | null = null
   private covers = 0
   private manual = 0
 
@@ -62,13 +62,19 @@ export class ScanSession {
     return this.list
   }
 
-  currentStatus(): Status {
-    return this.status
+  /** What every new book scanned from now on is added as; null: each one waits for its own choice. */
+  pile(): Status | null {
+    return this.pileStatus
   }
 
-  setStatus(status: Status): void {
-    this.status = status
+  setPile(status: Status | null): void {
+    this.pileStatus = status === null ? null : this.placed(status)
     this.notify()
+  }
+
+  /** How many of the books added this time are in [status] now. */
+  addedAs(status: Status): number {
+    return this.list.filter((i) => (i.result === 'added' || i.result === 'coverAdded') && i.bookId !== undefined && this.store.book(i.bookId)?.status === status).length
   }
 
   subscribe(fn: () => void): () => void {
@@ -87,7 +93,7 @@ export class ScanSession {
   }
 
   /** Add the book found, to [status] (the reader's choice for it; onto a shelf, To read). */
-  confirm(isbn: string, status: Status = this.status): void {
+  confirm(isbn: string, status: Status = 'TO_READ'): void {
     const item = this.item(isbn)
     if (item?.result === 'found' && item.found) this.addFound(isbn, item.found, this.placed(status))
   }
@@ -108,7 +114,7 @@ export class ScanSession {
    * with the photo as its cover (onto a shelf: at its end). One with the same title and first author already in the
    * library isn't added again. Resolves to the scan list's key for it.
    */
-  async addFromCover(title: string, authors: string, photo: Blob, chosen: Status = this.status): Promise<string> {
+  async addFromCover(title: string, authors: string, photo: Blob, chosen: Status = 'TO_READ'): Promise<string> {
     const key = `cover-${++this.covers}`
     this.push(key)
     const shelf = this.opts.shelfId
@@ -137,11 +143,14 @@ export class ScanSession {
     return key
   }
 
-  /** A book added from Enter ISBN manually (onto a shelf: already at its end), listed with the scanned ones. */
-  addedByHand(bookId: string): void {
-    this.push(`manual-${String(++this.manual)}`)
-    this.list = this.list.map((i, n) => (n === 0 ? { ...i, result: 'added', bookId } : i))
-    this.notify()
+  /**
+   * A book added from Enter manually (onto a shelf: already at its end), listed with the scanned ones: on the row of the
+   * [isbn] no catalogue knew, or on one of its own.
+   */
+  addedByHand(bookId: string, isbn?: string): void {
+    const key = isbn ?? `manual-${String(++this.manual)}`
+    if (isbn === undefined) this.push(key)
+    this.set(key, { result: 'added', bookId })
   }
 
   /** A catalogue book with the same title and first author that knows more (publisher, year or ISBN); a quiet check. */
@@ -218,14 +227,16 @@ export class ScanSession {
   /** Onto a shelf the books are placed one at a time, in scan order: a slow lookup mustn't swap two books. */
   private resolve(isbn: string): Promise<void> {
     const shelf = this.opts.shelfId
-    if (shelf === undefined) return this.find(isbn)
-    const next = this.chain.then(() => this.find(isbn, shelf))
+    // The choice as it is now, when the book is scanned: a slow lookup doesn't take a later one.
+    const pile = this.pileStatus
+    if (shelf === undefined) return this.find(isbn, pile)
+    const next = this.chain.then(() => this.find(isbn, pile, shelf))
     this.chain = next.catch(() => {})
     return next
   }
 
-  /** The library's copy (this edition or another), or the book looked up, waiting for a choice or Skip. */
-  private async find(isbn: string, shelf?: string): Promise<void> {
+  /** The library's copy (this edition or another), or the book looked up: added as [pile], or waiting for a choice or Skip. */
+  private async find(isbn: string, pile: Status | null, shelf?: string): Promise<void> {
     const mine = this.owned(isbn)
     if (mine) {
       this.set(isbn, shelf === undefined ? { result: 'have', bookId: mine.id } : this.moveOnto(mine, shelf))
@@ -248,7 +259,8 @@ export class ScanSession {
       this.set(isbn, shelf === undefined ? { result: 'have', bookId: theirs.id } : this.moveOnto(theirs, shelf))
       return
     }
-    this.set(isbn, { result: 'found', found: book })
+    if (pile !== null) this.addFound(isbn, book, pile)
+    else this.set(isbn, { result: 'found', found: book })
   }
 
   /** A book put onto a shelf is in your hands, so not To buy. */

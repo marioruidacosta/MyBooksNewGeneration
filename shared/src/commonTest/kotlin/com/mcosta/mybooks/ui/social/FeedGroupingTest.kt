@@ -8,6 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 class FeedGroupingTest {
@@ -39,6 +40,22 @@ class FeedGroupingTest {
         val items = groupFeed(entries(3, kind = ActivityKind.STARTED))
         assertEquals(listOf("e:100", "e:99", "e:98"), items.map { it.key })
         items.forEach { assertIs<FeedItem.Single>(it) }
+    }
+
+    /** [n] books finished, each [apart] minutes before the one above it. */
+    private fun finished(n: Int, apart: Int) =
+        entries(n, kind = ActivityKind.FINISHED).mapIndexed { i, e -> e.copy(createdAt = start - (i * apart).minutes) }
+
+    @Test
+    fun aPileOfReadBooksBecomesOneGroup() {
+        assertEquals(3, assertIs<FeedItem.Group>(groupFeed(finished(3, apart = 10)).single()).entries.size)
+        assertEquals(23, assertIs<FeedItem.Group>(groupFeed(finished(23, apart = 1)).single()).entries.size)
+    }
+
+    @Test
+    fun booksFinishedOneByOneKeepTheirOwnCards() {
+        assertEquals(listOf("e:100", "e:99"), groupFeed(finished(2, apart = 1)).map { it.key })
+        assertEquals(listOf("e:100", "e:99", "e:98"), groupFeed(finished(3, apart = 11)).map { it.key })
     }
 
     @Test
