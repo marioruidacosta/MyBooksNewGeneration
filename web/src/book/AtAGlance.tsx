@@ -6,6 +6,8 @@ import { progressOf } from './progress'
 
 type Props = {
   book: Book
+  /** "Add to Up next", for a book in To read. */
+  upNext?: ReactNode
   /** "Suggest to a friend", after the dates. */
   suggest?: ReactNode
   /** Where the book is, on the real shelves or as an ebook, right after suggesting it. */
@@ -31,7 +33,7 @@ function stoppedText(book: Book, percent: number): string {
  * The summary beside the cover (under the hero on a small screen): progress, dates, suggesting it to a friend, where it
  * is at home (or its ebook) and who has the book.
  */
-export function AtAGlance({ book, suggest, whereItIs }: Props) {
+export function AtAGlance({ book, upNext, suggest, whereItIs }: Props) {
   const reading = book.status === 'READING'
   const stopped = book.status === 'DID_NOT_FINISH'
   const progress = reading || stopped ? progressOf(book) : null
@@ -69,6 +71,7 @@ export function AtAGlance({ book, suggest, whereItIs }: Props) {
       </dl>
       {/* A look can stamp the day it was started, as a library card is (Card Catalogue); the row above says it. */}
       {book.dateStarted !== null && <span className="stamp" aria-hidden="true"><span>Started</span><br /><span>{formatDay(book.dateStarted)}</span></span>}
+      {upNext}
       {suggest}
       {whereItIs}
       {book.lentTo !== null && <p>{lentText(book.lentTo, book.lentOn)}</p>}

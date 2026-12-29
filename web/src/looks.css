@@ -280,6 +280,7 @@
 :root[data-theme='reading-room'] :is(.goal-bar, .shelf-progress, .feed-progress, .score__bar) { height: 0.5625rem; border: 1px solid #6f6338; border-radius: 1px; }
 /* Its own detail: the books being read stand on a walnut shelf in the lamplight, their captions below its edge. */
 :root[data-theme='reading-room'] .shelf-row { gap: 1.75rem; padding: 0.75rem 1rem 0.5rem; margin-inline: -0.75rem; border-bottom: 0; background: var(--ledge) 0 10.5rem / 100% 0.9rem no-repeat, linear-gradient(180deg, rgb(0 0 0 / 0.55), transparent) 0 11.4rem / 100% 0.9rem no-repeat; background-attachment: local, local; }
+:root[data-theme='reading-room'] .up-next__row { padding: 0 1rem 0.9rem; margin-inline: -0.75rem; background: var(--ledge) 0 100% / 100% 0.9rem no-repeat; }
 :root[data-theme='reading-room'] .shelf-book a { gap: 1.5rem; }
 :root[data-theme='reading-room'] .shelf-title { font-size: 1rem; }
 :root[data-theme='reading-room'] .shelf-meta { font-size: 0.8125rem; }
@@ -321,7 +322,7 @@
 :root[data-theme='azulejo'] .status::before { width: 0.625rem; height: 0.625rem; border-radius: 0; transform: rotate(45deg); }
 :root[data-theme='azulejo'] .shelf-row { border-bottom: 0; }
 /* Room for the line round a cover, which a row that scrolls would cut off. */
-:root:is([data-theme='azulejo'], [data-theme='ink']) :is(.shelf-row, .friends-reading ul) { padding-top: 2px; padding-inline: 2px; }
+:root:is([data-theme='azulejo'], [data-theme='ink']) :is(.shelf-row, .up-next__row, .shelf-ideas ul, .friends-reading ul) { padding-top: 2px; padding-inline: 2px; }
 :root[data-theme='azulejo'] :is(.activity__track > li) { padding: 1.125rem 1.25rem; }
 :root[data-theme='azulejo'] .glance { top: 6rem; }
 :root[data-theme='azulejo'] .news-calendar { top: 6.5rem; }
@@ -356,14 +357,18 @@
 /* Typed on the card: dates, counts and other facts. */
 :root[data-theme='catalogue'] :is(.goal-pace, .goal-count > :last-child, .shelf-meta, .glance__facts dd, .feed-card__time, .news-when, .feed-book__details) { font-family: var(--typed); font-size: 0.875rem; }
 /* Its own detail: a section is an index card with its name on the tab, and a red line under the card's heading. */
-:root[data-theme='catalogue'] :is(.activity__head, .shelf > h2, .friends-reading > h2, .suggested > h2, .community-page > h2) { margin-bottom: 0 !important; }
-:root[data-theme='catalogue'] :is(.activity__head > h2, .shelf > h2, .friends-reading > h2, .suggested > h2, .community-page > h2) {
+:root[data-theme='catalogue'] :is(.activity__head, .up-next__head, .shelf > h2, .friends-reading > h2, .suggested > h2, .community-page > h2) { margin-bottom: 0 !important; }
+:root[data-theme='catalogue'] :is(.activity__head > h2, .up-next__head > h2, .shelf > h2, .friends-reading > h2, .suggested > h2, .community-page > h2) {
   width: fit-content; padding: 0.4375rem 0.9375rem 0.3125rem; border-radius: 0.4375rem 0.4375rem 0 0; background: var(--paper-low);
   font-size: 1.0625rem; line-height: 1.25; position: relative; z-index: 1; box-shadow: 0 -1px 2px rgb(50 45 30 / 0.25);
 }
 :root[data-theme='catalogue'] .activity .activity__track > li { border-radius: 0 var(--card) var(--card) var(--card); }
 :root[data-theme='catalogue'] .goal-title { padding-bottom: 0.25rem; margin-bottom: 0.25rem; border-bottom: 2px solid var(--red-line); }
-:root[data-theme='catalogue'] .shelf-row { padding: 0.875rem; border-bottom: 0; background: var(--paper-low); border-radius: 0 var(--card) var(--card) var(--card); box-shadow: var(--card-shadow); }
+:root[data-theme='catalogue'] :is(.shelf-row, .up-next__row, .shelf-ideas ul) { padding: 0.875rem; border-bottom: 0; background: var(--paper-low); border-radius: 0 var(--card) var(--card) var(--card); box-shadow: var(--card-shadow); }
+:root[data-theme='catalogue'] .shelf-ideas ul { padding-block: 0.25rem; }
+:root[data-theme='catalogue'] .up-next__head { align-items: end; }
+:root[data-theme='catalogue'] .up-next__row { gap: 0.5rem; }
+:root[data-theme='catalogue'] .shelf-ideas li:first-child { border-top: 0; }
 :where(:root[data-theme='catalogue']) :where(main, dialog, .dialog) button:where(:not(.quiet, .link, .link-button)) { background: var(--paper-low); }
 :where(:root[data-theme='catalogue']) .columns summary { background: var(--paper-low); }
 :root[data-theme='catalogue'] .friends-reading ul { padding: 0.875rem; background: var(--paper-low); border-radius: 0 var(--card) var(--card) var(--card); box-shadow: var(--card-shadow); }
@@ -545,6 +550,8 @@
 :root[data-theme='ink'] button.scan-list__book:disabled { border-color: transparent; font-style: normal; font-weight: inherit; }
 :root[data-theme='ink'] .status::before { content: none; }
 :root[data-theme='ink'] .shelf-row { border-bottom: 0; }
+/* No greys here: an arrow with nowhere to go isn't drawn. */
+:root[data-theme='ink'] .up-next-edit .club-icon-button:disabled { visibility: hidden; }
 :root[data-theme='ink'] .shelf-cover { transition: none; }
 :root[data-theme='ink'] .book-hero { background: #ffffff; color: #000000; border-bottom: 4px solid #000000; }
 :root[data-theme='ink'] .book-hero :is(.back, select) { background: #ffffff; border: 2px solid #000000; }

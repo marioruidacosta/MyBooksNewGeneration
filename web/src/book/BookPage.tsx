@@ -23,6 +23,7 @@ import { formatDay } from '../text/dates'
 import { problemText } from '../ui/problemText'
 import { useToast } from '../ui/toastContext'
 import { usePhone } from '../ui/usePhone'
+import { UpNextButton } from '../upnext/UpNextButton'
 import { AtAGlance } from './AtAGlance'
 import { CoverSlider } from './CoverSlider'
 import { DateField } from './DateField'
@@ -310,6 +311,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
         <div className="book-body">
           <AtAGlance
             book={book}
+            upNext={<UpNextButton key={`next ${id}`} store={store} book={book} />}
             suggest={<SuggestToFriend key={`suggest ${id}`} book={book} />}
             whereItIs={
               <WhereItIs

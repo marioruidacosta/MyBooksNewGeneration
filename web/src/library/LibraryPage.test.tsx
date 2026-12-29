@@ -657,7 +657,7 @@ describe('LibraryPage', () => {
   }, T)
 
   it('keysFocusSearchAddABookAndOpenOne', async () => {
-    const store = await open([book('a', { title: 'Alpha' })])
+    const store = await open([book('a', { title: 'Alpha', status: 'READ' })])
     const user = userEvent.setup({ delay: null })
     const { onAdd, onOpen } = show(store)
 
@@ -713,9 +713,9 @@ describe('LibraryPage', () => {
   }, T)
   it('photoCoversAreSignedInOneCall', async () => {
     const store = await open([
-      book('1', { coverUrl: 'photo' }),
-      book('2', { coverUrl: 'photo' }),
-      book('3', { coverUrl: 'photo' }),
+      book('1', { status: 'READ', coverUrl: 'photo' }),
+      book('2', { status: 'READ', coverUrl: 'photo' }),
+      book('3', { status: 'READ', coverUrl: 'photo' }),
       book('4', { coverUrl: 'https://example.com/c.jpg' }),
     ])
     const createSignedUrls = vi.fn(async (paths: string[]) => ({
@@ -1248,7 +1248,7 @@ describe('LibraryPage', () => {
 
 
   it('onAPhoneTheFiltersFoldBehindAButtonThatCountsThem', async () => {
-    const store = await open([book('a', { title: 'Alpha', status: 'READ', tags: ['x'] }), book('b', { title: 'Bravo' })])
+    const store = await open([book('a', { title: 'Alpha', status: 'READ', tags: ['x'] }), book('b', { title: 'Bravo', status: 'WISHLIST' })])
     const user = userEvent.setup({ delay: null })
     setPhone(true)
     show(store)

@@ -29,6 +29,7 @@ import type { ChallengeFocus } from '../year/activityCards'
 import { loadKept, saveKept } from './keptFilters'
 import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 import { useShownRows } from './shownRows'
+import { UpNext } from '../upnext/UpNext'
 import { WelcomeBack } from './WelcomeBack'
 
 function loadVisibility(): VisibilityState {
@@ -375,6 +376,7 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
         onOpen={onOpen}
         onProgress={saveProgress}
       />
+      <UpNext store={store} onOpen={onOpen} onStart={(b) => cellActions.setStatus(b, 'READING')} />
       {finishing !== null && (() => {
         const done = store.book(finishing)
         return done ? (
