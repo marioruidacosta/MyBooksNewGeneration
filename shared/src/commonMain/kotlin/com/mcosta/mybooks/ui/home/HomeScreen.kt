@@ -206,16 +206,20 @@ fun HomeScreen(
     val asked by viewModel.asking.collectAsStateWithLifecycle()
     var answering by rememberSaveable { mutableStateOf<Answering?>(null) }
     val scope = rememberCoroutineScope()
-    val onStopped = {
-        viewModel.stopped()?.let { before ->
-            scope.launch {
-                snackbarHostState.currentSnackbarData?.dismiss()
-                val result = snackbarHostState.showSnackbar("Status changed to Did not finish.", actionLabel = "Undo", duration = SnackbarDuration.Short)
-                if (result == SnackbarResult.ActionPerformed) viewModel.undoStopped(before)
-            }
+    /** Says so, with Undo: [before] is the book as it was. */
+    fun statusChanged(before: Book, now: ReadingStatus) {
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar("Status changed to ${now.label()}.", actionLabel = "Undo", duration = SnackbarDuration.Short)
+            if (result == SnackbarResult.ActionPerformed) viewModel.undo(before)
         }
+    }
+    val onStopped = {
+        viewModel.stopped()?.let { statusChanged(it, ReadingStatus.DID_NOT_FINISH) }
         Unit
     }
+    var nextSheet by rememberSaveable { mutableStateOf<NextSheet?>(null) }
+    var nextBook by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val style = LocalLookStyle.current
     Scaffold(
@@ -329,6 +333,15 @@ fun HomeScreen(
                         }
                     }
                 }
+                if (state.upNext.isNotEmpty() || state.canChoose) item(key = "upNext") {
+                    UpNextSection(
+                        state.upNext, state.canChoose, onBook = { nextBook = it.id; nextSheet = NextSheet.BOOK },
+                        onEdit = { nextSheet = NextSheet.EDIT }, onChoose = { nextSheet = NextSheet.CHOOSE },
+                    )
+                }
+                if (state.ideas.isNotEmpty()) item(key = "shelfIdeas") {
+                    ShelfIdeas(state.ideas, onOpen = { onOpenBook(it.id) }, onAdd = { viewModel.addToUpNext(it.id) })
+                }
                 item { SuggestedForYou(suggestions, onOpenSuggestion, onNotInterested, onSeeAllSuggestions) }
                 item { SectionTitle("Shelves") }
                 val last = state.shelves.size + state.tags.size + (if (state.lent != null) 1 else 0) - 1
@@ -359,6 +372,12 @@ fun HomeScreen(
             Answering.DAY -> WhenFinishedSheet(book, viewModel::now, onFinished = { viewModel.finished(it); close() }, onDismiss = close)
             null -> Unit
         }
+    }
+    nextSheet?.let { sheet ->
+        NextSheets(
+            sheet, state.upNext.find { it.id == nextBook }, state.upNext, state.canChoose, viewModel, onOpen = { nextSheet = it },
+            onStart = { statusChanged(viewModel.startReading(it), ReadingStatus.READING) }, onOpenBook = onOpenBook,
+        )
     }
     updating?.let { book ->
         ProgressSheet(
@@ -403,7 +422,7 @@ internal val sectionHeading: TextStyle
 
 /** A section heading; with [onClick] it opens the section's full list. */
 @Composable
-private fun SectionTitle(text: String, onClick: (() -> Unit)? = null) {
+internal fun SectionTitle(text: String, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = underName(8.dp)),

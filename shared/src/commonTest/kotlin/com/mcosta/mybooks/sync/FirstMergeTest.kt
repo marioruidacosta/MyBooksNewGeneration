@@ -113,6 +113,8 @@ private class Phone(api: SyncApi, scope: CoroutineScope, clock: () -> Long) {
     val ebookFiles = EbookFiles(fs, "/ebooks".toPath())
     val recorder = SyncRecorder(queue, clock, { true }, { it() })
     var pendingCalls = 0
+    /** Which book became which, as the preferences are told. */
+    val moved = mutableListOf<Pair<String, String>>()
     val prefValues = mutableMapOf<String, String>()
     val shares = ShareTracker(
         shareDao, activeOwner = { OWNER }, onPending = { pendingCalls++ }, uuidOf = { id -> books.getById(id)?.uuid },
@@ -138,6 +140,7 @@ private class Phone(api: SyncApi, scope: CoroutineScope, clock: () -> Long) {
             override val keys: Collection<String> get() = shares.exclusionKeys()
             override fun get(key: String) = shares.exclusionValue(key)
             override fun set(key: String, value: String?) = shares.storeExclusion(key, value)
+            override fun bookMoved(from: String, to: String) { moved += from to to }
         },
     )
     val applier = RemoteApplier(db, recorder, covers, shares)
@@ -216,6 +219,22 @@ class FirstMergeTest {
         assertNotNull(phone.state.get("merged:$OWNER"))
         assertNull(phone.mergeProgress())
         assertTrue(phone.queue.rows.value.isEmpty())
+        assertEquals(listOf("local" to "cloud"), phone.moved)
+    }
+
+    @Test
+    fun aBookCombinedWithTheOneThatHasTheCloudIdIsToldToThePreferences() = runTest {
+        val server = server()
+        server.push(listOf(book("cloud", "Os Maias", isbn = "9789720049572", time = 500).toRow(null)))
+        val phone = phone(server)
+        phone.books.insert(book("one", "Os Maias", isbn = "9789720049572"))
+        phone.books.insert(book("two", "Os Maias").copy(authors = "Eça de Queirós"))
+        phone.sync.start(OWNER)
+        advanceUntilIdle()
+        // However the server matched them, every id that is gone was told with the one it became.
+        val live = phone.live().map { it.uuid }.toSet()
+        assertEquals(setOf("one", "two") - live, phone.moved.map { it.first }.toSet())
+        assertTrue(phone.moved.all { it.second in live })
     }
 
     private fun Phone.mergeProgress() = sync.mergeProgress.value

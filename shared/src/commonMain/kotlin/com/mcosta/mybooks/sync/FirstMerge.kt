@@ -150,6 +150,7 @@ class FirstMerge(
         db.books.update(adopted)
         children.rebind(book.id, book.id)
         children.renameEbook(book.id, cloudId)
+        db.prefs?.bookMoved(book.uuid, cloudId)
         moves += book.id to book.id
         // Edited since it was sent: the edit still has to reach the cloud (its old queue entry no longer matches).
         if (sent == null || sent.copy(id = cloudId) != adopted.toRow(coverStore).withoutPaper()) enqueue(SyncTable.BOOKS, cloudId)
@@ -192,6 +193,7 @@ class FirstMerge(
         // The row that goes first: it may hold the ISBN, and the uuid, that the row that stays takes.
         db.books.delete(goes.id)
         db.books.update(merged.toBookEntity(stays, coverStore).copy(coverUrl = cover))
+        db.prefs?.bookMoved(extra.uuid, holder.uuid)
         moves += stays.id to stays.id
         moves += goes.id to stays.id
         enqueue(SyncTable.BOOKS, holder.uuid)

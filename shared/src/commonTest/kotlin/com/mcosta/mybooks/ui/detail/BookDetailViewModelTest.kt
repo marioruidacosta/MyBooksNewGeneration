@@ -26,6 +26,7 @@ import com.mcosta.mybooks.data.FakeBookDao
 import com.mcosta.mybooks.data.FakeShareStateDao
 import com.mcosta.mybooks.share.ShareTracker
 import com.mcosta.mybooks.data.SaveResult
+import com.mcosta.mybooks.data.UpNext
 import com.mcosta.mybooks.data.authors.AuthorInfo
 import com.mcosta.mybooks.data.books.BookFacts
 import com.mcosta.mybooks.data.lookup.BookLookupService
@@ -37,6 +38,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -79,6 +82,36 @@ class BookDetailViewModelTest : MainDispatcherTest() {
         vm.setStatus(ReadingStatus.READ)
         assertEquals(ReadingStatus.READ, vm.book.value?.status)
         assertEquals(5000L, vm.book.value?.dateRead)
+    }
+
+    @Test
+    fun aBookInToReadJoinsUpNextAndLeavesIt() = runTest {
+        val upNext = UpNext(null, dao.observeToRead().map { all -> all.associate { it.uuid to it.id } })
+        val id = (repo.save(Book(title = "Emma", status = ReadingStatus.TO_READ)) as SaveResult.Saved).id
+        val vm = BookDetailViewModel(repo, id, backgroundScope, upNext = upNext)
+        backgroundScope.launch(mainDispatcher) { vm.inUpNext.collect {} }
+        assertEquals(false, vm.inUpNext.value)
+        vm.changeUpNext { error("not full") }
+        assertEquals(listOf(id), upNext.chosen.first())
+        assertEquals(true, vm.inUpNext.value)
+        vm.changeUpNext { error("not full") }
+        assertEquals(false, vm.inUpNext.value)
+        // Only books in To read are offered it.
+        vm.setStatus(ReadingStatus.READING)
+        assertNull(vm.inUpNext.value)
+    }
+
+    @Test
+    fun aSixthBookIsToldThereIsNoPlace() = runTest {
+        val upNext = UpNext(null, dao.observeToRead().map { all -> all.associate { it.uuid to it.id } })
+        val ids = (1..6).map { (repo.save(Book(title = "Book $it", status = ReadingStatus.TO_READ)) as SaveResult.Saved).id }
+        ids.take(5).forEach { upNext.add(it) }
+        val vm = BookDetailViewModel(repo, ids.last(), backgroundScope, upNext = upNext)
+        backgroundScope.launch(mainDispatcher) { vm.inUpNext.collect {} }
+        var full = 0
+        vm.changeUpNext { full++ }
+        assertEquals(1, full)
+        assertEquals(false, vm.inUpNext.value)
     }
 
     @Test

@@ -36,6 +36,9 @@ interface SyncedPrefs {
 
     /** A value pulled from another device; null removes it. Must not record a change (it would be pushed back). */
     fun set(key: String, value: String?)
+
+    /** The book known by [from] is now known by [to] (the first sign-in): preferences that name books follow it. */
+    fun bookMoved(from: String, to: String) {}
 }
 
 /**

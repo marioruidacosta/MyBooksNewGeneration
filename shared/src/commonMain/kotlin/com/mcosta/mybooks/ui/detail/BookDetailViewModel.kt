@@ -5,6 +5,7 @@ import com.mcosta.mybooks.data.covers.CoverSuggestion
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mcosta.mybooks.data.BookRepository
+import com.mcosta.mybooks.data.UpNext
 import com.mcosta.mybooks.data.MAX_REVIEW_LENGTH
 import com.mcosta.mybooks.data.authors.AuthorInfo
 import com.mcosta.mybooks.data.authors.AuthorInfoSource
@@ -64,6 +65,8 @@ class BookDetailViewModel(
     private val bookFacts: BookFactsSource? = null,
     /** Finds a cover for a book without one; null suggests none. */
     private val coverSuggestions: CoverSuggestions? = null,
+    /** The books to read next; null offers no place there. */
+    private val upNext: UpNext? = null,
 ) : ViewModel() {
     private val _coverSuggestion = MutableStateFlow<CoverSuggestion?>(null)
     /** A cover found for the book while it has none ([loadCoverSuggestion]); null when there is none. */
@@ -206,6 +209,19 @@ class BookDetailViewModel(
     fun setStatus(status: ReadingStatus) {
         val b = book.value
         if (status == ReadingStatus.READING && b?.status == ReadingStatus.READ) _readAgain.value = b else moveTo(status)
+    }
+
+    /** Whether the book has a place in Up next; null when it can't have one (it isn't in To read). */
+    val inUpNext: StateFlow<Boolean?> =
+        combine(repo.observeBook(id), upNext?.chosen ?: flowOf(null)) { book, chosen ->
+            if (book?.status == ReadingStatus.TO_READ) chosen?.contains(id) else null
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Gives the book a place in Up next, or frees it; [onFull] when every place is taken. */
+    fun changeUpNext(onFull: () -> Unit) {
+        val list = upNext ?: return
+        val chosen = inUpNext.value ?: return
+        viewModelScope.launch { if (chosen) list.remove(id) else if (!list.add(id)) onFull() }
     }
 
     fun startAgain() {

@@ -187,7 +187,7 @@ private fun ClubPage(club: Club, state: ClubState, viewModel: ClubViewModel, onO
                 }
             }
         }
-        if (club.organiser) item(key = "invite", contentType = "invite") { InviteRow(enabled) { open(ClubSheet.Invite) } }
+        if (club.organiser) item(key = "invite", contentType = "invite") { AddRow("Invite friends", enabled) { open(ClubSheet.Invite) } }
     }
 }
 
@@ -293,16 +293,4 @@ private fun MemberRow(member: ClubMember, onClick: () -> Unit, menu: @Composable
         menu()
     }
     HorizontalDivider()
-}
-
-@Composable
-private fun InviteRow(enabled: Boolean, onClick: () -> Unit) {
-    val accent = MaterialTheme.colorScheme.primary
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled, role = Role.Button, onClick = onClick).alpha(if (enabled) 1f else 0.5f),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(38.dp).dashed(accent, 19.dp), Alignment.Center) { Icon(ClubIcons.plus, contentDescription = null, tint = accent) }
-        Text("Invite friends", color = accent, style = ClubType.strong)
-    }
 }

@@ -37,6 +37,8 @@ internal object ClubIcons {
     )
     val undo = line("undo", "M9 6L4.5 10.5 9 15M4.5 10.5H15a4.5 4.5 0 0 1 0 9h-3")
     val close = line("close", "M6 6l12 12M18 6L6 18")
+    val up = line("up", "M12 19V5M6 11l6-6 6 6")
+    val down = line("down", "M12 5v14M6 13l6 6 6-6")
     val forward = line("forward", "M9 5l7 7-7 7")
     val like = thumb("like", turned = false, chosen = false)
     val likeChosen = thumb("like-chosen", turned = false, chosen = true)

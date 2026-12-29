@@ -2,6 +2,7 @@ package com.mcosta.mybooks.data
 
 import com.mcosta.mybooks.data.db.BookDao
 import com.mcosta.mybooks.data.db.BookEntity
+import com.mcosta.mybooks.data.db.BookKey
 import com.mcosta.mybooks.domain.ReadingStatus
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,9 @@ class FakeBookDao : BookDao {
     }
 
     override fun observeById(id: Long): Flow<BookEntity?> = rows.map { it[id]?.takeIf { b -> !b.deleted } }
+    override fun observeToRead(): Flow<List<BookKey>> = rows.map { m ->
+        m.values.filter { !it.deleted && it.status == ReadingStatus.TO_READ }.map { BookKey(it.id, it.uuid) }
+    }
     override suspend fun getById(id: Long) = rows.value[id]?.takeIf { !it.deleted }
     override suspend fun findByIsbn(isbn: String) = rows.value.values.firstOrNull { !it.deleted && it.isbn == isbn }
     override suspend fun findByIsbnAny(isbn: String) = rows.value.values.firstOrNull { it.isbn == isbn }

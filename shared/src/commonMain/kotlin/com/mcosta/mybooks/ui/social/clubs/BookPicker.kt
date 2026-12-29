@@ -84,6 +84,9 @@ internal fun BookPicker(
     details: Boolean = false,
     enabled: Boolean = true,
     listModifier: Modifier = Modifier,
+    /** Said instead of the list when there are no books, and when none matches the search. */
+    none: String = "Your library is empty.",
+    noMatch: String = "Nothing in your library.",
 ) {
     val books by produceState<List<Book>?>(null) { value = loadBooks() }
     var order by rememberSaveable { mutableStateOf(LibrarySort.TITLE) }
@@ -143,7 +146,7 @@ internal fun BookPicker(
                 val line = if (details) book.copyDetails() else book.publisher?.ifBlank { null }?.takeIf { order == LibrarySort.PUBLISHER }
                 BookRow(shown, enabled, line) { onPick(shown, book.id) }
             }
-            if (mine.isEmpty()) hint("none", if (books.isNullOrEmpty()) "Your library is empty." else "Nothing in your library.")
+            if (mine.isEmpty()) hint("none", if (books.isNullOrEmpty()) none else noMatch)
             if (mine.size > limit) {
                 item(key = "more", contentType = "button") {
                     OutlinedButton(onClick = { limit += PAGE_SIZE }, modifier = Modifier.padding(vertical = 8.dp)) { Text("Show more") }

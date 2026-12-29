@@ -35,7 +35,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.dropShadow
@@ -246,4 +248,17 @@ internal fun Modifier.dashed(color: Color, corner: Dp): Modifier = drawBehind {
         color, Offset(width / 2, width / 2), Size(size.width - width, size.height - width), CornerRadius(corner.toPx()),
         style = Stroke(width, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
     )
+}
+
+/** A row that adds something to the list above it: a dashed + and what it adds. */
+@Composable
+internal fun AddRow(text: String, enabled: Boolean = true, onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(enabled, role = Role.Button, onClick = onClick).alpha(if (enabled) 1f else 0.5f),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).dashed(accent, 19.dp), Alignment.Center) { Icon(ClubIcons.plus, contentDescription = null, tint = accent) }
+        Text(text, color = accent, style = ClubType.strong)
+    }
 }

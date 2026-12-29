@@ -6,6 +6,7 @@ import com.mcosta.mybooks.data.ChallengeRepository
 import com.mcosta.mybooks.data.FakeBookDao
 import com.mcosta.mybooks.data.FakeChallengeDao
 import com.mcosta.mybooks.data.SaveResult
+import com.mcosta.mybooks.data.UpNext
 import com.mcosta.mybooks.data.backup.BackupSerializer
 import com.mcosta.mybooks.data.lookup.BookLookupService
 import com.mcosta.mybooks.data.lookup.LookupResult
@@ -21,6 +22,7 @@ import com.mcosta.mybooks.sync.SyncRecorder
 import com.mcosta.mybooks.sync.SyncStatus
 import com.mcosta.mybooks.sync.SyncingBookDao
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDate
@@ -36,7 +38,8 @@ class HomeViewModelTest : MainDispatcherTest() {
     private val utc = TimeZone.UTC
     private fun day(text: String) = LocalDate.parse(text).atStartOfDayIn(utc).toEpochMilliseconds()
     private val challenges = ChallengeRepository(FakeChallengeDao())
-    private val repo = BookRepository(FakeBookDao(), object : BookLookupService {
+    private val dao = FakeBookDao()
+    private val repo = BookRepository(SyncingBookDao(dao, SyncRecorder(FakeSyncQueueDao(), { 1 }, { false }, { it() })), object : BookLookupService {
         override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
     })
 
@@ -88,6 +91,73 @@ class HomeViewModelTest : MainDispatcherTest() {
         assertEquals(true, vm.state.value.empty)
         repo.save(Book(title = "Dune", status = ReadingStatus.TO_READ))
         assertEquals(false, vm.state.value.empty)
+    }
+
+    private fun upNextVm(): HomeViewModel {
+        val upNext = UpNext(null, dao.observeToRead().map { all -> all.associate { it.uuid to it.id } })
+        return HomeViewModel(repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc, upNext = upNext)
+    }
+
+    private suspend fun toRead(title: String, author: String = title) =
+        (repo.save(Book(title = title, authors = author, status = ReadingStatus.TO_READ)) as SaveResult.Saved).id
+
+    @Test
+    fun upNextKeepsTheOrderChosenAndTheIdeasLeaveItsBooksOut() = runTest {
+        repo.save(Book(title = "Persuasion", authors = "Jane Austen", status = ReadingStatus.READ, rating = 5, dateRead = day("2026-03-01")))
+        val emma = toRead("Emma", "Jane Austen")
+        val dune = toRead("Dune", "Frank Herbert")
+        val vm = upNextVm()
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        assertEquals(listOf(emma to "You gave Jane Austen 5 stars"), vm.state.value.ideas.map { it.book.id to it.reason })
+        assertTrue(vm.state.value.canChoose)
+        vm.addToUpNext(dune)
+        assertEquals(listOf(emma), vm.toChoose().map { it.id })
+        vm.addToUpNext(emma)
+        assertEquals(listOf(dune, emma), vm.state.value.upNext.map { it.id })
+        assertTrue(vm.state.value.ideas.isEmpty())
+        assertFalse(vm.state.value.canChoose)      // nothing left in To read
+        vm.moveInUpNext(emma, -1)
+        assertEquals(listOf(emma, dune), vm.state.value.upNext.map { it.id })
+        vm.removeFromUpNext(dune)
+        assertEquals(listOf(emma), vm.state.value.upNext.map { it.id })
+        assertTrue(vm.state.value.canChoose)
+    }
+
+    @Test
+    fun withFiveBooksChosenThereAreNoIdeas() = runTest {
+        repo.save(Book(title = "Persuasion", authors = "Jane Austen", status = ReadingStatus.READ, rating = 5, dateRead = day("2026-03-01")))
+        toRead("Emma", "Jane Austen")
+        val vm = upNextVm()
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        for (n in 1..5) vm.addToUpNext(toRead("Book $n"))
+        assertEquals(5, vm.state.value.upNext.size)
+        assertTrue(vm.state.value.ideas.isEmpty())
+        assertFalse(vm.state.value.canChoose)
+    }
+
+    @Test
+    fun aBookStartedFromUpNextIsBeingReadAndUndoGivesItsPlaceBack() = runTest {
+        val emma = toRead("Emma")
+        val dune = toRead("Dune")
+        val vm = upNextVm()
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        vm.addToUpNext(emma)
+        vm.addToUpNext(dune)
+        val before = vm.startReading(vm.state.value.upNext.first())
+        assertEquals(listOf(dune), vm.state.value.upNext.map { it.id })
+        assertEquals(listOf(emma), vm.state.value.reading.map { it.id })
+        vm.undo(before)
+        assertEquals(listOf(emma, dune), vm.state.value.upNext.map { it.id })
+        assertNull(repo.getBook(emma)!!.dateStarted)
+    }
+
+    @Test
+    fun withoutUpNextNothingOfItShows() = runTest {
+        toRead("Emma")
+        val vm = vm()
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        assertFalse(vm.state.value.canChoose)
+        assertTrue(vm.state.value.upNext.isEmpty())
     }
 
     @Test
@@ -286,7 +356,7 @@ class HomeViewModelTest : MainDispatcherTest() {
         val before = vm.stopped()!!
         assertNull(vm.asking.value)
         assertEquals(ReadingStatus.DID_NOT_FINISH, timed.getBook(id)!!.status)
-        vm.undoStopped(before)
+        vm.undo(before)
         assertEquals(before, timed.getBook(id))
     }
 }
