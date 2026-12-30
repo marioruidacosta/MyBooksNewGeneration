@@ -4,7 +4,6 @@ import com.mcosta.mybooks.social.model.ActivityKind
 import com.mcosta.mybooks.social.model.BOOK_REVIEWS_PAGE
 import com.mcosta.mybooks.social.model.BookReview
 import com.mcosta.mybooks.social.model.BookScore
-import com.mcosta.mybooks.social.model.CommunitySuggestion
 import com.mcosta.mybooks.social.model.FriendReading
 import com.mcosta.mybooks.social.model.FriendWithBook
 import com.mcosta.mybooks.social.model.FEED_PAGE_SIZE
@@ -53,9 +52,6 @@ class FakeSocial {
     /** Readers' scores and reviews per ISBN (already only those the signed-in user may see). */
     val bookReviewsByIsbn = mutableMapOf<String, List<BookReview>>()
     var bookReviewCalls = 0
-    /** Community suggestions to answer with, and the favourites asked about. */
-    var communitySuggestions = emptyList<CommunitySuggestion>()
-    var likedAskedAbout = emptyList<String>()
     /** What friendsReading() returns; [failReading] makes it fail. */
     var reading = emptyList<FriendReading>()
     var failReading = false
@@ -341,11 +337,6 @@ class FakeSocial {
             check()
             if (failWithBook) throw SocialException(SocialException.Kind.OFFLINE, "offline")
             return withBook[isbn].orEmpty()
-        }
-        override suspend fun communitySuggestions(likedIsbns: List<String>): List<CommunitySuggestion> {
-            check()
-            likedAskedAbout = likedIsbns
-            return communitySuggestions
         }
         override suspend fun bookReviews(isbn: String, skip: Int): List<BookReview> {
             check()

@@ -5,7 +5,7 @@ import { CoverImage } from '../covers/CoverImage'
 import type { Book } from '../sync/model'
 
 /**
- * The books being read, most recently started first, as covers on a shelf with how far along each one is. Clicking the
+ * The books being read, most recently started first, as covers side by side with how far along each one is. Clicking the
  * bar or the text under it opens a small editor ([onProgress] saves what it gives).
  */
 export function ReadingShelf({
@@ -50,7 +50,7 @@ export function ReadingShelf({
                 <CoverImage book={b} className="shelf-cover" />
                 <span className="shelf-title">{b.title}</span>
               </a>
-              {progress !== null && (
+              {progress !== null ? (
                 // The bar is a convenience for the mouse; the button under it is the same thing for everyone.
                 <span
                   className="shelf-progress shelf-progress--edit"
@@ -63,6 +63,9 @@ export function ReadingShelf({
                 >
                   <span style={{ width: `${progress}%` }} />
                 </span>
+              ) : (
+                // Just started: an empty bar, so the books line up.
+                <span className="shelf-progress shelf-progress--edit" aria-hidden="true" onClick={() => setEditing(b.id)} />
               )}
               {editing === b.id ? (
                 <ProgressEditor

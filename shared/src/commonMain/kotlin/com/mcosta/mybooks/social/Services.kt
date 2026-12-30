@@ -5,7 +5,6 @@ import com.mcosta.mybooks.social.model.BookScore
 import com.mcosta.mybooks.social.model.BookSuggestion
 import com.mcosta.mybooks.social.model.FeedBook
 import com.mcosta.mybooks.social.model.FeedEntry
-import com.mcosta.mybooks.social.model.CommunitySuggestion
 import com.mcosta.mybooks.social.model.CommunityNews
 import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.social.model.FriendReading
@@ -105,8 +104,6 @@ interface ActivityService {
     suspend fun bookScore(isbn: String): BookScore
     /** Readers' scores and reviews of the book, written reviews first, newest first; [skip] pages. */
     suspend fun bookReviews(isbn: String, skip: Int = 0): List<BookReview>
-    /** Books loved by readers who also loved the books with [likedIsbns] (at most 50 are sent), most readers first. */
-    suspend fun communitySuggestions(likedIsbns: List<String>): List<CommunitySuggestion>
     /** Books friends have on Reading (friends who share activity, not blocked), newest first, at most 20. */
     suspend fun friendsReading(): List<FriendReading> = emptyList()
     /** Friends who have a book with this ISBN: read first, then reading, to read, to buy. */

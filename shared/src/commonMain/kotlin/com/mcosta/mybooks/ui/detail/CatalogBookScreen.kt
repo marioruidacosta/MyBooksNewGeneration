@@ -45,7 +45,6 @@ import com.mcosta.mybooks.ui.releases.tryOpen
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.look.Scaffold
 import com.mcosta.mybooks.ui.look.flushEnd
-import com.mcosta.mybooks.ui.look.flushStart
 
 /** A catalogue book's page (from "More by …"): what it is, add it to the library, and where to buy it. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -53,8 +52,6 @@ import com.mcosta.mybooks.ui.look.flushStart
 fun CatalogBookScreen(
     viewModel: CatalogBookViewModel,
     onOpenBook: (Long) -> Unit,
-    /** "Not interested": never suggested again (then back). */
-    onNotInterested: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val book = viewModel.book
@@ -91,9 +88,6 @@ fun CatalogBookScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { viewModel.add(ReadingStatus.TO_READ) }, modifier = Modifier.weight(1f)) { Text("Add to To read") }
                         OutlinedButton(onClick = { viewModel.add(ReadingStatus.WISHLIST) }, modifier = Modifier.weight(1f)) { Text("Add to To buy") }
-                    }
-                    if (onNotInterested != null) {
-                        TextButton(onClick = onNotInterested, modifier = Modifier.flushStart()) { Text("Not interested") }
                     }
                 }
                 book.description?.takeIf { it.isNotBlank() }?.let { SectionCard("Description") { Description(it) } }

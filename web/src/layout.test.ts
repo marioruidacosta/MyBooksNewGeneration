@@ -36,6 +36,29 @@ describe('where things stand', () => {
     expect(looks).toMatch(/:is\(\[data-theme='paperback'\], \[data-theme='ink'\]\) \.scan-stage \.primary \{[^}]*border-color: #ffffff/)
   })
 
+  it('noLineDividesReadingNowFromUpNext', () => {
+    // Classic drew a thick one under the covers; Android has none.
+    expect(rule(theme, '.shelf-row')).not.toMatch(/border/)
+    expect(looks).not.toMatch(/\.shelf-row \{[^}]*border-bottom/)
+  })
+
+  it('everyTitleOnTheReadingShelfTakesTwoLines', () => {
+    // A title of one line pulled the bar and the percentage under it up, out of line with the other books'.
+    const title = rule(theme, '.shelf-title')
+    expect(title).toMatch(/line-height: 1\.3;/)
+    expect(title).toMatch(/min-height: 2\.6em/)
+    expect(title).toMatch(/-webkit-line-clamp: 2/)
+    expect(looks).not.toMatch(/\.shelf-title \{[^}]*(line-height|min-height)/)
+  })
+
+  it('justStartedAndItsPencilStayOnOneLine', () => {
+    expect(rule(theme, 'button.shelf-meta')).toMatch(/white-space: nowrap/)
+    // Card Catalogue's typewriter letters are wide: one size smaller here, or the pencil stands past the cover.
+    expect(looks).toMatch(/\[data-theme='catalogue'\] \.shelf-meta \{ font-family: var\(--typed\); font-size: 0\.75rem; \}/)
+    // Not also in the list of the other typed facts, which would win.
+    expect(looks).not.toMatch(/\[data-theme='catalogue'\] :is\([^{]*\.shelf-meta[^{]*\{[^}]*font-size/)
+  })
+
   it('aBooksPageAndTheNewBooksWindowNeverGrowWiderThanTheScreen', () => {
     for (const grid of ['.book-main', '.book-form', '.author-panel', '.cover-author']) {
       expect(rule(theme, grid), grid).toMatch(/grid-template-columns: minmax\(0, 1fr\)|min-width: 0/)

@@ -6,14 +6,12 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.ReadingEvents
-import com.mcosta.mybooks.data.authors.GoogleBooksAuthorSearch
 import com.mcosta.mybooks.data.db.AppDatabase
 import com.mcosta.mybooks.data.db.createDatabase
 import com.mcosta.mybooks.data.lookup.LookupChain
 import com.mcosta.mybooks.data.lookup.lookupHttpClient
 import com.mcosta.mybooks.data.releases.ReleasesClient
 import com.mcosta.mybooks.data.releases.ReleasesRepository
-import com.mcosta.mybooks.data.suggestions.SubjectSearch
 import com.mcosta.mybooks.data.SaveResult
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
@@ -68,8 +66,6 @@ class LibrarySpaceTest {
         val http = lookupHttpClient(MockEngine { respondError(HttpStatusCode.NotFound) }, "MyBooks test")
         DeviceServices(
             lookup = LookupChain(emptyList()),
-            authorBooks = GoogleBooksAuthorSearch(http, apiKey = ""),
-            subjects = SubjectSearch(http, apiKey = ""),
             social = social,
             releases = ReleasesRepository(ReleasesClient(http), FileSystem.SYSTEM, files.filesDir / "releases"),
             events = ReadingEvents(),

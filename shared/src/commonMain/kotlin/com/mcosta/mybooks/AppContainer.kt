@@ -23,7 +23,6 @@ import com.mcosta.mybooks.data.lookup.OpenLibraryClient
 import com.mcosta.mybooks.data.lookup.lookupHttpClient
 import com.mcosta.mybooks.data.releases.ReleasesClient
 import com.mcosta.mybooks.data.releases.ReleasesRepository
-import com.mcosta.mybooks.data.suggestions.SubjectSearch
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingSummary
 import com.mcosta.mybooks.library.DeviceServices
@@ -199,8 +198,6 @@ class AppContainer(
 
     private val device = DeviceServices(
         lookup = lookup,
-        authorBooks = authorBooks,
-        subjects = SubjectSearch(http, apiKey = googleBooksApiKey),
         social = social,
         releases = releases,
         events = events,
@@ -294,8 +291,6 @@ class AppContainer(
     /** The public copy of a shared book's cover photo ("shared-covers/…"); null when it has none. */
     suspend fun photoCopyPath(bookId: Long): String? = space.photoCopyPath(bookId)
 
-    /** Books marked "Not interested" in suggestions. */
-    val hiddenSuggestions get() = space.hiddenSuggestions
 
     /** Tags shown as rows on the home screen. */
     val pinnedTags get() = space.pinnedTags
@@ -362,8 +357,6 @@ class AppContainer(
 
     val repository get() = space.repository
 
-    /** Book suggestions from the library (worked out once per session, or on refresh). */
-    val suggestions get() = space.suggestions
 
     /** Looks up missing covers (e.g. after a Goodreads import) in the background. */
     val coverFinder get() = space.coverFinder
