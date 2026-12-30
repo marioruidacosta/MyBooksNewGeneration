@@ -1318,6 +1318,20 @@ describe('LibraryPage', () => {
     expect(button.querySelector('svg')).not.toBeNull()
   }, T)
 
+  it('aBookJustStartedHasAnEmptyBarSoTheShelfLinesUp', async () => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READING', progressPercent: 26 }), book('b', { title: 'Bravo', status: 'READING' })])
+    show(store)
+    const started = screen.getByRole('button', { name: 'Update progress for Bravo' })
+    expect(started).toHaveTextContent('Just started')
+    const bar = started.closest('li')!.querySelector('.shelf-progress')!
+    expect(bar.childElementCount).toBe(0)
+    // There is no progress to tell: only the button speaks.
+    expect(bar).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.queryByRole('progressbar', { name: 'Bravo progress' })).toBeNull()
+    fireEvent.click(bar)
+    expect(screen.queryByRole('button', { name: 'Update progress for Bravo' })).toBeNull()
+  }, T)
+
   describe('with a long library', () => {
     // The end of the list, as the browser would report it when it comes near.
     let near: (() => void) | undefined

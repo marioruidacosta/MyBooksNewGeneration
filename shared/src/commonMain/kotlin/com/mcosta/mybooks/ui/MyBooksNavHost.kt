@@ -101,10 +101,6 @@ import com.mcosta.mybooks.ui.detail.BookDetailViewModel
 import com.mcosta.mybooks.ui.detail.BookExtrasViewModel
 import com.mcosta.mybooks.ui.detail.CatalogBookScreen
 import com.mcosta.mybooks.ui.detail.CatalogBookViewModel
-import com.mcosta.mybooks.data.suggestions.Suggestion
-import com.mcosta.mybooks.data.suggestions.suggestionKey
-import com.mcosta.mybooks.ui.suggestions.SuggestionsScreen
-import com.mcosta.mybooks.ui.suggestions.SuggestionsViewModel
 import com.mcosta.mybooks.ui.add.PasteIsbnsScreen
 import com.mcosta.mybooks.ui.add.PasteIsbnsViewModel
 import com.mcosta.mybooks.ui.edit.EditBookScreen
@@ -224,7 +220,6 @@ object Routes {
         if (focus == null) READING_ACTIVITY else "reading-activity?focus=${focus.key().encodeURLParameter()}"
     /** A catalogue book (from "More by …"); {key} finds it in [com.mcosta.mybooks.AppContainer.catalogBooks]. */
     const val CATALOG_BOOK = "catalog/{key}"
-    const val SUGGESTIONS = "suggestions"
     /** The books read in {year}, or "undated" for read books without a read date. */
     const val READ_YEAR = "reading-activity/{year}"
     /** A year of reading as a shareable review. */
@@ -365,12 +360,6 @@ fun MyBooksNavHost(
     val celebrations = viewModel { CelebrationViewModel(container.repository, container.challenges, container.events) }
     val celebration by celebrations.celebration.collectAsStateWithLifecycle()
     /** A suggestion opens as a New in Portugal book or a catalogue book. */
-    val openSuggestion: (Suggestion) -> Unit = { s ->
-        val release = s.release
-        val catalog = s.catalog
-        if (release != null) nav.navigate(Routes.releaseBook(release.month, release.id))
-        else if (catalog != null) nav.navigate("catalog/${container.catalogBooks.put(catalog)}")
-    }
     // Books friends suggested: the badge on Community, and the list inside it.
     val suggestionInbox = remember(social) { social?.let { SuggestionInbox(it, scope) } }
     // The friends' entry a notification opens the feed at.
@@ -472,8 +461,6 @@ fun MyBooksNavHost(
             popExitTransition = { fadeOut(tween(fade)) },
         ) {
             screen(Routes.LIBRARY) {
-                val suggestionsVm = viewModel { SuggestionsViewModel(container.suggestions, container.hiddenSuggestions) }
-                val suggestions by suggestionsVm.state.collectAsStateWithLifecycle()
                 // The account's library couldn't be opened: the phone's is shown, and Home says so (as Account does).
                 val openFailed by container.libraries.openFailed.collectAsStateWithLifecycle()
                 HomeScreen(
@@ -498,10 +485,6 @@ fun MyBooksNavHost(
                         })
                     },
                     onOpenReadingActivity = { nav.navigate(Routes.readingActivity(it)) },
-                    suggestions = suggestions,
-                    onOpenSuggestion = openSuggestion,
-                    onNotInterested = suggestionsVm::hide,
-                    onSeeAllSuggestions = { nav.navigate(Routes.SUGGESTIONS) },
                     onOpenTag = { nav.navigate(Routes.tag(it)) },
                     onOpenLent = { nav.navigate(Routes.LENT) },
                     onPhotographShelf = services.spineReader?.let { { nav.navigate(Routes.SHELF_PHOTO) } },
@@ -623,12 +606,6 @@ fun MyBooksNavHost(
                     )
                 }
             }
-            screen(Routes.SUGGESTIONS) {
-                SuggestionsScreen(
-                    viewModel = viewModel { SuggestionsViewModel(container.suggestions, container.hiddenSuggestions) },
-                    onOpen = openSuggestion,
-                )
-            }
             screen(
                 Routes.READING_ACTIVITY_FOCUS,
                 arguments = listOf(navArgument("focus") { type = NavType.StringType; nullable = true; defaultValue = null }),
@@ -717,9 +694,6 @@ fun MyBooksNavHost(
                 CatalogBookScreen(
                     viewModel = viewModel { CatalogBookViewModel(container.repository, container.catalogBooks.get(key), container.authors) },
                     onOpenBook = { nav.navigate(Routes.book(it)) },
-                    onNotInterested = container.catalogBooks.get(key)?.let { book ->
-                        { container.hiddenSuggestions.hide(suggestionKey(book.isbn, book.title, book.authors)); nav.popBackStack() }
-                    },
                 )
             }
             screen(Routes.NEWS) {
@@ -1059,7 +1033,7 @@ internal fun selectedTabColor(look: Look, c: ColorScheme): Color = when {
 internal fun pageColour(route: String?): PageColour = when (route?.substringBefore('?')?.substringBefore('/')) {
     "activity", "friends", "clubs", "club", "profile", "account", "notifications" -> PageColour.COMMUNITY
     "add", "scan-several", "paste-isbns", "shelf-photo", "add-ebook", "classics" -> PageColour.ADD
-    "releases", "news", "favourite-authors", "favourite-publishers", "suggestions", "catalog" -> PageColour.NEW_BOOKS
+    "releases", "news", "favourite-authors", "favourite-publishers", "catalog" -> PageColour.NEW_BOOKS
     "physical", "quotes" -> PageColour.SHELVES
     else -> PageColour.HOME
 }

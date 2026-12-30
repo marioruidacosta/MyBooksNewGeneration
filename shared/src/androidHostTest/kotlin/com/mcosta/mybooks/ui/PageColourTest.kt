@@ -13,7 +13,7 @@ class PageColourTest {
         val byColour = routes.groupBy { pageColour(it) }.mapValues { (_, all) -> all.map { it.substringBefore('?').substringBefore('/') }.toSet() }
         assertEquals(setOf("activity", "friends", "clubs", "club", "profile", "account", "notifications"), byColour[PageColour.COMMUNITY])
         assertEquals(setOf("add", "scan-several", "paste-isbns", "shelf-photo", "add-ebook", "classics"), byColour[PageColour.ADD])
-        assertEquals(setOf("releases", "news", "favourite-authors", "favourite-publishers", "suggestions", "catalog"), byColour[PageColour.NEW_BOOKS])
+        assertEquals(setOf("releases", "news", "favourite-authors", "favourite-publishers", "catalog"), byColour[PageColour.NEW_BOOKS])
         assertEquals(setOf("physical", "quotes"), byColour[PageColour.SHELVES])
     }
 

@@ -17,7 +17,6 @@ import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.QuoteRepository
 import com.mcosta.mybooks.data.ReadingEvents
 import com.mcosta.mybooks.data.UpNext
-import com.mcosta.mybooks.data.authors.GoogleBooksAuthorSearch
 import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.AppDatabase
 import com.mcosta.mybooks.data.ebooks.EbookFiles
@@ -29,8 +28,6 @@ import com.mcosta.mybooks.data.lookup.EditionFill
 import com.mcosta.mybooks.data.releases.ReleaseAlerts
 import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
-import com.mcosta.mybooks.data.suggestions.SubjectSearch
-import com.mcosta.mybooks.data.suggestions.SuggestionEngine
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingSummary
 import com.mcosta.mybooks.domain.readingSummary
@@ -41,7 +38,6 @@ import com.mcosta.mybooks.share.ShareExclusions
 import com.mcosta.mybooks.share.SharingStatus
 import com.mcosta.mybooks.sharingFor
 import com.mcosta.mybooks.social.SocialServices
-import com.mcosta.mybooks.social.model.SessionState
 import com.mcosta.mybooks.sync.LibraryPrefs
 import com.mcosta.mybooks.sync.LibrarySync
 import com.mcosta.mybooks.sync.SyncDatabase
@@ -71,10 +67,6 @@ import kotlinx.datetime.TimeZone
 class DeviceServices(
     /** Finds books by ISBN (BNP, Google Books, Open Library). */
     val lookup: BookLookupService,
-    /** "More by …" (Google Books, by author). */
-    val authorBooks: GoogleBooksAuthorSearch,
-    /** Books by subject, for suggestions. */
-    val subjects: SubjectSearch,
     /** The community features, or null when they aren't configured. */
     val social: SocialServices?,
     /** New in Portugal's lists. */
@@ -201,7 +193,7 @@ class LibrarySpace(
     /** The book the server knows by [uuid]; null when it isn't here. */
     suspend fun bookByUuid(uuid: String): Book? = database.bookDao().getByUuid(uuid)?.let { repository.getBook(it.id) }
 
-    /** Books marked "Not interested" in suggestions. */
+    /** Books marked "Not interested" in the suggestions the app had. */
     val hiddenSuggestions = HiddenSuggestions(libraryPrefs, prefChanged, prefScope)
 
     /** Tags shown as rows on the home screen. */
@@ -246,17 +238,6 @@ class LibrarySpace(
 
     /** The monthly notification of New in Portugal books by this library's authors and publishers (on/off per device). */
     val releaseAlerts = ReleaseAlerts(device.releases, { repository.observeBooks(null, "").first() }, device.preferences)
-
-    /** Book suggestions from the library (worked out once per session, or on refresh). */
-    val suggestions = SuggestionEngine(
-        library = { repository.observeBooks(null, "").first() },
-        authorBooks = device.authorBooks,
-        subjects = device.subjects,
-        community = device.social?.let { s ->
-            { liked: List<String> -> if (s.auth.session.value is SessionState.SignedIn) s.activity.communitySuggestions(liked) else emptyList() }
-        },
-        releases = { device.releases.allMonths().months },
-    )
 
     /** Looks up missing covers (e.g. after a Goodreads import) in the background. */
     val coverFinder = CoverFinder(repository, spaceScope)

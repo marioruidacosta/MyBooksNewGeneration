@@ -120,13 +120,3 @@ data class BookSuggestion(
     val createdAt: Instant,
     val seen: Boolean,
 )
-
-/** A book community readers loved: [readers] of them who also loved the reader's favourite [because] (an ISBN). */
-data class CommunitySuggestion(
-    val isbn: String,
-    val title: String,
-    val authors: String,
-    val coverUrl: String?,
-    val readers: Int,
-    val because: String,
-)

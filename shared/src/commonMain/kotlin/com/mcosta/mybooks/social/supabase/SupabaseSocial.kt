@@ -15,7 +15,6 @@ import com.mcosta.mybooks.social.model.BookReview
 import com.mcosta.mybooks.social.model.BookScore
 import com.mcosta.mybooks.social.model.FeedEntry
 import com.mcosta.mybooks.social.model.BookSuggestion
-import com.mcosta.mybooks.social.model.CommunitySuggestion
 import com.mcosta.mybooks.social.model.CommunityNews
 import com.mcosta.mybooks.domain.ReviewCardData
 import com.mcosta.mybooks.social.model.FeedBook
@@ -506,13 +505,6 @@ internal class SupabaseSocial(
                 put("isbn", isbn)
                 put("skip", skip)
             }).decodeList<BookReviewRow>().map { it.toReview(::avatarUrl) }
-        }
-
-        override suspend fun communitySuggestions(likedIsbns: List<String>): List<CommunitySuggestion> = call {
-            if (likedIsbns.isEmpty()) return@call emptyList()
-            client.postgrest.rpc("community_suggestions", buildJsonObject {
-                put("liked", JsonArray(likedIsbns.take(50).map { JsonPrimitive(it) }))
-            }).decodeList<CommunitySuggestionRow>().map { it.toSuggestion() }
         }
 
         override suspend fun friendsReading(): List<FriendReading> = call {

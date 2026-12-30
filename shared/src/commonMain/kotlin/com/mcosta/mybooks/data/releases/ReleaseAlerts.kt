@@ -2,7 +2,6 @@ package com.mcosta.mybooks.data.releases
 
 import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.authors.LibraryIndex
-import com.mcosta.mybooks.data.suggestions.tasteProfile
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.LibraryAuthors
 import com.mcosta.mybooks.domain.authorKey
@@ -33,14 +32,14 @@ data class ReleaseAlert(
 }
 
 /**
- * The [books] of [month] by an author of a book in [library] (first authors, as in suggestions), or else from one of
+ * The [books] of [month] by an author of a book in [library] (first authors), or else from one of
  * its favourite publishers; books already in the library are left out. Null when there are none.
  */
 fun releaseAlert(month: String, books: List<ReleaseBook>, library: List<Book>): ReleaseAlert? {
     val owned = LibraryIndex(library)
     val spelled = LibraryAuthors(library)
     val authors = library.map { it.authors.substringBefore(',').trim() }.filter { it.isNotEmpty() }.associateBy { authorKey(it) }
-    val publishers = tasteProfile(library).publishers.associateBy { searchKey(it.name) }
+    val publishers = favouritePublishers(library).associateBy { searchKey(it.name) }
     val byAuthors = mutableListOf<Pair<ReleaseBook, String>>()
     val byPublishers = mutableListOf<Pair<ReleaseBook, String>>()
     for (b in books) {

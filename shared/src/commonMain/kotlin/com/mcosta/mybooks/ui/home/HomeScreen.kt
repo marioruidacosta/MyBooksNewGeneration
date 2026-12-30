@@ -2,6 +2,8 @@ package com.mcosta.mybooks.ui.home
 
 import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.ui.look.factStyle
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.layout.size
@@ -96,9 +98,6 @@ import com.mcosta.mybooks.ui.components.CoverFan
 import com.mcosta.mybooks.ui.components.CoverRef
 import com.mcosta.mybooks.ui.detail.progressText
 import com.mcosta.mybooks.ui.library.label
-import com.mcosta.mybooks.data.suggestions.Suggestion
-import com.mcosta.mybooks.ui.suggestions.SuggestedForYou
-import com.mcosta.mybooks.ui.suggestions.SuggestionsState
 import com.mcosta.mybooks.ui.components.animatedProgress
 import com.mcosta.mybooks.ui.sharedCover
 import androidx.compose.foundation.layout.FlowRow
@@ -168,11 +167,6 @@ fun HomeScreen(
     onOpenSearch: (() -> Unit)? = null,
     /** The notifications bell, left of Search; null hides it. */
     bell: (@Composable () -> Unit)? = null,
-    /** "Suggested for you" (state from [com.mcosta.mybooks.ui.suggestions.SuggestionsViewModel]). */
-    suggestions: SuggestionsState = SuggestionsState(loading = false),
-    onOpenSuggestion: (Suggestion) -> Unit = {},
-    onNotInterested: (String) -> Unit = {},
-    onSeeAllSuggestions: () -> Unit = {},
     onAddManually: () -> Unit,
     /** Paste a list of ISBNs; left out, the menu hasn't it. */
     onPasteIsbns: (() -> Unit)? = null,
@@ -342,7 +336,6 @@ fun HomeScreen(
                 if (state.ideas.isNotEmpty()) item(key = "shelfIdeas") {
                     ShelfIdeas(state.ideas, onOpen = { onOpenBook(it.id) }, onAdd = { viewModel.addToUpNext(it.id) })
                 }
-                item { SuggestedForYou(suggestions, onOpenSuggestion, onNotInterested, onSeeAllSuggestions) }
                 item { SectionTitle("Shelves") }
                 val last = state.shelves.size + state.tags.size + (if (state.lent != null) 1 else 0) - 1
                 itemsIndexed(state.shelves, key = { _, it -> it.status?.name ?: "ALL" }) { i, shelf ->
@@ -457,7 +450,7 @@ private fun Modifier.shelfCard(at: Int, last: Int): Modifier {
     return padding(horizontal = 16.dp).background(MaterialTheme.colorScheme.surfaceContainerLow, shape)
 }
 
-/** A book being read: a large cover, its title and progress. */
+/** A book being read: a large cover, its title and progress, each at the same height on every card, as on the website. */
 @Composable
 private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
     // A tap opens the book; the pencil, or a long press, updates its progress.
@@ -471,21 +464,30 @@ private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
         }
         // The captions are below the shelf's edge.
         if (LocalLookStyle.current?.look == Look.READING_ROOM) Spacer(Modifier.height(18.dp))
+        Text(book.title, style = MaterialTheme.typography.bodyMedium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val progress = book.progressPercent
-        if (progress != null) {
-            val shown = animatedProgress(progress / 100f)
-            LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-        }
+        val shown = animatedProgress((progress ?: 0) / 100f)
+        // Just started: an empty bar, only to look at; the words under it say so.
+        val said = if (progress == null) Modifier.clearAndSetSemantics {} else Modifier
+        LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).then(said))
         Row(
             Modifier.widthIn(min = 48.dp).heightIn(min = 40.dp).clickable(role = Role.Button, onClickLabel = "Update progress", onClick = onUpdate),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-            Text(if (progress != null) "$progress%" else "Just started", style = factStyle(MaterialTheme.typography.labelSmall), color = quiet)
+            val fact = factStyle(MaterialTheme.typography.labelSmall)
+            // Wide letters (Card Catalogue's typewriter, or a large font size) get smaller, so the pencil keeps its place.
+            Text(
+                if (progress != null) "$progress%" else "Just started",
+                style = fact,
+                color = quiet,
+                maxLines = 1,
+                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = fact.fontSize, stepSize = 0.5.sp),
+                modifier = Modifier.weight(1f, fill = false),
+            )
             Icon(Icons.Outlined.Edit, contentDescription = null, tint = quiet, modifier = Modifier.size(14.dp))
         }
-        Text(book.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

@@ -1,8 +1,6 @@
 package com.mcosta.mybooks.data.suggestions
 
 import com.mcosta.mybooks.data.Preferences
-import com.mcosta.mybooks.data.authors.catalogTitleKey
-import com.mcosta.mybooks.domain.searchKey
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -12,11 +10,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** How a suggested book is recognised: its ISBN, or its title (before any subtitle) and first author. */
-fun suggestionKey(isbn: String?, title: String, authors: String): String =
-    isbn?.takeIf { it.isNotBlank() } ?: "${catalogTitleKey(title)}|${searchKey(authors.substringBefore(',').trim())}"
-
-/** Books marked "Not interested": never suggested again. Kept on the phone and in backups. */
+/**
+ * Books marked "Not interested" while the app had "Suggested for you" (until 2026-12-30). Nothing shows them any more:
+ * they are only kept, synced and backed up, as an older version on another phone still uses them.
+ */
 class HiddenSuggestions(
     private val prefs: Preferences?,
     /** Told (with the preference key) after each change; used by sync. Runs in [scope]. */

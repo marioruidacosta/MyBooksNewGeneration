@@ -1,13 +1,20 @@
 package com.mcosta.mybooks
 
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.composable
 import com.mcosta.mybooks.brainshelf.game.WordIndex
+import com.mcosta.mybooks.data.Look
 import com.mcosta.mybooks.ui.brainshelf.BrainshelfHome
 import com.mcosta.mybooks.ui.brainshelf.brainshelfFor
 import com.mcosta.mybooks.ui.brainshelf.today.BrainshelfFrame
 import com.mcosta.mybooks.ui.brainshelf.today.FakePlay
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import android.content.Context
@@ -48,6 +55,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.time.Duration
@@ -353,6 +361,7 @@ class HomeAndMoreUiTest {
 
     /** The pencil beside the percentage says progress can be updated; before, only a long press did it. */
     @Test
+    @Config(qualifiers = "w411dp-h891dp")
     fun tappingTheProgressOpensItsUpdate() {
         val repo = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
@@ -377,5 +386,71 @@ class HomeAndMoreUiTest {
         compose.waitForIdle()
         compose.onNodeWithText("Pages").assertExists()
         assertEquals(emptyList<Long>(), opened)
+    }
+
+    /** Every card of "Reading now" has the same parts at the same height: a bar without progress too, and room for two lines of title. */
+    @Test
+    fun theBooksBeingReadLineUp() {
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        val long = "The Long Way to a Small, Angry Planet"
+        runBlocking {
+            repo.save(Book(title = long, authors = "Becky Chambers", status = ReadingStatus.READING, progressPercent = 26))
+            repo.save(Book(title = "Emma", authors = "Jane Austen", status = ReadingStatus.READING))
+        }
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme {
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+                }
+            }
+        }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+        compose.waitForIdle()
+        val far = compose.onNodeWithText("26%", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val started = compose.onNodeWithText("Just started", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertEquals("the words under the bar", far.top.value, started.top.value, 0.5f)
+        // A cover without a picture repeats the title: the caption is the lowest one.
+        fun caption(title: String) = compose.onAllNodesWithText(title, useUnmergedTree = true).run {
+            fetchSemanticsNodes().indices.map { get(it).getUnclippedBoundsInRoot() }.maxBy { it.top }
+        }
+        val two = caption(long)
+        val one = caption("Emma")
+        assertEquals("the titles start together", two.top.value, one.top.value, 0.5f)
+        assertEquals("the titles take the same room", two.bottom.value, one.bottom.value, 0.5f)
+        // As on the website: the title, then the bar and the words under it.
+        assertTrue("the title is above the progress", two.bottom < far.top)
+        // No row of suggested books on Home.
+        compose.onNodeWithText("Suggested for you").assertDoesNotExist()
+    }
+
+    /** The typewriter letters of Card Catalogue are wide: with large letters "Just started" makes itself smaller and leaves room for the pencil. */
+    @Test
+    fun justStartedLeavesRoomForItsPencil() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        val repo = BookRepository(db.bookDao(), object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        })
+        runBlocking { repo.save(Book(title = "Emma", authors = "Jane Austen", status = ReadingStatus.READING)) }
+        val vm = HomeViewModel(repo, ChallengeRepository(db.challengeDao()))
+        compose.setContent {
+            CompositionLocalProvider(LocalCoverStore provides CoverStore(FileSystem.SYSTEM, context.filesDir.toOkioPath() / "covers")) {
+                MyBooksTheme(Look.CARD_CATALOGUE) {
+                    HomeScreen(vm, SnackbarHostState(), onOpenBook = {}, onOpenShelf = {}, onOpenReadingActivity = {}, onAddManually = {}, onScan = {})
+                }
+            }
+        }
+        compose.waitUntil(10_000) { shadowOf(android.os.Looper.getMainLooper()).idleFor(Duration.ofMillis(50)); vm.state.value.loaded }
+        compose.waitForIdle()
+        val said = compose.onNodeWithText("Just started", useUnmergedTree = true)
+        val bounds = said.getUnclippedBoundsInRoot()
+        // The card is 112 dp wide; the pencil takes 14 of them, after a space of 4.
+        assertTrue("${bounds.right - bounds.left} wide", bounds.right - bounds.left <= 94.5.dp)
+        val layouts = mutableListOf<TextLayoutResult>()
+        said.fetchSemanticsNode().config.getOrNull(SemanticsActions.GetTextLayoutResult)!!.action!!(layouts)
+        assertEquals("lines", 1, layouts.single().lineCount)
+        assertFalse("cut off", layouts.single().hasVisualOverflow)
     }
 }
