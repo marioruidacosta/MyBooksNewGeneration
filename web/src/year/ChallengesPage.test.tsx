@@ -60,6 +60,21 @@ describe('reading challenges', () => {
     expect(screen.getByRole('progressbar', { name: '2026 challenge progress' })).toHaveAttribute('aria-valuenow', '90')
   })
 
+  /** Read in 2024 and twice in 2026: each reading counts in its own year. */
+  it('everyReadingOfABookCounts', () => {
+    const error = vi.spyOn(console, 'error')
+    store.create(book('a', { dateRead: day(2026, 10, 20) }))
+    store.setPref('readings.a', JSON.stringify([{ started: null, finished: day(2026, 2, 1) }, { started: null, finished: day(2024, 3, 12) }]))
+    store.edit('challenges', '2026', { goal: 4 })
+    store.edit('challenges', '2024', { goal: 1 })
+    show()
+    expect(screen.getByText('2 of 4 books')).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: 'Books read in 2026' })).getAllByRole('listitem')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: /2024/ })).toBeInTheDocument()
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/)
+    error.mockRestore()
+  })
+
   const owl = () => document.querySelector('img.challenge-card__owl')
 
   it('aCompletedChallengeShowsTheOwl', () => {

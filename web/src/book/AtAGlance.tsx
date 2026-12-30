@@ -6,6 +6,8 @@ import { progressOf } from './progress'
 
 type Props = {
   book: Book
+  /** Its dates are in Readings, and how far it has got when read again is said under its title. */
+  hasReadings?: boolean
   /** "Add to Up next", for a book in To read. */
   upNext?: ReactNode
   /** "Suggest to a friend", after the dates. */
@@ -33,8 +35,8 @@ function stoppedText(book: Book, percent: number): string {
  * The summary beside the cover (under the hero on a small screen): progress, dates, suggesting it to a friend, where it
  * is at home (or its ebook) and who has the book.
  */
-export function AtAGlance({ book, upNext, suggest, whereItIs }: Props) {
-  const reading = book.status === 'READING'
+export function AtAGlance({ book, hasReadings = false, upNext, suggest, whereItIs }: Props) {
+  const reading = book.status === 'READING' && !hasReadings
   const stopped = book.status === 'DID_NOT_FINISH'
   const progress = reading || stopped ? progressOf(book) : null
   return (
@@ -55,20 +57,22 @@ export function AtAGlance({ book, upNext, suggest, whereItIs }: Props) {
           <span>{stopped ? stoppedText(book, progress) : progressText(book, progress)}</span>
         </div>
       )}
-      <dl className="glance__facts">
-        {book.dateStarted !== null && (
-          <div>
-            <dt>Started</dt>
-            <dd>{formatDay(book.dateStarted)}</dd>
-          </div>
-        )}
-        {book.dateRead !== null && (
-          <div>
-            <dt>Finished</dt>
-            <dd>{formatDay(book.dateRead)}</dd>
-          </div>
-        )}
-      </dl>
+      {!hasReadings && (
+        <dl className="glance__facts">
+          {book.dateStarted !== null && (
+            <div>
+              <dt>Started</dt>
+              <dd>{formatDay(book.dateStarted)}</dd>
+            </div>
+          )}
+          {book.dateRead !== null && (
+            <div>
+              <dt>Finished</dt>
+              <dd>{formatDay(book.dateRead)}</dd>
+            </div>
+          )}
+        </dl>
+      )}
       {/* A look can stamp the day it was started, as a library card is (Card Catalogue); the row above says it. */}
       {book.dateStarted !== null && <span className="stamp" aria-hidden="true"><span>Started</span><br /><span>{formatDay(book.dateStarted)}</span></span>}
       {upNext}

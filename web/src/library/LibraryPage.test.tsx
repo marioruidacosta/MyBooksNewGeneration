@@ -3,6 +3,7 @@ import { IDBFactory } from 'fake-indexeddb'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { readingsOf } from '../readings/keep'
 import { rowKey, SyncError, type SyncApi } from '../sync/api'
 import type { Book, SyncRow } from '../sync/model'
 import { mergeFields } from '../sync/merge'
@@ -366,7 +367,7 @@ describe('LibraryPage', () => {
     expect(store.book('a')).toMatchObject({ status: 'TO_READ', dateRead: null })
   }, T)
 
-  it('bulkReadingAgainAsksOnceAndFinishingManyAsksNothing', async () => {
+  it('bulkReadingAgainKeepsTheReadingsAndFinishingManyAsksNothing', async () => {
     const store = await open([
       book('a', { title: 'Alpha', status: 'READ', dateRead: 700, dateAdded: 3 }),
       book('b', { title: 'Bravo', status: 'READ', dateRead: 800, dateAdded: 2 }),
@@ -377,11 +378,9 @@ describe('LibraryPage', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Select Bravo' }))
 
     await user.selectOptions(screen.getByLabelText('Set status'), 'READING')
-    const asked = screen.getByRole('dialog', { name: 'Read 2 books again?' })
-    expect(asked).toHaveTextContent('Their finish dates will be erased.')
-    expect(store.book('a')?.status).toBe('READ')
-    await user.click(within(asked).getByRole('button', { name: 'Read again' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(readingsOf(store, 'a')).toEqual([{ started: null, finished: 700 }])
+    expect(readingsOf(store, 'b')).toEqual([{ started: null, finished: 800 }])
     expect(store.book('a')).toMatchObject({ status: 'READING', dateRead: null, progressPercent: 0 })
     expect(store.book('b')).toMatchObject({ status: 'READING', dateRead: null, progressPercent: 0 })
 
@@ -898,16 +897,18 @@ describe('LibraryPage', () => {
     expect(screen.getByRole('combobox', { name: 'Status of Bravo by Author' })).toHaveValue('TO_READ')
   }, T)
 
-  it('readingABookOfTheTableAgainAsksFirst', async () => {
-    const store = await open([book('a', { title: 'Alpha', status: 'READ', dateRead: new Date(2024, 2, 12).getTime() })])
+  it('readingABookOfTheTableAgainKeepsItsReadingUntilUndone', async () => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READ', dateRead: 700 })])
     const user = userEvent.setup({ delay: null })
     show(store)
 
     await user.selectOptions(screen.getByRole('combobox', { name: 'Status of Alpha by Author' }), 'READING')
-    expect(store.book('a')?.status).toBe('READ')
-    await user.click(within(screen.getByRole('dialog', { name: 'Read Alpha again?' })).getByRole('button', { name: 'Read again' }))
-    await waitFor(() => expect(store.book('a')).toMatchObject({ status: 'READING', dateRead: null, progressPercent: 0 }))
+    expect(store.book('a')).toMatchObject({ status: 'READING', dateRead: null, progressPercent: 0 })
+    expect(readingsOf(store, 'a')).toEqual([{ started: null, finished: 700 }])
     expect(screen.getByRole('status')).toHaveTextContent('Status changed to Reading.')
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.book('a')).toMatchObject({ status: 'READ', dateRead: 700 })
+    expect(readingsOf(store, 'a')).toEqual([])
   }, T)
 
   it('undoingAFinishedBookClosesItsDialog', async () => {

@@ -3,6 +3,7 @@ import { catalogTitleKey, firstAuthorKey } from '../text/keys'
 import { addBook, inLibrary } from '../add/addBook'
 import { isEbook } from '../book/medium'
 import { statusChange } from '../book/status'
+import { keepReading } from '../readings/keep'
 import { placeAtEnd, setPlace } from '../physical/places'
 import type { Book, Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
@@ -194,7 +195,10 @@ export class ScanSession {
       this.store.remove('books', item.bookId)
     } else if (item.result === 'placed' && item.before) {
       const book = this.store.book(item.bookId)
-      if (book && book.status !== item.before.status) this.store.edit('books', book.id, statusChange(book, item.before.status, Date.now()))
+      if (book && book.status !== item.before.status) {
+        keepReading(this.store, book, item.before.status)
+        this.store.edit('books', book.id, statusChange(book, item.before.status, Date.now()))
+      }
       setPlace(this.store, item.bookId, item.before.shelfId, item.before.position)
     } else {
       return

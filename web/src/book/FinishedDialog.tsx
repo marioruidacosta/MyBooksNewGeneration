@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from 'react'
 import { Dialog } from '../community/ui'
 import { CoverImage } from '../covers/CoverImage'
+import { everyReading } from '../readings/keep'
 import { BOOK_LIMITS } from '../sync/limits'
 import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
@@ -48,7 +49,7 @@ export function FinishedDialog({ store, book, onSetGoal, onClose }: {
   const today = new Date()
   // A book finished on a day that isn't known counts toward no year.
   const year = book.dateRead === null ? null : new Date(book.dateRead).getFullYear()
-  const read = year === null ? 0 : readIn(store.books(), year).length
+  const read = year === null ? 0 : readIn(everyReading(store), year).length
   const goal = year === null ? 0 : (store.goal(year) ?? 0)
   const challenge = year !== null && goal > 0 ? { year, goal, read } : null
 

@@ -35,6 +35,12 @@ describe('noticeCenter', () => {
     expect(without.library).toEqual([ulysses])
   })
 
+  it('theReadingsBeforeABooksLatestAreToldToo', async () => {
+    const got = await gatherInputs(store([ulysses], { 'readings.3': '[{"started":null,"finished":5}]' }), null, null, null, now)
+    expect(got.library).toEqual([ulysses])
+    expect(got.readings?.map((b) => [b.id, b.dateRead])).toEqual([['3', undefined], ['3', 5]])
+  })
+
   it('theNewsOfMyClubsComesFromTheLastWeek', async () => {
     const news: ClubNews[] = [{ kind: 'invited', club: 3, clubName: 'Tuesday', person: null, book: null, at: now }]
     const clubs = { news: vi.fn(async () => news) }

@@ -1,4 +1,5 @@
 import { useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useEveryReading } from '../readings/useEveryReading'
 import type { LibraryStore } from '../sync/store'
 import { activityCards, cardFocus, challengesHref, type ActivityCard, type ChallengeFocus } from '../year/activityCards'
 import { bookCount, pace, paceText, percent, type ChallengeProgress } from '../year/challenge'
@@ -130,7 +131,7 @@ const cardKey = (card: ActivityCard) =>
 export function ReadingActivity({ store, today, onOpenChallenges }: {
   store: LibraryStore; today: Date; onOpenChallenges?: (focus?: ChallengeFocus) => void
 }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useEveryReading(store)
   // goals() is a new list each time, the challenges with dates are synced preferences: compared by their contents.
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
   const datedText = useSyncExternalStore(store.subscribe, () =>

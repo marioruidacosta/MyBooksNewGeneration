@@ -56,6 +56,8 @@ export type PublicState = {
   blurb: string | null
   pages: number | null
   current_page: number | null
+  /** When a Read book was finished (ms), so that going back to an earlier reading isn't told as a book just finished. */
+  finished_on: number | null
 }
 
 /** Set once the shared books with a cover photo have been sent again with it (see [Publisher.sharePhotoCovers]). */
@@ -79,6 +81,7 @@ export function publicState(book: Book, photo: string | null = null): PublicStat
     blurb: blurbOf(book.description),
     pages: book.pageCount,
     current_page: book.currentPage,
+    finished_on: book.status === 'READ' ? book.dateRead : null,
   }
 }
 

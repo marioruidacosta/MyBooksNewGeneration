@@ -97,7 +97,7 @@ describe('writeBackup', () => {
     expect(Object.keys(written[0])).toEqual([
       'isbn', 'title', 'authors', 'publisher', 'publishedYear', 'pageCount', 'coverUrl', 'description', 'status', 'rating',
       'notes', 'dateAdded', 'dateRead', 'dateStarted', 'currentPage', 'progressPercent', 'review', 'shareId',
-      'shareExcluded', 'tags', 'series', 'seriesNumber', 'lentTo', 'lentOn', 'shelfId', 'shelfPosition', 'edition', 'translator', 'medium', 'quotes', 'ebook', 'bookmarks',
+      'shareExcluded', 'tags', 'series', 'seriesNumber', 'lentTo', 'lentOn', 'shelfId', 'shelfPosition', 'edition', 'translator', 'medium', 'quotes', 'ebook', 'bookmarks', 'readings',
     ])
     expect(written[0]).toMatchObject({
       coverUrl: 'cover:b1.jpg', status: 'READ', rating: 4, tags: ['a'], shareId: null, shareExcluded: false, ebook: null,

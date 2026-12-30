@@ -2,12 +2,15 @@ import { shrinkToJpeg, uploadCover, MAX_BYTES, MAX_SIDE, type ImageDecoder } fro
 import type { CoverStorage } from '../covers/storage'
 import { bookToFields, rowToBook } from '../sync/codec'
 import { statusDates } from '../book/status'
-import type { Book, Quote, SyncRow } from '../sync/model'
+import type { Book, Quote, Status, SyncRow } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { BOOK_LIMITS } from '../sync/limits'
 import { BOOKCASE_PREFIX, parseBookcase } from '../physical/model'
 import { SHELF_FIELDS } from '../physical/places'
 import { combineRows, type FieldTimes } from '../sync/twin'
+import { dayText } from '../book/parse'
+import { keepReading, readingsOf, setReadings } from '../readings/keep'
+import { READINGS_PREFIX, type Reading } from '../readings/readings'
 import { catalogTitleKey, firstAuthorKey } from '../text/keys'
 import type { Backup, BackupChallenge } from './backup'
 import { photoRefName } from './backup'
@@ -25,6 +28,8 @@ export type Incoming = { book: Book; times: FieldTimes }
 export type ImportSource = {
   items: Incoming[]
   quotes: Quote[]
+  /** The earlier readings of the books, in a backup that has them. */
+  readings?: Map<string, Reading[]>
   challenges: BackupChallenge[]
   /** The physical library's bookcases, in a backup. */
   bookcases?: { id: string; value: string }[]
@@ -56,7 +61,7 @@ export function goodreadsItems(books: Book[], now: number): ImportSource {
 export function backupItems(backup: Backup): ImportSource {
   return {
     items: backup.books.map((book) => ({ book, times: allFields(book, backup.exportedAt) })),
-    quotes: backup.quotes, challenges: backup.challenges, bookcases: backup.bookcases, covers: backup.covers, keepRead: false,
+    quotes: backup.quotes, readings: backup.readings, challenges: backup.challenges, bookcases: backup.bookcases, covers: backup.covers, keepRead: false,
   }
 }
 
@@ -70,6 +75,8 @@ export type Plan = {
   skipped: number
   quotes: Quote[]
   quoteCount: number
+  /** The earlier readings a backup puts on its books, by the library's id. */
+  readings: Map<string, Reading[]>
   goals: BackupChallenge[]
   /** Photos to upload once their books exist. */
   uploads: { bookId: string; blob: Blob }[]
@@ -172,13 +179,13 @@ class BookIndex {
  * are merged into it once. A book that can't be kept (no title, a bad rating or ISBN, a review over the limit) or that
  * repeats an earlier new row of the file is skipped.
  */
-export function planImport(source: ImportSource, store: Pick<LibraryStore, 'books' | 'bookTimes' | 'quotes' | 'goal'>, now: number): Plan {
+export function planImport(source: ImportSource, store: Pick<LibraryStore, 'books' | 'bookTimes' | 'quotes' | 'goal' | 'pref' | 'prefTime'>, now: number): Plan {
   const library = store.books()
   const index = new BookIndex(library)
   const libraryIds = new Set(library.map((b) => b.id))
   const fresh = new Set<string>()
   const seenIsbns = new Set<string>()
-  const plan: Plan = { added: [], merged: [], skipped: 0, quotes: [], quoteCount: 0, goals: [], uploads: [] }
+  const plan: Plan = { added: [], merged: [], skipped: 0, quotes: [], quoteCount: 0, readings: new Map(), goals: [], uploads: [] }
   /** The library's id for each of the file's books (the book's own when it is new). */
   const target = new Map<string, string>()
   /** Queued photos given up because a later row of the file set a web cover. */
@@ -212,7 +219,10 @@ export function planImport(source: ImportSource, store: Pick<LibraryStore, 'book
       // An old Goodreads export doesn't un-read a book, and has no shelf of its own for one that wasn't finished.
       const kept = current.status === 'READ' ? book.status !== 'READ'
         : current.status === 'DID_NOT_FINISH' && (book.status === 'TO_READ' || book.status === 'WISHLIST')
-      if (source.keepRead && kept) {
+      // Goodreads has one date per book: when it is one of the earlier readings here, it says nothing new.
+      const known = book.status === 'READ' && book.dateRead !== null &&
+        readingsOf(store, twin.id).some((r) => dayText(r.finished) === dayText(book.dateRead))
+      if (source.keepRead && (kept || known)) {
         Object.assign(incoming, {
           status: current.status, dateRead: current.dateRead, dateStarted: current.dateStarted,
           currentPage: current.currentPage, progressPercent: current.progressPercent,
@@ -252,6 +262,8 @@ export function planImport(source: ImportSource, store: Pick<LibraryStore, 'book
         cancelled.add(held.upload)
       }
       index.replace(current, merged)
+      const readings = source.readings?.get(raw.id)
+      if (readings && store.prefTime(READINGS_PREFIX + twin.id) <= times.date_read) plan.readings.set(twin.id, readings)
       target.set(raw.id, twin.id)
       continue
     }
@@ -261,6 +273,8 @@ export function planImport(source: ImportSource, store: Pick<LibraryStore, 'book
     index.add(added)
     fresh.add(added.id)
     target.set(raw.id, added.id)
+    const readings = source.readings?.get(raw.id)
+    if (readings) plan.readings.set(added.id, readings)
     if (photo) plan.uploads.push({ bookId: added.id, blob: photo })
   }
 
@@ -308,9 +322,17 @@ export async function applyPlan(plan: Plan, store: LibraryStore, deps: ApplyDeps
   for (const book of plan.added) store.create(book, { origin: 'import' })
   for (const m of plan.merged) {
     if (Object.keys(m.changes).length === 0) continue
+    const before = store.book(m.id)
+    if (before) keepReading(store, before, (m.changes.status as Status | undefined) ?? before.status)
     const restamp = SHELF_FIELDS.some((f) => f in m.changes) ? SHELF_FIELDS : []
     store.edit('books', m.id, m.changes, { origin: 'import', restamp })
+    const after = store.book(m.id)
+    // The reading it holds now is not one of its earlier ones too, whatever day it says it was started.
+    if (after?.status === 'READ' && after.dateRead !== null) {
+      setReadings(store, m.id, readingsOf(store, m.id).filter((r) => r.finished !== after.dateRead))
+    }
   }
+  for (const [id, readings] of plan.readings) setReadings(store, id, readings)
   for (const q of plan.quotes) store.createQuote(q)
   for (const g of plan.goals) store.edit('challenges', String(g.year), { goal: g.goal })
   for (const b of plan.bookcases ?? []) store.setPref(BOOKCASE_PREFIX + b.id, b.value)

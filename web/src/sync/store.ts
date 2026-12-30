@@ -503,6 +503,11 @@ export class LibraryStore {
     return row && !isDeleted(row) && typeof row.fields.value === 'string' ? row.fields.value : null
   }
 
+  /** When a synced preference was last set or removed (ms); -1 when it never was, as far as is known here. */
+  prefTime(key: string): number {
+    return Math.max(-1, ...Object.values(this.rows.get(rowKey('prefs', key))?.times ?? {}))
+  }
+
   /**
    * The community posts left waiting by a tab that is gone (the publisher takes them up again), now this tab's. Those
    * of a tab still open stay with it; those of another account are forgotten.

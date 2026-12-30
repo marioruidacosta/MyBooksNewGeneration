@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { APP_FILE_PREFIX, APP_NAME } from '../appName'
 import { CoverImage } from '../covers/CoverImage'
 import { communityMessage } from '../community/api'
+import { useEveryReading } from '../readings/useEveryReading'
 import type { LibraryStore } from '../sync/store'
 import { prefersReducedMotion } from '../ui/motion'
 import { problemText } from '../ui/problemText'
@@ -132,7 +133,7 @@ export function ReviewCard({ card: c, onOpen }: { card: ReviewCardData; onOpen?:
           <hr className="review-card__rule" />
           <div className="review-mosaic">
             {c.mosaic.map((b, i) => (
-              <CardCover key={b.bookId ?? i} book={b} index={i} className="review-mosaic__cover" />
+              <CardCover key={`${b.bookId ?? ''} ${String(i)}`} book={b} index={i} className="review-mosaic__cover" />
             ))}
           </div>
           {c.books > c.mosaic.length && <p className="review-card__more">and {c.books - c.mosaic.length} more</p>}
@@ -283,7 +284,7 @@ type Props = {
 
 /** "2026 in review": the year's card, with a button that shares it as a picture (or saves it where sharing can't). */
 export function YearReviewPage({ store, year, onOpen, publish, photoCopy }: Props) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useEveryReading(store)
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
   const goal = useMemo(() => {
     const g = (JSON.parse(goalsText) as { year: number; goal: number }[]).find((c) => c.year === year && c.goal > 0)

@@ -613,6 +613,28 @@ button.star:hover:not(:disabled) { background: none; transform: scale(1.12); }
 button.star.star--on { color: #f0d27a; }
 .share-state { margin: 1rem 0 0; font-size: 0.875rem; opacity: 0.8; }
 
+/* How often the book was read, under its author; read again, how far too. */
+.how-often { display: grid; gap: 0.25rem; margin-top: 0.75rem; font-size: 0.9375rem; }
+.how-often p { margin: 0; opacity: 0.85; }
+.how-often .how-often__times { font-weight: 600; opacity: 1; }
+.how-often .shelf-progress { width: 11rem; margin: 0.25rem 0; }
+.book-hero .shelf-progress { background: color-mix(in srgb, currentColor 30%, transparent); }
+.book-hero .shelf-progress > span { background: currentColor; }
+
+/* Every time the book was read. */
+.readings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; min-width: 0; }
+.readings > p { margin: 0.25rem 0 0; }
+button.readings__again { justify-self: start; min-width: 13rem; min-height: 2.75rem; margin-bottom: 1rem; }
+.readings .book-section h2 { margin-bottom: 0.375rem; }
+.readings__list { margin: 0; padding: 0; list-style: none; }
+.readings__list li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.25rem; }
+.readings__list li + li { border-top: 1px solid var(--rule); }
+.readings__text { display: grid; min-width: 0; padding-block: 0.375rem; line-height: 1.4; }
+.readings__text strong { font-weight: 600; }
+.readings__list .club-link { flex: none; min-width: 2.75rem; text-align: right; }
+.readings__hint { margin: 0.625rem 0 0; }
+button.readings__delete { display: block; margin-top: 0.75rem; }
+
 .book-body {
   max-width: 64rem; margin: 0 auto; padding: 2rem 2rem 4rem;
   display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: 2.5rem; align-items: start;
@@ -1141,6 +1163,8 @@ button.chip[aria-pressed='true'] {
   .book-hero__inner { align-items: start; grid-template-columns: minmax(0, 1fr); row-gap: 0.75rem; padding: 1rem max(1rem, env(safe-area-inset-right)) 2rem max(1rem, env(safe-area-inset-left)); }
   .book-hero__text { text-align: center; }
   .book-hero__state { justify-content: center; }
+  .how-often { justify-items: center; }
+  button.readings__again { justify-self: stretch; }
   .cover-large { width: 9.375rem; height: 14.0625rem; }
   .book-hero .cover-large { margin-bottom: 0; }
   .book-body { padding: 1.5rem max(1rem, env(safe-area-inset-right)) 3rem max(1rem, env(safe-area-inset-left)); grid-template-columns: minmax(0, 1fr); row-gap: 2.75rem; }

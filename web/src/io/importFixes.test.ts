@@ -82,7 +82,7 @@ describe('matching like the app importers', () => {
     // index reads each book a few times; a plan that scanned the library for each row would read 3000 x 3000.
     let reads = 0
     const counted = store.books().map((b) => new Proxy(b, { get: (target, key, receiver) => { reads++; return Reflect.get(target, key, receiver) } }))
-    const plan = planImport(goodreadsItems(rows, NOW), { books: () => counted, bookTimes: (id) => store.bookTimes(id), quotes: (id) => store.quotes(id), goal: (y) => store.goal(y) }, NOW)
+    const plan = planImport(goodreadsItems(rows, NOW), { books: () => counted, bookTimes: (id) => store.bookTimes(id), quotes: (id) => store.quotes(id), goal: (y) => store.goal(y), pref: (k) => store.pref(k), prefTime: (k) => store.prefTime(k) }, NOW)
     expect(reads).toBeLessThan(100 * 3000) // about 106 000 when linear
     expect(previewText(plan)).toBe('1500 new · 1500 already in your library (merged) · 0 skipped')
   }, 60_000)

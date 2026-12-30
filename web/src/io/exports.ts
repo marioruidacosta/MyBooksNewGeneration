@@ -1,3 +1,4 @@
+import { readingsOf } from '../readings/keep'
 import { strFromU8 } from 'fflate'
 import { photoPath, signedUrl, type CoverStorage } from '../covers/storage'
 import type { LibraryStore } from '../sync/store'
@@ -75,7 +76,10 @@ export async function backupExport(
   }
   await Promise.all(Array.from({ length: Math.min(PHOTO_CONCURRENCY, photos.length) }, worker))
   const file = writeBackup(
-    { books, quotes: books.flatMap((b) => store.quotes(b.id)), challenges: store.goals(), bookcases: storedBookcases(store), covers },
+    {
+      books, quotes: books.flatMap((b) => store.quotes(b.id)), readings: new Map(books.map((b) => [b.id, readingsOf(store, b.id)])),
+      challenges: store.goals(), bookcases: storedBookcases(store), covers,
+    },
     now,
   )
   const d = new Date(now)

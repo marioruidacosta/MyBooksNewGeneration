@@ -211,6 +211,10 @@
 :root:not([data-theme^='classic']) .book-hero__facts { opacity: 0.85; }
 :root:not([data-theme^='classic']) .book-hero .field > :is(span, label) { opacity: 0.9; }
 :root:not([data-theme^='classic']) .glance { color: var(--ink); }
+/* On a cloth of the book's own colour the bar is the text's; on paper it is the look's. */
+:root:is([data-theme='libravio'], [data-theme='reading-room'], [data-theme='paperback']) .book-hero .shelf-progress { background: color-mix(in srgb, currentColor 30%, transparent); }
+:root:is([data-theme='libravio'], [data-theme='reading-room'], [data-theme='paperback']) .book-hero .shelf-progress > span { background: currentColor; }
+:root:is([data-theme='azulejo'], [data-theme='catalogue']) .how-often__times { color: var(--teal); }
 :root:not([data-theme^='classic']) .glance__facts dt { color: var(--ink-soft); }
 
 /* What waits, counted on a tab or the bell. */
@@ -229,7 +233,7 @@
   :root:not([data-theme^='classic']) .community-head__links > * { flex: 1 1 0; min-width: max-content; padding-inline: 0.375rem; }
 }
 /* At a glance is a card too, but in Paperback, which has none on a book's page. */
-:root:not([data-theme^='classic']):not([data-theme='paperback']) .glance { padding: 1rem 1.125rem 1.125rem; background: var(--paper-low); border: var(--card-line); border-radius: var(--card); box-shadow: var(--card-shadow); }
+:root:not([data-theme^='classic']):not([data-theme='paperback']) :is(.glance, .readings .book-section) { padding: 1rem 1.125rem 1.125rem; background: var(--paper-low); border: var(--card-line); border-radius: var(--card); box-shadow: var(--card-shadow); }
 @media (min-width: 52.0625rem) {
   /* Under the cover the card is narrow: Paper and Ebook keep their whole names. */
   :root:not([data-theme^='classic']):not([data-theme='paperback']) .glance { padding-inline: 0.875rem; }
@@ -379,6 +383,8 @@
 /* A book's page: each section a card, its name on the tab. */
 :root[data-theme='catalogue'] :is(.glance, .book-section) { position: relative; top: auto; max-height: none; overflow: visible; margin-top: 4.5rem; border-radius: 0 var(--card) var(--card) var(--card); }
 :root[data-theme='catalogue'] .book-main { margin-top: 0; gap: 0; }
+:root[data-theme='catalogue'] .readings__again { margin: 1.75rem 0 0; }
+:root[data-theme='catalogue'] .readings__again + .book-section { margin-top: 2.5rem; }
 :root[data-theme='catalogue'] .book-form { gap: 0; }
 :root[data-theme='catalogue'] .book-section { padding: 1.125rem; background: var(--paper-low); box-shadow: var(--card-shadow); }
 :root[data-theme='catalogue'] .glance > h2:first-child, :root[data-theme='catalogue'] .book-section > :is(legend, h2):first-child {

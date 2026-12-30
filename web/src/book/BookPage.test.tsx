@@ -7,6 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CoverStorage } from '../covers/storage'
 import { rowKey, type SyncApi } from '../sync/api'
+import { readingsOf } from '../readings/keep'
 import type { Book, SyncRow } from '../sync/model'
 import { LibraryStore } from '../sync/store'
 import { Publisher } from '../share/publisher'
@@ -719,24 +720,17 @@ describe('BookPage', () => {
     expect(store.book('1')?.notes).toBe('The rain')
   }, T)
 
-  it('readingABookAgainAsksBeforeItsFinishDateGoes', async () => {
-    const read = { status: 'READ', dateStarted: 100, dateRead: new Date(2024, 2, 12).getTime(), currentPage: 300, progressPercent: 100 } as const
-    const store = await open(book(read))
+  it('readingABookAgainKeepsTheReadingBefore', async () => {
+    const finished = new Date(2024, 2, 12).getTime()
+    const store = await open(book({ status: 'READ', dateStarted: 100, dateRead: finished, currentPage: 300, progressPercent: 100 }))
     vi.spyOn(Date, 'now').mockReturnValue(9_000_000)
     const user = userEvent.setup({ delay: null })
     show(store)
 
     await user.selectOptions(screen.getByLabelText('Status'), 'Reading')
-    const asked = screen.getByRole('dialog', { name: 'Read Blindness again?' })
-    expect(asked).toHaveTextContent('Its finish date, 12 Mar 2024, will be erased.')
-    await user.click(within(asked).getByRole('button', { name: 'Cancel' }))
-    expect(store.book('1')).toMatchObject(read)
-    expect(screen.getByLabelText('Status')).toHaveValue('READ')
-
-    await user.selectOptions(screen.getByLabelText('Status'), 'Reading')
-    await user.click(screen.getByRole('button', { name: 'Read again' }))
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(store.book('1')).toMatchObject({ status: 'READING', dateStarted: 9_000_000, dateRead: null, currentPage: null, progressPercent: 0 })
+    expect(readingsOf(store, '1')).toEqual([{ started: 100, finished }])
   }, T)
 
   it('theCurrentPageAlsoSetsThePercentage', async () => {

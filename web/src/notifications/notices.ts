@@ -41,6 +41,8 @@ export type Notice = {
 /** What notices are made from. `releases`: New in Portugal's books by month ("2026-11"). */
 export type NoticeInputs = {
   library: Book[]
+  /** Every book, and a Read copy of it for each earlier reading; left out, [library]. */
+  readings?: Book[]
   suggestions: BookSuggestion[]
   requests: Person[]
   news: CommunityNews[]
@@ -192,7 +194,7 @@ export function allNotices(inputs: NoticeInputs, state: NoticeState, now: number
   const today = localDay(now, opts.timeZone)
   const year = Number(today.slice(0, 4))
   if (today.slice(5, 7) === '12' && Number(today.slice(8)) >= 25 &&
-    inputs.library.some((b) => !b.deleted && b.status === 'READ' && b.dateRead !== null && localDay(b.dateRead, opts.timeZone).startsWith(`${String(year)}-`))) {
+    (inputs.readings ?? inputs.library).some((b) => !b.deleted && b.status === 'READ' && b.dateRead !== null && localDay(b.dateRead, opts.timeZone).startsWith(`${String(year)}-`))) {
     add(`year:${String(year)}`, 'year-review', `Your ${String(year)} in review is ready`, null, { to: 'year-review', year }, true)
   }
 
