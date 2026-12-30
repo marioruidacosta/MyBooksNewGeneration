@@ -206,9 +206,11 @@ class BookDetailViewModel(
     /** The readings before the one the book holds, latest first. */
     val earlierReadings: StateFlow<List<Reading>> = repo.observeReadings(id).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Stops reading the book again: it is Read, as before. */
-    fun stopReadingAgain() {
-        viewModelScope.launch { repo.stopReadingAgain(id) }
+    /** Reads a Read book again: the reading it holds is kept with its earlier ones. [onStarted] gets the undo. */
+    fun readAgain(onStarted: (undo: () -> Unit) -> Unit) {
+        val before = book.value ?: return
+        setStatus(ReadingStatus.READING)
+        onStarted { viewModelScope.launch { repo.putBack(before) } }
     }
 
     /** Adds a reading, or changes [old] into [new]. */

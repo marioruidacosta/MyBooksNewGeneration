@@ -25,8 +25,8 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   update progress by page number or percentage. Reading books show a progress bar in the list.
 - **Book page**: change status, tap stars to rate (tap the same star again to clear), write notes
   (saved automatically). Marking a book Read records the date, and *Finished!* asks for a score and what
-  you will remember, which is added to the notes. Reading a Read book again asks first, since its finish
-  date is erased.
+  you will remember, which is added to the notes. *Read again* starts a Read book over
+  and keeps its dates: the *Reading* section lists every time it was read, and an earlier one can be added.
 - **Cover photo**: when no cover is found, tap the empty cover on the book page (or *Take photo* in
   the edit form) to photograph the book with the phone's camera app. Photos are shrunk to about
   1000 px and stored privately in the app.

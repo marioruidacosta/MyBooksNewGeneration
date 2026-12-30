@@ -51,9 +51,9 @@ import com.mcosta.mybooks.ui.components.animatedProgress
 import com.mcosta.mybooks.ui.look.DayStamp
 import com.mcosta.mybooks.ui.look.flushEnd
 
-/** Start date and progress for a book being read; without the [progress] so far when the page's header says it. */
+/** Start date and progress for a book being read. */
 @Composable
-fun ReadingSection(book: Book, viewModel: BookDetailViewModel, progress: Boolean = true) {
+fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
     val error by viewModel.progressError.collectAsStateWithLifecycle()
     val finishing by viewModel.finishPrompt.collectAsStateWithLifecycle()
     var pickingDate by rememberSaveable { mutableStateOf(false) }
@@ -76,14 +76,14 @@ fun ReadingSection(book: Book, viewModel: BookDetailViewModel, progress: Boolean
             TextButton(onClick = { pickingDate = true }, modifier = Modifier.flushEnd()) { Text("Change") }
         }
 
-        if (progress) Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Progress", style = MaterialTheme.typography.labelLarge)
                 Text(progressText(book) ?: "No progress yet", style = MaterialTheme.typography.bodyMedium)
             }
             book.dateStarted?.let { DayStamp("Started", formatDate(it)) }
         }
-        if (progress) book.progressPercent?.let { val shown = animatedProgress(it / 100f); LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth()) }
+        book.progressPercent?.let { val shown = animatedProgress(it / 100f); LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth()) }
 
         val field = @Composable { width: Modifier ->
             ProgressField(input, { input = it }, hint = if (byPages) "Page" else "%", isError = error != null, onDone = { submit() }, modifier = width)

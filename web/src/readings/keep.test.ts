@@ -5,7 +5,7 @@ import { rowKey, type SyncApi } from '../sync/api'
 import { rowToBook } from '../sync/codec'
 import type { Book, Status } from '../sync/model'
 import { LibraryStore } from '../sync/store'
-import { addReading, changeReading, everyReading, keepReading, readingsOf, stopReadingAgain, takeBack } from './keep'
+import { addReading, changeReading, everyReading, keepReading, readingsOf, takeBack } from './keep'
 
 const sync: SyncApi = {
   pull: async () => ({ rows: [], last: 0 }),
@@ -75,23 +75,6 @@ describe('every reading is kept', () => {
     takeBack(store, before)
     expect(earlier()).toEqual([])
     expect(store.pref('readings.b')).toBeNull()
-  })
-
-  it('stopPutsTheBookBackInRead', () => {
-    add()
-    addReading(store, 'b', r(null, 10))
-    move('READING')
-    store.edit('books', 'b', { current_page: 52, progress_percent: 17 })
-    stopReadingAgain(store, 'b')
-    expect(own()).toEqual(['READ', 5, 20])
-    expect(store.book('b')).toMatchObject({ currentPage: 300, progressPercent: 100 })
-    expect(earlier()).toEqual([r(null, 10)])
-  })
-
-  it('stopIsNothingForABookReadForTheFirstTime', () => {
-    add({ status: 'READING', dateRead: null })
-    stopReadingAgain(store, 'b')
-    expect(own()).toEqual(['READING', 5, null])
   })
 
   it('theBookHoldsItsLatestReadingWhateverIsAddedOrChanged', () => {

@@ -58,6 +58,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
 
 /** Home opens with the reading activity, as the website does; Book news and Settings live under More. */
@@ -390,6 +391,7 @@ class HomeAndMoreUiTest {
 
     /** Every card of "Reading now" has the same parts at the same height: a bar without progress too, and room for two lines of title. */
     @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun theBooksBeingReadLineUp() {
         val repo = BookRepository(db.bookDao(), object : BookLookupService {
             override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
@@ -422,6 +424,11 @@ class HomeAndMoreUiTest {
         assertEquals("the titles take the same room", two.bottom.value, one.bottom.value, 0.5f)
         // As on the website: the title, then the bar and the words under it.
         assertTrue("the title is above the progress", two.bottom < far.top)
+        // The words stand close under their bar, not in the middle of the finger's place, which is over both:
+        // from the title 8 dp to the bar, Libravio's bar of 8 dp, then 6 dp.
+        assertEquals("from the title to the words", 22f, (far.top - two.bottom).value, 0.5f)
+        val button = compose.onNodeWithText("26%").getUnclippedBoundsInRoot()
+        assertTrue("$button", button.top < far.top - 8.dp && button.bottom - button.top >= 40.dp)
         // No row of suggested books on Home.
         compose.onNodeWithText("Suggested for you").assertDoesNotExist()
     }

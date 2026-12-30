@@ -33,29 +33,6 @@ class ReadingsTest {
     }
 
     @Test
-    fun saysHowOftenAndWhen() {
-        assertEquals("Read once", readTimes(1))
-        assertEquals("Read twice", readTimes(2))
-        assertEquals("Read 3 times", readTimes(3))
-        assertEquals("Reading for the 2nd time", readingForThe(2))
-        assertEquals("Reading for the 3rd time", readingForThe(3))
-        assertEquals("Reading for the 4th time", readingForThe(4))
-        assertEquals("Reading for the 11th time", readingForThe(11))
-        assertEquals("Reading for the 22nd time", readingForThe(22))
-        assertEquals("March 2024, December 2026", listOf(second, first).monthsRead(utc))
-        // Twice in one month is that month once; a reading without a date says nothing.
-        assertEquals("December 2026", listOf(second, Reading(null, day("2026-12-01")), Reading(null, null)).monthsRead(utc))
-        assertNull(listOf(Reading(null, null)).monthsRead(utc))
-    }
-
-    @Test
-    fun countsTheDaysFromTheFirstToTheLast() {
-        assertEquals(22, second.days(utc))
-        assertEquals(1, Reading(day("2026-12-05"), day("2026-12-05")).days(utc))
-        assertNull(first.days(utc))
-    }
-
-    @Test
     fun aReadingCantEndBeforeItStarts() {
         assertEquals("It can't be finished before it was started", readingProblem(day("2026-12-05"), day("2026-12-04"), utc))
         assertNull(readingProblem(day("2026-12-05") + 50_000, day("2026-12-05"), utc))

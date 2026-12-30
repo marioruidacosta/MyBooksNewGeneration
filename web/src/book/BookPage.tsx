@@ -16,7 +16,7 @@ import { BookFriends, BookReviews, SuggestToFriend } from '../community/BookComm
 import { SharingSection } from '../community/SharingSection'
 import { WhereItIs } from '../physical/WhereItIs'
 import { readingsOf } from '../readings/keep'
-import { AddReading, HowOften, Readings } from '../readings/ReadingsSection'
+import { Readings } from '../readings/ReadingsSection'
 import { READINGS_PREFIX } from '../readings/readings'
 import { useIsShared } from '../share/SharingContext'
 import { STATUSES, type Status } from '../sync/model'
@@ -36,6 +36,7 @@ import { FinishDialog } from './FinishDialog'
 import { Field } from './Field'
 import { parseWhole } from './parse'
 import { atTheEnd, progressChange } from './progress'
+import { undoStatus } from './undoStatus'
 import { useStatusMove } from './useStatusMove'
 import { QuoteList } from './QuoteList'
 import { shelfFor, type EbookShelf } from '../ebooks/shelf'
@@ -246,7 +247,11 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
     book.pageCount !== null ? `${book.pageCount} pages` : null,
   ].filter((f): f is string => f !== null && f !== '')
 
-  const readings = <Readings key={`readings ${id}`} store={store} book={book} earlier={earlier} onReadAgain={() => move([book], 'READING')} />
+  const readAgain = () =>
+    move([book], 'READING', (b, change) => {
+      store.edit('books', b.id, change)
+      toast.show('Reading it again', { label: 'Undo', run: () => undoStatus(store, b, change) })
+    })
 
   return (
     <CoverContext.Provider value={{ owner, storage }}>
@@ -279,7 +284,6 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               <h1>{book.title}</h1>
               {book.authors !== '' && <p className="book-hero__author">{book.authors}</p>}
               {facts.length > 0 && <p className="book-hero__facts">{facts.join(', ')}</p>}
-              <HowOften book={book} earlier={earlier} />
               <div className="book-hero__state">
                 <div className="field">
                   <label htmlFor="book-status">Status</label>
@@ -318,10 +322,9 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
         </header>
 
         <div className="book-body">
-          {phone && readings}
           <AtAGlance
             book={book}
-            hasReadings={book.status === 'READ' || earlier.length > 0}
+            onReadAgain={readAgain}
             upNext={<UpNextButton key={`next ${id}`} store={store} book={book} />}
             suggest={<SuggestToFriend key={`suggest ${id}`} book={book} />}
             whereItIs={
@@ -349,22 +352,25 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               })
             }
           />
-          {!phone && readings}
           <form className="book-form" onSubmit={(e) => e.preventDefault()}>
-            {/* A Read book's dates are its readings', above. */}
-            {book.status !== 'READ' && <fieldset className="book-section">
+            <fieldset className="book-section">
               <legend>Reading</legend>
-              <p className="reading-started">{book.dateStarted !== null ? `Started on ${formatDay(book.dateStarted)}` : 'Start date not set'}</p>
-              <div className="book-fields">
-                <DateField label="Finished" value={book.dateRead} onCommit={day('date_read')} />
-                <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
-                <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
-              </div>
-              <button type="button" className="primary reading-done" onClick={() => move([book], 'READ')}>
-                Mark as read
-              </button>
-              {book.status === 'READING' && earlier.length === 0 && <AddReading store={store} id={id} />}
-            </fieldset>}
+              {/* A Read book has only its readings, each with its own days. */}
+              {book.status !== 'READ' && (
+                <>
+                  <p className="reading-started">{book.dateStarted !== null ? `Started on ${formatDay(book.dateStarted)}` : 'Start date not set'}</p>
+                  <div className="book-fields">
+                    <DateField label="Finished" value={book.dateRead} onCommit={day('date_read')} />
+                    <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
+                    <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
+                  </div>
+                  <button type="button" className="primary reading-done" onClick={() => move([book], 'READ')}>
+                    Mark as read
+                  </button>
+                </>
+              )}
+              <Readings key={`readings ${id}`} store={store} book={book} earlier={earlier} />
+            </fieldset>
 
             <fieldset className="book-section">
               <legend>Your notes</legend>
