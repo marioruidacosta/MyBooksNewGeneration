@@ -7,8 +7,6 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.widthIn
 import com.mcosta.mybooks.APP_NAME
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -467,26 +465,23 @@ private fun ReadingCard(book: Book, onClick: () -> Unit, onUpdate: () -> Unit) {
         Text(book.title, style = MaterialTheme.typography.bodyMedium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         val progress = book.progressPercent
         val shown = animatedProgress((progress ?: 0) / 100f)
-        // Just started: an empty bar, only to look at; the words under it say so.
-        val said = if (progress == null) Modifier.clearAndSetSemantics {} else Modifier
-        LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp).then(said))
-        Row(
-            Modifier.widthIn(min = 48.dp).heightIn(min = 40.dp).clickable(role = Role.Button, onClickLabel = "Update progress", onClick = onUpdate),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-            val fact = factStyle(MaterialTheme.typography.labelSmall)
-            // Wide letters (Card Catalogue's typewriter, or a large font size) get smaller, so the pencil keeps its place.
-            Text(
-                if (progress != null) "$progress%" else "Just started",
-                style = fact,
-                color = quiet,
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = fact.fontSize, stepSize = 0.5.sp),
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            Icon(Icons.Outlined.Edit, contentDescription = null, tint = quiet, modifier = Modifier.size(14.dp))
+        // The finger's place is the bar and the words, so the words can stand close to it. They say what it shows.
+        Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Update progress", onClick = onUpdate).padding(top = 4.dp, bottom = 12.dp)) {
+            LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth().clearAndSetSemantics {})
+            Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+                val fact = factStyle(MaterialTheme.typography.labelSmall)
+                // Wide letters (Card Catalogue's typewriter, or a large font size) get smaller, so the pencil keeps its place.
+                Text(
+                    if (progress != null) "$progress%" else "Just started",
+                    style = fact,
+                    color = quiet,
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 6.sp, maxFontSize = fact.fontSize, stepSize = 0.5.sp),
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Icon(Icons.Outlined.Edit, contentDescription = null, tint = quiet, modifier = Modifier.size(14.dp))
+            }
         }
     }
 }

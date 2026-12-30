@@ -34,18 +34,6 @@ export function takeBack(store: Prefs, book: Book): void {
   if (book.status === 'READ') setReadings(store, book.id, without(readingsOf(store, book.id), own(book)))
 }
 
-/** Stops reading a book again: it is Read, as its latest reading left it. Nothing for one read for the first time. */
-export function stopReadingAgain(store: Library, id: string): void {
-  const book = store.book(id)
-  const [latest, ...rest] = readingsOf(store, id)
-  if (book?.status !== 'READING' || latest === undefined) return
-  setReadings(store, id, rest)
-  store.edit('books', id, {
-    status: 'READ', date_started: latest.started, date_read: latest.finished,
-    current_page: book.pageCount !== null && book.pageCount > 0 ? book.pageCount : book.currentPage, progress_percent: 100,
-  })
-}
-
 /** Started and finished on one day, but with the later time first: finished when it was started. */
 const inOrder = (r: Reading): Reading => (r.started !== null && r.finished !== null && r.started > r.finished ? { ...r, started: r.finished } : r)
 

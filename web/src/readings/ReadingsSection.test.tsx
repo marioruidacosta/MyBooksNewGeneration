@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { BookPage } from '../book/BookPage'
@@ -42,8 +42,12 @@ async function show(over: Partial<Book>, earlier: Reading[] = []) {
 }
 const read = { status: 'READ', dateStarted: second.started, dateRead: second.finished, currentPage: 288, progressPercent: 100 } as const
 const again = { status: 'READING', dateStarted: day(2027, 2, 14), currentPage: 52, progressPercent: 18 } as const
-const header = () => document.querySelector('.book-hero') as HTMLElement
-const rows = () => within(screen.getByRole('region', { name: 'Readings' })).getAllByRole('listitem').map((li) => (li.textContent ?? '').replace(/(Change|Stop)$/, ''))
+const section = () => screen.getByRole('group', { name: 'Reading' })
+const summary = () => screen.getByRole('complementary', { name: 'At a glance' })
+/** The days in the list: started, finished. */
+const rows = (name = 'Earlier readings') =>
+  within(within(section()).getByRole('table', { name })).getAllByRole('row').slice(1)
+    .map((row) => within(row).getAllByRole('cell').slice(0, 2).map((cell) => cell.textContent))
 const own = () => ({ started: store.book('1')?.dateStarted ?? null, finished: store.book('1')?.dateRead ?? null })
 
 afterEach(async () => {
@@ -53,44 +57,59 @@ afterEach(async () => {
 
 // The app's ReadingsUiTest.
 describe('the readings of a book', () => {
-  it('aBookReadTwiceSaysSoAndListsBoth', async () => {
+  it('aReadBookShowsOnlyItsReadings', async () => {
     await show(read, [first])
-    expect(header()).toHaveTextContent('Read twice')
-    expect(header()).toHaveTextContent('March 2024, December 2026')
-    expect(rows()).toEqual(['Finished 27 Dec 2026Started 5 Dec 2026, 22 days', 'Finished 12 Mar 2024Start date not known'])
-    // Its dates are here, so there is no second place to change them.
-    expect(screen.queryByRole('group', { name: 'Reading' })).not.toBeInTheDocument()
+    expect(rows('Readings')).toEqual([['5 Dec 2026', '27 Dec 2026'], ['Not set', '12 Mar 2024']])
+    expect(within(section()).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Started', 'Finished', ''])
+    expect(within(section()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Change', 'Change', 'Add an earlier reading'])
+    expect(within(section()).queryByRole('textbox')).not.toBeInTheDocument()
+    expect(within(section()).queryByText('Earlier readings')).not.toBeInTheDocument()
+    // Its days are there and nowhere else, and nothing about them under its title.
+    expect(summary()).not.toHaveTextContent('Finished')
+    expect(document.querySelector('.book-hero')).not.toHaveTextContent('Read twice')
+    expect(screen.queryByRole('heading', { name: 'Readings' })).not.toBeInTheDocument()
   }, T)
 
-  it('aBookReadOnceListsItAndSaysNothingAbove', async () => {
+  it('aBookReadOnceListsIt', async () => {
     await show(read)
-    expect(header()).not.toHaveTextContent('Read once')
-    expect(rows()).toEqual(['Finished 27 Dec 2026Started 5 Dec 2026, 22 days'])
+    expect(rows('Readings')).toEqual([['5 Dec 2026', '27 Dec 2026']])
   }, T)
 
-  it('readAgainKeepsTheReadingAndStopPutsItBack', async () => {
+  it('readAgainIsInAtAGlanceAndCanBeUndone', async () => {
     const user = await show(read, [first])
-    await user.click(screen.getByRole('button', { name: 'Read again' }))
+    expect(within(section()).queryByRole('button', { name: 'Read again' })).not.toBeInTheDocument()
+    await user.click(within(summary()).getByRole('button', { name: 'Read again' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(store.book('1')).toMatchObject({ status: 'READING', dateRead: null, currentPage: null, progressPercent: 0 })
-    expect(header()).toHaveTextContent('Reading for the 3rd time')
-    expect(rows()).toHaveLength(3)
-    expect(rows()[0]).toMatch(/^NowStarted /)
-    expect(rows().slice(1)).toEqual(['Finished 27 Dec 2026', 'Finished 12 Mar 2024'])
-    expect(screen.getByText('Stop puts the book back in Read, with its earlier readings as they were.')).toBeInTheDocument()
+    expect(rows()).toEqual([['5 Dec 2026', '27 Dec 2026'], ['Not set', '12 Mar 2024']])
+    expect(screen.queryByRole('button', { name: 'Read again' })).not.toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Stop reading it again' }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
     expect(store.book('1')).toMatchObject(read)
     expect(readingsOf(store, '1')).toEqual([first])
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   }, T)
 
-  it('whileReadAgainTheProgressIsAboveAndNotTwice', async () => {
+  /** Everything as for a book read for the first time, and then the readings before. */
+  it.each([['READING', 'Started on 14 Feb 2027'], ['TO_READ', 'Start date not set'], ['WISHLIST', 'Start date not set'], ['DID_NOT_FINISH', 'Started on 14 Feb 2027']] as const)(
+    'theEarlierReadingsFollowWhatASection_%s_has', async (status, started) => {
+      const begun = status === 'READING' || status === 'DID_NOT_FINISH'
+      await show({ ...(begun ? again : {}), status }, [second, first])
+      expect(section()).toHaveTextContent(started)
+      const done = within(section()).getByRole('button', { name: 'Mark as read' })
+      expect(within(section()).getByLabelText('Current page')).toHaveValue(begun ? 52 : null)
+      const table = within(section()).getByRole('table', { name: 'Earlier readings' })
+      const add = within(section()).getByRole('button', { name: 'Add an earlier reading' })
+      expect(done.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(table.compareDocumentPosition(add) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(rows()).toEqual([['5 Dec 2026', '27 Dec 2026'], ['Not set', '12 Mar 2024']])
+    }, T)
+
+  it('whileReadAgainTheProgressIsInAtAGlance', async () => {
     await show(again, [second, first])
-    expect(within(header()).getByRole('progressbar', { name: 'Dune progress' })).toHaveAttribute('aria-valuenow', '18')
-    expect(header()).toHaveTextContent('Page 52 of 288')
     expect(screen.getAllByRole('progressbar')).toHaveLength(1)
-    expect(screen.getByRole('group', { name: 'Reading' })).toBeInTheDocument()
+    expect(within(summary()).getByRole('progressbar', { name: 'Dune progress' })).toHaveAttribute('aria-valuenow', '18')
+    expect(summary()).toHaveTextContent('Page 52 of 288')
+    expect(summary()).toHaveTextContent('Started14 Feb 2027')
   }, T)
 
   it('changesTheDaysOfAReading', async () => {
@@ -130,43 +149,40 @@ describe('the readings of a book', () => {
     await user.click(screen.getByRole('button', { name: 'Change: Finished 27 Dec 2026' }))
     await user.click(screen.getByRole('button', { name: 'Delete this reading' }))
     expect(own()).toEqual(first)
-    expect(rows()).toHaveLength(1)
+    expect(rows('Readings')).toHaveLength(1)
     expect(screen.getByText('Reading deleted')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo' }))
     expect(own()).toEqual(second)
     expect(readingsOf(store, '1')).toEqual([first])
   }, T)
 
-  it('addsAnEarlierReadingAlsoWithoutADay', async () => {
-    const user = await show({ status: 'READING', dateStarted: day(2027, 2, 14) })
-    expect(screen.queryByRole('region', { name: 'Readings' })).not.toBeInTheDocument()
+  it('addsAnEarlierReadingAlsoWithoutItsDays', async () => {
+    const user = await show(read)
     await user.click(screen.getByRole('button', { name: 'Add an earlier reading' }))
     const sheet = screen.getByRole('dialog', { name: 'Add an earlier reading' })
     expect(sheet).toHaveTextContent("Without this day it counts as a time read, but toward no year's challenge.")
     expect(within(sheet).queryByRole('button', { name: 'Delete this reading' })).not.toBeInTheDocument()
     await user.click(within(sheet).getByRole('button', { name: 'Save' }))
     expect(readingsOf(store, '1')).toEqual([{ started: null, finished: null }])
-    expect(header()).toHaveTextContent('Reading for the 2nd time')
-    expect(rows()[1]).toBe('Finish date not known')
-    act(() => store.edit('books', '1', { status: 'TO_READ', date_started: null }))
-    expect(header()).toHaveTextContent('Read once')
-    expect(rows()).toEqual(['Finish date not knownStart date not known'])
+    expect(rows('Readings')).toEqual([['5 Dec 2026', '27 Dec 2026'], ['Not set', 'Not set']])
+    expect(screen.getByRole('button', { name: 'Change: finish date not set' })).toBeInTheDocument()
   }, T)
 
-  it('aBookNeverReadHasNone', async () => {
-    await show({ status: 'TO_READ' })
-    expect(screen.queryByRole('region', { name: 'Readings' })).not.toBeInTheDocument()
+  it.each(['READING', 'TO_READ', 'WISHLIST', 'DID_NOT_FINISH'] as const)('aBookNeverRead_%s_hasNoList', async (status) => {
+    await show({ status })
+    expect(section()).toHaveTextContent('Mark as read')
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(screen.queryByText('Earlier readings')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add an earlier reading' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Read again' })).not.toBeInTheDocument()
   }, T)
 
-  /** Right below the cover and the status, as in the app. */
-  it('onAPhoneTheyComeBeforeTheSummary', async () => {
+  it('onAPhoneItIsWhereItIsOnAComputer', async () => {
     window.matchMedia = ((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia
     try {
       await show(read)
-      const summary = screen.getByRole('complementary', { name: 'At a glance' })
-      expect(screen.getByRole('region', { name: 'Readings' }).compareDocumentPosition(summary) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(summary().compareDocumentPosition(section()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      expect(section().parentElement).toHaveClass('book-form')
     } finally {
       // @ts-expect-error jsdom has no matchMedia.
       delete window.matchMedia

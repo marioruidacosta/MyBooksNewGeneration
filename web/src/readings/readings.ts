@@ -9,7 +9,6 @@ export type Reading = { started: number | null; finished: number | null }
 export const READINGS_PREFIX = 'readings.'
 
 const DAY = 86_400_000
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 const time = (v: unknown): number | null => (Number.isInteger(v) ? (v as number) : null)
 
@@ -37,30 +36,11 @@ export function latestFirst(readings: Reading[]): Reading[] {
   return readings.slice().sort((a, b) => at(b.finished) - at(a.finished) || at(b.started) - at(a.started))
 }
 
-/** "Read once", "Read twice", "Read 3 times". */
-export const readTimes = (times: number): string => (times === 1 ? 'Read once' : times === 2 ? 'Read twice' : `Read ${String(times)} times`)
-
-/** "Reading for the 3rd time". */
-export function readingForThe(time: number): string {
-  const teen = time % 100 >= 11 && time % 100 <= 13
-  return `Reading for the ${String(time)}${(teen ? undefined : ['st', 'nd', 'rd'][(time % 10) - 1]) ?? 'th'} time`
-}
-
-/** The months they were finished in, first to last: "March 2024, December 2026"; null when no day is known. */
-export function monthsRead(readings: Reading[]): string | null {
-  const days = readings.flatMap((r) => r.finished ?? []).sort((a, b) => a - b).map((ms) => new Date(ms))
-  return [...new Set(days.map((d) => `${MONTHS[d.getMonth()]} ${String(d.getFullYear())}`))].join(', ') || null
-}
-
 /** The day of [ms] on the reader's calendar, as a number of days. */
 const dayNumber = (ms: number) => {
   const d = new Date(ms)
   return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY
 }
-
-/** How many days went by from the first to the last (1 for the same day); null when one of them isn't known. */
-export const readingDays = ({ started, finished }: Reading): number | null =>
-  started === null || finished === null ? null : Math.max(1, dayNumber(finished) - dayNumber(started))
 
 /** What's wrong with the days of a reading, or null when they can be saved. */
 export const readingProblem = ({ started, finished }: Reading): string | null =>

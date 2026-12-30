@@ -117,25 +117,6 @@ class KeptReadingsTest {
     }
 
     @Test
-    fun stopPutsTheBookBackInRead() = runTest {
-        val heard = mutableListOf<Long>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { events.finished.toList(heard) }
-        val id = read()
-        repo.addReading(id, Reading(null, 10 * day))
-        repo.setStatus(id, ReadingStatus.READING)
-        repo.setProgressPages(id, 52)
-        repo.stopReadingAgain(id)
-        assertEquals(Triple(ReadingStatus.READ, 5 * day, 20 * day), own(id))
-        assertEquals(listOf(300, 100), get(id).let { listOf(it.currentPage, it.progressPercent) })
-        assertEquals(listOf(Reading(null, 10 * day)), earlier(id))
-        assertEquals(emptyList(), heard)
-        // Nothing to go back to: nothing happens.
-        val first = add(Book(title = "Emma", status = ReadingStatus.READING))
-        repo.stopReadingAgain(first)
-        assertEquals(ReadingStatus.READING, get(first).status)
-    }
-
-    @Test
     fun theBookHoldsItsLatestReadingWhateverIsAddedOrChanged() = runTest {
         val id = read()
         repo.addReading(id, Reading(null, 10 * day))

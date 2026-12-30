@@ -51,6 +51,15 @@ describe('where things stand', () => {
     expect(looks).not.toMatch(/\.shelf-title \{[^}]*(line-height|min-height)/)
   })
 
+  it('theWordsUnderTheBarStandCloseToIt', () => {
+    // On a phone they stood in the middle of the tall place for a finger, 20 px under the bar.
+    expect(rule(theme, 'button.shelf-meta')).toMatch(/margin: -0\.25rem 0 0 -0\.25rem/)
+    const coarse = theme.slice(theme.indexOf('@media (pointer: coarse)'))
+    expect(rule(coarse, 'button.shelf-meta')).toMatch(/min-height: 0/)
+    // The finger's place is over the bar and under the words instead, 44 px in all.
+    expect(rule(coarse, 'button.shelf-meta::after')).toMatch(/inset: -0\.5625rem 0 -0\.8125rem/)
+  })
+
   it('justStartedAndItsPencilStayOnOneLine', () => {
     expect(rule(theme, 'button.shelf-meta')).toMatch(/white-space: nowrap/)
     // Card Catalogue's typewriter letters are wide: one size smaller here, or the pencil stands past the cover.

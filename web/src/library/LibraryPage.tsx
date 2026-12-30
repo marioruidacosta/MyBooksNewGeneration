@@ -8,11 +8,10 @@ import {
 import { FinishDialog } from '../book/FinishDialog'
 import { atTheEnd, progressChange, type ProgressInput } from '../book/progress'
 import { finishedChange } from '../book/status'
+import { undoStatus } from '../book/undoStatus'
 import { useStatusMove } from '../book/useStatusMove'
-import { bookToFields } from '../sync/codec'
 import { STATUSES, type Book, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
-import { takeBack } from '../readings/keep'
 import { useToast } from '../ui/toastContext'
 import { BulkBar, type BulkActions } from './BulkBar'
 import { CoverGrid } from './CoverGrid'
@@ -122,19 +121,7 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
         store.edit('books', b.id, change)
         toast.show(`Status changed to ${STATUS_LABELS[status]}.`, {
           label: 'Undo',
-          // Only the fields the change wrote that still hold what it wrote go back: a newer edit (here or from a
-          // phone) keeps its value, as with the merge Undo.
-          run: () => {
-            const now = store.book(b.id)
-            if (!now) return
-            const current = bookToFields(now)
-            const was = bookToFields(b)
-            const back: Record<string, unknown> = {}
-            for (const [f, v] of Object.entries(change)) if (current[f] === v) back[f] = was[f]
-            if (Object.keys(back).length > 0) store.edit('books', b.id, back)
-            const undone = store.book(b.id)
-            if (b.status === 'READ' && undone) takeBack(store, undone)
-          },
+          run: () => undoStatus(store, b, change),
         })
       }),
       setRating: (b, rating) => store.edit('books', b.id, { rating }),

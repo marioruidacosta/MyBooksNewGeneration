@@ -74,8 +74,6 @@ fun BookHeader(
     onDetailsShown: () -> Unit = {},
     /** The page's, where its top bar shows this header's cloth behind its corners. */
     cloth: HeaderCloth? = null,
-    /** More about the book, under its author. */
-    under: (@Composable () -> Unit)? = null,
 ) {
     val pages = rememberPagerState { 3 }
     // The work's facts and the author's biography are fetched only when their panel is first shown.
@@ -91,7 +89,7 @@ fun BookHeader(
         LookHeader(
             style, coverUrl, title, authors, pages, COVER_HEIGHT, shareKey, cloth,
             addPhoto = if (coverUrl.isNullOrBlank() && onAddPhoto != null) ({ AddCoverPhoto(onAddPhoto, onChoosePhoto, page) }) else null,
-            dots = { PageDots(current = pages.currentPage, count = pages.pageCount) }, under = under,
+            dots = { PageDots(current = pages.currentPage, count = pages.pageCount) },
         ) { if (it == 1) DetailsPanel(details + facts, factsUrl) else AuthorPanelView(author, onOpenBook) }
         return
     }
@@ -123,7 +121,6 @@ fun BookHeader(
             if (coverUrl.isNullOrBlank() && onAddPhoto != null) AddCoverPhoto(onAddPhoto, onChoosePhoto)
             Text(title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
             if (authors.isNotBlank()) Text(authors, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            under?.invoke()
         }
     }
 }

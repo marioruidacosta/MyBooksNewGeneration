@@ -334,19 +334,6 @@ class BookRepository(
         }) { back }
     }
 
-    /**
-     * Stops reading a book again: it is Read, as its latest reading left it. Nothing for a book without one, or one that
-     * isn't being read.
-     */
-    suspend fun stopReadingAgain(id: Long) {
-        val entity = dao.getById(id)?.takeIf { it.status == ReadingStatus.READING } ?: return
-        val earlier = readings?.of(entity.uuid).orEmpty()
-        val latest = earlier.firstOrNull() ?: return
-        change(id, also = { readings?.set(entity.uuid, earlier - latest) }) {
-            it.copy(status = ReadingStatus.READ, dateStarted = latest.started, dateRead = latest.finished).readToTheEnd()
-        }
-    }
-
     suspend fun addReading(id: Long, reading: Reading) = changeReadings(id) { it + reading }
 
     /** [old], one of the book's readings, becomes [new], or goes (null). A Read book keeps at least one. */

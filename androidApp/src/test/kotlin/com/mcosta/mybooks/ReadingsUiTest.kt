@@ -10,13 +10,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasClickAction
@@ -161,30 +167,141 @@ class ReadingsUiTest {
     private fun closed() = compose.onAllNodes(isDialog()).fetchSemanticsNodes().isEmpty()
     private fun shown(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
 
-    @Test
-    fun aBookReadTwiceSaysWhenAndListsBoth() {
-        show(twice())
-        for (text in listOf(
-            "Read twice", "March 2024, December 2026", "Finished 27 Dec 2026", "Started 5 Dec 2026, 22 days", "Finished 12 Mar 2024", "Start date not known",
-        )) compose.onNodeWithText(text).assertExists()
+    private fun top(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+
+    /** The days in the list, line by line: started, finished. */
+    private fun days(): List<Pair<String, String>> = compose.onAllNodesWithTag("reading").fetchSemanticsNodes().map { row ->
+        row.children.mapNotNull { it.config.getOrNull(SemanticsProperties.Text)?.single()?.text }.let { it[0] to it[1] }
     }
 
-    /** Nothing is asked: the reading before is kept, and the page says which time this is. */
     @Test
-    fun readAgainStartsAtOnceAndStopGoesBack() {
+    fun aReadBookShowsOnlyItsReadings() {
+        show(twice())
+        assertEquals(listOf("05 Dec 2026" to "27 Dec 2026", "Not set" to "12 Mar 2024"), days())
+        assertTrue(top("Your score") < top("Add an earlier reading"))
+        // One section, with nothing else in it, and nothing about the readings under the title.
+        for (text in listOf("Readings", "Earlier readings", "Read twice", "Progress", "Update")) compose.onNodeWithText(text).assertDoesNotExist()
+        // Where it always was, over the whole width; a book already read isn't given up.
+        val again = compose.onNodeWithText("Read again").fetchSemanticsNode().boundsInRoot
+        assertTrue(again.width > 300 * 2 && again.top < top("Your score"))
+        compose.onNodeWithTag("status-DID_NOT_FINISH").assertDoesNotExist()
+    }
+
+    /** Nothing is asked: the reading before is kept. Undo puts the book back as it was. */
+    @Test
+    fun readAgainStartsAtOnceAndCanBeUndone() {
         val id = twice()
         val before = book(id)
         show(id)
         compose.onNodeWithText("Read again").performScrollTo().performClick()
-        settle { shown("Reading for the 3rd time") }
+        settle { shown("Earlier readings") && shown("Undo") }
         assertTrue(closed())
         assertEquals(ReadingStatus.READING, book(id).status)
-        compose.onNodeWithText("Now").assertExists()
-        compose.onNodeWithText("Finished 27 Dec 2026").assertExists()
-        compose.onNodeWithContentDescription("Stop reading it again").performScrollTo().performClick()
-        settle { shown("Read twice") }
+        assertEquals(listOf("05 Dec 2026" to "27 Dec 2026", "Not set" to "12 Mar 2024"), days())
+        compose.onNodeWithText("Undo").performClick()
+        settle { shown("Read again") }
         assertEquals(before, book(id))
         assertEquals(1, earlier(id).size)
+    }
+
+    /** Everything as for a book read for the first time, and then the readings before. */
+    @Test
+    fun theEarlierReadingsFollowTheProgress() {
+        val id = twice().also(::again)
+        show(id)
+        compose.onNodeWithText("Page 52 of 288 · 18%", substring = true).assertExists()
+        val order = listOf("Your score", "Update", "Earlier readings", "Add an earlier reading").map(::top)
+        assertEquals(order.sorted(), order)
+        assertEquals(2, days().size)
+    }
+
+    @Test
+    fun aBookToReadOrToBuyShowsOnlyItsReadings() {
+        val id = twice()
+        runBlocking { repo.setStatus(id, ReadingStatus.TO_READ) }
+        show(id)
+        for (status in listOf(ReadingStatus.TO_READ, ReadingStatus.WISHLIST)) {
+            runBlocking { repo.setStatus(id, status) }
+            settle { model.let { (it as BookDetailViewModel).book.value?.status == status } }
+            assertEquals(2, days().size)
+            compose.onNodeWithText("Add an earlier reading").assertExists()
+            compose.onNodeWithText("Update").assertDoesNotExist()
+        }
+    }
+
+    /** Given up the second time: where it stopped, and the readings before in the same section. */
+    @Test
+    fun aBookGivenUpKeepsItsReadings() {
+        val id = twice().also(::again)
+        runBlocking { repo.setStatus(id, ReadingStatus.DID_NOT_FINISH) }
+        show(id)
+        val order = listOf("Where you stopped", "Update", "Earlier readings", "Add an earlier reading").map(::top)
+        assertEquals(order.sorted(), order)
+    }
+
+    @Test
+    fun aBookNeverReadHasNoList() {
+        val id = runBlocking { (repo.save(Book(title = "Emma", status = ReadingStatus.READING, pageCount = 474)) as SaveResult.Saved).id }
+        show(id)
+        compose.onNodeWithText("Update").assertExists()
+        assertEquals(0, days().size)
+        compose.onNodeWithText("Add an earlier reading").assertDoesNotExist()
+    }
+
+    /** "Did not finish" is a button as wide as the row above it, and says when it is the one chosen. */
+    @Test
+    fun didNotFinishIsAWideButton() {
+        val id = runBlocking { (repo.save(Book(title = "Emma", status = ReadingStatus.READING, pageCount = 474)) as SaveResult.Saved).id }
+        show(id)
+        val button = compose.onNodeWithTag("status-DID_NOT_FINISH")
+        assertTrue(button.fetchSemanticsNode().boundsInRoot.width > 300 * 2)
+        button.assertIsNotSelected().performClick()
+        settle { shown("Where you stopped") }
+        button.assertIsSelected()
+        assertEquals(ReadingStatus.DID_NOT_FINISH, book(id).status)
+    }
+
+    /** Its line is the line of the buttons above it, in every look. */
+    @Test
+    fun didNotFinishHasTheLineOfTheOtherButtons() {
+        val id = runBlocking { (repo.save(Book(title = "Emma", status = ReadingStatus.READING)) as SaveResult.Saved).id }
+        show(id)
+        // What the button's middle column has, from its top to above its word: what is behind it, its line, its colour.
+        fun line(status: ReadingStatus): List<Int> {
+            val image = compose.onNodeWithTag("status-$status").captureToImage().asAndroidBitmap()
+            return (0 until image.height / 4).map { image.getPixel(image.width / 2, it) }.groupBy { it }.entries.filter { it.value.size < 5 }.map { it.key }
+        }
+        for (l in Look.entries) {
+            look = l
+            settle()
+            assertEquals("$l", line(ReadingStatus.TO_READ), line(ReadingStatus.DID_NOT_FINISH))
+        }
+    }
+
+    /** Both days of a reading on one line each, in every look. */
+    private fun daysFit() {
+        show(twice())
+        val problems = mutableListOf<String>()
+        for (l in Look.entries) {
+            look = l
+            compose.onNodeWithText("Add an earlier reading").performScrollTo()
+            settle()
+            for (node in compose.onAllNodes(hasText("27 Dec 2026") or hasText("05 Dec 2026"), useUnmergedTree = true).fetchSemanticsNodes()) {
+                val layout = mutableListOf<TextLayoutResult>().also { node.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
+                if (layout.lineCount > 1) problems += "$l: ${layout.lineCount} lines"
+            }
+        }
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h1250dp-xhdpi")
+    fun theDaysFitANarrowPhone() = daysFit()
+
+    @Test
+    fun theDaysFitWithLargeLetters() {
+        RuntimeEnvironment.setFontScale(1.3f)
+        daysFit()
     }
 
     @Test
@@ -194,10 +311,10 @@ class ReadingsUiTest {
         compose.onNodeWithContentDescription("Change: Finished 12 Mar 2024").performScrollTo().performClick()
         inSheet("Change this reading").assertExists()
         inSheet("Delete this reading").performClick()
-        settle { closed() && shown("Reading deleted") && !shown("Read twice") }
+        settle { closed() && shown("Reading deleted") && days().size == 1 }
         assertEquals(emptyList<Reading>(), earlier(id))
         compose.onNodeWithText("Undo").performClick()
-        settle { shown("Read twice") }
+        settle { days().size == 2 }
         assertEquals(listOf(Reading(null, day("2024-03-12"))), earlier(id))
     }
 
@@ -208,12 +325,11 @@ class ReadingsUiTest {
             (repo.save(Book(title = "Emma", status = ReadingStatus.READ, dateStarted = day("2026-12-05"), dateRead = day("2026-12-27"))) as SaveResult.Saved).id
         }
         show(id)
-        compose.onNodeWithText("Read twice").assertDoesNotExist()
         compose.onNodeWithContentDescription("Change: Finished 27 Dec 2026").performScrollTo().performClick()
         inSheet("Delete this reading").assertDoesNotExist()
         inSheet("Remove date").performClick()
         inSheet("Save").performClick()
-        settle { closed() && shown("Start date not known") }
+        settle { closed() && days() == listOf("Not set" to "27 Dec 2026") }
         assertEquals(null, book(id).dateStarted)
         assertEquals(day("2026-12-27"), book(id).dateRead)
     }
@@ -221,13 +337,14 @@ class ReadingsUiTest {
     /** A reading whose days aren't known is one too. */
     @Test
     fun anEarlierReadingIsAddedWithoutItsDays() {
-        val id = runBlocking { (repo.save(Book(title = "Emma", status = ReadingStatus.READING)) as SaveResult.Saved).id }
+        val id = runBlocking { (repo.save(Book(title = "Emma", status = ReadingStatus.READ, dateRead = day("2026-12-27"))) as SaveResult.Saved).id }
         show(id)
         compose.onNodeWithText("Add an earlier reading").performScrollTo().performClick()
         inSheet("Without this day it counts as a time read, but toward no year's challenge.").assertExists()
         inSheet("Save").performClick()
-        settle { closed() && shown("Reading for the 2nd time") }
-        compose.onNodeWithText("Finish date not known").assertExists()
+        settle { closed() && days().size == 2 }
+        assertEquals("Not set" to "Not set", days()[1])
+        compose.onNodeWithContentDescription("Change: finish date not set").assertExists()
         assertEquals(listOf(Reading()), earlier(id))
     }
 
@@ -240,7 +357,7 @@ class ReadingsUiTest {
             look = l
             compose.onNodeWithText("Pages").performScrollTo()
             settle()
-            for (word in listOf("Reading", "To read", "Read", "To buy", "Pages", "%", "Update")) {
+            for (word in listOf("Reading", "To read", "Read", "To buy", "Did not finish", "Pages", "%", "Update")) {
                 val button = compose.onAllNodes(hasText(word) and hasClickAction()).onFirst().fetchSemanticsNode().boundsInRoot
                 val found = compose.onAllNodes(hasText(word) and !hasClickAction(), useUnmergedTree = true).fetchSemanticsNodes()
                     .first { it.boundsInRoot.overlaps(button) }
@@ -274,16 +391,20 @@ class ReadingsUiTest {
         if (dark) RuntimeEnvironment.setQualifiers("+night")
         val id = twice()
         show(id)
-        for (again in listOf(false, true)) {
-            if (again) {
+        for (state in listOf("", "-again", "-stopped")) {
+            if (state == "-again") {
                 again(id)
-                settle { shown("Page 52 of 288") }
+                settle { shown("Earlier readings") }
+            }
+            if (state == "-stopped") {
+                runBlocking { repo.setStatus(id, ReadingStatus.DID_NOT_FINISH) }
+                settle { shown("Where you stopped") }
             }
             for (l in Look.entries) {
                 look = l
-                val name = l.name.lowercase() + (if (dark) "-dark" else "") + if (again) "-again" else ""
+                val name = l.name.lowercase() + (if (dark) "-dark" else "") + state
                 shoot(name)
-                if (again) continue
+                if (state != "") continue
                 compose.onNodeWithContentDescription("Change: Finished 27 Dec 2026").performScrollTo().performClick()
                 shoot("$name-sheet", compose.onNode(isDialog()))
                 ShadowDialog.getLatestDialog().onBackPressed()

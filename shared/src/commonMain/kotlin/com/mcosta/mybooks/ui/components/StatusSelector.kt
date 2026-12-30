@@ -1,10 +1,16 @@
 package com.mcosta.mybooks.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -19,12 +25,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.mcosta.mybooks.ui.look.OutlinedButton
 import com.mcosta.mybooks.ui.look.segmentShape
 
-/** Reading / To read / Read / To buy segmented buttons, with Did not finish under them (five don't fit side by side on a phone). */
+/**
+ * Reading / To read / Read / To buy segmented buttons, with Did not finish as wide as all of them below (five don't fit side
+ * by side on a phone). A Read book was finished, so there it isn't offered.
+ */
 @Composable
 fun StatusSelector(status: ReadingStatus, onChange: (ReadingStatus) -> Unit, modifier: Modifier = Modifier) {
     val options = ReadingStatus.entries - ReadingStatus.DID_NOT_FINISH
@@ -56,12 +67,26 @@ fun StatusSelector(status: ReadingStatus, onChange: (ReadingStatus) -> Unit, mod
                 }
             }
         }
-        FilterChip(
-            selected = status == ReadingStatus.DID_NOT_FINISH,
-            onClick = { tapped = true; onChange(ReadingStatus.DID_NOT_FINISH) },
-            modifier = Modifier.testTag("status-${ReadingStatus.DID_NOT_FINISH.name}"),
-            label = { Text(ReadingStatus.DID_NOT_FINISH.label()) },
-        )
+        if (status != ReadingStatus.READ) {
+            val stopped = status == ReadingStatus.DID_NOT_FINISH
+            val gliding = selectionProgress(stopped)
+            val colors = MaterialTheme.colorScheme
+            val selected = if (tapped) gliding else if (stopped) 1f else 0f
+            OutlinedButton(
+                onClick = { tapped = true; onChange(ReadingStatus.DID_NOT_FINISH) },
+                modifier = Modifier.fillMaxWidth().testTag("status-${ReadingStatus.DID_NOT_FINISH.name}")
+                    .semantics { this.selected = stopped; this[SelectionWeight] = selected },
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = lerp(colors.surface, colors.secondaryContainer, selected),
+                    contentColor = if (stopped) colors.onSecondaryContainer else colors.onSurface,
+                ),
+                // The line of the buttons above it.
+                border = BorderStroke(SegmentedButtonDefaults.BorderWidth, colors.outline),
+            ) {
+                if (stopped) Icon(Icons.Filled.Check, contentDescription = null, Modifier.padding(end = 8.dp).size(SegmentedButtonDefaults.IconSize))
+                Text(ReadingStatus.DID_NOT_FINISH.label())
+            }
+        }
     }
 }
 

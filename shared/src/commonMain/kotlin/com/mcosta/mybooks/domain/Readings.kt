@@ -1,7 +1,6 @@
 package com.mcosta.mybooks.domain
 
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -27,32 +26,7 @@ fun List<Reading>.stored(): String = if (isEmpty()) "" else json.encodeToString(
 fun List<Reading>.latestFirst(): List<Reading> =
     sortedWith(compareByDescending<Reading> { it.finished ?: Long.MIN_VALUE }.thenByDescending { it.started ?: Long.MIN_VALUE })
 
-/** "Read once", "Read twice", "Read 3 times". */
-fun readTimes(times: Int): String = when (times) {
-    1 -> "Read once"
-    2 -> "Read twice"
-    else -> "Read $times times"
-}
-
-/** "Reading for the 3rd time". */
-fun readingForThe(time: Int): String {
-    val ending = if (time % 100 in 11..13) "th" else when (time % 10) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }
-    return "Reading for the $time$ending time"
-}
-
 private fun day(ms: Long, zone: TimeZone) = Instant.fromEpochMilliseconds(ms).toLocalDateTime(zone).date
-
-/** The months they were finished in, first to last: "March 2024, December 2026"; null when no day is known. */
-fun List<Reading>.monthsRead(zone: TimeZone): String? = mapNotNull { it.finished }.sorted()
-    .map { ms -> day(ms, zone).let { "${it.month.name.lowercase().replaceFirstChar(Char::uppercase)} ${it.year}" } }
-    .distinct().joinToString(", ").ifEmpty { null }
-
-/** How many days went by from the first to the last (1 for the same day); null when one of them isn't known. */
-fun Reading.days(zone: TimeZone): Int? {
-    val from = started ?: return null
-    val to = finished ?: return null
-    return day(from, zone).daysUntil(day(to, zone)).coerceAtLeast(1)
-}
 
 /** What's wrong with the days of a reading, or null when they can be saved. */
 fun readingProblem(started: Long?, finished: Long?, zone: TimeZone): String? =

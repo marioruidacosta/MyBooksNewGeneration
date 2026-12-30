@@ -4,7 +4,7 @@ import { readIn, readWithoutDate } from '../year/challenge'
 import { cardData } from '../year/reviewCard'
 import { yearReview } from '../year/readingStats'
 import {
-  eachOnce, latestFirst, monthsRead, parseReadings, readingDays, readingForThe, readingProblem, readTimes, storedReadings, withReadings,
+  eachOnce, latestFirst, parseReadings, readingProblem, storedReadings, withReadings,
   type Reading,
 } from './readings'
 
@@ -33,23 +33,6 @@ describe('readings', () => {
     const undated = reading(null, null)
     const startedOnly = reading(7, null)
     expect(latestFirst([undated, first, startedOnly, second])).toEqual([second, first, startedOnly, undated])
-  })
-
-  it('saysHowOftenAndWhen', () => {
-    expect([1, 2, 3].map(readTimes)).toEqual(['Read once', 'Read twice', 'Read 3 times'])
-    expect([2, 3, 4, 11, 22].map(readingForThe)).toEqual([2, 3, 4, 11, 22].map((n, i) => `Reading for the ${String(n)}${['nd', 'rd', 'th', 'th', 'nd'][i]} time`))
-    expect(monthsRead([second, first])).toBe('March 2024, December 2026')
-    // Twice in one month is that month once; a reading without a date says nothing.
-    expect(monthsRead([second, reading(null, day(2026, 12, 1)), reading(null, null)])).toBe('December 2026')
-    expect(monthsRead([reading(null, null)])).toBeNull()
-  })
-
-  it('countsTheDaysFromTheFirstToTheLast', () => {
-    expect(readingDays(second)).toBe(22)
-    expect(readingDays(reading(day(2026, 12, 5), day(2026, 12, 5)))).toBe(1)
-    // Over a change of the clocks.
-    expect(readingDays(reading(day(2026, 3, 20), day(2026, 4, 2)))).toBe(13)
-    expect(readingDays(first)).toBeNull()
   })
 
   it('aReadingCantEndBeforeItStarts', () => {

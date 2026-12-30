@@ -116,7 +116,7 @@ private fun DrawScope.headerBack(look: Look, title: String, bar: Color) {
 @Composable
 internal fun LookHeader(
     style: LookStyle, coverUrl: String?, title: String, authors: String, pages: PagerState, coverHeight: Dp, shareKey: String?, cloth: HeaderCloth?,
-    addPhoto: (@Composable () -> Unit)?, dots: @Composable () -> Unit, under: (@Composable () -> Unit)? = null, panel: @Composable (Int) -> Unit,
+    addPhoto: (@Composable () -> Unit)?, dots: @Composable () -> Unit, panel: @Composable (Int) -> Unit,
 ) {
     val look = style.look
     val frame = frame(look)
@@ -165,10 +165,6 @@ internal fun LookHeader(
                 dots()
                 addPhoto?.let { MaterialTheme(colours) { it() } }
                 Names(title, authors, poster = paperback)
-                if (under != null) {
-                    val bar = if (onCloth == null) style else style.copy(progress = onCloth, track = onCloth.copy(alpha = 0.3f), cardLineColour = onCloth.copy(alpha = 0.5f))
-                    CompositionLocalProvider(LocalLookStyle provides bar) { under() }
-                }
             }
         }
     }

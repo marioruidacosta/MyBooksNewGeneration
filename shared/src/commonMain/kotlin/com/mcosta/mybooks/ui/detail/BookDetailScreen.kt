@@ -205,7 +205,6 @@ fun BookDetailScreen(
                 b.coverUrl, b.title, b.authors, bookDetails(b), author, onAuthorShown = viewModel::loadAuthor, onOpenBook = onOpenBook,
                 onAddPhoto = takePhoto, onChoosePhoto = choosePhoto, shareKey = "book-${b.id}",
                 facts = facts?.let { factRows(it, b.title) }.orEmpty(), factsUrl = facts?.pageUrl, onDetailsShown = viewModel::loadFacts, cloth = cloth,
-                under = if (earlier.isEmpty()) null else ({ HowOften(b, earlier) }),
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (b.coverUrl.isNullOrBlank()) {
@@ -215,8 +214,18 @@ fun BookDetailScreen(
                     suggestion?.let { SuggestedCoverCard(it, b.title, b.authors, suggestionError, viewModel::useSuggestedCover) }
                 }
                 StatusSelector(b.status, viewModel::setStatus, Modifier.fillMaxWidth())
-                if (b.status == ReadingStatus.READ) Button(onClick = { viewModel.setStatus(ReadingStatus.READING) }, modifier = Modifier.fillMaxWidth()) { Text("Read again") }
-                if (b.status == ReadingStatus.READ || earlier.isNotEmpty()) ReadingsSection(b, earlier, onStop = viewModel::stopReadingAgain) { readingSheet = it }
+                if (b.status == ReadingStatus.READ) Button(
+                    onClick = {
+                        viewModel.readAgain { undo ->
+                            scope.launch {
+                                snackbar.currentSnackbarData?.dismiss()
+                                val result = snackbar.showSnackbar("Reading it again", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                                if (result == SnackbarResult.ActionPerformed) undo()
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Read again") }
                 val inUpNext by viewModel.inUpNext.collectAsStateWithLifecycle()
                 inUpNext?.let { chosen ->
                     OutlinedButton(
@@ -264,11 +273,12 @@ fun BookDetailScreen(
                     OutlinedButton(onClick = { suggesting = true }, modifier = Modifier.fillMaxWidth()) { Text("Suggest to a friend") }
                 }
                 SectionCard("Your score") { RatingStars(b.rating, onRate = viewModel::rate, modifier = Modifier.flushStart(10.dp), size = 32.dp) }
-                if (b.status == ReadingStatus.READING) {
-                    SectionCard("Reading") { ReadingSection(b, viewModel, progress = earlier.isEmpty()) }
-                    if (earlier.isEmpty()) AddReading { readingSheet = it }
+                val progress = b.status == ReadingStatus.READING || b.status == ReadingStatus.DID_NOT_FINISH
+                val readBefore = b.status == ReadingStatus.READ || earlier.isNotEmpty()
+                if (progress || readBefore) SectionCard(if (b.status == ReadingStatus.DID_NOT_FINISH) "Where you stopped" else "Reading") {
+                    if (progress) ReadingSection(b, viewModel)
+                    if (readBefore) Readings(b, earlier) { readingSheet = it }
                 }
-                if (b.status == ReadingStatus.DID_NOT_FINISH) SectionCard("Where you stopped") { ReadingSection(b, viewModel) }
                 if (b.status == ReadingStatus.WISHLIST) {
                     val stores = remember(b.isbn, b.title, b.authors) { storeLinksFor(b.isbn, b.title, b.authors) }
                     WhereToBuy(stores, byIsbn = b.isbn != null, onCantOpen = { scope.launch { snackbar.showSnackbar("No app can open this link") } })

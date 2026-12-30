@@ -6,8 +6,8 @@ import { progressOf } from './progress'
 
 type Props = {
   book: Book
-  /** Its dates are in Readings, and how far it has got when read again is said under its title. */
-  hasReadings?: boolean
+  /** "Read again", for a Read book. */
+  onReadAgain?: () => void
   /** "Add to Up next", for a book in To read. */
   upNext?: ReactNode
   /** "Suggest to a friend", after the dates. */
@@ -35,8 +35,8 @@ function stoppedText(book: Book, percent: number): string {
  * The summary beside the cover (under the hero on a small screen): progress, dates, suggesting it to a friend, where it
  * is at home (or its ebook) and who has the book.
  */
-export function AtAGlance({ book, hasReadings = false, upNext, suggest, whereItIs }: Props) {
-  const reading = book.status === 'READING' && !hasReadings
+export function AtAGlance({ book, onReadAgain, upNext, suggest, whereItIs }: Props) {
+  const reading = book.status === 'READING'
   const stopped = book.status === 'DID_NOT_FINISH'
   const progress = reading || stopped ? progressOf(book) : null
   return (
@@ -57,7 +57,8 @@ export function AtAGlance({ book, hasReadings = false, upNext, suggest, whereItI
           <span>{stopped ? stoppedText(book, progress) : progressText(book, progress)}</span>
         </div>
       )}
-      {!hasReadings && (
+      {/* A Read book's days are in its Reading section, one line for each time it was read. */}
+      {book.status !== 'READ' && (book.dateStarted !== null || book.dateRead !== null) && (
         <dl className="glance__facts">
           {book.dateStarted !== null && (
             <div>
@@ -75,6 +76,7 @@ export function AtAGlance({ book, hasReadings = false, upNext, suggest, whereItI
       )}
       {/* A look can stamp the day it was started, as a library card is (Card Catalogue); the row above says it. */}
       {book.dateStarted !== null && <span className="stamp" aria-hidden="true"><span>Started</span><br /><span>{formatDay(book.dateStarted)}</span></span>}
+      {book.status === 'READ' && onReadAgain && <button type="button" className="primary glance__again" onClick={onReadAgain}>Read again</button>}
       {upNext}
       {suggest}
       {whereItIs}
