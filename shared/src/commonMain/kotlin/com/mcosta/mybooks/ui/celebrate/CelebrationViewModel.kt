@@ -63,7 +63,7 @@ class CelebrationViewModel(
         val book = repo.getBook(id) ?: return
         val date = today()
         val year = book.dateRead?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(timeZone).year }
-        val read = if (year == null) 0 else repo.observeBooks(null, "").first().readIn(year, timeZone).size
+        val read = if (year == null) 0 else repo.observeEveryReading().first().readIn(year, timeZone).size
         val goal = challenges.all().firstOrNull { it.year == year }
         val progress = goal?.let { ChallengeProgress(it.year, it.goal, read) }
         _celebration.value = Celebration(book, year, read, progress, progress?.pace(date), offersGoal = progress == null && year == date.year)

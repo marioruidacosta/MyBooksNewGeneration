@@ -15,7 +15,7 @@ import com.mcosta.mybooks.sync.timesJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 
-@Database(entities = [BookEntity::class, ShareStateEntity::class, ChallengeEntity::class, QuoteEntity::class, EbookEntity::class, BookmarkEntity::class, SyncQueueEntity::class, SyncStateEntity::class], version = 11, exportSchema = true)
+@Database(entities = [BookEntity::class, ShareStateEntity::class, ChallengeEntity::class, QuoteEntity::class, EbookEntity::class, BookmarkEntity::class, SyncQueueEntity::class, SyncStateEntity::class], version = 12, exportSchema = true)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun bookDao(): BookDao
@@ -37,7 +37,7 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
 /** Finishes a platform's database builder: migrations, SQLite driver and IO dispatcher. */
 fun createDatabase(builder: RoomDatabase.Builder<AppDatabase>, driver: SQLiteDriver): AppDatabase =
     builder
-        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+        .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12)
         .setDriver(driver)
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
@@ -208,6 +208,21 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
                 update.step()
             }
         }
+        connection.execSQL("UPDATE sync_state SET `value` = '0' WHERE `key` = 'seq'")
+    }
+}
+
+/**
+ * v12: each book's earlier readings, kept as a preference per book. A preference synced while this phone didn't know it
+ * (these, or the books to read next) left only its time, and would never come again: those times go, and the library is
+ * pulled again from the start. The time of one removed here and not sent yet stays: it goes out with it.
+ */
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(connection: SQLiteConnection) {
+        connection.execSQL(
+            "DELETE FROM sync_state WHERE `key` LIKE 'prefs/%' AND 'pref:' || substr(`key`, 7) NOT IN (SELECT `key` FROM sync_state) " +
+                "AND substr(`key`, 7) NOT IN (SELECT rowId FROM sync_queue)"
+        )
         connection.execSQL("UPDATE sync_state SET `value` = '0' WHERE `key` = 'seq'")
     }
 }

@@ -4,6 +4,7 @@ import com.mcosta.mybooks.APP_NAME
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.BookMedium
 import com.mcosta.mybooks.domain.Challenge
+import com.mcosta.mybooks.domain.Reading
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.Quote
 import com.mcosta.mybooks.domain.Bookmark
@@ -40,10 +41,12 @@ object BackupSerializer {
         bookmarks: Map<Long, List<Bookmark>> = emptyMap(),
         /** Each bookcase's id and stored value. */
         bookcases: List<Pair<String, String>> = emptyList(),
+        /** The readings before the one each book holds, keyed by [Book.id]. */
+        readings: Map<Long, List<Reading>> = emptyMap(),
     ): String = json.encodeToString(
         BackupFile(
             VERSION, exportedAt,
-            books.map { it.toBackup(shares[it.id], quotes[it.id].orEmpty(), ebooks[it.id], bookmarks[it.id].orEmpty()) },
+            books.map { it.toBackup(shares[it.id], quotes[it.id].orEmpty(), ebooks[it.id], bookmarks[it.id].orEmpty(), readings[it.id].orEmpty()) },
             challenges.map { BackupChallenge(it.year, it.goal) },
             hiddenSuggestions.sorted(),
             bookcases.map { BackupBookcase(it.first, it.second) },
@@ -58,6 +61,9 @@ object BackupSerializer {
         b.ebook?.let { Ebook(0, it.format, it.fileName, it.size, it.dateAdded, it.position, it.lastOpened) } to
             b.bookmarks.map { Bookmark(bookId = 0, position = it.position, label = it.label, dateAdded = it.dateAdded) }
     }
+
+    /** Each book's earlier readings, in the order of [decode]'s books; null in a backup from before they were kept. Throws like [decode]. */
+    fun decodeReadings(text: String): List<List<Reading>?> = file(text).books.map { it.readings }
 
     /** Throws [BackupFormatException] if [text] is not a valid version-1 backup. */
     fun decode(text: String): List<Book> = decodeWithShares(text).map { it.first }
@@ -160,6 +166,7 @@ object BackupSerializer {
         val quotes: List<BackupQuote> = emptyList(),
         val ebook: BackupEbook? = null,
         val bookmarks: List<BackupBookmark> = emptyList(),
+        val readings: List<Reading>? = null,
     ) {
         fun toBook() = Book(
             isbn = isbn, title = title, authors = authors, publisher = publisher, publishedYear = publishedYear,
@@ -172,7 +179,7 @@ object BackupSerializer {
         )
     }
 
-    private fun Book.toBackup(share: BackupShare?, quotes: List<Quote>, ebook: Ebook?, bookmarks: List<Bookmark>) = BackupBook(
+    private fun Book.toBackup(share: BackupShare?, quotes: List<Quote>, ebook: Ebook?, bookmarks: List<Bookmark>, readings: List<Reading>) = BackupBook(
         isbn = isbn, title = title, authors = authors, publisher = publisher, publishedYear = publishedYear,
         pageCount = pageCount, coverUrl = coverUrl, description = description, status = status,
         rating = rating, notes = notes, dateAdded = dateAdded, dateRead = dateRead,
@@ -183,6 +190,6 @@ object BackupSerializer {
         bookmarks = bookmarks.map { BackupBookmark(it.position, it.label, it.dateAdded) },
         tags = tags, series = series, seriesNumber = seriesNumber, lentTo = lentTo, lentOn = lentOn,
         shelfId = shelfId, shelfPosition = shelfPosition, edition = edition, translator = translator,
-        medium = medium?.name,
+        medium = medium?.name, readings = readings,
     )
 }

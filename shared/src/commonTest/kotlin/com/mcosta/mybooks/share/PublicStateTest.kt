@@ -4,6 +4,7 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -26,5 +27,14 @@ class PublicStateTest {
         assertEquals("Teodorico.", state.blurb)
         assertTrue(publicFieldsDiffer(book, book.copy(currentPage = 183)))
         assertTrue(publicFieldsDiffer(book, book.copy(description = "Outra.")))
+    }
+
+    /** The day a Read book was finished goes along; changing it alone publishes nothing. */
+    @Test
+    fun aReadBookCarriesItsFinishDate() {
+        val book = Book(title = "Emma", status = ReadingStatus.READ, dateRead = 9)
+        assertEquals(9, book.publicState("s").finishedOn)
+        assertNull(book.copy(status = ReadingStatus.TO_READ).publicState("s").finishedOn)
+        assertFalse(publicFieldsDiffer(book, book.copy(dateRead = 10)))
     }
 }

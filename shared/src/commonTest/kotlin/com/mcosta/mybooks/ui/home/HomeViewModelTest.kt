@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.ui.home
 
 import com.mcosta.mybooks.MainDispatcherTest
+import com.mcosta.mybooks.data.BookReadings
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.ChallengeRepository
 import com.mcosta.mybooks.data.FakeBookDao
@@ -15,7 +16,9 @@ import com.mcosta.mybooks.domain.ChallengeProgress
 import com.mcosta.mybooks.domain.Pace
 import com.mcosta.mybooks.ui.activity.ActivityCard
 import com.mcosta.mybooks.ui.activity.YearChallenge
+import com.mcosta.mybooks.domain.Reading
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.library.MemoryPreferences
 import com.mcosta.mybooks.ui.components.CoverRef
 import com.mcosta.mybooks.data.FakeSyncQueueDao
 import com.mcosta.mybooks.sync.SyncRecorder
@@ -71,6 +74,25 @@ class HomeViewModelTest : MainDispatcherTest() {
         assertEquals(SHELF_COVERS, shelves[0].covers.size)
         assertEquals(listOf(CoverRef(null, "Buy", "")), shelves[1].covers)
         assertEquals(CoverRef("r", "R", ""), shelves[2].covers.single())
+    }
+
+    /** Read twice this year: two of the challenge, one book on the shelves. */
+    @Test
+    fun theChallengeCountsEveryReadingAndTheShelvesEachBook() = runTest {
+        val stored = MemoryPreferences()
+        val dao = SyncingBookDao(FakeBookDao(), SyncRecorder(FakeSyncQueueDao(), { 1 }, { false }, { it() }))
+        val repo = BookRepository(dao, object : BookLookupService {
+            override suspend fun lookup(isbn: String): LookupResult = LookupResult.NotFound
+        }, readings = BookReadings(stored, { stored.values.keys }, {}))
+        val id = (repo.save(Book(title = "Emma", status = ReadingStatus.READ, dateRead = day("2026-10-01"))) as SaveResult.Saved).id
+        repo.addReading(id, Reading(null, day("2026-02-01")))
+        challenges.setGoal(2026, 10)
+        val vm = HomeViewModel(repo, challenges, today = { LocalDate.parse("2026-11-03") }, timeZone = utc)
+        backgroundScope.launch(mainDispatcher) { vm.state.collect {} }
+        val state = vm.state.value
+        assertEquals(2, state.cards.filterIsInstance<ActivityCard.Year>().single().challenge.progress.read)
+        assertEquals(1, state.shelves.single { it.status == ReadingStatus.READ }.count)
+        assertEquals(1, state.shelves.single { it.status == null }.covers.size)
     }
 
     @Test

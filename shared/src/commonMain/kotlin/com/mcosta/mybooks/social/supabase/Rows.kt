@@ -137,6 +137,7 @@ internal fun PublicBookState.toBookJson(): JsonObject = buildJsonObject {
     put("blurb", blurb)
     put("pages", pages)
     put("current_page", currentPage)
+    put("finished_on", finishedOn)
 }
 
 /** A book sent to a friend or a club: the `p_book` argument of suggest_book and the club functions. [cover]: as the server takes it. */

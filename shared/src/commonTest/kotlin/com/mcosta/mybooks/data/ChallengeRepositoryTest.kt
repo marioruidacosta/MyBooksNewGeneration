@@ -70,26 +70,6 @@ class ChallengeRepositoryTest {
     }
 
     @Test
-    fun readDateCanBeSetAndDropsALaterStartDate() = runTest {
-        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READING, dateStarted = 500L)) as SaveResult.Saved).id
-        repo.setStatus(id, ReadingStatus.READ)
-        repo.setDateRead(id, 9000L)
-        assertEquals(9000L, repo.getBook(id)!!.dateRead)
-        assertEquals(500L, repo.getBook(id)!!.dateStarted)
-        repo.setDateRead(id, 400L)
-        assertEquals(400L, repo.getBook(id)!!.dateRead)
-        assertNull(repo.getBook(id)!!.dateStarted)
-    }
-
-    @Test
-    fun readDateBeforeStartDateDropsTheStartDate() = runTest {
-        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READ, dateRead = 900L, dateStarted = 500L)) as SaveResult.Saved).id
-        repo.setDateRead(id, 100L)
-        assertEquals(100L, repo.getBook(id)!!.dateRead)
-        assertNull(repo.getBook(id)!!.dateStarted)
-    }
-
-    @Test
     fun backupKeepsNotInterestedSuggestions() = runTest {
         val hidden = com.mcosta.mybooks.data.suggestions.HiddenSuggestions(null)
         hidden.hide("9789722120005")

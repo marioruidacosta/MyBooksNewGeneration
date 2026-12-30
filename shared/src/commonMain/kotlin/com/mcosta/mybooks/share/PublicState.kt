@@ -1,6 +1,7 @@
 package com.mcosta.mybooks.share
 
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.social.model.PublicBookState
 
 /** The server's limit for a shared title or authors. */
@@ -32,6 +33,7 @@ fun Book.publicState(shareId: String, photo: String? = null) = PublicBookState(
     blurb = blurbOf(description),
     pages = pageCount,
     currentPage = currentPage,
+    finishedOn = dateRead.takeIf { status == ReadingStatus.READ },
 )
 
 /** Whether anything the community sees differs (notes, dates and the like don't count). */

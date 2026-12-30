@@ -195,11 +195,11 @@ class SupabaseSocialTest : MainDispatcherTest() {
     @Test
     fun publishSendsBookAndBefore() = runTest {
         val social = social(mapOf("/rest/v1/rpc/publish_book" to listOf(204 to "")))
-        social.services.activity.publish(book, book.copy(status = ReadingStatus.READ, rating = 3))
+        social.services.activity.publish(book.copy(finishedOn = 9), book.copy(status = ReadingStatus.READ, rating = 3))
         val body = Json.parseToJsonElement(bodyOf("/rest/v1/rpc/publish_book"))
         val expected = Json.parseToJsonElement(
             """{"book":{"id":"s1","isbn":"9789726084884","title":"T","authors":"A","cover_url":null,"status":"to_buy",
-               |"rating":null,"progress":null,"review":"","blurb":null,"pages":null,"current_page":null},
+               |"rating":null,"progress":null,"review":"","blurb":null,"pages":null,"current_page":null,"finished_on":9},
                |"before":{"status":"read","rating":3,"progress":null,"review":""}}""".trimMargin()
         )
         assertEquals(expected, body)

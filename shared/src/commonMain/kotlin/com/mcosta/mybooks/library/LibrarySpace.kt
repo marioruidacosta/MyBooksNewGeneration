@@ -5,6 +5,7 @@ import com.mcosta.mybooks.challenges.DatedChallenges
 import androidx.room.immediateTransaction
 import androidx.room.useWriterConnection
 import com.mcosta.mybooks.Sharing
+import com.mcosta.mybooks.data.BookReadings
 import com.mcosta.mybooks.data.BookRepository
 import com.mcosta.mybooks.data.ChallengeRepository
 import com.mcosta.mybooks.data.CoverFinder
@@ -157,6 +158,12 @@ class LibrarySpace(
         persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
     )
 
+    /** The readings of each book before its latest one. */
+    private val readings = BookReadings(
+        libraryPrefs, libraryPrefs::keys, prefChanged,
+        persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
+    )
+
     private val shareExclusions = ShareExclusions(
         libraryPrefs, libraryPrefs::keys, prefChanged,
         persist = { key, value -> storeLibraryPreference(database.syncStateDao(), key, value) },
@@ -234,6 +241,7 @@ class LibrarySpace(
         ebookFiles = ebookFiles,
         coverKeeper = device.coverDownload?.let { CoverKeeper(it, coverStore, device.coverCache) },
         keeperScope = writes,
+        readings = readings,
     )
 
     /** The monthly notification of New in Portugal books by this library's authors and publishers (on/off per device). */
@@ -273,7 +281,7 @@ class LibrarySpace(
 
     /** What the home-screen widget shows, today, following the library. */
     val readingSummaries: Flow<ReadingSummary> =
-        combine(repository.observeBooks(null, ""), challenges.observe()) { books, goals ->
+        combine(repository.observeEveryReading(), challenges.observe()) { books, goals ->
             readingSummary(books, goals, today(), TimeZone.currentSystemDefault())
         }
 
@@ -297,7 +305,7 @@ class LibrarySpace(
             challenges = database.challengeDao(),
             queue = database.syncQueueDao(),
             state = database.syncStateDao(),
-            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors, favouritePublishers, loanReminder, clubCovers, upNext),
+            prefs = LibraryPrefs(pinnedTags, hiddenSuggestions, sharing?.tracker, bookcases, datedChallenges, favouriteAuthors, favouritePublishers, loanReminder, clubCovers, upNext, readings),
             shareState = database.shareStateDao(),
         ),
         syncRecorder, spaceScope, device.clock, sharing?.tracker, coverStore, ebookFiles,
@@ -315,6 +323,7 @@ class LibrarySpace(
         hiddenSuggestions.reload()
         bookcases.reload()
         datedChallenges.reload()
+        readings.reload()
         // "Don't share this book" used to stay on the phone: upload what was set before it synced.
         try {
             sharing?.tracker?.carryExclusionsOver()

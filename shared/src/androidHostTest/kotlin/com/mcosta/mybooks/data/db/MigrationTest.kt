@@ -387,4 +387,24 @@ class MigrationTest {
         connection.close()
         context.deleteDatabase(name)
     }
+
+    @Test
+    fun migrate11To12AsksAgainForTheChoicesItCouldNotKeep() = runTest {
+        context.deleteDatabase(name)
+        val path = context.getDatabasePath(name).apply { parentFile?.mkdirs() }.path
+        val connection = androidx.sqlite.driver.AndroidSQLiteDriver().open(path)
+        connection.execSQL("CREATE TABLE sync_state (`key` TEXT NOT NULL PRIMARY KEY, `value` TEXT NOT NULL)")
+        connection.execSQL("CREATE TABLE sync_queue (id INTEGER PRIMARY KEY, `table` TEXT NOT NULL, rowId TEXT NOT NULL, createdAt INTEGER NOT NULL)")
+        connection.execSQL(
+            "INSERT INTO sync_state VALUES ('seq', '42'), ('prefs/readings.a', '7'), ('prefs/home.tags', '8'), ('pref:home.tags', 'x'), ('prefs/home.gone', '9')"
+        )
+        connection.execSQL("INSERT INTO sync_queue VALUES (1, 'prefs', 'home.gone', 9)")
+
+        MIGRATION_11_12.migrate(connection)
+
+        val left = connection.prepare("SELECT `key`, `value` FROM sync_state ORDER BY `key`").use { s -> buildList { while (s.step()) add(s.getText(0) to s.getText(1)) } }
+        assertEquals(listOf("pref:home.tags" to "x", "prefs/home.gone" to "9", "prefs/home.tags" to "8", "seq" to "0"), left)
+        connection.close()
+        context.deleteDatabase(name)
+    }
 }

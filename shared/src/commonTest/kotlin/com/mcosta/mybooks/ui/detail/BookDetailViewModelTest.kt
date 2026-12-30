@@ -156,18 +156,10 @@ class BookDetailViewModelTest : MainDispatcherTest() {
     }
 
     @Test
-    fun aBookReadAgainAsksFirst() = runTest {
+    fun aBookReadAgainStartsAtOnce() = runTest {
         val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READ, dateRead = 42, progressPercent = 100)) as SaveResult.Saved).id
         val (vm, _) = inStore(id)
         vm.setStatus(ReadingStatus.READING)
-        assertEquals(42L, vm.readAgain.value?.dateRead)
-        vm.keepRead()
-        assertNull(vm.readAgain.value)
-        assertEquals(ReadingStatus.READ, dao.getById(id)?.status)
-
-        vm.setStatus(ReadingStatus.READING)
-        vm.startAgain()
-        assertNull(vm.readAgain.value)
         assertEquals(listOf<Any?>(ReadingStatus.READING, null, 0), dao.getById(id)!!.let { listOf(it.status, it.dateRead, it.progressPercent) })
     }
 

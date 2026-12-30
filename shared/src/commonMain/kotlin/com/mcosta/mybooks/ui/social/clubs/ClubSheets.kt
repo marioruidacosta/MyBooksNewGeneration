@@ -67,7 +67,7 @@ import kotlinx.datetime.plus
 /** The years the server takes for a finish date. */
 private val FINISH_YEARS = 2000..2199
 
-private val dateSaver = Saver<LocalDate?, String>(save = { it?.toString().orEmpty() }, restore = { it.ifEmpty { null }?.let(LocalDate::parse) })
+internal val dateSaver = Saver<LocalDate?, String>(save = { it?.toString().orEmpty() }, restore = { it.ifEmpty { null }?.let(LocalDate::parse) })
 
 /** Whatever is open over [club]'s page. */
 @Composable
@@ -113,7 +113,7 @@ internal fun ClubSheets(viewModel: ClubViewModel, state: ClubState, club: Club, 
 }
 
 @Composable
-private fun Problem(text: String?) {
+internal fun Problem(text: String?) {
     if (text != null) Text(text, color = MaterialTheme.colorScheme.error, textDecoration = errorLine)
 }
 

@@ -29,6 +29,8 @@ data class PublicBookState(
     val blurb: String? = null,
     val pages: Int? = null,
     val currentPage: Int? = null,
+    /** When a Read book was finished: an old day (back from reading it again) isn't told as news. */
+    val finishedOn: Long? = null,
 )
 
 data class FeedBook(
