@@ -15,6 +15,9 @@ import { supabase } from '../supabase'
 import { BookFriends, BookReviews, SuggestToFriend } from '../community/BookCommunity'
 import { SharingSection } from '../community/SharingSection'
 import { WhereItIs } from '../physical/WhereItIs'
+import { readingsOf } from '../readings/keep'
+import { AddReading, HowOften, Readings } from '../readings/ReadingsSection'
+import { READINGS_PREFIX } from '../readings/readings'
 import { useIsShared } from '../share/SharingContext'
 import { STATUSES, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
@@ -96,6 +99,9 @@ const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, onAddToSeries, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup, installed = isInstalled(), shelf, onRead = () => {}, onSetGoal }: Props) {
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
+  // Kept apart from the book, so read anew when it changes.
+  useSyncExternalStore(store.subscribe, () => store.pref(READINGS_PREFIX + id))
+  const earlier = readingsOf(store, id)
   const phone = usePhone()
   const toast = useToast()
   const [coverLink, setCoverLink] = useState('')
@@ -240,6 +246,8 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
     book.pageCount !== null ? `${book.pageCount} pages` : null,
   ].filter((f): f is string => f !== null && f !== '')
 
+  const readings = <Readings key={`readings ${id}`} store={store} book={book} earlier={earlier} onReadAgain={() => move([book], 'READING')} />
+
   return (
     <CoverContext.Provider value={{ owner, storage }}>
       <main
@@ -271,6 +279,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               <h1>{book.title}</h1>
               {book.authors !== '' && <p className="book-hero__author">{book.authors}</p>}
               {facts.length > 0 && <p className="book-hero__facts">{facts.join(', ')}</p>}
+              <HowOften book={book} earlier={earlier} />
               <div className="book-hero__state">
                 <div className="field">
                   <label htmlFor="book-status">Status</label>
@@ -309,8 +318,10 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
         </header>
 
         <div className="book-body">
+          {phone && readings}
           <AtAGlance
             book={book}
+            hasReadings={book.status === 'READ' || earlier.length > 0}
             upNext={<UpNextButton key={`next ${id}`} store={store} book={book} />}
             suggest={<SuggestToFriend key={`suggest ${id}`} book={book} />}
             whereItIs={
@@ -338,8 +349,10 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               })
             }
           />
+          {!phone && readings}
           <form className="book-form" onSubmit={(e) => e.preventDefault()}>
-            <fieldset className="book-section">
+            {/* A Read book's dates are its readings', above. */}
+            {book.status !== 'READ' && <fieldset className="book-section">
               <legend>Reading</legend>
               <p className="reading-started">{book.dateStarted !== null ? `Started on ${formatDay(book.dateStarted)}` : 'Start date not set'}</p>
               <div className="book-fields">
@@ -347,12 +360,11 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                 <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
                 <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
               </div>
-              {book.status !== 'READ' && (
-                <button type="button" className="primary reading-done" onClick={() => move([book], 'READ')}>
-                  Mark as read
-                </button>
-              )}
-            </fieldset>
+              <button type="button" className="primary reading-done" onClick={() => move([book], 'READ')}>
+                Mark as read
+              </button>
+              {book.status === 'READING' && earlier.length === 0 && <AddReading store={store} id={id} />}
+            </fieldset>}
 
             <fieldset className="book-section">
               <legend>Your notes</legend>

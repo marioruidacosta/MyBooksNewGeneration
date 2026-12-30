@@ -73,6 +73,16 @@ class NoticeCenterTest {
         assertEquals(null, inputs.me)
     }
 
+    /** A book being read again, finished before this year: one book of the library, and a year to review. */
+    @Test
+    fun earlierReadingsCountForTheYearInReviewOnly() = runTest {
+        val before = ulysses.copy(status = ReadingStatus.READ, dateRead = Instant.parse("2026-03-01T10:00:00Z").toEpochMilliseconds())
+        val inputs = NoticeSource({ listOf(ulysses, before) }, social = null, favouriteAuthors = { emptyList() }, releases = null).load(now)
+        assertEquals(listOf(ulysses), inputs.library)
+        val found = allNotices(inputs, NoticeState(), Instant.parse("2026-12-26T10:00:00Z"), TimeZone.UTC)
+        assertEquals(listOf(NoticeKind.YEAR_REVIEW), found.map { it.kind })
+    }
+
     @Test
     fun newInPortugalIsReadForAnyLibrary() = runTest {
         var requests = 0

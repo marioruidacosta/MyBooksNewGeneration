@@ -12,6 +12,7 @@ import com.mcosta.mybooks.data.authors.AuthorInfoSource
 import com.mcosta.mybooks.data.books.BookFacts
 import com.mcosta.mybooks.data.books.BookFactsSource
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.Reading
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.BookFilter
 import com.mcosta.mybooks.domain.Quote
@@ -202,13 +203,22 @@ class BookDetailViewModel(
         viewModelScope.launch { repo.setShareExcluded(id, excluded) }
     }
 
-    private val _readAgain = MutableStateFlow<Book?>(null)
-    /** The Read book about to go back to Reading, asked about first: its finish date goes. */
-    val readAgain: StateFlow<Book?> = _readAgain.asStateFlow()
+    /** The readings before the one the book holds, latest first. */
+    val earlierReadings: StateFlow<List<Reading>> = repo.observeReadings(id).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    fun setStatus(status: ReadingStatus) {
-        val b = book.value
-        if (status == ReadingStatus.READING && b?.status == ReadingStatus.READ) _readAgain.value = b else moveTo(status)
+    /** Stops reading the book again: it is Read, as before. */
+    fun stopReadingAgain() {
+        viewModelScope.launch { repo.stopReadingAgain(id) }
+    }
+
+    /** Adds a reading, or changes [old] into [new]. */
+    fun saveReading(old: Reading?, new: Reading) {
+        viewModelScope.launch { if (old == null) repo.addReading(id, new) else repo.changeReading(id, old, new) }
+    }
+
+    /** Deletes a reading; [saveReading] with it puts it back (Undo). */
+    fun deleteReading(reading: Reading) {
+        viewModelScope.launch { repo.changeReading(id, reading, null) }
     }
 
     /** Whether the book has a place in Up next; null when it can't have one (it isn't in To read). */
@@ -224,16 +234,7 @@ class BookDetailViewModel(
         viewModelScope.launch { if (chosen) list.remove(id) else if (!list.add(id)) onFull() }
     }
 
-    fun startAgain() {
-        _readAgain.value = null
-        moveTo(ReadingStatus.READING)
-    }
-
-    fun keepRead() {
-        _readAgain.value = null
-    }
-
-    private fun moveTo(status: ReadingStatus) {
+    fun setStatus(status: ReadingStatus) {
         val notes = takeUnsavedNotes()
         viewModelScope.launch {
             // One after the other: each writes the whole book. What "Finished!" adds then goes below the notes being
@@ -335,7 +336,7 @@ class BookDetailViewModel(
     /** "Mark as Read": the read date is today, and the progress goes to the end. */
     fun markFinished() {
         _finishPrompt.value = false
-        moveTo(ReadingStatus.READ)
+        setStatus(ReadingStatus.READ)
     }
 
     fun dismissFinish() {
@@ -348,10 +349,6 @@ class BookDetailViewModel(
 
     fun setDateStarted(date: Long) {
         viewModelScope.launch { repo.setDateStarted(id, date) }
-    }
-
-    fun setDateRead(date: Long) {
-        viewModelScope.launch { repo.setDateRead(id, date) }
     }
 
     fun editNotes(text: String) {

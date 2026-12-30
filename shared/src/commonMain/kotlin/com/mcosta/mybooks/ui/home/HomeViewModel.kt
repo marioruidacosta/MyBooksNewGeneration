@@ -11,6 +11,7 @@ import com.mcosta.mybooks.ui.activity.activityCards
 import com.mcosta.mybooks.ui.activity.datedProgress
 import com.mcosta.mybooks.ui.activity.yearChallenge
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.eachOnce
 import com.mcosta.mybooks.domain.hasTag
 import com.mcosta.mybooks.data.PinnedTags
 import com.mcosta.mybooks.data.UP_NEXT_PLACES
@@ -83,15 +84,17 @@ class HomeViewModel(
     private val upNext: UpNext? = null,
 ) : ViewModel() {
     val state: StateFlow<HomeState> = combine(
-        repo.observeBooks(null, ""), challenges.observe(), pinnedTags?.tags ?: flowOf(emptyList()), dated?.challenges ?: flowOf(emptyList()),
+        repo.observeEveryReading(), challenges.observe(), pinnedTags?.tags ?: flowOf(emptyList()), dated?.challenges ?: flowOf(emptyList()),
         upNext?.chosen ?: flowOf(null),
-    ) { books, goals, pins, withDates, chosen ->
+    ) { readings, goals, pins, withDates, chosen ->
+        // The challenges count every reading, the shelves each book once.
+        val books = readings.eachOnce()
         val date = today()
         val waiting = books.filter { it.status == ReadingStatus.TO_READ }.associateBy { it.id }
         val next = chosen.orEmpty().mapNotNull { waiting[it] }
         val canChoose = chosen != null && next.size < UP_NEXT_PLACES && next.size < waiting.size
-        val current = goals.firstOrNull { it.year == date.year }?.let { yearChallenge(books, it.year, it.goal, date, timeZone) }
-        val others = goals.filter { it.year != date.year }.map { yearChallenge(books, it.year, it.goal, date, timeZone) }
+        val current = goals.firstOrNull { it.year == date.year }?.let { yearChallenge(readings, it.year, it.goal, date, timeZone) }
+        val others = goals.filter { it.year != date.year }.map { yearChallenge(readings, it.year, it.goal, date, timeZone) }
         HomeState(
             loaded = true,
             reading = books.filter { it.status == ReadingStatus.READING }
@@ -108,7 +111,7 @@ class HomeViewModel(
                 )
             },
             year = date.year,
-            cards = activityCards(date, current, others, withDates.map { datedProgress(books, it, date, timeZone) }),
+            cards = activityCards(date, current, others, withDates.map { datedProgress(readings, it, date, timeZone) }),
             tags = pins.map { tag -> group(tag, books.filter { it.hasTag(tag) }) },
             lent = books.filter { it.lentTo != null }.takeIf { it.isNotEmpty() }?.let { group("Lent out", it) },
             empty = books.isEmpty(),
@@ -166,10 +169,7 @@ class HomeViewModel(
 
     /** Puts a book whose status was just changed back as it was. */
     fun undo(before: Book) {
-        viewModelScope.launch {
-            val now = repo.getBook(before.id) ?: return@launch
-            repo.save(before.copy(rating = now.rating, notes = now.notes))
-        }
+        viewModelScope.launch { repo.putBack(before) }
     }
 
     /** The books of To read that aren't in Up next yet, to choose from. */

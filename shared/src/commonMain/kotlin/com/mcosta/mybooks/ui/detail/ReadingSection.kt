@@ -2,7 +2,9 @@ package com.mcosta.mybooks.ui.detail
 
 import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.ui.components.ProgressField
+import com.mcosta.mybooks.ui.components.SegmentLabel
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -49,9 +51,9 @@ import com.mcosta.mybooks.ui.components.animatedProgress
 import com.mcosta.mybooks.ui.look.DayStamp
 import com.mcosta.mybooks.ui.look.flushEnd
 
-/** Start date and progress for a book being read. */
+/** Start date and progress for a book being read; without the [progress] so far when the page's header says it. */
 @Composable
-fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
+fun ReadingSection(book: Book, viewModel: BookDetailViewModel, progress: Boolean = true) {
     val error by viewModel.progressError.collectAsStateWithLifecycle()
     val finishing by viewModel.finishPrompt.collectAsStateWithLifecycle()
     var pickingDate by rememberSaveable { mutableStateOf(false) }
@@ -74,32 +76,37 @@ fun ReadingSection(book: Book, viewModel: BookDetailViewModel) {
             TextButton(onClick = { pickingDate = true }, modifier = Modifier.flushEnd()) { Text("Change") }
         }
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        if (progress) Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Progress", style = MaterialTheme.typography.labelLarge)
                 Text(progressText(book) ?: "No progress yet", style = MaterialTheme.typography.bodyMedium)
             }
             book.dateStarted?.let { DayStamp("Started", formatDate(it)) }
         }
-        book.progressPercent?.let { val shown = animatedProgress(it / 100f); LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth()) }
+        if (progress) book.progressPercent?.let { val shown = animatedProgress(it / 100f); LinearProgressIndicator(progress = { shown }, modifier = Modifier.fillMaxWidth()) }
 
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ProgressField(input, { input = it }, hint = if (byPages) "Page" else "%", isError = error != null, onDone = { submit() })
-            SingleChoiceSegmentedButtonRow(Modifier.weight(1f)) {
-                SegmentedButton(
-                    selected = byPages,
-                    onClick = { byPages = true },
-                    shape = segmentShape(0, 2),
-                    label = { Text("Pages") },
-                )
-                SegmentedButton(
-                    selected = !byPages,
-                    onClick = { byPages = false },
-                    shape = segmentShape(1, 2),
-                    label = { Text("%") },
-                )
+        val field = @Composable { width: Modifier ->
+            ProgressField(input, { input = it }, hint = if (byPages) "Page" else "%", isError = error != null, onDone = { submit() }, modifier = width)
+        }
+        val unit = @Composable { width: Modifier ->
+            SingleChoiceSegmentedButtonRow(width) {
+                SegmentedButton(selected = byPages, onClick = { byPages = true }, shape = segmentShape(0, 2), label = { SegmentLabel("Pages") })
+                SegmentedButton(selected = !byPages, onClick = { byPages = false }, shape = segmentShape(1, 2), label = { SegmentLabel("%") })
             }
-            Button(onClick = submit, enabled = input.isNotEmpty()) { Text("Update") }
+        }
+        val update = @Composable { Button(onClick = submit, enabled = input.isNotEmpty()) { Text("Update") } }
+        BoxWithConstraints {
+            val narrow = maxWidth < 340.dp
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (narrow) unit(Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (narrow) field(Modifier.weight(1f)) else {
+                        field(Modifier.width(72.dp))
+                        unit(Modifier.weight(1f))
+                    }
+                    update()
+                }
+            }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = MaterialTheme.typography.bodySmall) }
     }

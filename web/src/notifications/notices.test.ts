@@ -35,6 +35,10 @@ describe('the bell', () => {
     const n = notices(lib, emptyState, at('2026-12-25T08:00'), opts).find((x) => x.kind === 'year-review')
     expect(n).toMatchObject({ id: 'year:2026', text: 'Your 2026 in review is ready', target: { to: 'year-review', year: 2026 }, phone: true })
     expect(notices(inputs(), emptyState, at('2026-12-28T08:00'), opts)).toEqual([])
+    // Read this year, and being read again: the year has a book all the same.
+    const again: Book = { ...read2026, status: 'READING', dateRead: null }
+    expect(notices(inputs({ library: [again] }), emptyState, at('2026-12-28T08:00'), opts)).toEqual([])
+    expect(notices(inputs({ library: [again], readings: [again, read2026] }), emptyState, at('2026-12-28T08:00'), opts).map((x) => x.kind)).toEqual(['year-review'])
   })
 
   it('aLikeOnABrainshelfDayNamesIt', () => {

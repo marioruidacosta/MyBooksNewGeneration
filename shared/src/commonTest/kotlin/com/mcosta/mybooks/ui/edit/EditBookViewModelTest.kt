@@ -27,24 +27,11 @@ class EditBookViewModelTest : MainDispatcherTest() {
     })
 
     @Test
-    fun aBookReadAgainAsksFirst() = runTest {
+    fun aBookReadAgainIsAskedNothing() = runTest {
         val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READ, dateRead = 42)) as SaveResult.Saved).id
         val vm = EditBookViewModel(repo, bookId = id, isbn = null)
         vm.setStatus(ReadingStatus.READING)
-        assertEquals(42L, vm.state.value.readAgain?.dateRead)
-        assertEquals(ReadingStatus.READ, vm.state.value.form.status)
-        vm.keepRead()
-        assertNull(vm.state.value.readAgain)
-        assertEquals(ReadingStatus.READ, vm.state.value.form.status)
-
-        vm.setStatus(ReadingStatus.READING)
-        vm.startAgain()
-        assertNull(vm.state.value.readAgain)
         assertEquals(ReadingStatus.READING, vm.state.value.form.status)
-
-        vm.setStatus(ReadingStatus.TO_READ)
-        assertNull(vm.state.value.readAgain)
-        assertEquals(ReadingStatus.TO_READ, vm.state.value.form.status)
     }
 
     @Test

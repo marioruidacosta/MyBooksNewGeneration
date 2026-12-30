@@ -581,7 +581,7 @@ describe('the publisher', () => {
     const plan = {
       added: [book('imp1'), book('imp2')],
       merged: [{ id: 'b1', changes: { status: 'READ', rating: 5 } }],
-      quotes: [], goals: [], uploads: [],
+      quotes: [], goals: [], uploads: [], readings: new Map(),
     } as unknown as Plan
     await applyPlan(plan, store, {})
     await publisher.idle()

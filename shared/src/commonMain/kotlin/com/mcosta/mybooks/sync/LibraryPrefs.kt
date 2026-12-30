@@ -2,10 +2,12 @@ package com.mcosta.mybooks.sync
 
 import com.mcosta.mybooks.challenges.DatedChallenges
 import com.mcosta.mybooks.challenges.CHALLENGE_PREFIX
+import com.mcosta.mybooks.data.BookReadings
 import com.mcosta.mybooks.data.FavouriteAuthors
 import com.mcosta.mybooks.data.FavouritePublishers
 import com.mcosta.mybooks.data.LoanReminder
 import com.mcosta.mybooks.data.PinnedTags
+import com.mcosta.mybooks.data.READINGS_PREFIX
 import com.mcosta.mybooks.data.UpNext
 import com.mcosta.mybooks.data.suggestions.HiddenSuggestions
 import com.mcosta.mybooks.physical.BOOKCASE_PREFIX
@@ -30,10 +32,11 @@ class LibraryPrefs(
     private val loanReminder: LoanReminder? = null,
     private val clubCovers: ClubCovers? = null,
     private val upNext: UpNext? = null,
+    private val readings: BookReadings? = null,
 ) : SyncedPrefs {
     override val keys: Collection<String>
         get() = listOf(PinnedTags.KEY, HiddenSuggestions.KEY) + shares?.exclusionKeys().orEmpty() + bookcases?.keys.orEmpty() +
-            challenges?.keys.orEmpty() + clubCovers?.keys.orEmpty() + listOfNotNull(favouriteAuthors?.key, favouritePublishers?.key, loanReminder?.let { LoanReminder.KEY }, upNext?.let { UpNext.KEY })
+            challenges?.keys.orEmpty() + readings?.keys.orEmpty() + clubCovers?.keys.orEmpty() + listOfNotNull(favouriteAuthors?.key, favouritePublishers?.key, loanReminder?.let { LoanReminder.KEY }, upNext?.let { UpNext.KEY })
 
     override fun get(key: String): String? = when (key) {
         PinnedTags.KEY -> pinned.stored()
@@ -47,12 +50,14 @@ class LibraryPrefs(
             key.startsWith(BOOKCASE_PREFIX) -> bookcases?.value(key)
             key.startsWith(CHALLENGE_PREFIX) -> challenges?.value(key)
             key.startsWith(CLUB_COVER_PREFIX) -> clubCovers?.value(key)
+            key.startsWith(READINGS_PREFIX) -> readings?.value(key)
             else -> null
         }
     }
 
     override fun bookMoved(from: String, to: String) {
         upNext?.bookMoved(from, to)
+        readings?.bookMoved(from, to)
     }
 
     override fun set(key: String, value: String?) {
@@ -68,6 +73,7 @@ class LibraryPrefs(
                 key.startsWith(BOOKCASE_PREFIX) -> bookcases?.pulled(key, value)
                 key.startsWith(CHALLENGE_PREFIX) -> challenges?.pulled(key, value)
                 key.startsWith(CLUB_COVER_PREFIX) -> clubCovers?.pulled(key, value)
+                key.startsWith(READINGS_PREFIX) -> readings?.pulled(key, value)
             }
         }
     }

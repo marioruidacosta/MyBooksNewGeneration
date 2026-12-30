@@ -1,3 +1,4 @@
+import { eachOnce } from '../readings/readings'
 import type { Book } from '../sync/model'
 import { searchKey } from '../text/keys'
 import { readIn } from './challenge'
@@ -7,7 +8,10 @@ export const TOP_NAMES = 3
 /** How many favourite books the review shows (the app's REVIEW_FAVOURITES). */
 export const REVIEW_FAVOURITES = 3
 
-/** A year of reading in numbers, as the app's YearStats: books finished that year (Read, with a read date in it). */
+/**
+ * A year of reading in numbers, as the app's YearStats: books finished that year (Read, with a read date in it). A book
+ * read twice that year counts twice, but its score, author and publisher once.
+ */
 export type ReadingStats = {
   year: number
   books: number
@@ -37,7 +41,8 @@ export function readingStats(books: Book[], year: number): ReadingStats {
   const read = readIn(books, year)
   const perMonth = Array.from({ length: 12 }, () => 0)
   for (const b of read) perMonth[new Date(b.dateRead ?? 0).getMonth()]++
-  const ratings = read.flatMap((b) => (b.rating === null ? [] : [b.rating]))
+  const once = eachOnce(read)
+  const ratings = once.flatMap((b) => (b.rating === null ? [] : [b.rating]))
   return {
     year,
     books: read.length,
@@ -46,8 +51,8 @@ export function readingStats(books: Book[], year: number): ReadingStats {
     withoutPages: read.filter((b) => b.pageCount === null).length,
     averageScore: ratings.length === 0 ? null : ratings.reduce((a, b) => a + b, 0) / ratings.length,
     rated: ratings.length,
-    topAuthors: top(read.map((b) => b.authors.split(',')[0].trim())),
-    topPublishers: top(read.flatMap((b) => (b.publisher === null ? [] : [b.publisher.trim()]))),
+    topAuthors: top(once.map((b) => b.authors.split(',')[0].trim())),
+    topPublishers: top(once.flatMap((b) => (b.publisher === null ? [] : [b.publisher.trim()]))),
     previousYearBooks: readIn(books, year - 1).length,
   }
 }
@@ -95,7 +100,8 @@ export type YearReview = {
 export function yearReview(library: Book[], year: number, goal: number | null): YearReview {
   const stats = readingStats(library, year)
   const read = readIn(library, year).sort((a, b) => (a.dateRead ?? 0) - (b.dateRead ?? 0) || a.id.localeCompare(b.id))
-  const paged = read.filter((b) => (b.pageCount ?? 0) > 0)
+  const once = eachOnce(read)
+  const paged = once.filter((b) => (b.pageCount ?? 0) > 0)
   // As the app's maxWith / minWith over (pages, read date): a tie makes the later read the longest, the earlier the shortest.
   let longest: Book | null = null
   let shortest: Book | null = null
@@ -112,7 +118,7 @@ export function yearReview(library: Book[], year: number, goal: number | null): 
     stats,
     goal,
     books: read,
-    favourites: read
+    favourites: once
       .filter((b) => (b.rating ?? 0) >= 4)
       .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || (b.dateRead ?? 0) - (a.dateRead ?? 0))
       .slice(0, REVIEW_FAVOURITES),

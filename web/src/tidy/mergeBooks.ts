@@ -7,6 +7,8 @@ import { bookcasesOf, SHELF_FIELDS } from '../physical/places'
 import { shelfIds } from '../physical/model'
 import { combineRows, withShelfPair } from '../sync/twin'
 import { statusDates } from '../book/status'
+import { keepReading, readingsOf, setReadings } from '../readings/keep'
+import { sameReading, storedReadings } from '../readings/readings'
 import { replaceInUpNext, UP_NEXT } from '../upnext/list'
 
 /** Supabase Storage as merging needs it: the cover bucket's copy (the real `supabase.storage` fits). */
@@ -76,14 +78,16 @@ export function planMerge(store: LibraryStore, keep: Book, drop: Book, now = Dat
 
 /**
  * Merges [drop] into [keep]: the twin rule's result goes to [keep], [drop]'s quotes move to it (their `book_id` is
- * edited, so it syncs), then [drop] is removed. A photo cover that wins from [drop] is first copied to [keep]'s own
+ * edited, so it syncs) and so do its earlier readings, then [drop] is
+ * removed. A photo cover that wins from [drop] is first copied to [keep]'s own
  * file (the path is tied to the book's id); if that fails [keep] stays as it was for the cover, and `coverKept` is
  * true. No storage object is ever deleted.
  *
  * `undo` puts it back, writing as little as it can so that nothing changed since is lost (the phone may have edited
  * within the seconds Undo is on offer): of the fields the merge wrote to [keep], only those whose value is still the
  * one the merge wrote go back to what they were; [drop] gets `deleted: false` and nothing else; its quotes that are
- * still on [keep] move back. A cover photo copied to [keep]'s file can't be un-copied (storage is never touched):
+ * still on [keep] move back, and so do the readings if none changed since.
+ * A cover photo copied to [keep]'s file can't be un-copied (storage is never touched):
  * Undo only puts back [keep]'s previous `cover_url` value, so when [keep] already had a photo its original image is
  * not restored (the new one stays in its file). Bookmarks and an e-book record of [drop] on a phone were removed with
  * it and are not brought back.
@@ -150,11 +154,20 @@ export async function mergeBooks(
   const keptKey = SHARE_EXCLUDED_PREFIX + keep.id
   const inherited = store.pref(SHARE_EXCLUDED_PREFIX + drop.id) === '1' && store.pref(keptKey) !== '1'
   if (inherited) store.setPref(keptKey, '1')
+  const readings = [readingsOf(store, keep.id), readingsOf(store, drop.id)]
+  keepReading(store, keep, plan.merged.status)
   if (Object.keys(changes).length > 0 || restamp.length > 0) {
     store.edit('books', keep.id, changes, { restamp, origin: 'bulk' })
   }
   for (const q of quotes) store.edit('quotes', q.id, { book_id: keep.id })
   store.remove('books', drop.id)
+  // A reading both copies had, or the one the kept book holds itself, counts once.
+  const kept = readingsOf(store, keep.id)
+  const own = { started: plan.merged.dateStarted, finished: plan.merged.dateRead }
+  const known = plan.merged.status === 'READ' ? [own, ...kept] : kept
+  setReadings(store, keep.id, [...kept, ...readings[1].filter((r) => !known.some((k) => sameReading(k, r)))])
+  setReadings(store, drop.id, [])
+  const joined = storedReadings(readingsOf(store, keep.id))
   replaceInUpNext(store, drop.id, keep.id)
   const upNextNow = store.pref(UP_NEXT)
   const wrote = { ...changes }
@@ -174,6 +187,8 @@ export async function mergeBooks(
       if (Object.keys(back).length > 0) store.edit('books', keep.id, back, { origin: 'bulk', restamp: place })
     }
     store.restoreBook(dropBefore, dropTimes)
+    if (storedReadings(readingsOf(store, keep.id)) === joined) setReadings(store, keep.id, readings[0])
+    setReadings(store, drop.id, readings[1])
     if (upNextNow !== upNext && store.pref(UP_NEXT) === upNextNow) store.setPref(UP_NEXT, upNext)
     const onKeep = new Set(store.quotes(keep.id).map((q) => q.id))
     for (const q of quotes) if (onKeep.has(q.id)) store.edit('quotes', q.id, { book_id: dropBefore.id })

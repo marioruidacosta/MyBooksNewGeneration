@@ -70,6 +70,10 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
 - **Welcome back**: after two weeks or more away, home asks once about the book last being read ("Still reading …?"):
   *Still reading* takes the page it is at now, *Finished* the day (or "Don't know"), and *Stopped* moves it to Did not
   finish, with Undo. The same on Android and the website.
+- **Readings**: a book read more than once keeps every reading. Its page says how often and when it was read, has
+  *Read again*, and lists each reading to change, delete or add (an old one may have no dates). Each counts in the
+  challenge and the review of its own year; *Stop* ends a reading started again and puts the book back in Read. Readings
+  sync between your devices and are in the backup.
 - **Looks** (Settings → Theme, on the website in the avatar's menu): Libravio, Reading Room, Azulejo, Card Catalogue, Paperback
   and Ink, each with its own typefaces, colours and drawn covers, and the same on Android and the website. Classic stays as it
   was, light, dark or as the device is set; Android can also use the wallpaper's colours.

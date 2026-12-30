@@ -2,6 +2,7 @@ import { strFromU8, strToU8, unzipSync, zipSync, type Zippable } from 'fflate'
 import { stripBom } from './blobBytes'
 import { mediumOf } from '../sync/codec'
 import { STATUSES, type Book, type Quote, type Status } from '../sync/model'
+import type { Reading } from '../readings/readings'
 import { APP_NAME } from '../appName'
 
 /** As the app's `BackupFormatException`: the file isn't a version-1 MyBooks backup. */
@@ -22,6 +23,8 @@ export type Backup = {
   /** Each with a new id (a quote's `bookId` is its book's). */
   books: Book[]
   quotes: Quote[]
+  /** Each book's readings before the one it holds itself, by its id; a book of a backup from before they were kept isn't in it. */
+  readings: Map<string, Reading[]>
   challenges: BackupChallenge[]
   /** The physical library's bookcases: each id and stored value. */
   bookcases: BackupBookcase[]
@@ -194,6 +197,7 @@ export function parseBackup(fileBytes: Uint8Array, limits: BackupLimits = {}): B
   }
   const books: Book[] = []
   const quotes: Quote[] = []
+  const readings = new Map<string, Reading[]>()
   for (const raw of list(file, 'books')) {
     const o = item(raw)
     const status = text(o, 'status') ?? 'TO_READ'
@@ -233,6 +237,9 @@ export function parseBackup(fileBytes: Uint8Array, limits: BackupLimits = {}): B
       medium: mediumOf(o.medium),
       deleted: false,
     })
+    if (o.readings !== undefined && o.readings !== null) {
+      readings.set(id, list(o, 'readings').map(item).map((r) => ({ started: int(r, 'started'), finished: int(r, 'finished') })))
+    }
     for (const rawQuote of list(o, 'quotes')) {
       const q = item(rawQuote)
       quotes.push({
@@ -254,13 +261,14 @@ export function parseBackup(fileBytes: Uint8Array, limits: BackupLimits = {}): B
     const value = text(b, 'value')
     return id !== null && value !== null ? [{ id, value }] : []
   })
-  return { books, quotes, challenges, bookcases, covers, exportedAt: int(file, 'exportedAt') ?? 0 }
+  return { books, quotes, readings, challenges, bookcases, covers, exportedAt: int(file, 'exportedAt') ?? 0 }
 }
 
 /** What a backup is made of: the live rows, and each book's photo bytes by book id. */
 export type BackupData = {
   books: Book[]
   quotes: Quote[]
+  readings?: Map<string, Reading[]>
   challenges: BackupChallenge[]
   bookcases?: BackupBookcase[]
   covers: Map<string, Uint8Array>
@@ -308,6 +316,7 @@ export function writeBackup(data: BackupData, exportedAt: number): Blob {
           .map((q) => ({ text: q.text, page: q.page, dateAdded: q.dateAdded, position: q.position })),
         ebook: null,
         bookmarks: [],
+        readings: data.readings?.get(b.id) ?? [],
       }
     }),
     challenges: data.challenges.map((c) => ({ year: c.year, goal: c.goal })),

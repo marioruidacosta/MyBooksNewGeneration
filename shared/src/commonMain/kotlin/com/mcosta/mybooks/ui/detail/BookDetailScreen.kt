@@ -57,6 +57,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.mcosta.mybooks.physical.findShelf
 import com.mcosta.mybooks.ui.formatDate
 import com.mcosta.mybooks.ui.look.AlertDialog
+import com.mcosta.mybooks.ui.look.Button
 import com.mcosta.mybooks.ui.look.Card
 import com.mcosta.mybooks.ui.look.OutlinedButton
 import com.mcosta.mybooks.ui.look.OutlinedTextField
@@ -64,7 +65,6 @@ import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.physical.ShelfPlaceOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import kotlin.time.Clock
 import com.mcosta.mybooks.ui.components.rememberCoverPhotoChooser
 import com.mcosta.mybooks.ui.components.rememberCoverPhotoTaker
 import androidx.lifecycle.Lifecycle
@@ -79,7 +79,6 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.share.SharingState
 import com.mcosta.mybooks.ui.components.BookCover
 import com.mcosta.mybooks.ui.components.RatingStars
-import com.mcosta.mybooks.ui.components.ReadAgainDialog
 import com.mcosta.mybooks.ui.components.StatusSelector
 import com.mcosta.mybooks.ui.ebooks.EbookOptions
 import com.mcosta.mybooks.ui.physical.PhysicalLibraryViewModel
@@ -88,7 +87,6 @@ import com.mcosta.mybooks.ui.physical.WhereItIsCard
 import com.mcosta.mybooks.ui.social.toSuggestedBook
 import com.mcosta.mybooks.ui.look.Scaffold
 import com.mcosta.mybooks.ui.look.SectionName
-import com.mcosta.mybooks.ui.look.flushEnd
 import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.look.sectionsAreCards
 import com.mcosta.mybooks.ui.look.underTabShape
@@ -146,7 +144,8 @@ fun BookDetailScreen(
     val ebook by viewModel.ebook.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     var confirmDelete by remember { mutableStateOf(false) }
-    var pickingReadDate by remember { mutableStateOf(false) }
+    val earlier by viewModel.earlierReadings.collectAsStateWithLifecycle()
+    var readingSheet by remember { mutableStateOf<ReadingSheet?>(null) }
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
     val snackbar = remember { SnackbarHostState() }
@@ -206,6 +205,7 @@ fun BookDetailScreen(
                 b.coverUrl, b.title, b.authors, bookDetails(b), author, onAuthorShown = viewModel::loadAuthor, onOpenBook = onOpenBook,
                 onAddPhoto = takePhoto, onChoosePhoto = choosePhoto, shareKey = "book-${b.id}",
                 facts = facts?.let { factRows(it, b.title) }.orEmpty(), factsUrl = facts?.pageUrl, onDetailsShown = viewModel::loadFacts, cloth = cloth,
+                under = if (earlier.isEmpty()) null else ({ HowOften(b, earlier) }),
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (b.coverUrl.isNullOrBlank()) {
@@ -215,8 +215,8 @@ fun BookDetailScreen(
                     suggestion?.let { SuggestedCoverCard(it, b.title, b.authors, suggestionError, viewModel::useSuggestedCover) }
                 }
                 StatusSelector(b.status, viewModel::setStatus, Modifier.fillMaxWidth())
-                val again by viewModel.readAgain.collectAsStateWithLifecycle()
-                again?.let { ReadAgainDialog(it, onReadAgain = viewModel::startAgain, onCancel = viewModel::keepRead) }
+                if (b.status == ReadingStatus.READ) Button(onClick = { viewModel.setStatus(ReadingStatus.READING) }, modifier = Modifier.fillMaxWidth()) { Text("Read again") }
+                if (b.status == ReadingStatus.READ || earlier.isNotEmpty()) ReadingsSection(b, earlier, onStop = viewModel::stopReadingAgain) { readingSheet = it }
                 val inUpNext by viewModel.inUpNext.collectAsStateWithLifecycle()
                 inUpNext?.let { chosen ->
                     OutlinedButton(
@@ -264,26 +264,10 @@ fun BookDetailScreen(
                     OutlinedButton(onClick = { suggesting = true }, modifier = Modifier.fillMaxWidth()) { Text("Suggest to a friend") }
                 }
                 SectionCard("Your score") { RatingStars(b.rating, onRate = viewModel::rate, modifier = Modifier.flushStart(10.dp), size = 32.dp) }
-                if (b.status == ReadingStatus.READ) SectionCard("Reading dates") {
-                    val read = b.dateRead
-                    val text = when {
-                        read == null -> "Read date not set: it counts toward no year's challenge"
-                        b.dateStarted != null -> "Read from ${formatDate(b.dateStarted)} to ${formatDate(read)}"
-                        else -> "Read on ${formatDate(read)}"
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { pickingReadDate = true }, modifier = Modifier.flushEnd()) { Text(if (read == null) "Set" else "Change") }
-                    }
-                    if (pickingReadDate) {
-                        DayPicker(
-                            initial = read ?: Clock.System.now().toEpochMilliseconds(),
-                            onPicked = { viewModel.setDateRead(it); pickingReadDate = false },
-                            onDismiss = { pickingReadDate = false },
-                        )
-                    }
+                if (b.status == ReadingStatus.READING) {
+                    SectionCard("Reading") { ReadingSection(b, viewModel, progress = earlier.isEmpty()) }
+                    if (earlier.isEmpty()) AddReading { readingSheet = it }
                 }
-                if (b.status == ReadingStatus.READING) SectionCard("Reading") { ReadingSection(b, viewModel) }
                 if (b.status == ReadingStatus.DID_NOT_FINISH) SectionCard("Where you stopped") { ReadingSection(b, viewModel) }
                 if (b.status == ReadingStatus.WISHLIST) {
                     val stores = remember(b.isbn, b.title, b.authors) { storeLinksFor(b.isbn, b.title, b.authors) }
@@ -365,6 +349,28 @@ fun BookDetailScreen(
             suggestServices,
             onDone = { message -> suggesting = false; scope.launch { snackbar.showSnackbar(message) } },
             onDismiss = { suggesting = false },
+        )
+    }
+    readingSheet?.let { open ->
+        val close = { readingSheet = null }
+        ReadingDaysSheet(
+            open.reading,
+            // A Read book has been read at least once.
+            canDelete = earlier.isNotEmpty(),
+            onSave = { viewModel.saveReading(open.reading, it); close() },
+            onDelete = {
+                val gone = open.reading
+                close()
+                if (gone != null) {
+                    viewModel.deleteReading(gone)
+                    scope.launch {
+                        snackbar.currentSnackbarData?.dismiss()
+                        val result = snackbar.showSnackbar("Reading deleted", actionLabel = "Undo", duration = SnackbarDuration.Short)
+                        if (result == SnackbarResult.ActionPerformed) viewModel.saveReading(null, gone)
+                    }
+                }
+            },
+            onDismiss = close,
         )
     }
     if (confirmDelete) {

@@ -323,7 +323,7 @@ class AppContainer(
     /** The bell's list, made from the library (the open one), the community and New in Portugal. */
     val noticeCenter by lazy {
         val source = com.mcosta.mybooks.notifications.NoticeSource(
-            library = { repository.observeBooks(null, "").first() },
+            library = { repository.observeEveryReading().first() },
             social = social,
             favouriteAuthors = { favouriteAuthors.names.value },
             releases = releases,

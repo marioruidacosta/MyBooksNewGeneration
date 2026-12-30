@@ -3,6 +3,7 @@ import { Dialog } from '../community/ui'
 import { useToast } from '../ui/toastContext'
 import { OwlPicture } from '../brand/OwlPicture'
 import { CoverImage } from '../covers/CoverImage'
+import { useEveryReading } from '../readings/useEveryReading'
 import type { LibraryStore } from '../sync/store'
 import { countText, goalProblem, pace, paceText, percent, readIn, readWithoutDate, type ChallengeProgress } from './challenge'
 import {
@@ -186,7 +187,7 @@ function DatedRow({ c, read, date, onOpen, onEdit }: { c: DatedChallenge; read: 
 
 /** Yearly reading challenges and the books read toward them, as in the app's "Your reading activity". */
 export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpenChallenge, onOpenReview, focus }: Props) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+  const books = useEveryReading(store)
   // goals() is a new list each time: compared by its contents.
   const goalsText = useSyncExternalStore(store.subscribe, () => JSON.stringify(store.goals()))
   const goals = useMemo(
@@ -348,7 +349,7 @@ export function ChallengesPage({ store, today = () => new Date(), onOpen, onOpen
         ) : (
           <ul className="year-covers" aria-label={focused ? `Books read in ${focused.name}` : `Books read in ${String(shownYear)}`}>
             {readNow.map((b) => (
-              <li key={b.id}>
+              <li key={`${b.id} ${String(b.dateRead)}`}>
                 <a
                   href={`${base}book/${b.id}`}
                   aria-label={b.title}

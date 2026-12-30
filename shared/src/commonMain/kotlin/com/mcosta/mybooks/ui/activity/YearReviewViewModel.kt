@@ -77,7 +77,7 @@ class YearReviewViewModel(
         _message.value = null
     }
 
-    val review: StateFlow<YearReview?> = combine(repo.observeBooks(null, ""), challenges.observe()) { books, goals ->
+    val review: StateFlow<YearReview?> = combine(repo.observeEveryReading(), challenges.observe()) { books, goals ->
         yearReview(books, year, timeZone, goals.firstOrNull { it.year == year }?.goal)
     }
         .flowOn(Dispatchers.Default)

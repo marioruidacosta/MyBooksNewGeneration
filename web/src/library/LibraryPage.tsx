@@ -12,6 +12,7 @@ import { useStatusMove } from '../book/useStatusMove'
 import { bookToFields } from '../sync/codec'
 import { STATUSES, type Book, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
+import { takeBack } from '../readings/keep'
 import { useToast } from '../ui/toastContext'
 import { BulkBar, type BulkActions } from './BulkBar'
 import { CoverGrid } from './CoverGrid'
@@ -131,6 +132,8 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
             const back: Record<string, unknown> = {}
             for (const [f, v] of Object.entries(change)) if (current[f] === v) back[f] = was[f]
             if (Object.keys(back).length > 0) store.edit('books', b.id, back)
+            const undone = store.book(b.id)
+            if (b.status === 'READ' && undone) takeBack(store, undone)
           },
         })
       }),

@@ -25,7 +25,6 @@ import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.LocalCoverStore
 import com.mcosta.mybooks.ui.celebrate.Celebration
 import com.mcosta.mybooks.ui.celebrate.CelebrationDialog
-import com.mcosta.mybooks.ui.components.ReadAgainDialog
 import com.mcosta.mybooks.ui.theme.MyBooksTheme
 import java.io.File
 import okio.FileSystem
@@ -87,16 +86,5 @@ class FinishedDialogUiTest {
         compose.onNodeWithText("What will you remember?").performScrollTo().performTextInput("Archer Sloane.")
         compose.onNodeWithText("Set a goal").performClick()
         assertEquals("Archer Sloane.", remembered)
-    }
-
-    @Test
-    fun readingAgainNamesTheDateThatGoes() {
-        var again = 0
-        show { ReadAgainDialog(book, onReadAgain = { again++ }, onCancel = {}) }
-        compose.onNodeWithText("Read Stoner again?").assertExists()
-        compose.onNodeWithText("Its finish date, 12 Mar 2024, will be erased.").assertExists()
-        shoot("read-again")
-        compose.onNodeWithText("Read again").performClick()
-        assertEquals(1, again)
     }
 }

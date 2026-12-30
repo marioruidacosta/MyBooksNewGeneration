@@ -33,7 +33,9 @@ fun readingStats(books: List<Book>, year: Int, timeZone: TimeZone): YearStats {
         val month = Instant.fromEpochMilliseconds(book.dateRead!!).toLocalDateTime(timeZone).month.number
         perMonth[month - 1]++
     }
-    val ratings = read.mapNotNull { it.rating }
+    // A book read twice in the year is two books read, but one score, and one of its author's books.
+    val once = read.eachOnce()
+    val ratings = once.mapNotNull { it.rating }
     return YearStats(
         year = year,
         books = read.size,
@@ -42,8 +44,8 @@ fun readingStats(books: List<Book>, year: Int, timeZone: TimeZone): YearStats {
         withoutPages = read.count { it.pageCount == null },
         averageScore = ratings.takeIf { it.isNotEmpty() }?.average(),
         rated = ratings.size,
-        topAuthors = top(read.map { it.authors.substringBefore(',').trim() }),
-        topPublishers = top(read.mapNotNull { it.publisher?.trim() }),
+        topAuthors = top(once.map { it.authors.substringBefore(',').trim() }),
+        topPublishers = top(once.mapNotNull { it.publisher?.trim() }),
         previousYearBooks = books.readIn(year - 1, timeZone).size,
     )
 }

@@ -47,8 +47,6 @@ data class EditState(
     val savedId: Long? = null,
     /** The form as it was opened or looked up: what differs was typed or chosen here. */
     val start: BookForm = BookForm(),
-    /** The Read book about to go back to Reading, asked about first: its finish date goes. */
-    val readAgain: Book? = null,
 ) {
     /** Look up is offered once the ISBN field holds a complete, valid ISBN, and not while one is being looked up. */
     val canLookUp: Boolean get() = !loading && Isbn.normalize(form.isbn) != null
@@ -148,18 +146,7 @@ class EditBookViewModel(
         _state.update { it.copy(form = transform(it.form), error = null) }
     }
 
-    fun setStatus(status: ReadingStatus) {
-        val read = original?.takeIf { it.status == ReadingStatus.READ }
-        if (status == ReadingStatus.READING && read != null && _state.value.form.status != status) _state.update { it.copy(readAgain = read) }
-        else update { it.copy(status = status) }
-    }
-
-    fun startAgain() {
-        update { it.copy(status = ReadingStatus.READING) }
-        keepRead()
-    }
-
-    fun keepRead() = _state.update { it.copy(readAgain = null) }
+    fun setStatus(status: ReadingStatus) = update { it.copy(status = status) }
 
     /** Onto a physical shelf: the book is in your hands, so To buy isn't offered. */
     val onShelf: Boolean get() = placeOnShelf != null

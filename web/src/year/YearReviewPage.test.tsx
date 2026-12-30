@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { withReadings } from '../readings/readings'
 import type { Book } from '../sync/model'
 import { CommunityError } from '../community/api'
 import { PublishReview, ReviewCard, ReviewPicture } from './YearReviewPage'
@@ -45,6 +46,16 @@ describe('a year in review, as in the app', () => {
     await userEvent.setup().click(within(card).getByRole('button', { name: 'Memorial do Convento' }))
     expect(onOpen).toHaveBeenCalledWith('Memorial do Convento')
     vi.unstubAllGlobals()
+  })
+
+  it('aBookReadTwiceIsInItTwice', () => {
+    const error = vi.spyOn(console, 'error')
+    const twice = withReadings(books.slice(0, 1), () => [{ started: null, finished: day(2026, 1, 5) }])
+    const { container } = render(<ReviewCard card={cardData(yearReview(twice, 2026, 2))} onOpen={vi.fn()} />)
+    expect(screen.getByText('Reading challenge done: 2 of 2 🎉')).toBeInTheDocument()
+    expect(container.querySelectorAll('.review-mosaic__cover')).toHaveLength(2)
+    expect(error.mock.calls.flat().join(' ')).not.toMatch(/same key/)
+    error.mockRestore()
   })
 
   it('aDoneChallengeCelebrates', () => {

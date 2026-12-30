@@ -3,6 +3,7 @@ package com.mcosta.mybooks.notifications
 import com.mcosta.mybooks.data.releases.ReleaseBook
 import com.mcosta.mybooks.data.releases.ReleasesRepository
 import com.mcosta.mybooks.domain.Book
+import com.mcosta.mybooks.domain.eachOnce
 import com.mcosta.mybooks.social.SocialServices
 import com.mcosta.mybooks.social.model.FeedScope
 import com.mcosta.mybooks.social.model.SessionState
@@ -15,6 +16,7 @@ import kotlin.time.Instant
  * stalled and lent books, new editions, and favourite authors and publishers. Each source that fails (offline) counts as empty.
  */
 class NoticeSource(
+    /** The library's books, each also for every time it was read before (see withReadings). */
     private val library: suspend () -> List<Book>,
     private val social: SocialServices?,
     private val favouriteAuthors: () -> List<String>,
@@ -25,11 +27,13 @@ class NoticeSource(
     suspend fun load(now: Instant): NoticeInputs {
         val me = (social?.auth?.session?.value as? SessionState.SignedIn)?.userId
         val s = social?.takeIf { me != null }
-        val books = library()
+        val readings = library()
+        val books = readings.eachOnce()
         val authors = favouriteAuthors()
         val publishers = favouritePublishers()
         return NoticeInputs(
             library = books,
+            readings = readings,
             suggestions = s?.let { orElse(emptyList()) { it.activity.bookSuggestions() } }.orEmpty(),
             requests = s?.let { orElse(emptyList()) { it.friends.incomingRequests() } }.orEmpty(),
             news = s?.let { orElse(emptyList()) { it.activity.communityNews(now - KEEP_DAYS.days) } }.orEmpty(),

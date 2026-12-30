@@ -1,6 +1,7 @@
 import type { ClubsApi } from '../clubs/api'
 import type { CommunityApi } from '../community/api'
 import type { ReleaseBook, ReleasesClient } from '../releases/releasesClient'
+import { everyReading } from '../readings/keep'
 import type { LibraryStore } from '../sync/store'
 import { favouriteAuthors } from './favouriteAuthors'
 import { favouritePublishers } from './favouritePublishers'
@@ -98,7 +99,7 @@ export async function gatherInputs(
     }) : {},
   ])
   return {
-    library: store.books(), suggestions, requests, news, clubNews, friendsFeed: feed, me: api ? me : null, releases: latest, favouriteAuthors: authors,
+    library: store.books(), readings: everyReading(store), suggestions, requests, news, clubNews, friendsFeed: feed, me: api ? me : null, releases: latest, favouriteAuthors: authors,
     favouritePublishers: publishers, lentDays: lentDays(store),
   }
 }

@@ -138,6 +138,8 @@ data class NoticeInputs(
     /** After how many days a lent book is asked about; null: never. */
     val lentDays: Int? = null,
     val clubNews: List<ClubNews> = emptyList(),
+    /** The [library] with a Read copy of a book for each time it was read before (see withReadings). */
+    val readings: List<Book> = library,
 )
 
 /** A reading book's progress as last seen ("120", "40%", or "-" without either) and since when it has been so. */
@@ -243,7 +245,7 @@ fun allNotices(inputs: NoticeInputs, state: NoticeState, now: Instant, zone: Tim
 
     val today = now.toLocalDateTime(zone).date
     if (today.month == Month.DECEMBER && today.day >= 25 &&
-        inputs.library.any { b -> b.status == ReadingStatus.READ && b.dateRead?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).year } == today.year }
+        inputs.readings.any { b -> b.status == ReadingStatus.READ && b.dateRead?.let { Instant.fromEpochMilliseconds(it).toLocalDateTime(zone).year } == today.year }
     ) {
         add("year:${today.year}", NoticeKind.YEAR_REVIEW, "Your ${today.year} in review is ready", null, NoticeTarget.YearReview(today.year), true)
     }

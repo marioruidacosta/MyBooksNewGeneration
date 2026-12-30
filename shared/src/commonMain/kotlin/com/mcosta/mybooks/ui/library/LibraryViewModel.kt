@@ -138,10 +138,7 @@ class LibraryViewModel(
 
     /** Puts a swiped book back where it was, dates and progress included; a score or note given since ("Finished!") stays. */
     fun undoStatus(before: Book) {
-        viewModelScope.launch {
-            val now = repo.getBook(before.id) ?: return@launch
-            repo.save(before.copy(rating = now.rating, notes = now.notes))
-        }
+        viewModelScope.launch { repo.putBack(before) }
     }
 
     /** Swiped left: hidden now, deleted by [delete] unless [undoDelete] comes first. */

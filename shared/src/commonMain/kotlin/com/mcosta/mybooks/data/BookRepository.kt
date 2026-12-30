@@ -9,6 +9,7 @@ import com.mcosta.mybooks.data.backup.BackupSerializer
 import com.mcosta.mybooks.data.backup.Zip
 import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.BookDao
+import com.mcosta.mybooks.data.db.BookEntity
 import com.mcosta.mybooks.data.db.searchPattern
 import com.mcosta.mybooks.data.db.toBook
 import com.mcosta.mybooks.data.db.toEntity
@@ -26,7 +27,10 @@ import com.mcosta.mybooks.domain.isbnQuery
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.Isbn
 import com.mcosta.mybooks.domain.MAX_GOAL
+import com.mcosta.mybooks.domain.Reading
 import com.mcosta.mybooks.domain.ReadingStatus
+import com.mcosta.mybooks.domain.latestFirst
+import com.mcosta.mybooks.domain.withReadings
 import com.mcosta.mybooks.domain.cleanTags
 import com.mcosta.mybooks.domain.MAX_QUOTE_LENGTH
 import com.mcosta.mybooks.domain.Quote
@@ -60,6 +64,9 @@ import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
 
 sealed interface SaveResult {
     data class Saved(val id: Long) : SaveResult
@@ -120,6 +127,8 @@ class BookRepository(
     private val coverKeeper: CoverKeeper? = null,
     /** Where a book just added with such a link has its cover kept; null waits for the next [keepCovers]. */
     private val keeperScope: CoroutineScope? = null,
+    /** The readings before each book's latest one; null keeps none (tests that don't involve them). */
+    private val readings: BookReadings? = null,
 ) {
     private val keeping = Mutex()
     /** Books whose cover was tried in this session: a failed one waits for the next start. */
@@ -170,6 +179,19 @@ class BookRepository(
         getBook(id)?.medium == BookMedium.EBOOK || ebooks?.get(id) != null || bookmarks?.forBook(id).orEmpty().isNotEmpty()
 
     fun observeBook(id: Long): Flow<Book?> = dao.observeById(id).map { it?.toBook() }
+
+    /** The book's readings before the one it holds itself (its latest, or the one going on), latest first. */
+    fun observeReadings(id: Long): Flow<List<Reading>> = readings?.let { kept ->
+        combine(dao.observeById(id), kept.all) { book, all -> book?.let { all[it.uuid] }.orEmpty() }
+    } ?: flowOf(emptyList())
+
+    /** Every book, and a Read copy of it for each earlier reading with a date: what challenges and statistics count. */
+    fun observeEveryReading(): Flow<List<Book>> = readings?.let { kept ->
+        combine(dao.observe(null, searchPattern("")), leaving, kept.all) { list, gone, all ->
+            val here = list.filter { it.id !in gone }
+            here.map { it.toBook() }.withReadings(here.filter { it.uuid in all }.associate { it.id to all.getValue(it.uuid) })
+        }
+    } ?: observeBooks(null, "")
 
     suspend fun getBook(id: Long): Book? = dao.getById(id)?.toBook()
 
@@ -237,7 +259,10 @@ class BookRepository(
             // Set back to Reading in the form (a save without [base], as Undo's, puts a book back as it was).
             val again = base != null && stored?.status == ReadingStatus.READ && dated.status == ReadingStatus.READING
             val updated = if (again) dated.startedAgain() else dated
-            dao.update(updated.toEntity())
+            transactionRunner {
+                dao.update(updated.toEntity())
+                if (stored != null) keepReading(stored, updated)
+            }
             shareTracker?.changed(stored?.toBook(), updated)
             if (stored != null && stored.coverUrl != merged.coverUrl) coverStore?.delete(stored.coverUrl)
             if (stored != null) announceIfFinished(stored.status, updated)
@@ -264,8 +289,9 @@ class BookRepository(
     }
 
     suspend fun setStatus(id: Long, status: ReadingStatus) {
-        val before = dao.getById(id)?.status ?: return
-        modify(id) { stored ->
+        val entity = dao.getById(id) ?: return
+        val before = entity.status
+        change(id, also = { keepReading(entity, it) }) { stored ->
             val dated = withStatusDates(stored.copy(status = status), stored.status)
             // A book marked Read has been read to the end: its last page, and 100%.
             if (status == ReadingStatus.READ && stored.status != ReadingStatus.READ) {
@@ -287,6 +313,65 @@ class BookRepository(
         }
         dao.getById(id)?.toBook()?.let { announceIfFinished(before, it) }
     }
+
+    /** A book that is no longer Read: the reading it held goes to its earlier ones, so its dates aren't lost. */
+    private suspend fun keepReading(before: BookEntity, after: Book) {
+        if (before.status != ReadingStatus.READ || after.status == ReadingStatus.READ) return
+        readings?.set(before.uuid, readings.of(before.uuid) + Reading(before.dateStarted, before.dateRead))
+    }
+
+    /**
+     * Undo: puts a book whose status was just changed back as [before], dates and progress included, and takes back the
+     * reading that change kept. A score or a note given since ("Finished!") stays.
+     */
+    suspend fun putBack(before: Book) {
+        val entity = dao.getById(before.id) ?: return
+        val back = before.copy(rating = entity.rating, notes = entity.notes)
+        change(before.id, also = {
+            if (entity.status != ReadingStatus.READ && back.status == ReadingStatus.READ) {
+                readings?.set(entity.uuid, readings.of(entity.uuid) - Reading(back.dateStarted, back.dateRead))
+            }
+        }) { back }
+    }
+
+    /**
+     * Stops reading a book again: it is Read, as its latest reading left it. Nothing for a book without one, or one that
+     * isn't being read.
+     */
+    suspend fun stopReadingAgain(id: Long) {
+        val entity = dao.getById(id)?.takeIf { it.status == ReadingStatus.READING } ?: return
+        val earlier = readings?.of(entity.uuid).orEmpty()
+        val latest = earlier.firstOrNull() ?: return
+        change(id, also = { readings?.set(entity.uuid, earlier - latest) }) {
+            it.copy(status = ReadingStatus.READ, dateStarted = latest.started, dateRead = latest.finished).readToTheEnd()
+        }
+    }
+
+    suspend fun addReading(id: Long, reading: Reading) = changeReadings(id) { it + reading }
+
+    /** [old], one of the book's readings, becomes [new], or goes (null). A Read book keeps at least one. */
+    suspend fun changeReading(id: Long, old: Reading, new: Reading?) = changeReadings(id) { all ->
+        val at = all.indexOf(old)
+        if (at < 0) all else all.take(at) + listOfNotNull(new) + all.drop(at + 1)
+    }
+
+    /** Changes the readings of a book as one list; a Read book itself holds the latest of them, whichever that is now. */
+    private suspend fun changeReadings(id: Long, next: (List<Reading>) -> List<Reading>) {
+        val entity = dao.getById(id) ?: return
+        val read = entity.status == ReadingStatus.READ
+        val own = Reading(entity.dateStarted, entity.dateRead)
+        val now = listOfNotNull(own.takeIf { read }) + readings?.of(entity.uuid).orEmpty()
+        val all = next(now).map { it.inOrder() }.latestFirst()
+        if (!read) {
+            readings?.set(entity.uuid, all)
+            return
+        }
+        val latest = all.firstOrNull() ?: return
+        change(id, also = { readings?.set(entity.uuid, all.drop(1)) }) { it.copy(dateStarted = latest.started, dateRead = latest.finished) }
+    }
+
+    /** Started and finished on one day, but with the later time first: finished when it was started. */
+    private fun Reading.inOrder() = if (started != null && finished != null && started > finished) copy(started = finished) else this
 
     private fun Book.readToTheEnd(): Book = copy(currentPage = pageCount?.takeIf { it > 0 } ?: currentPage, progressPercent = 100)
 
@@ -339,10 +424,6 @@ class BookRepository(
     }
 
     suspend fun setDateStarted(id: Long, date: Long) = modify(id) { it.copy(dateStarted = date) }
-
-    /** When the book was finished (it counts toward that year's challenge); a start date after it is dropped. */
-    suspend fun setDateRead(id: Long, date: Long) =
-        modify(id) { it.copy(dateRead = date, dateStarted = it.dateStarted?.takeIf { started -> started <= date }) }
 
     /** The book's tags, tidied by [cleanTags]. */
     suspend fun setTags(id: Long, tags: List<String>) = modify(id) { it.copy(tags = cleanTags(tags)) }
@@ -462,6 +543,7 @@ class BookRepository(
         ebooks?.delete(id)
         bookmarks?.deleteForBook(id)
         coverStore?.delete(book?.coverUrl)
+        if (book != null) readings?.set(entity.uuid, emptyList())
         if (book != null) shareTracker?.deleted(book, entity.uuid)
         unhide(id)
     }
@@ -499,12 +581,17 @@ class BookRepository(
         return importJson(library)
     }
 
+    /** The earlier readings of every book that has some, by its id here. */
+    private suspend fun earlierReadings(): Map<Long, List<Reading>> =
+        readings?.let { kept -> dao.getAll().associate { it.id to kept.of(it.uuid) }.filterValues { it.isNotEmpty() } }.orEmpty()
+
     suspend fun exportJson(): String = BackupSerializer.encode(
         dao.getAll().map { it.toBook() }, clock(), shares(), challenges?.all().orEmpty(), hiddenSuggestions?.keys?.value.orEmpty(),
         quotes?.getAll().orEmpty().map { it.toQuote() }.groupBy { it.bookId },
         ebooks?.getAll().orEmpty().associate { it.bookId to it.toEbook() },
         bookmarks?.getAll().orEmpty().map { it.toBookmark() }.groupBy { it.bookId },
         bookcases?.all().orEmpty(),
+        earlierReadings(),
     )
 
     private suspend fun shares() = shareTracker?.exportShares() ?: emptyMap()
@@ -519,6 +606,7 @@ class BookRepository(
         val books = BackupSerializer.decodeWithShares(json)
         val bookQuotes = BackupSerializer.decodeQuotes(json)
         val bookEbooks = BackupSerializer.decodeEbooks(json)
+        val bookReadings = BackupSerializer.decodeReadings(json)
         val goals = BackupSerializer.decodeChallenges(json).filter { it.goal in 1..MAX_GOAL }
         val hidden = BackupSerializer.decodeHiddenSuggestions(json)
         var added = 0
@@ -544,7 +632,9 @@ class BookRepository(
                     val placed = if (book.shelfId != null) book else book.copy(shelfId = existing.shelfId, shelfPosition = existing.shelfPosition)
                     // Paper or ebook as chosen here stays, whatever the backup says; its Paper alone chooses nothing.
                     val medium = existing.medium ?: combineMedium(null, book.medium)
-                    dao.update(withStatusDates(placed.copy(id = existing.id, medium = medium, dateAdded = existing.dateAdded), book.status).toEntity())
+                    val restored = withStatusDates(placed.copy(id = existing.id, medium = medium, dateAdded = existing.dateAdded), book.status)
+                    dao.update(restored.toEntity())
+                    restoreReadings(restored, existing, bookReadings.getOrNull(index))
                     if (share != null) shareTracker?.restored(existing.id, share)
                     restoreQuotes(existing.id, bookQuotes.getOrNull(index).orEmpty())
                     restoreEbook(existing.id, bookEbooks.getOrNull(index))
@@ -552,6 +642,7 @@ class BookRepository(
                 } else {
                     val dateAdded = if (book.dateAdded > 0) book.dateAdded else clock()
                     val id = dao.insert(withStatusDates(book.copy(dateAdded = dateAdded), book.status).toEntity())
+                    bookReadings.getOrNull(index)?.let { kept -> dao.getById(id)?.let { readings?.set(it.uuid, kept) } }
                     if (share != null) shareTracker?.restored(id, share)
                     restoreQuotes(id, bookQuotes.getOrNull(index).orEmpty())
                     restoreEbook(id, bookEbooks.getOrNull(index))
@@ -578,6 +669,17 @@ class BookRepository(
         for (m in marks) {
             if (have.add(m.position to m.label)) dao.insert(m.copy(id = 0, bookId = bookId).toEntity())
         }
+    }
+
+    /**
+     * The earlier readings of [restored], as the backup has them. A backup from before they were kept has none to say
+     * ([kept] null): the ones here stay, with the reading the book held when the backup has it as not Read.
+     */
+    private suspend fun restoreReadings(restored: Book, before: BookEntity, kept: List<Reading>?) {
+        val store = readings ?: return
+        if (kept != null) return store.set(before.uuid, kept)
+        keepReading(before, restored)
+        if (restored.status == ReadingStatus.READ) store.set(before.uuid, store.of(before.uuid) - Reading(restored.dateStarted, restored.dateRead))
     }
 
     /** A backup's quotes for book [bookId]; a quote the book already has (same text) is not added twice. */
@@ -621,10 +723,13 @@ class BookRepository(
                 if (existing != null) {
                     val mine = existing.toBook()
                     val notStarted = book.status == ReadingStatus.TO_READ || book.status == ReadingStatus.WISHLIST
-                    val status = if (notStarted && mine.status == ReadingStatus.DID_NOT_FINISH) mine.status else book.status
+                    // Goodreads has one date per book: when it is one of the earlier readings here, it says nothing new.
+                    val known = book.status == ReadingStatus.READ &&
+                        readings?.of(existing.uuid).orEmpty().any { it.finished != null && sameDay(it.finished, book.dateRead) }
+                    val status = if (known || notStarted && mine.status == ReadingStatus.DID_NOT_FINISH) mine.status else book.status
                     val merged = mine.copy(
                         status = status,
-                        dateRead = book.dateRead ?: mine.dateRead,
+                        dateRead = if (known) mine.dateRead else book.dateRead ?: mine.dateRead,
                         rating = book.rating ?: mine.rating,
                         review = book.review.ifEmpty { mine.review },
                         isbn = mine.isbn ?: book.isbn,
@@ -638,7 +743,9 @@ class BookRepository(
                         series = mine.series ?: book.series,
                         seriesNumber = if (mine.series != null) mine.seriesNumber else book.seriesNumber,
                     )
-                    dao.update(withStatusDates(merged, status).toEntity())
+                    val dated = withStatusDates(merged, status)
+                    dao.update(dated.toEntity())
+                    keepReading(existing, dated)
                     updated++
                 } else {
                     val dateAdded = if (book.dateAdded > 0) book.dateAdded else clock()
@@ -704,10 +811,21 @@ class BookRepository(
         return true
     }
 
-    private suspend fun modify(id: Long, change: (Book) -> Book) {
+    private fun sameDay(a: Long, b: Long?): Boolean {
+        fun day(ms: Long) = Instant.fromEpochMilliseconds(ms).toLocalDateTime(TimeZone.currentSystemDefault()).date
+        return b != null && day(a) == day(b)
+    }
+
+    private suspend fun modify(id: Long, change: (Book) -> Book) = change(id, also = {}, change)
+
+    /** Changes a book, and with it whatever [also] writes (its readings): both or neither. */
+    private suspend fun change(id: Long, also: suspend (Book) -> Unit, change: (Book) -> Book) {
         val book = dao.getById(id)?.toBook() ?: return
         val changed = change(book)
-        dao.update(changed.toEntity())
+        transactionRunner {
+            dao.update(changed.toEntity())
+            also(changed)
+        }
         shareTracker?.changed(book, changed)
     }
 

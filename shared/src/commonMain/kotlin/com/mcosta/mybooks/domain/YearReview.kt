@@ -28,7 +28,7 @@ data class YearReview(
 fun yearReview(library: List<Book>, year: Int, timeZone: TimeZone, goal: Int? = null): YearReview {
     val stats = readingStats(library, year, timeZone)
     val read = library.readIn(year, timeZone).sortedWith(compareBy<Book> { it.dateRead }.thenBy { it.id })
-    val paged = read.filter { (it.pageCount ?: 0) > 0 }
+    val paged = read.eachOnce().filter { (it.pageCount ?: 0) > 0 }
     val longest = paged.maxWithOrNull(compareBy<Book> { it.pageCount }.thenBy { it.dateRead })
     val shortest = paged.minWithOrNull(compareBy<Book> { it.pageCount }.thenBy { it.dateRead }).takeIf { it != longest }
     return YearReview(
@@ -37,6 +37,7 @@ fun yearReview(library: List<Book>, year: Int, timeZone: TimeZone, goal: Int? = 
         books = read,
         favourites = read.filter { (it.rating ?: 0) >= 4 }
             .sortedWith(compareByDescending<Book> { it.rating }.thenByDescending { it.dateRead })
+            .eachOnce()
             .take(REVIEW_FAVOURITES),
         longest = longest,
         shortest = shortest,

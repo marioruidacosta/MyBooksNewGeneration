@@ -86,7 +86,7 @@ class ReadingActivityViewModel(
     private val statsYear = MutableStateFlow<Int?>(null)
 
     val state: StateFlow<ReadingActivityState> = combine(
-        repo.observeBooks(null, ""), challenges.observe(), statsYear, dated?.challenges ?: flowOf(emptyList()),
+        repo.observeEveryReading(), challenges.observe(), statsYear, dated?.challenges ?: flowOf(emptyList()),
     ) { books, goals, chosen, withDates ->
         val date = today()
         fun challenge(year: Int, goal: Int): YearChallenge = yearChallenge(books, year, goal, date, timeZone)
@@ -171,7 +171,7 @@ class ReadingActivityViewModel(
 
 /** The books read in one year (or, for a null [year], read without a date), most recent first. */
 class ReadYearViewModel(repo: BookRepository, val year: Int?, timeZone: TimeZone = TimeZone.currentSystemDefault()) : ViewModel() {
-    val books: StateFlow<List<Book>?> = repo.observeBooks(null, "").map { books ->
+    val books: StateFlow<List<Book>?> = repo.observeEveryReading().map { books ->
         if (year == null) books.readWithoutDate().sortedByDescending { it.dateAdded } else books.readIn(year, timeZone)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
