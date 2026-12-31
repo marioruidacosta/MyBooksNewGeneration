@@ -21,7 +21,7 @@ export type ScanResultKind =
   | 'coverAdded'
 
 /** Where a cover photo goes: put on the book as its photo cover (`uploadCover`). */
-export type CoverUpload = (bookId: string, photo: Blob) => Promise<void>
+export type CoverUpload = (bookId: string, photo: Blob) => Promise<unknown>
 
 export type ScanItem = {
   isbn: string

@@ -9,6 +9,8 @@ import com.mcosta.mybooks.data.FakeSyncQueueDao
 import com.mcosta.mybooks.data.FakeSyncStateDao
 import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.BookEntity
+import com.mcosta.mybooks.data.db.toEntity
+import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.domain.searchKey
 import kotlinx.coroutines.CoroutineScope
@@ -262,6 +264,22 @@ class CoverSyncTest {
 
         assertContentEquals(byteArrayOf(2, 2, 2), b.covers.read("cover:x.jpg"))
         assertEquals(2, server.count("cover-down"))
+    }
+
+    @Test
+    fun aPhotoFetchedBeforeItsReplacementIsNotTheCover() = runTest {
+        val state = FakeSyncStateDao()
+        val books = FakeBookDao()
+        suspend fun book(cover: String?, time: Long): BookEntity {
+            val id = books.insert(Book(title = "Dune", status = ReadingStatus.READ, coverUrl = cover).toEntity())
+            return books.getById(id)!!.copy(uuid = "u1", fieldTimes = """{"cover_url":$time}""")
+        }
+        state.set(coverGotKey("u1"), "100")
+        assertTrue(photoIsCurrent(book("cover:u1.jpg", 100), state))
+        assertFalse(photoIsCurrent(book("cover:u1.jpg", 200), state))
+        // Taken on this device: always its cover.
+        assertTrue(photoIsCurrent(book("cover:taken.jpg", 200), state))
+        assertTrue(photoIsCurrent(book(null, 200), state))
     }
 
     @Test

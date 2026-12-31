@@ -1,6 +1,8 @@
+import { CLUB_COVER_PREFIX } from '../clubs/privateCovers'
 import type { Book, Status } from '../sync/model'
 import type { PendingPublish, StoredPublish } from '../sync/queue'
 import type { LibraryStore } from '../sync/store'
+import { PhotoMissing } from './photoCopies'
 
 /** "Don't share this book": one synced preference per book, value '1'. The server enforces it too. */
 export const SHARE_EXCLUDED_PREFIX = 'share_excluded.'
@@ -59,9 +61,6 @@ export type PublicState = {
   /** When a Read book was finished (ms), so that going back to an earlier reading isn't told as a book just finished. */
   finished_on: number | null
 }
-
-/** Set once the shared books with a cover photo have been sent again with it (see [Publisher.sharePhotoCovers]). */
-export const SHARED_PHOTO_COVERS = 'share.photo_covers'
 
 /**
  * What the community sees of this book. A cover photo is private: it is shared as [photo], the path of its public
@@ -126,16 +125,27 @@ export type PublisherOptions = {
   readSharing?: () => Promise<boolean | 'unknown'>
   /**
    * Makes the public copy of a book's cover photo, before the book is published; resolves to its path. A failure
-   * publishes the book without a cover (it gets one at its next publish). Left out, photos aren't shared.
+   * publishes the book without it (the server keeps the cover there was) and the copy is tried again later, except
+   * for a [PhotoMissing]. Left out, photos aren't shared.
    */
   sharePhoto?: (id: string) => Promise<string>
   /** Removes that copy once the book is unpublished; a failure leaves it (it is only reachable by its link). */
   unsharePhoto?: (id: string) => Promise<void>
+  /** Makes that copy anew if there is one: a club or a year card shows it, also when the book isn't shared. */
+  refreshPhoto?: (id: string) => Promise<void>
+  /** The copy of this book's photo, or of all, may be gone from the server: it must be made again when next needed. */
+  forgetPhotos?: (id?: string) => void
 }
 
 type Entry = PendingPublish
 
 const RETRY_DELAYS = [5_000, 15_000, 60_000, 300_000]
+
+/** How a send ended; `nothing`: only the cover photo was to be sent, and it can't be yet. */
+type Outcome = 'sent' | 'dropped' | 'retry' | 'nothing'
+
+const warnOfPhoto = (id: string, e: unknown) =>
+  console.warn(`Publisher: book ${id}'s cover photo couldn't be shared: ${e instanceof Error ? e.message : String(e)}`)
 
 /** The server refusing this book's data (bad value, not allowed): sending it again can't work. */
 const isRefusal = (code: string | undefined) => code !== undefined && /^(22|23|42|P0)/.test(code)
@@ -155,6 +165,9 @@ const isRefusal = (code: string | undefined) => code !== undefined && /^(22|23|4
  * - A failed send is retried (5 s, 15 s, 60 s, then 300 s, and when the connection returns), keeping the first
  *   "before". A refusal (the server rejects the data) is logged and dropped, and a book the site created is sent
  *   again once what the community sees of it changes (as on the phone). The local edit is never touched.
+ * - A cover photo whose public copy failed waits in the same way, without holding back its book or the others; a new
+ *   photo in place of another is sent although the book reads the same. For a book that isn't posted, only the copy
+ *   that clubs and year cards show is made anew.
  * - Every send first checks the session is still this publisher's account.
  * - Changes waiting at a closed tab are kept in the browser's copy of the library and sent at the next visit of the same
  *   account (dropped for any other). A post for a book excluded meanwhile goes nowhere.
@@ -169,6 +182,8 @@ export class Publisher {
   private readonly readSharing: PublisherOptions['readSharing'] | undefined
   private readonly sharePhoto: PublisherOptions['sharePhoto'] | undefined
   private readonly unsharePhoto: PublisherOptions['unsharePhoto'] | undefined
+  private readonly refreshPhoto: PublisherOptions['refreshPhoto'] | undefined
+  private readonly forgetPhotos: PublisherOptions['forgetPhotos'] | undefined
   /** Whether the account shares, as last read; null until then. */
   private sharing: boolean | null = null
 
@@ -179,6 +194,8 @@ export class Publisher {
   private pending = new Map<string, Entry>()
   /** The public state of a created book the server refused, until what the community sees of it changes. */
   private refused = new Map<string, Book>()
+  /** The waiting books whose cover photo couldn't be copied: left alone until the next retry, or a new change to them. */
+  private copyWaits = new Set<string>()
   /** The book whose send is in flight. */
   private sendingId: string | null = null
   private listeners = new Set<() => void>()
@@ -200,28 +217,38 @@ export class Publisher {
     this.readSharing = options.readSharing
     this.sharePhoto = options.sharePhoto
     this.unsharePhoto = options.unsharePhoto
+    this.refreshPhoto = options.refreshPhoto
+    this.forgetPhotos = options.forgetPhotos
   }
 
   /**
-   * Sends again, once per account, the shared books whose cover is a photo: they were shared without it before
-   * photos had public copies. Waits for the shared ids; does nothing when they can't be read.
+   * Sends the shared books whose cover photo others can't see yet, as the server lists them (a few at a time): shared
+   * from a device that didn't have the photo, or by an app that didn't try again. No feed entry appears. The copies that
+   * clubs and year cards show of a photo replaced since are made anew too. Does nothing when the server can't say.
    */
-  sharePhotoCovers(): void {
-    if (!this.idsKnown || this.store.pref(SHARED_PHOTO_COVERS) === '1') return
-    for (const id of this.ids) {
-      const book = this.store.book(id)
-      if (book?.coverUrl === 'photo' && !this.isExcluded(id) && !this.pending.has(id)) {
-        this.queuePublish(book, book, false, { reshare: true })
+  async repairPhotoCovers(): Promise<void> {
+    for (const list of ['my_shared_books_missing_photo', 'my_outdated_photo_copies']) {
+      let listed: unknown
+      try {
+        listed = (await this.client.rpc(list)).data
+      } catch {
+        return
+      }
+      if (this.stopped) return
+      for (const id of Array.isArray(listed) ? listed.map(String) : []) {
+        const book = this.store.book(id)
+        if (book?.coverUrl !== 'photo' || this.pending.has(id)) continue
+        this.forgetPhotos?.(id)
+        this.queuePublish(book, book, false, { cover: true })
       }
     }
-    this.store.setPref(SHARED_PHOTO_COVERS, '1')
   }
 
   /** Starts listening to the store and reads the shared ids; resolves when that first read is over. */
   async start(): Promise<void> {
     await this.restore()
     this.stopStore = this.store.onLocalChangeWithOrigin((...change) => {
-      if (change[0] === 'books') this.onBook(change[1], change[2], change[3])
+      if (change[0] === 'books') this.onBook(change[1], change[2], change[3], change[4])
     })
     if (typeof window !== 'undefined') window.addEventListener('online', this.onOnline)
     await this.refreshSharing()
@@ -317,6 +344,8 @@ export class Publisher {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) return false
     for (const [id, entry] of this.pending) {
       if (entry.kind === 'publish' && this.isExcluded(id)) continue
+      // Only its cover photo waits, for a retry that may be minutes away: it goes at the next visit too.
+      if (this.copyWaits.has(id)) continue
       // Which books are shared isn't known yet: any change might be.
       if (!this.idsKnown) return true
       if (entry.kind === 'publish' && this.mayPost(entry)) return true
@@ -371,17 +400,20 @@ export class Publisher {
   }
 
   private setPending(id: string, entry: Entry) {
+    this.copyWaits.delete(id)
     this.pending.set(id, entry)
     this.save(id, entry)
   }
 
   private deletePending(id: string) {
+    this.copyWaits.delete(id)
     if (this.pending.delete(id)) this.forget(id)
   }
 
   private clearPending() {
     const ids = [...this.pending.keys()]
     this.pending.clear()
+    this.copyWaits.clear()
     for (const id of ids) this.forget(id)
   }
 
@@ -396,13 +428,18 @@ export class Publisher {
     this.store.deletePublish(id)
   }
 
-  private onBook(before: Book | null, after: Book | null, origin: string | undefined) {
+  private onBook(before: Book | null, after: Book | null, origin: string | undefined, fields: string[]) {
     if (origin === 'import') return
     if (!after) {
       if (before) this.queueUnpublish(before.id)
       return
     }
-    if (this.isExcluded(after.id)) return
+    // A new photo in place of another reads the same, "photo": only its time moved.
+    const cover = after.coverUrl === 'photo' && fields.includes('cover_url') ? { cover: true } : {}
+    if (this.isExcluded(after.id)) {
+      if (cover.cover && this.clubsMayShow(after.id)) this.queuePublish(before, after, false, cover)
+      return
+    }
     if (!before && origin === 'restore') {
       // Undo of a removal. Not a book created on the site, however it looks to the store (it was "deleted", now it
       // isn't): posting it as new would put a book the phone excluded into the community, bring back the copy a Tidy
@@ -431,12 +468,12 @@ export class Publisher {
       return
     }
     if (publicFieldsDiffer(before, after)) {
-      this.queuePublish(before, after, false, origin === undefined ? { mayShare: true } : {})
-    }
+      this.queuePublish(before, after, false, { ...cover, ...(origin === undefined ? { mayShare: true } : {}) })
+    } else if (cover.cover) this.queuePublish(before, after, false, cover)
   }
 
   private queuePublish(
-    before: Book | null, after: Book, created: boolean, flags: { mayShare?: boolean; reshare?: boolean } = {},
+    before: Book | null, after: Book, created: boolean, flags: { mayShare?: boolean; reshare?: boolean; cover?: boolean } = {},
   ) {
     const found = this.pending.get(after.id)
     const held = found?.kind === 'publish' ? found : null
@@ -447,14 +484,20 @@ export class Publisher {
       kind: 'publish', before: first, after, created: (held?.created ?? false) || created,
       ...(held?.mayShare || flags.mayShare ? { mayShare: true } : {}),
       ...(held?.reshare || flags.reshare ? { reshare: true } : {}),
+      ...(after.coverUrl === 'photo' && (held?.cover || flags.cover) ? { cover: true } : {}),
     }
     // Changed and changed back before anything was sent: nothing to say.
-    if (!entry.created && !entry.reshare && entry.before && !publicFieldsDiffer(entry.before, after)) {
+    if (!entry.cover && this.saysNothing(entry, after)) {
       this.deletePending(after.id)
       return
     }
     this.setPending(after.id, entry)
     this.schedule()
+  }
+
+  /** Whether sending [entry] with the book as it is [now] would tell the server nothing new, its photo aside. */
+  private saysNothing(entry: Extract<Entry, { kind: 'publish' }>, now: Book): boolean {
+    return !entry.created && !entry.reshare && entry.before !== null && !publicFieldsDiffer(entry.before, now)
   }
 
   private queueUnpublish(id: string) {
@@ -479,6 +522,7 @@ export class Publisher {
       clearTimeout(this.retryTimer)
       this.retryTimer = null
     }
+    this.copyWaits.clear()
     if (!this.idsKnown) void this.refreshIds()
     if (this.pending.size > 0) void this.flush()
   }
@@ -489,6 +533,7 @@ export class Publisher {
     this.failures++
     this.retryTimer = setTimeout(() => {
       this.retryTimer = null
+      this.copyWaits.clear()
       if (!this.idsKnown) void this.refreshIds().then((ok) => (ok ? undefined : this.scheduleRetry()))
       if (this.pending.size > 0) void this.flush()
     }, wait)
@@ -518,8 +563,11 @@ export class Publisher {
       }
       if (!sharing) {
         this.created.clear()
-        this.clearPending()
+        let waiting = false
+        for (const [id, entry] of [...this.pending]) if (await this.refreshInstead(id, entry)) waiting = true
         this.notify()
+        if (!waiting) continue
+        this.scheduleRetry()
         return
       }
       // Read fresh at every pass: a phone may have excluded or shared books since. A failed read decides nothing.
@@ -532,15 +580,16 @@ export class Publisher {
       let waiting = false
       for (const [id, entry] of [...this.pending]) {
         if (this.stopped) return
-        // Excluded (here or on another device), even since it was queued: never posted.
-        if (entry.kind === 'publish' && this.isExcluded(id)) {
-          this.created.delete(id)
-          this.deletePending(id)
+        // Excluded (here or on another device), even since it was queued: never posted. Nor is a book that isn't on the
+        // server, by a change that may not put it there.
+        if (entry.kind === 'publish' && (this.isExcluded(id) || (!this.ids.has(id) && !this.mayPost(entry)))) {
+          if (this.isExcluded(id)) this.created.delete(id)
+          if (await this.refreshInstead(id, entry)) waiting = true
           continue
         }
-        // Not on the server, and not a change that may put it there.
-        if (entry.kind === 'publish' && !this.ids.has(id) && !this.mayPost(entry)) {
-          this.deletePending(id)
+        // Its cover photo couldn't be copied a moment ago.
+        if (this.copyWaits.has(id)) {
+          waiting = true
           continue
         }
         // Shared again: the server would ignore it until it has heard the exclusion is gone.
@@ -567,15 +616,16 @@ export class Publisher {
             this.deletePending(id)
             continue
           }
-          if (!entry.created && !entry.reshare && entry.before && !publicFieldsDiffer(entry.before, current)) {
+          if (!(entry.cover && current.coverUrl === 'photo') && this.saysNothing(entry, current)) {
             this.deletePending(id)
             continue
           }
         }
         this.sendingId = id
-        let outcome: 'sent' | 'dropped' | 'retry'
+        let outcome: Outcome
+        let photoFailed: boolean
         try {
-          outcome = await this.send(id, entry, current)
+          ;({ outcome, photoFailed } = await this.send(id, entry, current))
         } finally {
           this.sendingId = null
         }
@@ -584,17 +634,25 @@ export class Publisher {
           return
         }
         const newer = this.pending.get(id)
-        if (newer === entry) this.deletePending(id)
+        if (newer === entry && photoFailed && current && outcome !== 'dropped') {
+          // The book is out; its photo is tried again with the next retry.
+          this.setPending(id, { kind: 'publish', before: current, after: current, created: false, cover: true })
+          this.copyWaits.add(id)
+          waiting = true
+        } else if (newer === entry) this.deletePending(id)
         else if (newer?.kind === 'publish' && entry.kind === 'publish') {
           // Changed while this went out: the server has it now (when it worked), so the next send is measured from
           // there, and the book is no longer "new": a delete must take it down.
           this.setPending(id, {
             ...newer, before: current ?? entry.after, created: outcome === 'sent' ? false : newer.created,
+            ...(photoFailed && newer.after.coverUrl === 'photo' ? { cover: true } : {}),
           })
         }
+        if (outcome === 'nothing') continue
         if (outcome === 'sent') {
           this.refused.delete(id)
-          this.failures = 0
+          // A photo that keeps failing waits longer each time, though its book went out.
+          if (!photoFailed) this.failures = 0
           if (entry.kind === 'publish') {
             this.created.delete(id)
             this.ids.add(id)
@@ -618,10 +676,24 @@ export class Publisher {
     }
   }
 
-  private async send(id: string, entry: Entry, current: Book | undefined): Promise<'sent' | 'dropped' | 'retry'> {
+  private async send(
+    id: string, entry: Entry, current: Book | undefined,
+  ): Promise<{ outcome: Outcome; photoFailed: boolean }> {
+    let photoFailed = false
+    const answer = (outcome: Outcome) => ({ outcome, photoFailed })
     try {
       const book = entry.kind === 'publish' ? (current ?? entry.after) : null
-      const photo = book?.coverUrl === 'photo' ? await this.photoCopy(id) : null
+      let photo: string | null = null
+      if (book?.coverUrl === 'photo' && this.sharePhoto) {
+        try {
+          photo = await this.sharePhoto(id)
+        } catch (e) {
+          warnOfPhoto(id, e)
+          photoFailed = !(e instanceof PhotoMissing)
+        }
+      }
+      // Only the photo was to be sent: without it there is nothing to say.
+      if (photo === null && entry.kind === 'publish' && book && this.saysNothing(entry, book)) return answer('nothing')
       const { error } =
         entry.kind === 'publish' && book
           ? await this.client.rpc('publish_book', {
@@ -630,24 +702,53 @@ export class Publisher {
             })
           : await this.client.rpc('unpublish_book', { id })
       if (!error && entry.kind === 'unpublish') void this.unsharePhoto?.(id).catch(() => {})
-      if (!error) return 'sent'
+      if (!error) return answer('sent')
       if (isRefusal(error.code)) {
         console.warn(`Publisher: the server refused book ${id}: ${error.message}`)
-        return 'dropped'
+        return answer('dropped')
       }
-      return 'retry'
+      return answer('retry')
     } catch {
-      return 'retry'
+      return answer('retry')
     }
   }
 
-  /** The path of the public copy of book [id]'s cover photo; null when it can't be made (the book goes without). */
+  /** Whether the reader chose to show the cover of the "Don't share" book [id] to a club. */
+  private clubsMayShow(id: string): boolean {
+    return !!this.store.pref(CLUB_COVER_PREFIX + id)
+  }
+
+  /**
+   * Ends a post that doesn't go out. A new photo still replaces the copy that clubs and year cards show: the old one may
+   * show too much. Whether it waits for another try.
+   */
+  private async refreshInstead(id: string, entry: Entry): Promise<boolean> {
+    if (this.copyWaits.has(id)) return true
+    if (
+      entry.kind === 'publish' && entry.cover && this.refreshPhoto && this.store.book(id)?.coverUrl === 'photo' &&
+      (!this.isExcluded(id) || this.clubsMayShow(id))
+    ) {
+      try {
+        await this.refreshPhoto(id)
+      } catch (e) {
+        warnOfPhoto(id, e)
+        if (this.pending.get(id) === entry && !(e instanceof PhotoMissing)) {
+          this.copyWaits.add(id)
+          return true
+        }
+      }
+    }
+    if (this.pending.get(id) === entry) this.deletePending(id)
+    return false
+  }
+
+  /** The path of the public copy of book [id]'s cover photo, for a club or a year card; null when it can't be made. */
   private async photoCopy(id: string): Promise<string | null> {
     if (!this.sharePhoto) return null
     try {
       return await this.sharePhoto(id)
     } catch (e) {
-      console.warn(`Publisher: book ${id}'s cover photo couldn't be shared: ${e instanceof Error ? e.message : String(e)}`)
+      warnOfPhoto(id, e)
       return null
     }
   }
@@ -686,6 +787,8 @@ export class Publisher {
       answer = 'unknown'
     }
     if (answer !== 'unknown') this.sharing = answer
+    // The copies go when sharing is turned off, here or on another device.
+    if (answer === false) this.forgetPhotos?.()
     return answer
   }
 

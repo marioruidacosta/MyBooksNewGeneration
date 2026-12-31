@@ -28,7 +28,7 @@ export async function suggestCover(isbn: string | null, sources: CoverSources, s
 export type ApplySuggestion = {
   edit: (table: 'books', id: string, fields: Record<string, unknown>) => void
   /** Puts a picture as the book's own cover photo (shrunk and uploaded). */
-  upload: (bookId: string, picture: Blob) => Promise<void>
+  upload: (bookId: string, picture: Blob) => Promise<unknown>
   fetchImpl: (url: string) => Promise<Response>
 }
 

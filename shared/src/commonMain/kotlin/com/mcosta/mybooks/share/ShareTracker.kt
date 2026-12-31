@@ -31,15 +31,20 @@ class ShareTracker(
     private val exclusions: ShareExclusions? = null,
     /** The book with this uuid on this device, if it's here yet. */
     private val bookIdOf: suspend (String) -> Long? = { null },
+    /** Told of a book whose cover photo gave way to another, shared or not. */
+    private val onPhotoReplaced: suspend (Long) -> Unit = {},
 ) {
     @kotlin.concurrent.Volatile
     private var joiningCloud = false
 
-    suspend fun changed(old: Book?, new: Book) {
+    /** Not [byHand] (a cover kept by itself), the change goes only with a book this device knows to be shared. */
+    suspend fun changed(old: Book?, new: Book, byHand: Boolean = true) {
+        if (isPhoto(old?.coverUrl) && isPhoto(new.coverUrl) && old?.coverUrl != new.coverUrl) onPhotoReplaced(new.id)
         val owner = activeOwner() ?: return
         if (old != null && !publicFieldsDiffer(old, new)) return
         val marked = lock.mutex.withLock {
             val existing = dao.get(new.id)
+            if (existing == null && !byHand) return@withLock false
             // "Don't share this book" is the user's choice for the book, whichever account made it.
             if (existing?.excluded == true) return@withLock false
             // Rows restored from a backup while signed out (owner "") are adopted; another account's are replaced.
@@ -58,7 +63,7 @@ class ShareTracker(
         val marked = lock.mutex.withLock {
             val row = dao.get(book.id) ?: run {
                 // Never shared, but a club or the year in review may have made a public copy of its photo, under its uuid.
-                if (owner == null || book.coverUrl?.startsWith(CoverStore.PREFIX) != true) return@withLock false
+                if (owner == null || !isPhoto(book.coverUrl)) return@withLock false
                 newRow(book.id, owner).copy(shareId = uuid)
             }
             dao.upsert(row.copy(deleted = true, pending = true))
@@ -271,6 +276,8 @@ class ShareTracker(
             if (row.excluded) dao.upsert(row.withBefore(null).copy(pending = false)) else dao.delete(row.bookId)
         }
     }
+
+    private fun isPhoto(cover: String?) = cover?.startsWith(CoverStore.PREFIX) == true
 
     private suspend fun newRow(bookId: Long, owner: String) = ShareStateEntity(
         bookId = bookId, shareId = uuidOf(bookId) ?: newShareId(), owner = owner, hasBefore = false,

@@ -192,7 +192,11 @@ describe('backup covers', () => {
     }))
 
     const plan = planImport(backupItems(backup), store, NOW)
+    const origins = new Set<string | undefined>()
+    store.onLocalChangeWithOrigin((...change) => void origins.add(change[3]))
     const result = await applyPlan(plan, store, { owner: 'u1', storage, decode })
+    // Nothing of an import counts as done by hand, its photos included: it would share the books.
+    expect([...origins]).toEqual(['import'])
 
     const byTitle = (t: string) => store.books().find((b) => b.title === t) as Book
     // Each photo is uploaded under its book's id, and the book is marked "photo".

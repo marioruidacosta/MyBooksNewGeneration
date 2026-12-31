@@ -31,7 +31,10 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   and keeps its dates: the *Reading* section lists every time it was read, and an earlier one can be added.
 - **Cover photo**: when no cover is found, tap the empty cover on the book page (or *Take photo* in
   the edit form) to photograph the book with the phone's camera app. Photos are shrunk to about
-  1000 px and stored privately in the app.
+  1000 px and stored privately in the app. A cover link that may stop working (the National Library's, a friend's
+  photo, any other website's) is saved the same way. Friends see the photo of a shared book through a public copy, which
+  goes when the book is marked "Don't share" or deleted and when sharing is turned off (then a club keeps it while it
+  shows the book).
 - **Community** (optional, needs a Supabase project, see [docs/social-setup.md](docs/social-setup.md)):
   sign in with an email code, choose a username, find people, send and accept friend requests,
   block and report, choose who sees your activity, delete your account. Your library stays on the phone.

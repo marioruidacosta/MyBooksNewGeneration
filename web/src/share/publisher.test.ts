@@ -8,6 +8,7 @@ import type { Book, SyncRow } from '../sync/model'
 import { openDB } from 'idb'
 import { databaseName } from '../sync/queue'
 import { LibraryStore } from '../sync/store'
+import { PhotoMissing } from './photoCopies'
 import { SHARE_EXCLUSIONS_SYNCED, Publisher, blurbOf, publicFieldsDiffer, publicState, type RpcClient } from './publisher'
 
 const T = 5_000
@@ -45,6 +46,10 @@ class FakeRpc implements RpcClient {
   /** Errors for the next publish/unpublish calls, in order (null: it works). */
   failures: ({ message: string; code?: string } | Error | null)[] = []
   idsError = false
+  /** What my_shared_books_missing_photo returns; null: the server doesn't have it. */
+  missingPhotos: string[] | null = []
+  /** What my_outdated_photo_copies returns. */
+  outdatedPhotos: string[] = []
   /** While set, publish_book waits for it before answering. */
   gate: Promise<void> | null = null
   /** While set, my_shared_book_ids waits for it before answering. */
@@ -56,6 +61,10 @@ class FakeRpc implements RpcClient {
       if (this.idsGate) await this.idsGate
       return this.idsError ? { data: null, error: { message: 'offline' } } : { data: [...this.shared], error: null }
     }
+    if (fn === 'my_shared_books_missing_photo') {
+      return this.missingPhotos ? { data: this.missingPhotos, error: null } : { data: null, error: { message: 'no such function', code: 'PGRST202' } }
+    }
+    if (fn === 'my_outdated_photo_copies') return { data: this.outdatedPhotos, error: null }
     if (fn === 'publish_book' && this.gate) await this.gate
     const failure = this.failures.shift() ?? null
     if (failure instanceof Error) throw failure
@@ -79,6 +88,7 @@ async function setup(
     shared?: string[]; books?: Book[]; retryDelays?: number[]; readSharing?: () => Promise<boolean | 'unknown'>; untrusted?: boolean; owner?: string;
     currentOwner?: () => string | null | 'unknown' | Promise<string | null | 'unknown'>
     sharePhoto?: (id: string) => Promise<string>; unsharePhoto?: (id: string) => Promise<void>
+    refreshPhoto?: (id: string) => Promise<void>; forgetPhotos?: (id?: string) => void
   } = {},
 ) {
   const api = new FakeApi()
@@ -91,7 +101,7 @@ async function setup(
   if (!opts.untrusted) store.setPref(SHARE_EXCLUSIONS_SYNCED, '1')
   const publisher = new Publisher({
     store, client: rpc, debounceMs: 0, retryDelays: opts.retryDelays ?? [5], readSharing: opts.readSharing, owner: opts.owner ?? 'u1', currentOwner: opts.currentOwner ?? (() => 'u1'),
-    sharePhoto: opts.sharePhoto, unsharePhoto: opts.unsharePhoto,
+    sharePhoto: opts.sharePhoto, unsharePhoto: opts.unsharePhoto, refreshPhoto: opts.refreshPhoto, forgetPhotos: opts.forgetPhotos,
   })
   publishers.push(publisher)
   await publisher.start()
@@ -199,16 +209,186 @@ describe('cover photos (shared copies)', () => {
     expect(rpc.of('publish_book')).toHaveLength(before)
   }, T)
 
-  it('whenTheCopyFailsTheBookIsStillPublishedWithoutACover', async () => {
+  const sentCovers = (rpc: FakeRpc) => rpc.of('publish_book').map((c) => (c.args.book as { cover_url: string | null }).cover_url)
+  const until = async (met: () => boolean) => {
+    while (!met()) await new Promise((r) => setTimeout(r, 1))
+  }
+
+  it('aFailedCopyIsTriedAgainUntilItWorks', async () => {
+    const waits = vi.spyOn(globalThis, 'setTimeout')
+    let failures = 5
+    const sharePhoto = vi.fn(async (id: string) => {
+      if (failures-- > 0) throw new Error('Failed to fetch')
+      return `shared-covers/u1/${id}.jpg`
+    })
+    const { rpc, store, publisher } = await setup({
+      shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto, retryDelays: [21, 22, 23, 24],
+    })
+    store.edit('books', 'b1', { status: 'READING' })
+    await publisher.idle()
+    // The change goes out at once, without the photo; then the photo, as soon as its copy is there.
+    expect(sentCovers(rpc)).toEqual([null, 'shared-covers/u1/b1.jpg'])
+    expect(rpc.of('publish_book')[1].args.before).toEqual(expect.objectContaining({ status: 'reading' }))
+    // Each wait is longer than the one before, up to the last.
+    expect(waits.mock.calls.map((c) => c[1]).filter((ms) => ms !== undefined && ms > 20 && ms < 25)).toEqual([21, 22, 23, 24, 24])
+    waits.mockRestore()
+  }, T)
+
+  it('aFailedCopyDoesNotHoldBackTheOtherBooksOrTheClosingOfTheTab', async () => {
+    const sharePhoto = async () => {
+      throw new Error('Failed to fetch')
+    }
+    const { rpc, store, publisher } = await setup({
+      shared: ['b1', 'b2'], books: [book('b1', { coverUrl: 'photo' }), book('b2')], sharePhoto, retryDelays: [60_000],
+    })
+    store.edit('books', 'b1', { status: 'READING' })
+    store.edit('books', 'b2', { status: 'READING' })
+    await until(() => rpc.of('publish_book').length === 2)
+    await until(() => !publisher.hasPending())
+  }, T)
+
+  it('aCopyStillWaitingWhenTheTabClosesIsMadeAtTheNextVisit', async () => {
+    const first = await setup({
+      shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], retryDelays: [60_000],
+      sharePhoto: async () => {
+        throw new Error('Failed to fetch')
+      },
+    })
+    first.store.edit('books', 'b1', { status: 'READING' })
+    await until(() => first.rpc.of('publish_book').length === 1 && !first.publisher.hasPending())
+    first.publisher.stop()
+    await first.store.close()
+    const second = await setup({ shared: ['b1'], sharePhoto: async (id) => `shared-covers/u1/${id}.jpg` })
+    await second.publisher.idle()
+    expect(sentCovers(second.rpc)).toEqual(['shared-covers/u1/b1.jpg'])
+  }, T)
+
+  it('aMissingPhotoIsNotTriedAgain', async () => {
     const sharePhoto = vi.fn(async () => {
-      throw new Error('Object not found')
+      throw new PhotoMissing()
     })
     const { rpc, store, publisher } = await setup({ shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto })
     store.edit('books', 'b1', { status: 'READING' })
     await publisher.idle()
-    const sent = rpc.of('publish_book')
-    expect(sent).toHaveLength(1)
-    expect((sent[0].args.book as { cover_url: string | null }).cover_url).toBeNull()
+    expect(sentCovers(rpc)).toEqual([null])
+    expect(sharePhoto).toHaveBeenCalledTimes(1)
+  }, T)
+
+  it('aBookEditedWhileItsCopyWaitsGoesOutAtOnce', async () => {
+    let works = false
+    const sharePhoto = async (id: string) => {
+      if (!works) throw new Error('Failed to fetch')
+      return `shared-covers/u1/${id}.jpg`
+    }
+    const { rpc, store, publisher } = await setup({
+      shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto, retryDelays: [60_000],
+    })
+    store.edit('books', 'b1', { status: 'READING' })
+    await until(() => rpc.of('publish_book').length === 1 && !publisher.hasPending())
+    works = true
+    store.edit('books', 'b1', { rating: 4 })
+    await publisher.idle()
+    expect(sentCovers(rpc)).toEqual([null, 'shared-covers/u1/b1.jpg'])
+    expect(rpc.of('publish_book')[1].args.before).toEqual(expect.objectContaining({ status: 'reading', rating: null }))
+  }, T)
+
+  it('aReplacedPhotoIsSentAgain', async () => {
+    const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
+    const { rpc, store, publisher } = await setup({ shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto })
+    await publisher.idle()
+    rpc.calls.length = 0
+    store.edit('books', 'b1', { cover_url: 'photo' }, { restamp: ['cover_url'] })
+    await publisher.idle()
+    expect(sentCovers(rpc)).toEqual(['shared-covers/u1/b1.jpg'])
+  }, T)
+
+  it('aReplacedPhotoDoesNotShareABookThatIsNotShared', async () => {
+    const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
+    const { rpc, store, publisher } = await setup({ books: [book('b1', { coverUrl: 'photo' })], sharePhoto })
+    await publisher.idle()
+    rpc.calls.length = 0
+    store.edit('books', 'b1', { cover_url: 'photo' }, { restamp: ['cover_url'] })
+    await publisher.idle()
+    expect(rpc.of('publish_book')).toEqual([])
+    expect(sharePhoto).not.toHaveBeenCalled()
+  }, T)
+
+  /** A new photo for each book, in the place of the one it has. */
+  const replacePhotos = (store: LibraryStore, ...ids: string[]) => {
+    for (const id of ids) store.edit('books', id, { cover_url: 'photo' }, { restamp: ['cover_url'] })
+  }
+
+  it('aReplacedPhotoReachesTheClubsThatShowABookNotShared', async () => {
+    // Clubs and year cards would go on showing the old picture, which may show too much.
+    let failures = 1
+    const refreshPhoto = vi.fn<(id: string) => Promise<void>>(async () => {
+      if (failures-- > 0) throw new Error('Failed to fetch')
+    })
+    const books = ['b1', 'kept', 'hidden'].map((id) => book(id, { coverUrl: 'photo' }))
+    const { rpc, store, publisher } = await setup({ books, refreshPhoto, untrusted: true })
+    for (const id of ['kept', 'hidden']) store.setPref(`share_excluded.${id}`, '1')
+    store.setPref('club_cover.kept', '3')
+    await publisher.idle()
+    replacePhotos(store, 'b1', 'kept', 'hidden')
+    await publisher.idle()
+    // Tried again after a failure; one that no club was allowed to show is left alone.
+    expect(refreshPhoto.mock.calls.flat().sort()).toEqual(['b1', 'b1', 'kept'])
+    expect(rpc.of('publish_book')).toEqual([])
+  }, T)
+
+  it('aReplacedPhotoReachesTheClubsWithSharingOff', async () => {
+    const refreshPhoto = vi.fn<(id: string) => Promise<void>>(async () => {})
+    const { rpc, store, publisher } = await setup({ books: [book('b1', { coverUrl: 'photo' })], refreshPhoto, readSharing: async () => false })
+    await publisher.idle()
+    replacePhotos(store, 'b1')
+    await publisher.idle()
+    expect(refreshPhoto.mock.calls).toEqual([['b1']])
+    expect(rpc.of('publish_book')).toEqual([])
+  }, T)
+
+  it('outdatedCopiesAreMadeAnewAtStart', async () => {
+    const refreshPhoto = vi.fn<(id: string) => Promise<void>>(async () => {})
+    const { rpc, publisher } = await setup({ books: [book('b1', { coverUrl: 'photo' })], refreshPhoto })
+    await publisher.idle()
+    rpc.calls.length = 0
+    rpc.outdatedPhotos = ['b1', 'gone']
+    await publisher.repairPhotoCovers()
+    await publisher.idle()
+    expect(refreshPhoto.mock.calls).toEqual([['b1']])
+    expect(rpc.of('publish_book')).toEqual([])
+  }, T)
+
+  it('copiesRemovedMeanwhileAreForgotten', async () => {
+    // Turning sharing off removes the files: a copy made before must not count as still there.
+    let sharing = true
+    const forgetPhotos = vi.fn()
+    const { rpc, publisher } = await setup({
+      shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], readSharing: async () => sharing, forgetPhotos, sharePhoto: async () => 'x',
+    })
+    await publisher.idle()
+    expect(forgetPhotos).not.toHaveBeenCalled()
+    sharing = false
+    await publisher.refresh()
+    expect(forgetPhotos).toHaveBeenCalledWith()
+    sharing = true
+    await publisher.refresh()
+    forgetPhotos.mockClear()
+    rpc.missingPhotos = ['b1']
+    await publisher.repairPhotoCovers()
+    expect(forgetPhotos.mock.calls).toEqual([['b1']])
+    await publisher.idle()
+  }, T)
+
+  it('aReplacedPhotoWhoseCopyFailsChangesNothingUntilItWorks', async () => {
+    let failures = 1
+    const sharePhoto = async (id: string) => {
+      if (failures-- > 0) throw new Error('Failed to fetch')
+      return `shared-covers/u1/${id}.jpg`
+    }
+    const { rpc, store, publisher } = await setup({ shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto })
+    store.edit('books', 'b1', { cover_url: 'photo' }, { restamp: ['cover_url'] })
+    await publisher.idle()
+    expect(sentCovers(rpc)).toEqual(['shared-covers/u1/b1.jpg'])
   }, T)
 
   it('unpublishingRemovesThePublicCopy', async () => {
@@ -271,24 +451,35 @@ describe('cover photos (shared copies)', () => {
     expect(publisher.holdsCoverBack('kept')).toBe(false)
   }, T)
 
-  it('booksSharedBeforeGetTheirPhotoCoversOnce', async () => {
+  it('booksWithoutTheirPhotoAreRepairedAtStart', async () => {
     const sharePhoto = vi.fn(async (id: string) => `shared-covers/u1/${id}.jpg`)
     const { rpc, store, publisher } = await setup({
-      shared: ['b1', 'b2'],
-      books: [book('b1', { coverUrl: 'photo' }), book('b2', { coverUrl: 'https://covers.openlibrary.org/b/id/1-M.jpg' }), book('b3', { coverUrl: 'photo' })],
+      shared: ['b1', 'kept', 'web', 'b2'],
+      books: [
+        book('b1', { coverUrl: 'photo' }), book('kept', { coverUrl: 'photo' }), book('b2', { coverUrl: 'photo' }),
+        book('web', { coverUrl: 'https://covers.openlibrary.org/b/id/1-M.jpg' }),
+      ],
       sharePhoto,
     })
+    store.setPref('share_excluded.kept', '1')
+    // The server's list may be older than this library: a book gone, one marked "Don't share", one with a link by now.
+    rpc.missingPhotos = ['b1', 'kept', 'web', 'gone']
     await publisher.idle()
     rpc.calls.length = 0
-    publisher.sharePhotoCovers()
+    await publisher.repairPhotoCovers()
     await publisher.idle()
-    // Only the shared book with a photo goes again (b3 isn't shared, b2's cover was shared already).
     expect(rpc.of('publish_book').map((c) => (c.args.book as { id: string }).id)).toEqual(['b1'])
-    expect(store.pref('share.photo_covers')).toBe('1')
-    rpc.calls.length = 0
-    publisher.sharePhotoCovers()
+    expect(sentCovers(rpc)).toEqual(['shared-covers/u1/b1.jpg'])
+  }, T)
+
+  it('aServerWithoutTheRepairListIsFine', async () => {
+    const { rpc, publisher } = await setup({ shared: ['b1'], books: [book('b1', { coverUrl: 'photo' })], sharePhoto: async () => 'x' })
+    rpc.missingPhotos = null
+    await publisher.repairPhotoCovers()
+    vi.spyOn(rpc, 'rpc').mockRejectedValueOnce(new Error('offline'))
+    await publisher.repairPhotoCovers()
     await publisher.idle()
-    expect(rpc.of('publish_book')).toHaveLength(0)
+    expect(rpc.of('publish_book')).toEqual([])
   }, T)
 })
 

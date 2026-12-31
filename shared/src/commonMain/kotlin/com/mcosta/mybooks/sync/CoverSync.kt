@@ -93,18 +93,13 @@ class CoverSync(
 
     /** The file is missing, or the cover was replaced (a newer cover_url time) since the one downloaded. */
     private suspend fun needsDownload(book: BookEntity): Boolean {
-        if (!covers.exists(book.coverUrl)) return true
-        // No record (restored backup, lost sync state): counts as time 0, so the file is refreshed once.
-        val got = state.get(coverGotKey(book.uuid))?.toLongOrNull() ?: 0L
-        return coverTime(book) > got
+        return !covers.exists(book.coverUrl) || !photoIsCurrent(book, state)
     }
 
     private suspend fun recentlyMissing(book: BookEntity): Boolean {
         val (coverTime, asked) = state.get(coverMissingKey(book.uuid))?.split('@')?.takeIf { it.size == 2 } ?: return false
         return coverTime == coverTime(book).toString() && (asked.toLongOrNull() ?: return false) + MISSING_RETRY_MS > clock()
     }
-
-    private fun coverTime(book: BookEntity) = parseTimes(book.fieldTimes)["cover_url"] ?: 0L
 
     private suspend fun download(owner: String, book: BookEntity) {
         val jpeg = try {
@@ -130,4 +125,14 @@ class CoverSync(
             if (state.get(coverMissingKey(book.uuid)) != null) state.set(coverMissingKey(book.uuid), "")
         }
     }
+}
+
+private fun coverTime(book: BookEntity) = parseTimes(book.fieldTimes)["cover_url"] ?: 0L
+
+/** Whether the photo of [book] kept here is its cover as it is now; false for one fetched before it was replaced elsewhere. */
+internal suspend fun photoIsCurrent(book: BookEntity, state: SyncStateDao): Boolean {
+    if (book.coverUrl != "${CoverStore.PREFIX}${book.uuid}.jpg") return true
+    // No record (restored backup, lost sync state): counts as time 0, so the file is refreshed once.
+    val got = state.get(coverGotKey(book.uuid))?.toLongOrNull() ?: 0L
+    return coverTime(book) <= got
 }

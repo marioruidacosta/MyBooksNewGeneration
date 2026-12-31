@@ -36,8 +36,11 @@ export type LocalChangeArgs = {
  */
 export type ChangeOrigin = 'import' | 'restore' | 'bulk'
 
-/** What [LibraryStore.onLocalChangeWithOrigin] calls: the change, then its [ChangeOrigin] (undefined for an ordinary edit). */
-export type LocalChangeWithOrigin = (...args: [...LocalChangeArgs, origin: ChangeOrigin | undefined]) => void
+/**
+ * What [LibraryStore.onLocalChangeWithOrigin] calls: the change, then its [ChangeOrigin] (undefined for an ordinary edit)
+ * and the names of the fields it stamped, which can be the same as before (a new photo is "photo" too).
+ */
+export type LocalChangeWithOrigin = (...args: [...LocalChangeArgs, origin: ChangeOrigin | undefined, fields: string[]]) => void
 
 type WriteOptions = { restamp?: string[]; origin?: ChangeOrigin }
 
@@ -661,11 +664,11 @@ export class LibraryStore {
     // Waiting out a failure, the change waits too (and is counted); otherwise it is on its way.
     this._status = isOffline(this._status) ? { offline: this.queue.size } : isSignedOut(this._status) ? this._status : 'saving'
     this.dataChanged()
-    this.fireLocal(table, current, next, origin)
+    this.fireLocal(table, current, next, changed, origin)
     this.request(false)
   }
 
-  private fireLocal(table: SyncTable, before: SyncRow | undefined, after: SyncRow, origin?: ChangeOrigin) {
+  private fireLocal(table: SyncTable, before: SyncRow | undefined, after: SyncRow, fields: string[], origin?: ChangeOrigin) {
     if (this.localListeners.size === 0 && this.originListeners.size === 0) return
     const live = (row: SyncRow | undefined) => (row && !isDeleted(row) ? row : null)
     const b = live(before)
@@ -689,7 +692,7 @@ export class LibraryStore {
     }
     for (const cb of [...this.originListeners]) {
       try {
-        cb(...args, origin)
+        cb(...args, origin, fields)
       } catch (e) {
         console.error('LibraryStore: a local change listener failed', e)
       }

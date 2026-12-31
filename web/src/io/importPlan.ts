@@ -343,7 +343,7 @@ export async function applyPlan(plan: Plan, store: LibraryStore, deps: ApplyDeps
     try {
       if (!deps.owner || !deps.storage) throw new Error('No place to keep photos.')
       const jpeg = await shrinkToJpeg(blob, MAX_SIDE, MAX_BYTES, deps.decode)
-      await uploadCover(deps.owner, bookId, jpeg, store, deps.storage)
+      await uploadCover(deps.owner, bookId, jpeg, store, deps.storage, { origin: 'import' })
     } catch {
       coverFailures++
     }

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { coverLink, coverToSend } from './coverLink'
+import { coverLink, coverToSend, SHARED_COVERS } from './coverLink'
 import { parseCardData, withCoverLinks, type ReviewCardData } from '../year/reviewCard'
 import type { Status } from '../sync/model'
 import {
@@ -218,27 +218,46 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
     return rows.map((r) => person(r.id, r))
   }
 
-  const removeCoverPhotos = async () => {
-    const bucket = client.storage.from('covers')
+  const removeFiles = async (bucketName: string, names: string[]) => {
+    for (let i = 0; i < names.length; i += COVERS_PAGE) {
+      const { error } = await client.storage.from(bucketName).remove(names.slice(i, i + COVERS_PAGE))
+      if (error) throw toError(error)
+    }
+  }
+
+  /** Empties my folder in [bucketName]. */
+  const emptyMyFolder = async (bucketName: string) => {
+    const bucket = client.storage.from(bucketName)
     const names: string[] = []
     for (;;) {
       const { data, error } = await bucket.list(me, { limit: COVERS_PAGE, offset: names.length })
       if (error) {
-        // No covers bucket: nothing to remove.
+        // No such bucket: nothing to remove.
         if (error.message.toLowerCase().includes('not found')) break
         throw toError(error)
       }
       names.push(...(data ?? []).map((f) => `${me}/${f.name}`))
       if ((data ?? []).length < COVERS_PAGE) break
     }
-    for (let i = 0; i < names.length; i += COVERS_PAGE) {
-      const { error } = await bucket.remove(names.slice(i, i + COVERS_PAGE))
-      if (error) throw toError(error)
+    await removeFiles(bucketName, names)
+  }
+
+  /**
+   * Removes the public copies of my cover photos that nothing shows any more (the server says which). Never throws: a
+   * copy that stays goes at the next start.
+   */
+  const removeUnusedCopies = async (): Promise<void> => {
+    try {
+      const names = await run(() => client.rpc('my_unused_shared_covers'))
+      if (Array.isArray(names)) await removeFiles(SHARED_COVERS, names.map(String))
+    } catch (e) {
+      console.warn(`Unused public covers couldn't be removed: ${toError(e).message}`)
     }
   }
 
   return {
     me,
+    removeUnusedCopies,
 
     // ---- my profile ----
 
@@ -283,9 +302,10 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
       return profile(row as ProfileRow)
     },
 
-    /** Turns sharing on or off; off also removes everything shared, on the server. */
+    /** Turns sharing on or off; off also removes everything shared, on the server, and the public copies of its photos. */
     async setShareActivity(enabled: boolean): Promise<Profile> {
       await run(() => client.rpc('set_share_activity', { enabled }))
+      if (!enabled) await removeUnusedCopies()
       const row = await run(() => client.from('profiles').select('*').eq('id', me).single())
       return profile(row as ProfileRow)
     },
@@ -296,9 +316,11 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
         avatar_path: string | null
       } | null
       if (row?.avatar_path) await client.storage.from('avatars').remove([row.avatar_path]).catch(() => undefined)
-      // The library's cover photos go first: they would outlive the account, or keep it from being deleted.
+      // The library's cover photos and their public copies go first: they would outlive the account, or keep it from
+      // being deleted. The copies before the photos: if that fails, the reader still has both.
       try {
-        await removeCoverPhotos()
+        await emptyMyFolder(SHARED_COVERS)
+        await emptyMyFolder('covers')
       } catch (e) {
         throw toError(e)
       }

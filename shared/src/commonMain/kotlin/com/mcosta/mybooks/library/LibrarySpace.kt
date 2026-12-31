@@ -33,6 +33,7 @@ import com.mcosta.mybooks.domain.ReadingSummary
 import com.mcosta.mybooks.domain.readingSummary
 import com.mcosta.mybooks.physical.BookcaseStore
 import com.mcosta.mybooks.physical.findShelf
+import com.mcosta.mybooks.share.CLUB_COVER_PREFIX
 import com.mcosta.mybooks.share.ClubCovers
 import com.mcosta.mybooks.share.ShareExclusions
 import com.mcosta.mybooks.share.SharingStatus
@@ -48,6 +49,7 @@ import com.mcosta.mybooks.sync.SyncingBookmarkDao
 import com.mcosta.mybooks.sync.SyncingChallengeDao
 import com.mcosta.mybooks.sync.SyncingEbookDao
 import com.mcosta.mybooks.sync.SyncingQuoteDao
+import com.mcosta.mybooks.sync.photoIsCurrent
 import com.mcosta.mybooks.syncFor
 import com.mcosta.mybooks.syncRecording
 import com.mcosta.mybooks.ui.today
@@ -167,11 +169,17 @@ class LibrarySpace(
         exclusions = shareExclusions,
         bookIdOf = { uuid -> database.bookDao().getByUuid(uuid)?.id },
         coverStore = coverStore,
-        prefs = libraryPrefs,
+        clubsMayShow = { uuid -> !libraryPrefs.get(CLUB_COVER_PREFIX + uuid).isNullOrEmpty() },
+        photoIsCurrent = { bookId -> database.bookDao().getById(bookId)?.let { photoIsCurrent(it, database.syncStateDao()) } ?: true },
     ) { bookId -> repository.getBook(bookId) }
 
     /** Whether this account shares its reading activity; null for the no-account library (it never publishes) and without the community. */
     val sharingStatus: SharingStatus? = sharing?.status
+
+    /** Sends what waits to be shared, after a failure too; nothing where nothing is shared. */
+    fun shareWaiting() {
+        sharing?.publisher?.requestSync()
+    }
 
     /** The public copy of a shared book's cover photo ("shared-covers/…"); null when it has none. */
     suspend fun photoCopyPath(bookId: Long): String? = sharing?.publisher?.photoCopyPath(bookId)

@@ -7,14 +7,14 @@ import type { Club } from './model'
  * holds the ids of those clubs. Its public copy is taken down once none of them has the book any more. As on the phone
  * (`ClubCovers.kt`).
  */
-const PREFIX = 'club_cover.'
+export const CLUB_COVER_PREFIX = 'club_cover.'
 
 const clubsOf = (store: LibraryStore, key: string) => (store.pref(key) ?? '').split(',').filter(Boolean).map(Number)
 
 /** Notes, before the copy is made, that [club] gets the cover of my book [id]. */
 export function noteCover(store: LibraryStore, id: string, club: number): void {
-  const clubs = clubsOf(store, PREFIX + id)
-  if (!clubs.includes(club)) store.setPref(PREFIX + id, [...clubs, club].join(','))
+  const clubs = clubsOf(store, CLUB_COVER_PREFIX + id)
+  if (!clubs.includes(club)) store.setPref(CLUB_COVER_PREFIX + id, [...clubs, club].join(','))
 }
 
 type Gone = (club: number, id: string) => boolean
@@ -30,8 +30,8 @@ export const notIn = (clubs: { id: number }[]): Gone => (club) => !clubs.some((c
 
 /** Forgets the clubs that are [gone] and takes down the copies that no club has; one that can't be is left for the next time. */
 export async function tidyCovers(store: LibraryStore, publisher: Pick<Publisher, 'removePrivateCopy'>, gone: Gone): Promise<void> {
-  for (const key of store.prefKeys(PREFIX)) {
-    const id = key.slice(PREFIX.length)
+  for (const key of store.prefKeys(CLUB_COVER_PREFIX)) {
+    const id = key.slice(CLUB_COVER_PREFIX.length)
     const before = store.pref(key)
     const clubs = clubsOf(store, key)
     const left = clubs.filter((club) => !gone(club, id))

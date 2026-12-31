@@ -1,6 +1,5 @@
 package com.mcosta.mybooks.share
 
-import com.mcosta.mybooks.data.Preferences
 import com.mcosta.mybooks.data.covers.CoverStore
 import com.mcosta.mybooks.data.db.ShareStateDao
 import com.mcosta.mybooks.data.db.ShareStateEntity
@@ -17,6 +16,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
@@ -24,10 +24,14 @@ import kotlin.uuid.Uuid
 @OptIn(ExperimentalUuidApi::class)
 private fun randomShareId() = Uuid.random().toString()
 
+private val RETRY_DELAYS = listOf(5.seconds, 15.seconds, 1.minutes, 5.minutes)
+
 /**
  * Uploads the books waiting in share_state. Runs [debounce] after the last change (dragging the progress
  * slider sends one update), when sharing becomes active (app start, sign-in), and is retried the next time
- * after a failure: a failed upload leaves its book waiting.
+ * after a failure: a failed upload leaves its book waiting. A cover photo whose upload failed leaves it waiting too,
+ * after the book itself went out, and is tried again by itself. A new photo of a book that isn't shared replaces only the
+ * copy that clubs and year cards show of the old one, which may show too much.
  */
 class Publisher(
     private val dao: ShareStateDao,
@@ -42,16 +46,38 @@ class Publisher(
     private val covers: SharedCovers? = null,
     /** The library's cover photos, which [covers] copies. */
     private val coverStore: CoverStore? = null,
-    /** Remembers that the books shared before were sent again with their photos ([SHARED_PHOTO_COVERS]). */
-    private val prefs: Preferences? = null,
     /** A book's sync uuid, its public id: where a book never shared keeps the public copy of its photo. */
     private val uuidOf: suspend (Long) -> String? = { null },
+    /** The book with this uuid on this device, if it's here. */
+    private val bookIdOf: suspend (String) -> Long? = { null },
+    /** The account signed in, whether it shares or not: its clubs show copies either way. */
+    private val signedIn: () -> String? = activeOwner,
+    /** Whether the reader chose to show the cover of this "Don't share" book (its uuid) to a club. */
+    private val clubsMayShow: (String) -> Boolean = { false },
+    /** Whether the photo of this book on this phone is its cover as it is now, not one replaced elsewhere since. */
+    private val photoIsCurrent: suspend (Long) -> Boolean = { true },
+    /** How long a photo whose upload failed waits before each new try, the last one repeating. */
+    private val retryDelays: List<Duration> = RETRY_DELAYS,
 ) {
     private var timer: Job? = null
     private val running = Mutex()
 
     /** The photo (its cover reference) and path of each public copy uploaded while the app runs, by shared id. */
     private val copies = mutableMapOf<String, Pair<String, String>>()
+
+    /** The account whose books without their photo were already asked for since the app started. */
+    private var repairedFor: String? = null
+
+    /** The account whose outdated copies were already asked for since the app started. */
+    private var refreshedFor: String? = null
+
+    /** The books whose photo was replaced, or whose copy the server says is outdated ([ShareLock]'s). */
+    private val replaced = mutableSetOf<Long>()
+
+    /** Whether a photo couldn't be sent in this run, and how many runs in a row that was so. */
+    private var photoFailed = false
+    private var failures = 0
+    private var retry: Job? = null
 
     fun requestSync() {
         timer?.cancel()
@@ -62,13 +88,30 @@ class Publisher(
         }
     }
 
-    suspend fun syncNow() = running.withLock {
-        val owner = activeOwner() ?: return@withLock
+    suspend fun syncNow(): Unit = running.withLock {
+        retry?.cancel()
+        photoFailed = false
+        publishWaiting()
+        refreshCopies()
+        if (photoFailed) {
+            val wait = retryDelays[minOf(failures++, retryDelays.lastIndex)]
+            // As in [requestSync]: the run is a job of its own, which cancels only the wait.
+            retry = scope.launch {
+                delay(wait)
+                scope.launch { syncNow() }
+            }
+        } else {
+            failures = 0
+        }
+    }
+
+    private suspend fun publishWaiting() {
+        val owner = activeOwner() ?: return
         dao.adoptOrphans(owner)
-        sendPhotoCoversOnce(owner)
+        queueMissingPhotos(owner)
         for (waiting in dao.pendingFor(owner)) {
             // Another account signed in meanwhile: its session must not upload this account's books.
-            if (activeOwner() != owner) return@withLock
+            if (activeOwner() != owner) return
             val row = dao.get(waiting.bookId)?.takeIf { it.pending && it.owner == owner } ?: continue
             try {
                 upload(row)
@@ -87,12 +130,64 @@ class Publisher(
                     }
                     else -> Unit
                 }
-                return@withLock
+                return
             } catch (e: Exception) {
                 logSocialError(e)
-                return@withLock
+                return
             }
         }
+    }
+
+    /** The photo of [bookId] gave way to another: a club or a year card may show its copy though it isn't shared. */
+    suspend fun photoReplaced(bookId: Long) {
+        lock.mutex.withLock { replaced += bookId }
+        requestSync()
+    }
+
+    /** Makes anew the copies of replaced photos that clubs and year cards show of books that aren't shared. */
+    private suspend fun refreshCopies() {
+        val covers = covers ?: return
+        val me = signedIn() ?: return
+        if (refreshedFor != me) {
+            val outdated = listed { covers.outdated() }
+            if (outdated != null) {
+                refreshedFor = me
+                for (uuid in outdated) bookIdOf(uuid)?.let { id -> lock.mutex.withLock { replaced += id } }
+            }
+        }
+        for (id in lock.mutex.withLock { replaced.toList().also { replaced.clear() } }) {
+            if (signedIn() != me) return
+            val row = dao.get(id)
+            // Shared: published with its photo.
+            if (activeOwner() != null && row != null && !row.excluded && !row.deleted) continue
+            val uuid = uuidOf(id) ?: continue
+            val book = loadBook(id)?.takeIf { coverStore?.isLocal(it.coverUrl) == true } ?: continue
+            if (row?.excluded == true && !clubsMayShow(uuid)) continue
+            val done = listed {
+                if (!covers.exists(uuid)) return@listed true
+                copies.remove(uuid)
+                !sharedPhoto(uuid, book).failed
+            }
+            if (done == true) continue
+            photoFailed = true
+            lock.mutex.withLock { replaced += id }
+        }
+    }
+
+    /** What [ask] answers; null when the server can't say. */
+    private suspend fun <T> listed(ask: suspend () -> T): T? = try {
+        ask()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        logSocialError(e)
+        null
+    }
+
+    /** Removes the public copies nothing uses, never while one is being made. Any may be gone then: made again when needed. */
+    suspend fun removeUnusedCopies() = running.withLock {
+        covers?.removeUnused()
+        copies.clear()
     }
 
     private suspend fun upload(row: ShareStateEntity) {
@@ -110,34 +205,40 @@ class Publisher(
             }
             else -> {
                 val photo = sharedPhoto(row.shareId, book)
-                val sent = book.publicState(row.shareId, photo)
+                val sent = book.publicState(row.shareId, photo.path)
                 activity.publish(sent, row.before(book))
                 lock.mutex.withLock {
                     if (dao.get(row.bookId) != row) return
-                    // The server has the book now, so "before" is done with. Edited during the upload: send again.
-                    val unchanged = loadBook(row.bookId)?.publicState(row.shareId, photo) == sent
-                    dao.upsert(row.withoutBefore().copy(pending = !unchanged))
+                    // The server has the book now, so "before" is done with. Edited during the upload, or its photo still
+                    // to come: send again.
+                    val unchanged = loadBook(row.bookId)?.publicState(row.shareId, photo.path) == sent
+                    dao.upsert(row.withoutBefore().copy(pending = !unchanged || photo.failed))
                 }
             }
         }
     }
 
+    /** The public copy of a photo: its path, or none, and then whether its upload [failed] and is worth trying again. */
+    private class PhotoCopy(val path: String?, val failed: Boolean = false)
+
     /**
-     * The path of the public copy of [book]'s cover photo, uploaded unless this photo already was; null when its cover
-     * isn't a photo here or the upload fails (the book goes without a cover, and gets it at its next publish).
+     * The public copy of [book]'s cover photo, uploaded unless this photo already was; none when its cover isn't a photo
+     * on this phone (or an older one still is), or when the upload fails (the book goes without it: the server keeps the cover there was).
      */
-    private suspend fun sharedPhoto(shareId: String, book: Book): String? {
-        val covers = covers ?: return null
-        val ref = book.coverUrl?.takeIf { coverStore?.isLocal(it) == true } ?: return null
-        copies[shareId]?.let { (uploaded, path) -> if (uploaded == ref) return path }
-        val jpeg = coverStore?.read(ref) ?: return null
+    private suspend fun sharedPhoto(shareId: String, book: Book): PhotoCopy {
+        val none = PhotoCopy(null)
+        val covers = covers ?: return none
+        val ref = book.coverUrl?.takeIf { coverStore?.isLocal(it) == true } ?: return none
+        copies[shareId]?.let { (uploaded, path) -> if (uploaded == ref) return PhotoCopy(path) }
+        val jpeg = coverStore?.read(ref)?.takeIf { photoIsCurrent(book.id) } ?: return none
         return try {
-            covers.upload(shareId, jpeg).also { copies[shareId] = ref to it }
+            PhotoCopy(covers.upload(shareId, jpeg).also { copies[shareId] = ref to it })
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             logSocialError(e)
-            null
+            photoFailed = true
+            PhotoCopy(null, failed = true)
         }
     }
 
@@ -155,7 +256,7 @@ class Publisher(
         val book = loadBook(bookId)?.takeIf { coverStore?.isLocal(it.coverUrl) == true } ?: return null
         // Sharing the book later gives it this same id (its uuid), so it keeps this one copy.
         val shareId = row?.shareId ?: uuidOf(bookId) ?: return null
-        sharedPhoto(shareId, book)
+        sharedPhoto(shareId, book).path
     }
 
     /** Whether [bookId] has a cover photo that isn't shared only because the book is marked "Don't share". */
@@ -170,7 +271,7 @@ class Publisher(
         if (!holdsCoverBack(bookId)) return null
         val uuid = uuidOf(bookId) ?: return null
         copies.remove(uuid)
-        sharedPhoto(uuid, loadBook(bookId) ?: return null)
+        sharedPhoto(uuid, loadBook(bookId) ?: return null).path
     }
 
     /** Takes that copy down; throws when it can't. */
@@ -193,18 +294,34 @@ class Publisher(
         }
     }
 
-    /** Once: the books shared before photos had public copies go again, with their photo. */
-    private suspend fun sendPhotoCoversOnce(owner: String) {
-        val prefs = prefs ?: return
-        if (covers == null || coverStore == null || prefs.get(SHARED_PHOTO_COVERS) == "1") return
+    /**
+     * Once per start: the shared books whose photo the server says others can't see yet go again, with it, measured from
+     * themselves so that no feed entry appears: their upload failed, or they were shared from a device without the photo.
+     * Asked again when it can't say.
+     */
+    private suspend fun queueMissingPhotos(owner: String) {
+        val covers = covers ?: return
+        if (repairedFor == owner) return
+        val missing = listed { covers.missing() } ?: return
+        repairedFor = owner
         lock.mutex.withLock {
-            for (row in dao.all()) {
-                if (row.owner != owner || row.pending || row.excluded || row.deleted) continue
-                val book = loadBook(row.bookId) ?: continue
-                if (coverStore.isLocal(book.coverUrl)) dao.upsert(row.copy(pending = true))
+            for (uuid in missing) {
+                val bookId = bookIdOf(uuid) ?: continue
+                val book = loadBook(bookId)?.takeIf { coverStore?.exists(it.coverUrl) == true } ?: continue
+                copies.remove(uuid)
+                val row = dao.get(bookId)
+                when {
+                    row == null -> dao.upsert(
+                        ShareStateEntity(
+                            bookId = bookId, shareId = uuid, owner = owner, hasBefore = false, beforeStatus = null, beforeRating = null,
+                            beforeProgress = null, beforeReview = null, pending = true, excluded = false, deleted = false,
+                        ).withBefore(book)
+                    )
+                    row.owner == owner && row.shareId == uuid && !row.excluded && !row.deleted && !row.pending ->
+                        dao.upsert(row.withBefore(book).copy(pending = true))
+                }
             }
         }
-        prefs.set(SHARED_PHOTO_COVERS, "1")
     }
 
     /** The shared id belongs to another account (e.g. a backup restored by someone else): start afresh. */
@@ -212,12 +329,7 @@ class Publisher(
         val book = loadBook(row.bookId) ?: return
         lock.mutex.withLock {
             if (dao.get(row.bookId) != row) return
-            dao.upsert(
-                row.copy(
-                    shareId = newShareId(), hasBefore = true, beforeStatus = book.status, beforeRating = book.rating,
-                    beforeProgress = book.progressPercent, beforeReview = book.review,
-                )
-            )
+            dao.upsert(row.withBefore(book).copy(shareId = newShareId()))
         }
     }
 
@@ -228,6 +340,10 @@ class Publisher(
             status = status, rating = beforeRating, progress = beforeProgress, review = beforeReview.orEmpty(),
         )
     }
+
+    private fun ShareStateEntity.withBefore(book: Book) = copy(
+        hasBefore = true, beforeStatus = book.status, beforeRating = book.rating, beforeProgress = book.progressPercent, beforeReview = book.review,
+    )
 
     private fun ShareStateEntity.withoutBefore() =
         copy(hasBefore = false, beforeStatus = null, beforeRating = null, beforeProgress = null, beforeReview = null)

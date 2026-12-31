@@ -37,10 +37,15 @@ class SharingStatus(
     private val onDisabled: suspend (owner: String) -> Unit,
     /** The session it follows: an account library's own account only (another account signed in counts as signed out). */
     private val session: Flow<SessionState> = social.auth.session,
+    /** Removes the public copies of cover photos that nothing uses; never throws. */
+    private val removeUnusedCopies: suspend () -> Unit = {},
 ) {
     private val _state = MutableStateFlow(SharingState())
     val state: StateFlow<SharingState> = _state.asStateFlow()
     private var retry: Job? = null
+
+    /** The account whose unused copies were already removed since the app started. */
+    private var cleanedFor: String? = null
 
     init {
         scope.launch {
@@ -61,7 +66,10 @@ class SharingStatus(
         val profile = social.profiles.setShareActivity(enabled)
         // Stop tracking first, so an edit made meanwhile isn't left waiting under a forgotten owner.
         set(SharingState(profile.id, hasProfile = true, shareActivity = profile.shareActivity))
-        if (!enabled) onDisabled(profile.id)
+        if (!enabled) {
+            onDisabled(profile.id)
+            scope.launch { removeUnusedCopies() }
+        }
         return profile
     }
 
@@ -85,6 +93,11 @@ class SharingStatus(
         // Not sharing: drop anything tracked while sharing was only assumed on (e.g. offline at start),
         // so it can never be posted later.
         if (loaded.activeOwner == null) onDisabled(userId)
+        // Whether it shares or not: sharing may have been turned off elsewhere, or the last clean-up failed.
+        if (cleanedFor != userId) {
+            cleanedFor = userId
+            scope.launch { removeUnusedCopies() }
+        }
     }
 
     private fun set(new: SharingState) {
