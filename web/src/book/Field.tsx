@@ -16,12 +16,17 @@ type Props = {
   kind?: 'text' | 'number' | 'area'
   /** The most characters the server accepts: the box stops typing there, and a longer value is refused. */
   limit?: number
+  /** Under a heading that says it already: the label is only read out. */
+  bare?: boolean
+  placeholder?: string
+  /** Lines of an area. */
+  rows?: number
   /** The largest number a number box accepts: a bigger one is refused with a message, like `limit`. */
   max?: number
 }
 
 /** A box that keeps what is typed until focus leaves, then hands it over once; untouched boxes never save. */
-export function Field({ label, shown, onCommit, kind = 'text', limit, max }: Props) {
+export function Field({ label, shown, onCommit, kind = 'text', limit, max, bare = false, placeholder, rows = 4 }: Props) {
   const id = useId()
   const [draft, setDraft] = useState<string | null>(null)
   const [tooLong, setTooLong] = useState(false)
@@ -50,17 +55,18 @@ export function Field({ label, shown, onCommit, kind = 'text', limit, max }: Pro
     id,
     value,
     maxLength: limit,
+    placeholder,
     onChange: (e: { target: { value: string } }) => setDraft(e.target.value),
     onBlur: (e: { currentTarget: HTMLInputElement | HTMLTextAreaElement }) => finish(e.currentTarget),
   }
   return (
-    <div className={kind === 'area' ? 'field field--wide' : 'field'}>
+    <div className={['field', kind === 'area' && 'field--wide', bare && 'field--bare'].filter(Boolean).join(' ')}>
       <div className="field__head">
         <label htmlFor={id}>{label}</label>
         <SavedMark saved={saved} />
       </div>
       {kind === 'area' ? (
-        <textarea rows={4} {...common} />
+        <textarea rows={rows} {...common} />
       ) : (
         <input type={kind === 'number' ? 'number' : 'text'} min={kind === 'number' ? 0 : undefined} max={kind === 'number' ? max : undefined} {...common} />
       )}

@@ -26,6 +26,7 @@ import { pageTitle } from './shell/pageTitle'
 import { AddPage } from './add/AddPage'
 import { ManualAdd } from './add/ManualAdd'
 import { BookPage } from './book/BookPage'
+import { EditBookPage } from './book/EditBookPage'
 import { CoverContext } from './covers/storage'
 import { JumpBox } from './jump/JumpBox'
 import { LibraryPage } from './library/LibraryPage'
@@ -580,12 +581,36 @@ function BookRoute() {
       id={id}
       onBack={back.go}
       backLabel={back.label}
+      onEdit={() => void navigate({ to: '/book/$id/edit', params: { id }, search: from ? { from } : {} })}
       onOpenShelf={(shelfId) => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } })}
       onAddBookcase={() => void navigate({ to: '/physical/new' })}
       onOpenBook={(other) => void navigate({ to: '/book/$id', params: { id: other }, search: from ? { from } : {} })}
       onAddToSeries={(start) => void navigate({ to: '/add/manual', search: start })}
       onRead={() => void navigate({ to: '/book/$id/read', params: { id } })}
       onSetGoal={() => void navigate({ to: '/challenges' })}
+    />
+  )
+}
+
+/** Changing a book's details; Save and Cancel go back to the book, which still knows where it was opened from. */
+function EditBookRoute() {
+  const store = useStore()
+  const { id } = editBookRoute.useParams()
+  const { from } = editBookRoute.useSearch()
+  const owner = useContext(CoverContext)?.owner
+  if (!owner) throw new Error('EditBookRoute: no signed-in account')
+  const navigate = useNavigate()
+  const router = useRouter()
+  return (
+    <EditBookPage
+      store={store}
+      owner={owner}
+      id={id}
+      onClose={() => {
+        // Back, so that the browser's Back from the book doesn't open the form again.
+        if (router.history.canGoBack()) router.history.back()
+        else void navigate({ to: '/book/$id', params: { id }, search: from ? { from } : {}, replace: true })
+      }}
     />
   )
 }
@@ -731,6 +756,13 @@ const bookRoute = createRoute({
   validateSearch: bookSearch,
   beforeLoad: requireSession,
   component: BookRoute,
+})
+const editBookRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/book/$id/edit',
+  validateSearch: bookSearch,
+  beforeLoad: requireSession,
+  component: EditBookRoute,
 })
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -972,7 +1004,7 @@ const brainshelfRoute = createRoute({
   beforeLoad: requireSession,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, clubsRoute, clubRoute, inviteRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, editBookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, clubsRoute, clubRoute, inviteRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
 
 const router = createRouter({
   routeTree,
