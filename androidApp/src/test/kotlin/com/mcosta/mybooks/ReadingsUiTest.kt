@@ -239,13 +239,47 @@ class ReadingsUiTest {
         assertEquals(order.sorted(), order)
     }
 
-    @Test
-    fun aBookNeverReadHasNoList() {
-        val id = runBlocking { (repo.save(Book(title = "Emma", status = ReadingStatus.READING, pageCount = 474)) as SaveResult.Saved).id }
+    private fun emma(status: ReadingStatus) =
+        runBlocking { (repo.save(Book(title = "Emma", authors = "Jane Austen", status = status, pageCount = 474, currentPage = 52)) as SaveResult.Saved).id }
+
+    /** Begun, so it may have been read before: only the button, and the list from the first reading added. */
+    private fun canGetAnEarlierReading(status: ReadingStatus) {
+        val id = emma(status)
         show(id)
-        compose.onNodeWithText("Update").assertExists()
+        val before = book(id)
         assertEquals(0, days().size)
-        compose.onNodeWithText("Add an earlier reading").assertDoesNotExist()
+        compose.onNodeWithText("Earlier readings").assertDoesNotExist()
+        compose.onNodeWithText("Started", useUnmergedTree = true).assertDoesNotExist()
+        assertTrue(top("Update") < top("Add an earlier reading"))
+        compose.onNodeWithText("Add an earlier reading").performScrollTo().performClick()
+        inSheet("Save").performClick()
+        settle { closed() && days().size == 1 }
+        compose.onNodeWithText("Earlier readings").assertExists()
+        assertEquals(listOf(Reading()), earlier(id))
+        assertEquals(before, book(id))
+        // The last one deleted leaves the button.
+        compose.onNodeWithContentDescription("Change: finish date not set").performScrollTo().performClick()
+        inSheet("Delete this reading").performClick()
+        settle { closed() && days().isEmpty() }
+        compose.onNodeWithText("Earlier readings").assertDoesNotExist()
+        compose.onNodeWithText("Add an earlier reading").assertExists()
+    }
+
+    @Test
+    fun aBookReadForTheFirstTimeCanGetAnEarlierReading() = canGetAnEarlierReading(ReadingStatus.READING)
+
+    @Test
+    fun aBookGivenUpTheFirstTimeCanGetAnEarlierReading() = canGetAnEarlierReading(ReadingStatus.DID_NOT_FINISH)
+
+    @Test
+    fun aBookNotBegunHasNoButtonForAnEarlierReading() {
+        val id = emma(ReadingStatus.TO_READ)
+        show(id)
+        for (status in listOf(ReadingStatus.TO_READ, ReadingStatus.WISHLIST)) {
+            runBlocking { repo.setStatus(id, status) }
+            settle { (model as BookDetailViewModel).book.value?.status == status }
+            compose.onNodeWithText("Add an earlier reading").assertDoesNotExist()
+        }
     }
 
     /** "Did not finish" is a button as wide as the row above it, and says when it is the one chosen. */
@@ -412,6 +446,27 @@ class ReadingsUiTest {
             }
         }
     }
+
+    /** A book begun for the first time: under its progress only the button. */
+    private fun picturesTheFirstTime(dark: Boolean) {
+        if (dark) RuntimeEnvironment.setQualifiers("+night")
+        val id = emma(ReadingStatus.READING)
+        show(id)
+        for (status in listOf(ReadingStatus.READING, ReadingStatus.DID_NOT_FINISH)) {
+            runBlocking { repo.setStatus(id, status) }
+            settle { shown(if (status == ReadingStatus.READING) "Reading" else "Where you stopped") }
+            for (l in Look.entries) {
+                look = l
+                shoot(l.name.lowercase() + (if (dark) "-dark" else "") + if (status == ReadingStatus.READING) "-first" else "-first-stopped")
+            }
+        }
+    }
+
+    @Test
+    fun picturesInEveryLookTheFirstTime() = picturesTheFirstTime(dark = false)
+
+    @Test
+    fun picturesInEveryLookTheFirstTimeAtNight() = picturesTheFirstTime(dark = true)
 
     @Test
     fun picturesInEveryLook() = pictures(dark = false)

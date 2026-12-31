@@ -274,10 +274,9 @@ fun BookDetailScreen(
                 }
                 SectionCard("Your score") { RatingStars(b.rating, onRate = viewModel::rate, modifier = Modifier.flushStart(10.dp), size = 32.dp) }
                 val progress = b.status == ReadingStatus.READING || b.status == ReadingStatus.DID_NOT_FINISH
-                val readBefore = b.status == ReadingStatus.READ || earlier.isNotEmpty()
-                if (progress || readBefore) SectionCard(if (b.status == ReadingStatus.DID_NOT_FINISH) "Where you stopped" else "Reading") {
+                if (progress || b.status == ReadingStatus.READ || earlier.isNotEmpty()) SectionCard(if (b.status == ReadingStatus.DID_NOT_FINISH) "Where you stopped" else "Reading") {
                     if (progress) ReadingSection(b, viewModel)
-                    if (readBefore) Readings(b, earlier) { readingSheet = it }
+                    Readings(b, earlier) { readingSheet = it }
                 }
                 if (b.status == ReadingStatus.WISHLIST) {
                     val stores = remember(b.isbn, b.title, b.authors) { storeLinksFor(b.isbn, b.title, b.authors) }

@@ -55,7 +55,7 @@ internal class ReadingSheet(val reading: Reading?)
 
 /**
  * The times a book was read, each to change, and "Add an earlier reading": all a Read book's Reading section has, the last
- * of it for a book with [earlier] readings.
+ * of it for the others. Only the button for a book without [earlier] readings.
  */
 @Composable
 internal fun Readings(book: Book, earlier: List<Reading>, onSheet: (ReadingSheet) -> Unit) = Column {
@@ -63,19 +63,21 @@ internal fun Readings(book: Book, earlier: List<Reading>, onSheet: (ReadingSheet
     // A Read book holds its latest reading itself.
     val all = if (read) listOf(Reading(book.dateStarted, book.dateRead)) + earlier else earlier
     val name = ClubType.label.copy(color = MaterialTheme.colorScheme.onSurfaceVariant)
-    if (!read) Text("Earlier readings", Modifier.padding(top = 8.dp).semantics { heading() }, style = ClubType.strong)
-    ReadingLine(
-        Modifier.padding(top = 4.dp, bottom = 6.dp), { Text("Started", it, style = name) }, { Text("Finished", it, style = name) },
-        // Takes the room of the buttons under it, so the days stand under their names.
-        { Text("Change", Modifier.alpha(0f).clearAndSetSemantics {}, style = ClubType.label) },
-    )
-    all.forEach { reading ->
-        HorizontalDivider()
-        ReadingLine(Modifier.heightIn(min = 48.dp).testTag("reading"), { Day("Started", reading.started, it) }, { Day("Finished", reading.finished, it) }) {
-            ClubLink("Change", { onSheet(ReadingSheet(reading)) }, Modifier.named(reading.finished?.let { "Change: Finished ${formatDate(it)}" } ?: "Change: finish date not set").padding(vertical = 5.dp))
+    if (all.isNotEmpty()) {
+        if (!read) Text("Earlier readings", Modifier.padding(top = 8.dp).semantics { heading() }, style = ClubType.strong)
+        ReadingLine(
+            Modifier.padding(top = 4.dp, bottom = 6.dp), { Text("Started", it, style = name) }, { Text("Finished", it, style = name) },
+            // Takes the room of the buttons under it, so the days stand under their names.
+            { Text("Change", Modifier.alpha(0f).clearAndSetSemantics {}, style = ClubType.label) },
+        )
+        all.forEach { reading ->
+            HorizontalDivider()
+            ReadingLine(Modifier.heightIn(min = 48.dp).testTag("reading"), { Day("Started", reading.started, it) }, { Day("Finished", reading.finished, it) }) {
+                ClubLink("Change", { onSheet(ReadingSheet(reading)) }, Modifier.named(reading.finished?.let { "Change: Finished ${formatDate(it)}" } ?: "Change: finish date not set").padding(vertical = 5.dp))
+            }
         }
+        HorizontalDivider()
     }
-    HorizontalDivider()
     AddRow("Add an earlier reading") { onSheet(ReadingSheet(null)) }
 }
 

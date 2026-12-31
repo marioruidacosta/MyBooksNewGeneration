@@ -621,6 +621,8 @@ button.star.star--on { color: #f0d27a; }
 .readings__table :is(th, td):last-child { padding-right: 0; text-align: right; }
 .readings__table .readings__none { color: var(--ink-soft); }
 .readings__table .club-link { min-width: 2.75rem; text-align: right; }
+/* With no list before it, it would stand right under "Mark as read". */
+.readings__add:first-child { margin-top: 0.75rem; }
 .readings__hint { margin: 0.625rem 0 0; }
 button.readings__delete { display: block; margin-top: 0.75rem; }
 

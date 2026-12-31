@@ -14,7 +14,7 @@ const dayOf = (at: number | null) => (at === null ? 'Not set' : formatDay(at))
 
 /**
  * The times a book was read, each to change, and "Add an earlier reading": all a Read book's Reading section has, the
- * last of it for a book that was read before. Nothing for one that wasn't.
+ * last of it for the others. Only the button for a book begun for the first time, nothing for one never begun.
  */
 export function Readings({ store, book, earlier }: { store: LibraryStore; book: Book; earlier: Reading[] }) {
   const toast = useToast()
@@ -22,7 +22,8 @@ export function Readings({ store, book, earlier }: { store: LibraryStore; book: 
   /** The sheet: the reading to change, or 'add'. */
   const [open, setOpen] = useState<Reading | 'add' | null>(null)
   const read = book.status === 'READ'
-  if (!read && earlier.length === 0) return null
+  const begun = book.status === 'READING' || book.status === 'DID_NOT_FINISH'
+  if (!read && !begun && earlier.length === 0) return null
   // A Read book holds its latest reading itself.
   const all = read ? [{ started: book.dateStarted, finished: book.dateRead }, ...earlier] : earlier
   const remove = (gone: Reading) => {
@@ -32,33 +33,35 @@ export function Readings({ store, book, earlier }: { store: LibraryStore; book: 
   }
   return (
     <div className="readings">
-      {!read && <h3 id={titleId}>Earlier readings</h3>}
-      <table className="readings__table" {...(read ? { 'aria-label': 'Readings' } : { 'aria-labelledby': titleId })}>
-        <thead>
-          <tr>
-            <th scope="col">Started</th>
-            <th scope="col">Finished</th>
-            <th scope="col" />
-          </tr>
-        </thead>
-        <tbody>
-          {all.map((r, i) => (
-            <tr key={i}>
-              <td className={r.started === null ? 'readings__none' : undefined}>{dayOf(r.started)}</td>
-              <td className={r.finished === null ? 'readings__none' : undefined}>{dayOf(r.finished)}</td>
-              <td>
-                <button
-                  type="button" className="club-link"
-                  aria-label={r.finished === null ? 'Change: finish date not set' : `Change: Finished ${formatDay(r.finished)}`}
-                  onClick={() => setOpen(r)}
-                >
-                  Change
-                </button>
-              </td>
+      {!read && earlier.length > 0 && <h3 id={titleId}>Earlier readings</h3>}
+      {all.length > 0 && (
+        <table className="readings__table" {...(read ? { 'aria-label': 'Readings' } : { 'aria-labelledby': titleId })}>
+          <thead>
+            <tr>
+              <th scope="col">Started</th>
+              <th scope="col">Finished</th>
+              <th scope="col" />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {all.map((r, i) => (
+              <tr key={i}>
+                <td className={r.started === null ? 'readings__none' : undefined}>{dayOf(r.started)}</td>
+                <td className={r.finished === null ? 'readings__none' : undefined}>{dayOf(r.finished)}</td>
+                <td>
+                  <button
+                    type="button" className="club-link"
+                    aria-label={r.finished === null ? 'Change: finish date not set' : `Change: Finished ${formatDay(r.finished)}`}
+                    onClick={() => setOpen(r)}
+                  >
+                    Change
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
       <button type="button" className="club-invite readings__add" onClick={() => setOpen('add')}>
         <span aria-hidden="true"><Icon name="plus" /></span>Add an earlier reading
       </button>
