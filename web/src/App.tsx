@@ -65,7 +65,7 @@ import { brainshelfPages, lazyScreens } from './brainshelf/routes'
 import { APP_NAME } from './appName'
 import { currentOccasion } from './brand/occasion'
 import { OwlPicture } from './brand/OwlPicture'
-import { keepCovers } from './covers/keepCovers'
+import { keepCoversOf } from './covers/keepCovers'
 
 // The import and tidy pages (with the ZIP reader and the import code) load when first opened.
 const ImportPage = lazy(() => import('./io/ImportPage').then((m) => ({ default: m.ImportPage })))
@@ -1043,13 +1043,9 @@ export function App({ createApi = (owner) => createSupabaseSyncApi(supabase, own
   useWarnBeforeClosing(store, publisher)
   // Whose cover photos to show, and where they are kept.
   const covers = useMemo(() => (userId ? { owner: userId, storage: supabase.storage } : null), [userId])
-  // National Library and New books cover links become own photos (as on Android): at start, then for books added since.
+  // Cover links that may stop working, or that friends can't see, become own photos (as on Android).
   useEffect(() => {
-    if (!store || !covers) return
-    const tried = new Set<string>()
-    const run = () => void keepCovers(store, covers.owner, covers.storage, { tried })
-    run()
-    return store.onLocalChange(run)
+    if (store && covers) return keepCoversOf(store, covers.owner, covers.storage)
   }, [store, covers])
 
   if (loading) return <p className="loading">Loading…</p>

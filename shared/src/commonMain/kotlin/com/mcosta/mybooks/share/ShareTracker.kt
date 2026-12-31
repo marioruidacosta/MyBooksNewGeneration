@@ -35,11 +35,13 @@ class ShareTracker(
     @kotlin.concurrent.Volatile
     private var joiningCloud = false
 
-    suspend fun changed(old: Book?, new: Book) {
+    /** Not [byHand] (a cover kept by itself), the change goes only with a book this device knows to be shared. */
+    suspend fun changed(old: Book?, new: Book, byHand: Boolean = true) {
         val owner = activeOwner() ?: return
         if (old != null && !publicFieldsDiffer(old, new)) return
         val marked = lock.mutex.withLock {
             val existing = dao.get(new.id)
+            if (existing == null && !byHand) return@withLock false
             // "Don't share this book" is the user's choice for the book, whichever account made it.
             if (existing?.excluded == true) return@withLock false
             // Rows restored from a backup while signed out (owner "") are adopted; another account's are replaced.

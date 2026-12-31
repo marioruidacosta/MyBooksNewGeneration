@@ -123,40 +123,46 @@ class BookRepository(
     private val ebooks: EbookDao? = null,
     private val bookmarks: BookmarkDao? = null,
     private val ebookFiles: EbookFiles? = null,
-    /** Keeps unreliable cover links (the National Library's, New books') as own photos; null keeps the links. */
+    /** Keeps unreliable cover links ([isUnreliableCover]) as own photos; null keeps the links. */
     private val coverKeeper: CoverKeeper? = null,
-    /** Where a book just added with such a link has its cover kept; null waits for the next [keepCovers]. */
+    /** Where a book just saved with such a link has its cover kept; null waits for the next [keepCovers]. */
     private val keeperScope: CoroutineScope? = null,
     /** The readings before each book's latest one; null keeps none (tests that don't involve them). */
     private val readings: BookReadings? = null,
 ) {
     private val keeping = Mutex()
-    /** Books whose cover was tried in this session: a failed one waits for the next start. */
-    private val tried = mutableSetOf<Long>()
+    /** The books and links tried in this session (used only while [keeping]): a failed one waits for the next start. */
+    private val tried = mutableSetOf<Pair<Long, String?>>()
 
     /**
      * Turns up to [limit] unreliable cover links, picked at random so every one gets its turn, into own photos.
-     * Each book is tried once per session; a failed one waits for the next start.
+     * Each link is tried once per session; a failed one waits for the next start.
      * Returns how many were kept. A call while another runs does nothing.
      */
     suspend fun keepCovers(limit: Int = 20): Int {
-        val keeper = coverKeeper ?: return 0
-        if (!keeping.tryLock()) return 0
+        if (coverKeeper == null || !keeping.tryLock()) return 0
         try {
-            var kept = 0
-            for (book in dao.getAll().map { it.toBook() }.filter { isUnreliableCover(it.coverUrl) && it.id !in tried }.shuffled().take(limit)) {
-                tried += book.id
-                val link = book.coverUrl ?: continue
-                val ref = try { keeper.keep(link) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: continue
-                // Read again: the book may have been edited meanwhile; only its cover changes.
-                val current = getBook(book.id)
-                if (current?.coverUrl == link && save(current.copy(coverUrl = ref)) is SaveResult.Saved) kept++
-                else coverStore?.delete(ref)
-            }
-            return kept
+            return allBooks().filter { isUnreliableCover(it.coverUrl) && (it.id to it.coverUrl) !in tried }.shuffled().take(limit).count { keep(it) }
         } finally {
             keeping.unlock()
         }
+    }
+
+    /** As [keepCovers], for the one book [id] whose cover was just set: at once, or right after the run going on. */
+    private suspend fun keepCover(id: Long) = keeping.withLock {
+        getBook(id)?.takeIf { isUnreliableCover(it.coverUrl) && (id to it.coverUrl) !in tried }?.let { keep(it) }
+    }
+
+    /** Makes [book]'s cover link its own photo; whether it worked. */
+    private suspend fun keep(book: Book): Boolean {
+        tried += book.id to book.coverUrl
+        val link = book.coverUrl ?: return false
+        val ref = try { coverKeeper?.keep(link) } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: return false
+        // Read again: the book may have been edited meanwhile; only its cover changes.
+        val current = getBook(book.id)
+        if (current?.coverUrl == link && save(current.copy(coverUrl = ref), byHand = false) is SaveResult.Saved) return true
+        coverStore?.delete(ref)
+        return false
     }
 
     /** The books with [status] (all for null) matching [query]: by title or author, or by ISBN when it is one. */
@@ -230,8 +236,9 @@ class BookRepository(
      * meanwhile (synced from another device) isn't reverted by a form opened before it.
      * [readUndated]: a new book saved as Read gets no read date (books added as Read were mostly read long ago, and
      * today's date would count them in this year).
+     * Not [byHand] (a cover kept by itself), the change reaches the community only when the book is there already.
      */
-    suspend fun save(book: Book, base: Book? = null, readUndated: Boolean = false): SaveResult {
+    suspend fun save(book: Book, base: Book? = null, readUndated: Boolean = false, byHand: Boolean = true): SaveResult {
         val current = if (base != null && book.id != 0L) dao.getById(book.id)?.toBook() else null
         val wanted = if (current != null && base != null) current.withEdits(base, book) else book
         val validated = when (val v = validate(wanted)) {
@@ -250,7 +257,7 @@ class BookRepository(
             )
             val id = dao.insert(inserted.toEntity())
             shareTracker?.changed(null, inserted.copy(id = id))
-            if (isUnreliableCover(inserted.coverUrl)) keeperScope?.launch { keepCovers() }
+            if (isUnreliableCover(inserted.coverUrl)) keeperScope?.launch { keepCover(id) }
             SaveResult.Saved(id)
         } else {
             val stored = dao.getById(validated.id)
@@ -263,8 +270,11 @@ class BookRepository(
                 dao.update(updated.toEntity())
                 if (stored != null) keepReading(stored, updated)
             }
-            shareTracker?.changed(stored?.toBook(), updated)
-            if (stored != null && stored.coverUrl != merged.coverUrl) coverStore?.delete(stored.coverUrl)
+            shareTracker?.changed(stored?.toBook(), updated, byHand)
+            if (stored != null && stored.coverUrl != merged.coverUrl) {
+                coverStore?.delete(stored.coverUrl)
+                if (isUnreliableCover(merged.coverUrl)) keeperScope?.launch { keepCover(merged.id) }
+            }
             if (stored != null) announceIfFinished(stored.status, updated)
             SaveResult.Saved(validated.id)
         }

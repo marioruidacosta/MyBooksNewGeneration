@@ -1,4 +1,4 @@
-import type { LibraryStore } from '../sync/store'
+import type { ChangeOrigin, LibraryStore } from '../sync/store'
 import { ReaderError } from '../ui/problemText'
 import { BUCKET, forgetSignedUrl, photoPath, type CoverStorage } from './storage'
 
@@ -78,10 +78,11 @@ export async function uploadCover(
   blob: Blob,
   store: Pick<LibraryStore, 'edit'>,
   storage: CoverStorage,
+  origin?: ChangeOrigin,
 ): Promise<void> {
   const path = photoPath(owner, bookId)
   const { error } = await storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
   if (error) throw new Error(error.message)
   forgetSignedUrl(storage, path)
-  store.edit('books', bookId, { cover_url: 'photo' }, { restamp: ['cover_url'] })
+  store.edit('books', bookId, { cover_url: 'photo' }, { restamp: ['cover_url'], ...(origin && { origin }) })
 }
