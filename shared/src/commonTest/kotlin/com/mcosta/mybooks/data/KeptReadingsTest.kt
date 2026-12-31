@@ -117,6 +117,17 @@ class KeptReadingsTest {
     }
 
     @Test
+    fun undoKeepsEveryOtherChangeMadeMeanwhile() = runTest {
+        val id = add(Book(title = "Emma", status = ReadingStatus.READING, dateStarted = 90 * day, currentPage = 40, pageCount = 200, progressPercent = 20))
+        val before = get(id)
+        repo.setStatus(id, ReadingStatus.TO_READ)
+        val base = get(id)
+        repo.save(base.copy(tags = listOf("classics"), publisher = "Penguin"), base = base)
+        repo.putBack(before)
+        assertEquals(before.copy(tags = listOf("classics"), publisher = "Penguin"), get(id))
+    }
+
+    @Test
     fun theBookHoldsItsLatestReadingWhateverIsAddedOrChanged() = runTest {
         val id = read()
         repo.addReading(id, Reading(null, 10 * day))

@@ -204,6 +204,21 @@ class ReadingsUiTest {
         assertEquals(1, earlier(id).size)
     }
 
+    /** One wrong tap took the page, the percentage and the start date with it, for good. */
+    @Test
+    fun aStatusChangeCanBeUndoneWithItsProgress() {
+        val id = emma(ReadingStatus.READING)
+        val before = book(id)
+        show(id)
+        compose.onNodeWithTag("status-TO_READ").performScrollTo().performClick()
+        settle { shown("Undo") }
+        compose.onNodeWithText("Status changed to To read.").assertExists()
+        assertEquals(null, book(id).currentPage)
+        compose.onNodeWithText("Undo").performClick()
+        settle { shown("Update") }
+        assertEquals(before, book(id))
+    }
+
     /** Everything as for a book read for the first time, and then the readings before. */
     @Test
     fun theEarlierReadingsFollowTheProgress() {

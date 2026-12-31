@@ -281,6 +281,37 @@ describe('BookPage', () => {
     expect(store.book('1')!.rating).toBeNull()
   }, T)
 
+  /** One wrong tap on a status took page, percentage and start date with it, for good. */
+  it('aStatusChangeCanBeUndoneWithItsProgress', async () => {
+    const reading = book({ status: 'READING', dateStarted: 100, currentPage: 120, progressPercent: 40, pageCount: 300 })
+    const store = await open(reading)
+    const user = userEvent.setup({ delay: null })
+    render(<ToastProvider><BookPage store={store} owner="u1" id="1" storage={fakeStorage().storage} onBack={() => {}} coverSources={noCovers} /></ToastProvider>)
+
+    await user.selectOptions(screen.getByLabelText('Status'), 'To read')
+    expect(store.book('1')).toMatchObject({ status: 'TO_READ', dateStarted: null, currentPage: null, progressPercent: null })
+    expect(screen.getByText('Status changed to To read.')).toBeInTheDocument()
+    // What was changed meanwhile stays.
+    act(() => store.edit('books', '1', { rating: 4 }))
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.book('1')).toEqual({ ...reading, rating: 4 })
+    expect(screen.getByLabelText('Status')).toHaveValue('READING')
+  }, T)
+
+  it('markAsReadCanBeUndone', async () => {
+    const reading = book({ status: 'READING', dateStarted: 100, currentPage: 120, progressPercent: 40, pageCount: 300 })
+    const store = await open(reading)
+    const user = userEvent.setup({ delay: null })
+    render(<ToastProvider><BookPage store={store} owner="u1" id="1" storage={fakeStorage().storage} onBack={() => {}} coverSources={noCovers} /></ToastProvider>)
+
+    await user.click(screen.getByRole('button', { name: 'Mark as read' }))
+    expect(store.book('1')!.status).toBe('READ')
+    await user.click(within(screen.getByRole('dialog', { name: 'Finished!' })).getByRole('button', { name: 'Done' }))
+    expect(screen.getByText('Status changed to Read.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(store.book('1')).toEqual(reading)
+  }, T)
+
   it('aFinishedDateAlreadyThereIsKept', async () => {
     const store = await open(book({ status: 'READING', dateStarted: 100 }))
     vi.spyOn(Date, 'now').mockReturnValue(9_000_000)

@@ -21,6 +21,8 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   Read (without a finish date), adds each new book by itself, with Undo per book. *Ask me* waits for a choice for each book, and
   is back every time the scanner opens. Books already in the library are left as they are.
 - **Library** tabs: All / Reading / To read / Read / Did not finish / To buy, plus search by title or author.
+- **Changing your mind**: a new status on a book's page can be undone, which brings back its page, percentage and dates (also on
+  the website). Swiping a book away in the list asks first when its ebook, bookmarks or highlights would go with it.
 - **Reading**: the start date is recorded when a book moves to Reading (tap *Change* to edit it);
   update progress by page number or percentage. Reading books show a progress bar in the list.
 - **Book page**: change status, tap stars to rate (tap the same star again to clear), write notes

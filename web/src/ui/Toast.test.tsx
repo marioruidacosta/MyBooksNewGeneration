@@ -40,6 +40,28 @@ describe('Toast', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
   })
 
+  /** "Finished!" lies over the message about the change that opened it. */
+  it('aMessageUnderADialogKeepsItsTimeUntilTheDialogCloses', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const page = (dialog: boolean) => (
+      <ToastProvider>
+        <Trigger onUndo={() => {}} />
+        {dialog && <div role="dialog" aria-modal="true" />}
+      </ToastProvider>
+    )
+    const { rerender } = render(page(false))
+    await user.click(screen.getByRole('button', { name: 'Go' }))
+    rerender(page(true))
+    act(() => void vi.advanceTimersByTime(60_000))
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted 2 books.')
+    rerender(page(false))
+    act(() => void vi.advanceTimersByTime(7_000))
+    expect(screen.getByRole('status')).toHaveTextContent('Deleted 2 books.')
+    act(() => void vi.advanceTimersByTime(1_500))
+    expect(screen.getByRole('status')).not.toHaveTextContent('Deleted')
+  })
+
   it('undoRunsTheActionOnceAndClosesTheToast', async () => {
     const undo = vi.fn()
     const user = userEvent.setup()

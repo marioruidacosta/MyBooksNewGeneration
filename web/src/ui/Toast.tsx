@@ -20,7 +20,10 @@ function focusHeading() {
   heading.focus()
 }
 
-/** One message. Its time runs out on its own, and stops while it is hovered or has focus. */
+/** How often a message looks at its time. */
+const TICK_MS = 500
+
+/** One message. Its time runs out on its own, stops while it is hovered or has focus, and starts once no dialog covers it. */
 function ToastItem({
   toast, onDismiss, onRun,
 }: {
@@ -55,12 +58,11 @@ function ToastItem({
 
   useEffect(() => {
     if (held) return
-    const started = Date.now()
-    const timer = setTimeout(() => onDismiss(toast.id), left.current)
-    return () => {
-      clearTimeout(timer)
-      left.current = Math.max(0, left.current - (Date.now() - started))
-    }
+    const timer = setInterval(() => {
+      left.current = document.querySelector('[aria-modal="true"]') ? TOAST_MS : left.current - TICK_MS
+      if (left.current <= 0) onDismiss(toast.id)
+    }, TICK_MS)
+    return () => clearInterval(timer)
   }, [held, onDismiss, toast.id])
 
   return (

@@ -76,6 +76,21 @@ class BookDetailViewModelTest : MainDispatcherTest() {
     }
 
     @Test
+    fun aStatusChangeOffersItsUndoAndTheSameStatusNone() = runTest {
+        val id = (repo.save(Book(title = "Dune", status = ReadingStatus.READING, dateStarted = 100, currentPage = 40, progressPercent = 20)) as SaveResult.Saved).id
+        val before = repo.getBook(id)
+        val (vm, _) = inStore(id)
+        var undo: (() -> Unit)? = null
+        vm.setStatus(ReadingStatus.READING) { undo = it }
+        assertNull(undo)
+        vm.editNotes("The worms.")
+        vm.setStatus(ReadingStatus.TO_READ) { undo = it }
+        assertNull(repo.getBook(id)!!.currentPage)
+        assertNotNull(undo)()
+        assertEquals(before!!.copy(notes = "The worms."), repo.getBook(id))
+    }
+
+    @Test
     fun setStatusReadSetsDateRead() = runTest {
         val id = newBook()
         val (vm, _) = inStore(id)

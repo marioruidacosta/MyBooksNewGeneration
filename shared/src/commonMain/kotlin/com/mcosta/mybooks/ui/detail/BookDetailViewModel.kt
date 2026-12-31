@@ -206,13 +206,6 @@ class BookDetailViewModel(
     /** The readings before the one the book holds, latest first. */
     val earlierReadings: StateFlow<List<Reading>> = repo.observeReadings(id).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Reads a Read book again: the reading it holds is kept with its earlier ones. [onStarted] gets the undo. */
-    fun readAgain(onStarted: (undo: () -> Unit) -> Unit) {
-        val before = book.value ?: return
-        setStatus(ReadingStatus.READING)
-        onStarted { viewModelScope.launch { repo.putBack(before) } }
-    }
-
     /** Adds a reading, or changes [old] into [new]. */
     fun saveReading(old: Reading?, new: Reading) {
         viewModelScope.launch { if (old == null) repo.addReading(id, new) else repo.changeReading(id, old, new) }
@@ -236,15 +229,20 @@ class BookDetailViewModel(
         viewModelScope.launch { if (chosen) list.remove(id) else if (!list.add(id)) onFull() }
     }
 
-    fun setStatus(status: ReadingStatus) {
+    /**
+     * Moves the book to [status]; a Read book's reading is kept with its earlier ones. [onChanged] gets the undo: leaving
+     * Reading clears the page, the percentage and the start date. Nothing happens on the status it already has.
+     */
+    fun setStatus(status: ReadingStatus, onChanged: (undo: () -> Unit) -> Unit = {}) {
         val notes = takeUnsavedNotes()
         viewModelScope.launch {
             // One after the other: each writes the whole book. What "Finished!" adds then goes below the notes being
             // typed. Leaving the screen meanwhile loses neither.
-            withContext(NonCancellable) {
+            val before = withContext(NonCancellable) {
                 if (notes != null) repo.setNotes(id, notes)
-                repo.setStatus(id, status)
+                repo.getBook(id).also { repo.setStatus(id, status) }
             }
+            if (before != null && before.status != status) onChanged { viewModelScope.launch { repo.putBack(before) } }
         }
     }
 
