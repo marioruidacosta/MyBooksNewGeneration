@@ -322,16 +322,20 @@ class BookRepository(
 
     /**
      * Undo: puts a book whose status was just changed back as [before], dates and progress included, and takes back the
-     * reading that change kept. A score or a note given since ("Finished!") stays.
+     * reading that change kept. Everything else changed since (a score, a note, a tag) stays.
      */
     suspend fun putBack(before: Book) {
         val entity = dao.getById(before.id) ?: return
-        val back = before.copy(rating = entity.rating, notes = entity.notes)
         change(before.id, also = {
-            if (entity.status != ReadingStatus.READ && back.status == ReadingStatus.READ) {
-                readings?.set(entity.uuid, readings.of(entity.uuid) - Reading(back.dateStarted, back.dateRead))
+            if (entity.status != ReadingStatus.READ && before.status == ReadingStatus.READ) {
+                readings?.set(entity.uuid, readings.of(entity.uuid) - Reading(before.dateStarted, before.dateRead))
             }
-        }) { back }
+        }) {
+            it.copy(
+                status = before.status, dateStarted = before.dateStarted, dateRead = before.dateRead,
+                currentPage = before.currentPage, progressPercent = before.progressPercent,
+            )
+        }
     }
 
     suspend fun addReading(id: Long, reading: Reading) = changeReadings(id) { it + reading }

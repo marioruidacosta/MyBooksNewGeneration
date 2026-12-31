@@ -247,10 +247,11 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
     book.pageCount !== null ? `${book.pageCount} pages` : null,
   ].filter((f): f is string => f !== null && f !== '')
 
-  const readAgain = () =>
-    move([book], 'READING', (b, change) => {
+  /** Moves the book to [status] with an Undo: leaving Reading clears page, percentage and start date. */
+  const setStatus = (status: Status, message = `Status changed to ${STATUS_LABELS[status]}.`) =>
+    move([book], status, (b, change) => {
       store.edit('books', b.id, change)
-      toast.show('Reading it again', { label: 'Undo', run: () => undoStatus(store, b, change) })
+      toast.show(message, { label: 'Undo', run: () => undoStatus(store, b, change) })
     })
 
   return (
@@ -290,7 +291,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                   <select
                     id="book-status"
                     value={book.status}
-                    onChange={(e) => move([book], e.target.value as Status)}
+                    onChange={(e) => setStatus(e.target.value as Status)}
                   >
                     {STATUSES.map((s) => (
                       <option key={s} value={s}>
@@ -324,7 +325,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
         <div className="book-body">
           <AtAGlance
             book={book}
-            onReadAgain={readAgain}
+            onReadAgain={() => setStatus('READING', 'Reading it again')}
             upNext={<UpNextButton key={`next ${id}`} store={store} book={book} />}
             suggest={<SuggestToFriend key={`suggest ${id}`} book={book} />}
             whereItIs={
@@ -364,7 +365,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
                     <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
                     <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
                   </div>
-                  <button type="button" className="primary reading-done" onClick={() => move([book], 'READ')}>
+                  <button type="button" className="primary reading-done" onClick={() => setStatus('READ')}>
                     Mark as read
                   </button>
                 </>

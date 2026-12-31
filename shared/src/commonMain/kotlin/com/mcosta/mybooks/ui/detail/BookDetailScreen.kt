@@ -56,7 +56,6 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.rememberCoroutineScope
 import com.mcosta.mybooks.physical.findShelf
 import com.mcosta.mybooks.ui.formatDate
-import com.mcosta.mybooks.ui.look.AlertDialog
 import com.mcosta.mybooks.ui.look.Button
 import com.mcosta.mybooks.ui.look.Card
 import com.mcosta.mybooks.ui.look.OutlinedButton
@@ -78,6 +77,9 @@ import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.share.SharingState
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.components.DeleteBookDialog
+import com.mcosta.mybooks.ui.components.rememberUndoOffer
+import com.mcosta.mybooks.ui.library.label
 import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.components.StatusSelector
 import com.mcosta.mybooks.ui.ebooks.EbookOptions
@@ -149,6 +151,7 @@ fun BookDetailScreen(
 
     LaunchedEffect(deleted) { if (deleted) onBack() }
     val snackbar = remember { SnackbarHostState() }
+    val offerUndo = rememberUndoOffer(snackbar)
     val physicalState = physical?.state?.collectAsStateWithLifecycle()?.value
     if (physical != null && physicalState != null) PhysicalMessages(physicalState, physical, snackbar)
     val scope = rememberCoroutineScope()
@@ -213,17 +216,11 @@ fun BookDetailScreen(
                     val suggestionError by viewModel.coverSuggestionError.collectAsStateWithLifecycle()
                     suggestion?.let { SuggestedCoverCard(it, b.title, b.authors, suggestionError, viewModel::useSuggestedCover) }
                 }
-                StatusSelector(b.status, viewModel::setStatus, Modifier.fillMaxWidth())
+                fun setStatus(status: ReadingStatus, message: String) =
+                    viewModel.setStatus(status) { undo -> scope.launch { if (offerUndo(message)) undo() } }
+                StatusSelector(b.status, { setStatus(it, "Status changed to ${it.label()}.") }, Modifier.fillMaxWidth())
                 if (b.status == ReadingStatus.READ) Button(
-                    onClick = {
-                        viewModel.readAgain { undo ->
-                            scope.launch {
-                                snackbar.currentSnackbarData?.dismiss()
-                                val result = snackbar.showSnackbar("Reading it again", actionLabel = "Undo", duration = SnackbarDuration.Short)
-                                if (result == SnackbarResult.ActionPerformed) undo()
-                            }
-                        }
-                    },
+                    onClick = { setStatus(ReadingStatus.READING, "Reading it again") },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Read again") }
                 val inUpNext by viewModel.inUpNext.collectAsStateWithLifecycle()
@@ -382,17 +379,7 @@ fun BookDetailScreen(
             onDismiss = close,
         )
     }
-    if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this book?") },
-            text = { Text("Its ebook, bookmarks and highlights will be deleted too.") },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; book?.let(delete) }) { Text("Delete") }
-            },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
-        )
-    }
+    if (confirmDelete) DeleteBookDialog(onDelete = { confirmDelete = false; book?.let(delete) }, onDismiss = { confirmDelete = false })
 }
 
 /** A titled card holding one part of the book page. */

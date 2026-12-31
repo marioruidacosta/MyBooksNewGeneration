@@ -73,6 +73,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mcosta.mybooks.domain.Book
 import com.mcosta.mybooks.domain.ReadingStatus
 import com.mcosta.mybooks.ui.components.BookCover
+import com.mcosta.mybooks.ui.components.DeleteBookDialog
+import com.mcosta.mybooks.ui.components.rememberUndoOffer
 import com.mcosta.mybooks.ui.components.SyncRefreshBox
 import com.mcosta.mybooks.ui.components.RatingStars
 import com.mcosta.mybooks.ui.look.DropdownMenu
@@ -131,19 +133,18 @@ fun LibraryScreen(
     val gridState = rememberLazyGridState()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val offerUndo = rememberUndoOffer(snackbar)
     /** Swipes: right marks Read (or To read), left deletes; both offer Undo. */
     val onSwipeRight = { book: Book ->
         viewModel.swipeStatus(book)
         scope.launch {
-            snackbar.currentSnackbarData?.dismiss()
             val moved = if (swipeTarget(book) == ReadingStatus.READ) "Marked as Read" else "Moved to To read"
-            if (snackbar.showSnackbar(moved, actionLabel = "Undo", duration = SnackbarDuration.Short) == SnackbarResult.ActionPerformed) {
-                viewModel.undoStatus(book)
-            }
+            if (offerUndo(moved)) viewModel.undoStatus(book)
         }
         Unit
     }
-    val onSwipeLeft = { book: Book ->
+    var confirmDelete by remember { mutableStateOf<Book?>(null) }
+    val delete = { book: Book ->
         viewModel.hide(book.id)
         scope.launch {
             snackbar.currentSnackbarData?.dismiss()
@@ -152,6 +153,11 @@ fun LibraryScreen(
         }
         Unit
     }
+    val onSwipeLeft = { book: Book ->
+        scope.launch { if (viewModel.hasReadingData(book.id)) confirmDelete = book else delete(book) }
+        Unit
+    }
+    confirmDelete?.let { book -> DeleteBookDialog(onDelete = { confirmDelete = null; delete(book) }, onDismiss = { confirmDelete = null }) }
     // A new order or tab starts at the top. Otherwise the list keeps the book that was on top in view, and a
     // reversed order moves it to the end, so the list seemed not to change. Saved so coming back from a book
     // keeps the place.

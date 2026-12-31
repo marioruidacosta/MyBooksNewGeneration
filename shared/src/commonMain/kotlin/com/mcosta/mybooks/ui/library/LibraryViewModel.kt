@@ -141,6 +141,9 @@ class LibraryViewModel(
         viewModelScope.launch { repo.putBack(before) }
     }
 
+    /** Whether deleting the book also takes an ebook, bookmarks or highlights: that is asked first. */
+    suspend fun hasReadingData(id: Long): Boolean = repo.hasReadingData(id)
+
     /** Swiped left: hidden now, deleted by [delete] unless [undoDelete] comes first. */
     fun hide(id: Long) {
         hidden.value += id
