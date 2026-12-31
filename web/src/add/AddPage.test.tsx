@@ -9,6 +9,7 @@ import { rowKey, type SyncApi } from '../sync/api'
 import type { Book } from '../sync/model'
 import { LibraryStore } from '../sync/store'
 import { addBook } from './addBook'
+import { SearchContext } from '../jump/searchContext'
 import { AddPage } from './AddPage'
 import { ManualAdd } from './ManualAdd'
 import { NotFoundWithErrors, type Found, type Lookup } from './lookup'
@@ -303,16 +304,24 @@ describe('AddPage', () => {
   it('theWaysToAddAreSeparateAndInOrder', async () => {
     const store = await open()
     const onManual = vi.fn()
-    render(<AddPage store={store} onManual={onManual} lookup={lookupOf({})} onOpen={vi.fn()} onScan={vi.fn()} />)
+    const openSearch = vi.fn()
+    render(
+      <SearchContext.Provider value={openSearch}>
+        <AddPage store={store} onManual={onManual} lookup={lookupOf({})} onOpen={vi.fn()} onScan={vi.fn()} />
+      </SearchContext.Provider>,
+    )
     const ways = screen.getAllByRole('region').filter((r) => r.classList.contains('add-way'))
-    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Enter manually', 'Add an ebook'])
-    expect(within(ways[2]).getByRole('button', { name: 'Add an ebook' })).toBeDisabled()
+    expect(ways.map((r) => r.getAttribute('aria-label'))).toEqual(['Scan with the camera', 'Search by title or author', 'Enter manually', 'Add an ebook'])
+    expect(within(ways[3]).getByRole('button', { name: 'Add an ebook' })).toBeDisabled()
     // The book's details are a screen of their own, as the app's Enter manually: nothing opens on this page.
-    await userEvent.setup().click(within(ways[1]).getByRole('button', { name: 'Enter manually' }))
+    await userEvent.setup().click(within(ways[2]).getByRole('button', { name: 'Enter manually' }))
     expect(onManual).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('region', { name: 'Book details' })).not.toBeInTheDocument()
-    expect(ways[2].compareDocumentPosition(screen.getByLabelText('ISBNs, one per line')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // No search box on this page.
+    expect(ways[3].compareDocumentPosition(screen.getByLabelText('ISBNs, one per line')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // The app bar's search, not a box of its own on this page.
+    await userEvent.setup().click(within(ways[1]).getByRole('button', { name: 'Search by title or author' }))
+    expect(openSearch).toHaveBeenCalledTimes(1)
+    expect(openSearch).toHaveBeenCalledWith()
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Search' })).not.toBeInTheDocument()
   })

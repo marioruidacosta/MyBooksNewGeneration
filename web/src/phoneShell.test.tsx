@@ -181,7 +181,7 @@ describe('the phone layout', () => {
     for (const phone of [true, false]) {
       setPhone(phone)
       const { unmount } = render(<App createApi={() => api} />)
-      const search = await screen.findByRole('button', { name: /Search your books/ })
+      const search = await screen.findByRole('button', { name: 'Search for a book' })
       const tools = search.closest('.app-bar__tools')
       expect(tools).not.toBeNull()
       // Jump, then the bell, then the picture; all is well, so no "Saved" between them.
@@ -199,7 +199,7 @@ describe('the phone layout', () => {
   it('theJumpBoxStaysReachableWithASearchIconInsteadOfTheKeyHint', async () => {
     setPhone(true)
     render(<App createApi={() => api} />)
-    expect(await screen.findByRole('button', { name: 'Search your books' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Search for a book' })).toBeInTheDocument()
     expect(screen.queryByText(/Ctrl K|⌘ K/)).not.toBeInTheDocument()
   })
 

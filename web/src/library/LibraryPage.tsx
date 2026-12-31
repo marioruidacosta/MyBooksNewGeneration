@@ -23,9 +23,10 @@ import {
   type LibraryView,
 } from './columns'
 import {
-  allTags, matches, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
+  allTags, matches, matchesQuery, NO_FILTERS, plural, STATUS_LABELS, type Filters, type LentFilter,
 } from './filters'
 import type { ChallengeFocus } from '../year/activityCards'
+import { useOpenSearch } from '../jump/searchContext'
 import { loadKept, saveKept } from './keptFilters'
 import { QuoteOfTheDay } from '../quotes/QuoteOfTheDay'
 import { useShownRows } from './shownRows'
@@ -102,6 +103,7 @@ export type LibraryPageProps = {
 
 /** Every book in a table: sort, search, filter, choose several and change them together. */
 export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quote = false, onScan, onImport }: LibraryPageProps) {
+  const openSearch = useOpenSearch()
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const firstVisitOffline = useSyncExternalStore(store.subscribe, () => store.firstVisitOffline)
   // Newest first until a column is chosen.
@@ -256,6 +258,9 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
     sorting.length === 0
       ? 'added'
       : (Object.keys(COVER_SORTS).find((k) => sorting.length === 1 && COVER_SORTS[k][0].id === sorting[0].id && COVER_SORTS[k][0].desc === sorting[0].desc) ?? '')
+  const asked = filters.query.trim()
+  // Not hidden by another filter: the library has no such book.
+  const notInLibrary = rows.length === 0 && books.length > 0 && asked !== '' && !books.some((b) => matchesQuery(b, asked))
   const filtered = filters.query !== '' || filters.status !== '' || filters.tag !== '' || filters.lent !== ''
   const filtersOn = [filters.status, filters.tag, filters.lent].filter((f) => f !== '').length
   const setFilter = <K extends keyof Filters>(key: K, value: Filters[K]) => setFilters((f) => ({ ...f, [key]: value }))
@@ -463,11 +468,17 @@ export function LibraryPage({ store, onAdd, onOpen, onOpenChallenges, today, quo
             <div className="first-books__ways">
               <button type="button" className="primary" onClick={onScan}>Scan</button>
               <button type="button" onClick={onImport}>Import</button>
-              <button type="button" onClick={onAdd}>Search</button>
+              <button type="button" onClick={() => openSearch()}>Search</button>
             </div>
           </section>
         )}
-        {rows.length === 0 && (books.length > 0 || firstVisitOffline) && (
+        {notInLibrary && (
+          <div className="no-match">
+            <p>No book in your library matches “{asked}”.</p>
+            <button type="button" className="primary" onClick={() => openSearch(asked)}>Search outside your library</button>
+          </div>
+        )}
+        {rows.length === 0 && !notInLibrary && (books.length > 0 || firstVisitOffline) && (
           <p className="empty">
             {books.length > 0
               ? 'No book matches.'

@@ -29,6 +29,7 @@ import { BookPage } from './book/BookPage'
 import { EditBookPage } from './book/EditBookPage'
 import { CoverContext } from './covers/storage'
 import { JumpBox } from './jump/JumpBox'
+import { SearchContext } from './jump/searchContext'
 import { LibraryPage } from './library/LibraryPage'
 import { PageBoundary } from './PageBoundary'
 import { UpdateNotice } from './pwa/UpdateNotice'
@@ -101,16 +102,17 @@ interface RouterContext {
   signedIn: boolean
 }
 
-/** Ctrl K from any signed-in page: a book to open, or an ISBN to add. */
-function Jump({ store, compact }: { store: Store; compact: boolean }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+/** The search of any signed-in page (Ctrl K): a book of yours to open, or another to add. */
+function Jump({ store, compact, search, onSearch }: { store: Store; compact: boolean; search: string | null; onSearch: (query: string | null) => void }) {
   const navigate = useNavigate()
   return (
     <JumpBox
-      books={books}
+      store={store}
       compact={compact}
+      search={search}
+      onSearch={onSearch}
       onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
-      onAddIsbn={(isbn) => void navigate({ to: '/add/manual', search: { isbn } })}
+      onAddYourself={(isbn) => void navigate({ to: '/add/manual', search: isbn === null ? {} : { isbn } })}
     />
   )
 }
@@ -207,7 +209,11 @@ function Shell() {
   // In the installed app, the ebooks of books gone (here or on another device) go too.
   useEbookPruning(store, store && isInstalled() ? shelfFor(store.owner) : null)
   const publisher = useContext(SharingContext)
+  /** The search's words while it is open, or null. */
+  const [search, setSearch] = useState<string | null>(null)
+  const openSearch = useCallback((query = '') => setSearch(query), [])
   return (
+    <SearchContext.Provider value={openSearch}>
     <WithCommunity>
     <FollowSuggestions />
     <ToastProvider pinned={<UpdateNotice watcher={updates} store={store} publisher={publisher} />}>
@@ -233,7 +239,7 @@ function Shell() {
           <div className="app-bar__tools">
             {/* First, so the empty "all saved" status leaves the search, the bell and the picture side by side. */}
             <SaveBadge store={store} />
-            <Jump store={store} compact={phone} />
+            <Jump store={store} compact={phone} search={search} onSearch={setSearch} />
             <NoticesBell />
             <MeButton onSignOut={() => void signOut()} wide={!phone} />
           </div>
@@ -245,6 +251,7 @@ function Shell() {
     </NoticesRoot>
     </ToastProvider>
     </WithCommunity>
+    </SearchContext.Provider>
   )
 }
 
