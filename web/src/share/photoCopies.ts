@@ -9,6 +9,19 @@ export type CopyStorage = {
   }
 }
 
+/** The private photo isn't on the server, so there is nothing to copy and trying again is pointless. */
+export class PhotoMissing extends Error {
+  constructor() {
+    super('The cover photo is not on the server')
+    this.name = 'PhotoMissing'
+  }
+}
+
+const isAnswer = (error: unknown, code: string, words: RegExp) =>
+  (error as { statusCode?: unknown } | null)?.statusCode?.toString() === code || words.test(error instanceof Error ? error.message : String(error))
+const alreadyExists = (error: unknown) => isAnswer(error, '409', /already exists/i)
+const notFound = (error: unknown) => isAnswer(error, '404', /object not found/i)
+
 /**
  * The public copies of cover photos, for the publisher ([sharePhoto] and [unsharePhoto]). A copy is made on the server
  * from the private covers bucket (nothing is downloaded), once per photo while the page is open: [coverTime] is the
@@ -21,9 +34,14 @@ export function photoCopies(storage: CopyStorage, owner: string, coverTime: (id:
       const path = photoPath(owner, id)
       const time = coverTime(id)
       if (copied.get(id) !== time) {
-        // A copy never replaces a file: the old one goes first (there may be none).
-        await storage.from(SHARED_COVERS).remove([path])
-        const { error } = await storage.from('covers').copy(path, path, { destinationBucket: SHARED_COVERS })
+        const copy = async () => (await storage.from('covers').copy(path, path, { destinationBucket: SHARED_COVERS })).error
+        let error = await copy()
+        if (error && alreadyExists(error)) {
+          // A copy never replaces a file: the old one goes first, but only now that the new one can be made.
+          await storage.from(SHARED_COVERS).remove([path])
+          error = await copy()
+        }
+        if (error && notFound(error)) throw new PhotoMissing()
         if (error) throw error instanceof Error ? error : new Error(String(error))
         copied.set(id, time)
       }

@@ -22,6 +22,8 @@ export type PendingPublish =
       mayShare?: boolean
       /** Shared again after "Don't share": sent even though nothing changed, so the book is back with no feed entry. */
       reshare?: boolean
+      /** A new cover photo, or one whose public copy is still to be made: sent though nothing else differs, if the server has the book. */
+      cover?: boolean
     }
   | { kind: 'unpublish' }
 

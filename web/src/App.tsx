@@ -1031,7 +1031,7 @@ export function App({ createApi = (owner) => createSupabaseSyncApi(supabase, own
     void next.start().then(() => {
       if (!live) return
       setPublisher(next)
-      next.sharePhotoCovers()
+      void next.repairPhotoCovers()
     })
     return () => {
       live = false

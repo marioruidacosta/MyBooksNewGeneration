@@ -1023,6 +1023,23 @@ describe('LibraryStore', () => {
   }, T)
 })
 
+describe('the fields of a change', () => {
+  it('aChangeSaysWhichFieldsItStamped', async () => {
+    const server = new FakeServer()
+    serverBook(server, 'b1')
+    const store = open(server)
+    await store.load()
+    store.edit('books', 'b1', { cover_url: 'photo' })
+    const fields: string[][] = []
+    store.onLocalChangeWithOrigin((...change) => fields.push(change[4]))
+    // A new photo reads "photo" as the old one did: only its time tells.
+    store.edit('books', 'b1', { cover_url: 'photo' }, { restamp: ['cover_url'] })
+    store.edit('books', 'b1', { cover_url: 'photo', status: 'READING' })
+    store.remove('books', 'b1')
+    expect(fields).toEqual([['cover_url'], ['status'], ['deleted']])
+  }, T)
+})
+
 describe('every quote', () => {
   const quote = (id: string, bookId: string, dateAdded: number) =>
     ({ id, bookId, text: `Text ${id}`, page: null, dateAdded, position: null, deleted: false })
