@@ -437,7 +437,10 @@ internal fun sharingFor(
         dao, activeOwner, onPending = publisher::requestSync, lock = lock, uuidOf = uuidOf,
         exclusions = exclusions, bookIdOf = bookIdOf,
     )
-    status = SharingStatus(social, scope, onActivated = publisher::requestSync, onDisabled = tracker::forgetOwner, session = ownSession)
+    status = SharingStatus(
+        social, scope, onActivated = publisher::requestSync, onDisabled = tracker::forgetOwner, session = ownSession,
+        removeUnusedCopies = { social.sharedCovers?.removeUnused() },
+    )
     return Sharing(tracker, status, publisher)
 }
 

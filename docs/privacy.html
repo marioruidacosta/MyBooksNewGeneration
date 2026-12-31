@@ -11,7 +11,7 @@
 <main>
   <img class="owl" src="owl.webp" alt="" width="64" height="64">
   <h1>Privacy policy</h1>
-  <p class="muted">Libravio (Android app <code>com.mcosta.mybooks.ng</code>, its iPhone version and the website) · last updated 30 December 2026</p>
+  <p class="muted">Libravio (Android app <code>com.mcosta.mybooks.ng</code>, its iPhone version and the website) · last updated 31 December 2026</p>
 
   <p>Libravio keeps your library on your phone. It has no ads, no analytics of its own and no tracking, and your data
     is never sold. This page explains what stays on the phone, what the app sends over the internet to work, and what the
@@ -34,7 +34,10 @@
     <li><strong>Book details and covers.</strong> To fill in a book, the app sends its ISBN, or its title and author, to
       Google Books, Open Library and the Biblioteca Nacional de Portugal, and loads cover pictures from them.
       "More by the author" sends the author's name to Google Books. The
-      author panel loads biographies from Wikipedia. Nothing that identifies you is sent with these requests.</li>
+      author panel loads biographies from Wikipedia. Nothing that identifies you is sent with these requests. To keep
+      covers from the Biblioteca Nacional de Portugal, from other websites and from links you paste, the app fetches them
+      through the picture service <a href="https://wsrv.nl/">wsrv.nl</a>, which gets the picture's address and nothing about
+      your library.</li>
     <li><strong>Book suggestions.</strong> If you are signed in to the community and leave this notification on, the
       Android app asks the community server about once an hour whether a friend suggested a book to you. You can turn
       it off in Settings.</li>
@@ -75,7 +78,10 @@
     <li>your email address, used only to send you sign-in codes;</li>
     <li>your username, display name, profile photo (if you add one) and who can see your profile;</li>
     <li>for each book you share: title, authors, ISBN, cover link, status, score, progress and your review
-      (your private notes are never shared, and you can mark any book "Don't share");</li>
+      (your private notes are never shared, and you can mark any book "Don't share"). If a shared book's cover is your own
+      photo, a copy of that photo is stored for the community, and anyone with its link can open it. The copy is removed
+      when you stop sharing the book, turn off sharing or delete your account. If one of your clubs shows that book, the club
+      keeps its copy until the book leaves the club, you leave it or you delete your account;</li>
     <li>your activity (books started and finished), likes, friends, friend requests and blocked people;</li>
     <li>your invitation link, once you open the People page: its code, when it was made and when it ends, and which friends came through it;</li>
     <li>Brainshelf results you choose to post: the day's number, a mark per game, points and streak (never answers);</li>
@@ -99,7 +105,7 @@
   <ul>
     <li><strong>Your library:</strong> delete books in the app, or uninstall it (Android also offers "Clear storage").</li>
     <li><strong>Your account:</strong> in the app, go to Settings › Community › your account and choose <em>Delete account</em>. On the website it is under your picture at the top › Account, or directly on the Community page if you haven't created a profile. Your profile,
-      photo, shared books, activity, likes, friends, invitation link, book suggestions, club memberships, the books you suggested to clubs and your votes, blocks and the library saved in the cloud are deleted straight away. Reports you sent are kept
+      photo, shared books, the public copies of your cover photos, activity, likes, friends, invitation link, book suggestions, club memberships, the books you suggested to clubs and your votes, blocks and the library saved in the cloud are deleted straight away. Reports you sent are kept
       without your name; reports about you keep your username, so that abuse can't be erased by deleting an account.
       You can also <a href="delete-account.html">ask for deletion without the app</a>.</li>
   </ul>

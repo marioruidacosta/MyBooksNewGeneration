@@ -171,7 +171,7 @@ internal suspend fun <T> socialCall(block: suspend () -> T): T = try {
     throw mapSocialError(e)
 }
 
-/** Cover photos listed, and removed, per Storage call when deleting the account. */
+/** Cover photos listed, and removed, per Storage call. */
 private const val COVERS_PAGE = 100
 
 internal class SupabaseSocial(
@@ -200,16 +200,16 @@ internal class SupabaseSocial(
 
     private suspend fun myFriendships(): List<FriendshipRow> = client.from("friendships").select().decodeList()
 
-    /** The names [function] lists; none when the server doesn't have it yet. */
+    /** The ids or names [function] lists; none when the server doesn't have it yet. */
     private suspend fun idsOrNone(function: String): List<String> = try {
         client.postgrest.rpc(function).decodeList<String>()
     } catch (e: PostgrestRestException) {
         if (e.code == "PGRST202") emptyList() else throw e
     }
 
-    /** Every object in `covers/<owner>/`: listed a page at a time, then removed [COVERS_PAGE] at a time. */
-    private suspend fun removeCoverPhotos(owner: String) {
-        val bucket = client.storage.from("covers")
+    /** Every object in `<bucketName>/<owner>/`: listed a page at a time, then removed. */
+    private suspend fun emptyFolder(bucketName: String, owner: String) {
+        val bucket = client.storage.from(bucketName)
         val names = mutableListOf<String>()
         while (true) {
             val page = try {
@@ -218,14 +218,18 @@ internal class SupabaseSocial(
                     offset = names.size
                 }
             } catch (e: RestException) {
-                // No covers bucket (library sync's migration not applied yet): nothing to remove.
+                // No such bucket (its migration not applied yet): nothing to remove.
                 if ("not found" in "${e.message} ${e.description}".lowercase()) emptyList() else throw e
             }
             names += page.map { "$owner/${it.name}" }
             if (page.size < COVERS_PAGE) break
         }
-        names.chunked(COVERS_PAGE).forEach { bucket.delete(it) }
+        removeFiles(bucketName, names)
     }
+
+    /** Removes the files [names], [COVERS_PAGE] at a time. */
+    private suspend fun removeFiles(bucketName: String, names: List<String>) =
+        names.chunked(COVERS_PAGE).forEach { client.storage.from(bucketName).delete(it) }
 
     private val auth = object : AuthService {
         override val session: StateFlow<SessionState> = client.auth.sessionStatus.map { status ->
@@ -312,8 +316,10 @@ internal class SupabaseSocial(
             val me = me()
             val avatar = client.from("profiles").select { filter { eq("id", me) } }.decodeSingleOrNull<ProfileRow>()?.avatarPath
             if (avatar != null) runCatching { client.storage.from("avatars").delete(avatar) }
-            // The library's cover photos go first: they'd outlive the account (or keep it from being deleted).
-            removeCoverPhotos(me)
+            // The library's cover photos and their public copies go first: they'd outlive the account (or keep it from
+            // being deleted).
+            emptyFolder("covers", me)
+            emptyFolder(SHARED_COVERS, me)
             client.postgrest.rpc("delete_my_account")
             // The account is gone server-side; only the local session is left to clear.
             client.auth.clearSession()
@@ -558,6 +564,14 @@ internal class SupabaseSocial(
         }
 
         override suspend fun missing(): List<String> = call { idsOrNone("my_shared_books_missing_photo") }
+
+        override suspend fun removeUnused() {
+            try {
+                call { removeFiles(SHARED_COVERS, idsOrNone("my_unused_shared_covers")) }
+            } catch (_: SocialException) {
+                // Already logged; what is left goes at the next start.
+            }
+        }
 
         override suspend fun forIsbn(isbn: String): String? {
             val result = client.postgrest.rpc("shared_cover_for", buildJsonObject { put("isbn", isbn) })

@@ -172,6 +172,64 @@ class SupabaseSocialTest : MainDispatcherTest() {
     }
 
     @Test
+    fun deletingTheAccountRemovesThePublicCopiesToo() = runTest {
+        val social = social(
+            mapOf(
+                "/storage/v1/object/list/covers" to listOf(200 to coverObjects(1..1)),
+                "/storage/v1/object/list/shared-covers" to listOf(200 to coverObjects(2..3)),
+                "/rest/v1/rpc/delete_my_account" to listOf(204 to ""),
+            ),
+        )
+        social.services.profiles.deleteAccount()
+        val paths = requests.map { it.first.method.value + " " + it.first.url.encodedPath }
+        val removal = paths.indexOf("DELETE /storage/v1/object/shared-covers")
+        assertTrue(removal in 0..<paths.indexOf("POST /rest/v1/rpc/delete_my_account"), paths.toString())
+        assertEquals(listOf("me/b2.jpg", "me/b3.jpg"), prefixes(requests[removal].second))
+    }
+
+    @Test
+    fun theAccountStaysWhenItsPublicCopiesCannotBeRemoved() = runTest {
+        val social = social(mapOf("/storage/v1/object/list/shared-covers" to listOf(500 to """{"message":"broken"}""")))
+        assertFailsWith<SocialException> { social.services.profiles.deleteAccount() }
+        assertTrue(requests.none { it.first.url.encodedPath.endsWith("delete_my_account") })
+    }
+
+    private fun prefixes(body: String) =
+        Json.parseToJsonElement(body).jsonObject.getValue("prefixes").jsonArray.map { it.jsonPrimitive.content }
+
+    @Test
+    fun publicCopiesNothingUsesAreRemovedAHundredAtATime() = runTest {
+        val covers = social(
+            mapOf("/rest/v1/rpc/my_unused_shared_covers" to listOf(200 to (1..103).joinToString(",", "[", "]") { "\"me/b$it.jpg\"" }, 200 to "[]")),
+        ).services.sharedCovers!!
+        covers.removeUnused()
+        val removals = requests.filter { it.first.url.encodedPath == "/storage/v1/object/shared-covers" }.map { prefixes(it.second) }
+        assertEquals(listOf(100, 3), removals.map { it.size })
+        assertEquals((1..103).map { "me/b$it.jpg" }, removals.flatten())
+        // Nothing left: nothing is removed.
+        requests.clear()
+        covers.removeUnused()
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun aFailedCleanUpIsLeftForTheNextStart() = runTest {
+        val path = "/rest/v1/rpc/my_unused_shared_covers"
+        val covers = social(
+            mapOf(
+                path to listOf(
+                    404 to """{"code":"PGRST202","message":"Could not find the function","details":null,"hint":null}""",
+                    500 to """{"code":"XX000","message":"broken","details":null,"hint":null}""",
+                    200 to """["me/b1.jpg"]""",
+                ),
+                "/storage/v1/object/shared-covers" to listOf(500 to """{"message":"broken"}"""),
+            ),
+        ).services.sharedCovers!!
+        repeat(3) { covers.removeUnused() }
+        assertEquals(4, requests.size)
+    }
+
+    @Test
     fun deleteAccountWithoutCoverPhotosRemovesNothing() = runTest {
         val social = social(mapOf("/rest/v1/rpc/delete_my_account" to listOf(204 to "")))
         social.services.profiles.deleteAccount()

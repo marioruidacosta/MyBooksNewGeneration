@@ -181,7 +181,8 @@ $$;
 
 -- The public copies of my photos that nothing shows, as names in the shared-covers bucket. A copy is made before the
 -- book, club or year card that shows it is saved, so a recent one may still be on its way: a day while sharing is on.
--- With sharing off only clubs show copies, the rest should go at once, and a minute is enough.
+-- A club keeps the copies of its members only. With sharing off only clubs show copies, the rest should go at once, and
+-- a minute is enough.
 create function my_unused_shared_covers() returns setof text
 language sql stable security definer set search_path = public, pg_temp as $$
   select o.name
@@ -189,7 +190,9 @@ language sql stable security definer set search_path = public, pg_temp as $$
   join profiles p on p.id = auth.uid()
   where o.bucket_id = 'shared-covers' and starts_with(o.name, p.id || '/')
     and greatest(o.created_at, o.updated_at) < now() - case when p.share_activity then interval '1 day' else interval '1 minute' end
-    and not exists (select 1 from club_books b where b.cover_url = 'shared-covers/' || o.name)
+    and not exists (
+      select 1 from club_books b join club_members m on m.club = b.club and m.person = p.id and m.state = 'joined'
+      where b.cover_url = 'shared-covers/' || o.name)
     and not (p.share_activity and (
       exists (select 1 from shared_books s where s.owner = p.id and s.cover_url = 'shared-covers/' || o.name)
       or exists (select 1 from activities a where a.actor = p.id and a.kind = 'year_review'

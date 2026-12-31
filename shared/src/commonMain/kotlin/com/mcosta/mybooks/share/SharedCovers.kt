@@ -14,6 +14,9 @@ interface SharedCovers {
     /** The shared ids of this account's books whose photo others can't see yet, a few at a time; none when the server can't say. */
     suspend fun missing(): List<String> = emptyList()
 
+    /** Removes the copies nothing uses any more. Never throws: what is left goes at the next start. */
+    suspend fun removeUnused() {}
+
     /** The link of a photo another reader shared for a book with [isbn] (one the caller may see); null when none. */
     suspend fun forIsbn(isbn: String): String? = null
 }

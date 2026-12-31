@@ -122,28 +122,32 @@ set local role authenticated;
 select is((select count(*)::int from my_shared_books_missing_photo()), 20, 'at_most_20_at_a_time');
 
 -- The public copies nothing uses. 20: a shared book. 21: a club. 22: a year card. 23: nothing. 24: nothing yet, made today.
--- 25: nothing, made just now. 26: bruno's.
+-- 25: nothing, made just now. 26: bruno's. 28: a club ana has left.
 reset role;
 insert into storage.objects (bucket_id, name, created_at, updated_at)
 select 'shared-covers', pg_temp.copy_of(n, case when n = 26 then '22222222-2222-2222-2222-222222222222' else '11111111-1111-1111-1111-111111111111' end), t, t
 from (select n, now() - case n when 24 then interval '2 hours' when 25 then interval '5 seconds' else interval '2 days' end as t
-      from generate_series(20, 26) n) o;
+      from generate_series(20, 28) n where n <> 27) o;
 insert into storage.objects (bucket_id, name, created_at, updated_at)
 values ('covers', pg_temp.copy_of(27), now() - interval '2 days', now() - interval '2 days');
 insert into shared_books (id, owner, title, status, cover_url)
 values (pg_temp.book(20), '11111111-1111-1111-1111-111111111111', 'Dune', 'read', 'shared-covers/' || pg_temp.copy_of(20));
-insert into clubs (name) values ('Readers');
+insert into clubs (name) values ('Readers'), ('Left');
+insert into club_members (club, person, state, joined_at)
+select c.id, '11111111-1111-1111-1111-111111111111', 'joined', now() from clubs c where c.name = 'Readers';
+insert into club_books (club, state, book_key, title, cover_url)
+select c.id, 'earlier', 'dune', 'Dune', 'shared-covers/' || pg_temp.copy_of(28) from clubs c where c.name = 'Left';
 insert into club_books (club, state, book_key, title, cover_url)
 select c.id, 'earlier', 'dune', 'Dune', 'shared-covers/' || pg_temp.copy_of(21) from clubs c where c.name = 'Readers';
 insert into activities (actor, kind, year, summary) values ('11111111-1111-1111-1111-111111111111', 'year_review', 2026,
   jsonb_build_object('v', 1, 'mosaic', jsonb_build_array(jsonb_build_object('title', 'Dune', 'cover', 'shared-covers/' || pg_temp.copy_of(22)))));
 set local role authenticated;
-select is((select array_agg(c order by c) from my_unused_shared_covers() c), array[pg_temp.copy_of(23)], 'unused_copies_are_listed');
+select is((select array_agg(c order by c) from my_unused_shared_covers() c), array[pg_temp.copy_of(23), pg_temp.copy_of(28)], 'unused_copies_are_listed');
 
 select lives_ok($$select set_share_activity(false)$$, 'sharing_off');
 select is((select array_agg(c order by c) from my_unused_shared_covers() c),
-  array[pg_temp.copy_of(20), pg_temp.copy_of(22), pg_temp.copy_of(23), pg_temp.copy_of(24)],
-  'with_sharing_off_only_a_clubs_copies_stay');
+  array[pg_temp.copy_of(20), pg_temp.copy_of(22), pg_temp.copy_of(23), pg_temp.copy_of(24), pg_temp.copy_of(28)],
+  'with_sharing_off_only_the_copies_of_my_clubs_stay');
 
 select pg_temp.act_as('22222222-2222-2222-2222-222222222222');
 select is((select array_agg(c order by c) from my_unused_shared_covers() c),

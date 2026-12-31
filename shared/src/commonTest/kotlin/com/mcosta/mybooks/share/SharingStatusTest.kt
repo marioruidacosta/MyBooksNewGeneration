@@ -19,11 +19,12 @@ class SharingStatusTest {
     private val ana = fake.addUser("ana")
     private var activations = 0
     private val disabled = mutableListOf<String>()
+    private var cleaned = 0
 
     private fun TestScope.status() = SharingStatus(
         fake.services, backgroundScope,
         onActivated = { activations++ },
-        onDisabled = { disabled += it },
+        onDisabled = { disabled += it }, removeUnusedCopies = { cleaned++ },
     ).also { runCurrent() }
 
     @Test
@@ -51,6 +52,47 @@ class SharingStatusTest {
         assertFalse(profile.shareActivity)
         assertFalse(fake.profileService.myProfile()!!.shareActivity)
         assertEquals(listOf(ana), disabled)
+    }
+
+    @Test
+    fun turningSharingOffRemovesThePublicCopies() = runTest {
+        fake.signInAs(ana)
+        val status = status()
+        cleaned = 0
+        status.setShareActivity(true)
+        runCurrent()
+        assertEquals(0, cleaned)
+        status.setShareActivity(false)
+        runCurrent()
+        assertEquals(1, cleaned)
+    }
+
+    @Test
+    fun copiesLeftBehindAreRemovedAtTheNextStart() = runTest {
+        fake.signInAs(ana)
+        status()
+        runCurrent()
+        assertEquals(1, cleaned)
+        // Also with sharing off, and only once per start.
+        fake.profileService.setShareActivity(false)
+        val off = status()
+        runCurrent()
+        assertEquals(2, cleaned)
+        off.refresh()
+        runCurrent()
+        assertEquals(2, cleaned)
+    }
+
+    @Test
+    fun offlineTheCleanUpWaitsForTheConnection() = runTest {
+        fake.offline = true
+        fake.signInAs(ana)
+        status()
+        assertEquals(0, cleaned)
+        fake.offline = false
+        advanceTimeBy(61.seconds)
+        runCurrent()
+        assertEquals(1, cleaned)
     }
 
     @Test
