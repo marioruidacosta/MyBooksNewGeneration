@@ -61,6 +61,70 @@ describe('uploadCover', () => {
     expect(edit).toHaveBeenCalledWith('books', 'b1', { cover_url: 'photo' }, { restamp: ['cover_url'] })
   })
 
+  /** Uploads that end when told, and a book whose cover they set. */
+  function slow() {
+    const ends: (() => void)[] = []
+    const stored: string[] = []
+    const upload = vi.fn(async (_path: string, blob: Blob) => {
+      await new Promise<void>((end) => ends.push(end))
+      stored.push(blob.type)
+      return { error: null }
+    })
+    const cover = { now: 'https://shop.example/a.jpg' as string | null }
+    const store = { edit: vi.fn((_t: string, _id: string, f: Record<string, unknown>) => void (cover.now = f.cover_url as string)) }
+    const storage: CoverStorage = { from: () => ({ upload, createSignedUrls: vi.fn() }) }
+    const settle = () => new Promise((r) => setTimeout(r, 5))
+    const end = async () => {
+      await settle()
+      ends.shift()?.()
+      await settle()
+    }
+    const link = cover.now
+    const keeper = () => uploadCover('u1', 'b9', new Blob(['x'], { type: 'link' }), store, storage, { origin: 'bulk', stillWanted: () => cover.now === link })
+    const hand = () => uploadCover('u1', 'b9', new Blob(['x'], { type: 'hand' }), store, storage)
+    return { stored, upload, cover, store, keeper, hand, end, settle }
+  }
+
+  it('aPhotoTakenByHandWinsOverTheKeptLink', async () => {
+    const first = slow()
+    const kept = first.keeper()
+    await first.settle()
+    const mine = first.hand()
+    await first.end()
+    await first.end()
+    // The kept picture was on its way already: the photo goes after it.
+    expect([await kept, await mine]).toEqual([false, true])
+    expect(first.stored).toEqual(['link', 'hand'])
+    expect(first.store.edit).toHaveBeenCalledTimes(1)
+
+    const second = slow()
+    const photo = second.hand()
+    const late = second.keeper()
+    await second.end()
+    expect([await photo, await late]).toEqual([true, false])
+    expect(second.stored).toEqual(['hand'])
+  })
+
+  it('aCoverRemovedWhileItsLinkIsKeptStaysRemoved', async () => {
+    const { cover, store, keeper, end, settle } = slow()
+    const kept = keeper()
+    await settle()
+    cover.now = null
+    await end()
+    expect(await kept).toBe(false)
+    expect(store.edit).not.toHaveBeenCalled()
+  })
+
+  it('aFailedUploadDoesNotHoldBackTheNext', async () => {
+    const upload = vi.fn(async () => ({ error: null as { message: string } | null }))
+    upload.mockResolvedValueOnce({ error: { message: 'no' } })
+    const storage: CoverStorage = { from: () => ({ upload, createSignedUrls: vi.fn() }) }
+    const edit = vi.fn()
+    const [bad, good] = await Promise.allSettled([1, 2].map(() => uploadCover('u1', 'b8', new Blob(['j']), { edit }, storage)))
+    expect([bad.status, good.status]).toEqual(['rejected', 'fulfilled'])
+    expect(edit).toHaveBeenCalledTimes(1)
+  })
+
   it('marksNothingWhenTheUploadFails', async () => {
     const upload = vi.fn(async () => ({ error: { message: 'no' } }))
     const storage: CoverStorage = { from: () => ({ upload, createSignedUrls: vi.fn() }) }

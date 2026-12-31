@@ -3,23 +3,27 @@
 -- needs the app: only the app can make its public copy (shared-covers), so the server lists the books that lack theirs,
 -- and the copies nothing uses any more. Nothing here adds to anyone's feed.
 
+-- A library id as a shared book's id; null when it is none (the oldest ids are no uuids).
+create function _uuid_or_null(id text) returns uuid
+language plpgsql immutable set search_path = public, pg_temp as $$
+begin
+  return id::uuid;
+exception when invalid_text_representation then
+  return null;
+end;
+$$;
+revoke all on function _uuid_or_null(text) from public, anon, authenticated;
+
 -- A new cover in the library reaches the shared book: a link the community accepts as it is; a photo when its copy
 -- comes, and until then the cover there was stays; anything else, or none, leaves the book without a cover.
 create function _keep_shared_cover() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
-declare
-  v_book uuid;
 begin
   if new.deleted or new.cover_url = 'photo' then
     return new;
   end if;
-  begin
-    v_book := new.id::uuid;
-  exception when invalid_text_representation then
-    return new; -- Not a shared book's id, and a sync write must not fail over it.
-  end;
   update shared_books s set cover_url = allowed_cover_url(new.cover_url)
-  where s.id = v_book and s.owner = new.owner and s.cover_url is distinct from allowed_cover_url(new.cover_url);
+  where s.id = _uuid_or_null(new.id) and s.owner = new.owner and s.cover_url is distinct from allowed_cover_url(new.cover_url);
   return new;
 end;
 $$;
@@ -30,8 +34,20 @@ create trigger library_books_shared_cover
   for each row when (old.cover_url is distinct from new.cover_url)
   execute function _keep_shared_cover();
 
--- As before, with one addition: a book whose cover is a photo, published without its copy (the upload failed, or the
--- photo isn't on that device), keeps the cover it had.
+-- Whether the public copy [name] of a photo is there and shows it as it is now: no newer photo came since. [times] are
+-- the library book's field_times.
+create function _copy_is_current(name text, times jsonb) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (
+    select 1 from storage.objects o
+    where o.bucket_id = 'shared-covers' and o.name = _copy_is_current.name
+      and greatest(o.created_at, o.updated_at) >= to_timestamp(coalesce((times ->> 'cover_url')::bigint, 0) / 1000.0));
+$$;
+revoke all on function _copy_is_current(text, jsonb) from public, anon, authenticated;
+
+-- As before, with one addition: published without a cover, the book gets the one its library has. For a photo that is
+-- the cover there was (its copy failed, or the photo isn't on that device), but never the picture from before a new photo:
+-- it may have been replaced because it showed too much.
 create or replace function publish_book(book jsonb, before jsonb default null) returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -100,11 +116,6 @@ begin
     p_rating := stored.rating;
     p_progress := stored.progress;
     p_review := stored.review;
-    if v_cover is null and stored.cover_url is not null and exists (
-      select 1 from library_books l
-      where l.owner = me and l.id = v_id::text and not l.deleted and l.cover_url = 'photo') then
-      v_cover := stored.cover_url;
-    end if;
   elsif before is not null then
     begin
       p_status := (before ->> 'status')::book_status;
@@ -114,6 +125,14 @@ begin
       raise exception 'invalid before' using errcode = '22023';
     end;
     p_review := coalesce(before ->> 'review', '');
+  end if;
+  if v_cover is null then
+    select case
+        when l.cover_url is distinct from 'photo' then allowed_cover_url(l.cover_url)
+        when not starts_with(stored.cover_url, 'shared-covers/' || me || '/')
+          or _copy_is_current(substr(stored.cover_url, length('shared-covers/') + 1), l.field_times) then stored.cover_url
+      end into v_cover
+    from library_books l where l.owner = me and l.id = v_id::text and not l.deleted;
   end if;
 
   insert into shared_books as s (id, owner, isbn, title, authors, cover_url, status, rating, progress, review,
@@ -165,39 +184,67 @@ from library_books l
 where s.cover_url is null and l.owner = s.owner and l.id = s.id::text and not l.deleted
   and allowed_cover_url(l.cover_url) is not null;
 
--- My shared books whose cover is a photo others can't see yet. In a random order, so that one whose photo can't be
--- copied doesn't keep the others waiting.
+-- My shared books whose cover is a photo others can't see yet: no copy, one that is gone, or one from before a new photo.
+-- In a random order, so that one whose photo can't be copied doesn't keep the others waiting.
 create function my_shared_books_missing_photo() returns setof uuid
 language sql volatile security definer set search_path = public, pg_temp as $$
   select s.id
   from shared_books s
   join library_books l on l.owner = s.owner and l.id = s.id::text
   where s.owner = auth.uid() and l.cover_url = 'photo' and not l.deleted
-    and (s.cover_url is null or not starts_with(s.cover_url, 'shared-covers/' || s.owner || '/'))
+    and (s.cover_url is null or not starts_with(s.cover_url, 'shared-covers/' || s.owner || '/')
+      or not _copy_is_current(substr(s.cover_url, length('shared-covers/') + 1), l.field_times))
     and not _is_share_excluded(s.owner, s.id)
   order by random()
   limit 20;
 $$;
 
+-- Whether a club or a year card shows the public copy [name] of [reader]'s photo. A club keeps the copies of its members
+-- only.
+create function _club_or_card_shows(name text, reader uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select exists (
+      select 1 from club_books b join club_members m on m.club = b.club and m.person = reader and m.state = 'joined'
+      where b.cover_url = 'shared-covers/' || name)
+    or exists (
+      select 1 from activities a join profiles p on p.id = a.actor and p.share_activity
+      where a.actor = reader and a.kind = 'year_review' and strpos(a.summary::text, '"shared-covers/' || name || '"') > 0);
+$$;
+revoke all on function _club_or_card_shows(text, uuid) from public, anon, authenticated;
+
+-- My books that aren't shared but whose photo a club or a year card shows, as it was before a new one: the app makes
+-- that copy anew.
+create function my_outdated_photo_copies() returns setof uuid
+language sql volatile security definer set search_path = public, pg_temp as $$
+  select _uuid_or_null(l.id)
+  from library_books l
+  join storage.objects o on o.bucket_id = 'shared-covers' and o.name = l.owner || '/' || l.id || '.jpg'
+  where l.owner = auth.uid() and l.cover_url = 'photo' and not l.deleted and _uuid_or_null(l.id) is not null
+    and not _copy_is_current(o.name, l.field_times) and _club_or_card_shows(o.name, l.owner)
+    and (_is_share_excluded(l.owner, _uuid_or_null(l.id))
+      or not exists (select 1 from shared_books s where s.id = _uuid_or_null(l.id) and s.owner = l.owner))
+  order by random()
+  limit 20;
+$$;
+
 -- The public copies of my photos that nothing shows, as names in the shared-covers bucket. A copy is made before the
--- book, club or year card that shows it is saved, so a recent one may still be on its way: a day while sharing is on.
--- A club keeps the copies of its members only. With sharing off only clubs show copies, the rest should go at once, and
--- a minute is enough.
+-- book, club or year card that shows it is saved, so a recent one may still be on its way: a day while sharing is on. The
+-- rest should go at once, and a minute is enough: with sharing off, when only clubs show copies, and when the book's cover
+-- is no longer a photo.
 create function my_unused_shared_covers() returns setof text
 language sql stable security definer set search_path = public, pg_temp as $$
   select o.name
   from storage.objects o
   join profiles p on p.id = auth.uid()
+  left join library_books l on l.owner = p.id and o.name = p.id || '/' || l.id || '.jpg'
   where o.bucket_id = 'shared-covers' and starts_with(o.name, p.id || '/')
-    and greatest(o.created_at, o.updated_at) < now() - case when p.share_activity then interval '1 day' else interval '1 minute' end
-    and not exists (
-      select 1 from club_books b join club_members m on m.club = b.club and m.person = p.id and m.state = 'joined'
-      where b.cover_url = 'shared-covers/' || o.name)
-    and not (p.share_activity and (
-      exists (select 1 from shared_books s where s.owner = p.id and s.cover_url = 'shared-covers/' || o.name)
-      or exists (select 1 from activities a where a.actor = p.id and a.kind = 'year_review'
-                 and strpos(a.summary::text, '"shared-covers/' || o.name || '"') > 0)));
+    and greatest(o.created_at, o.updated_at) < now() - case
+      when p.share_activity and (l.id is null or (l.cover_url is not distinct from 'photo' and not l.deleted)) then interval '1 day'
+      else interval '1 minute' end
+    and not _club_or_card_shows(o.name, p.id)
+    and not (p.share_activity and exists (
+      select 1 from shared_books s where s.owner = p.id and s.cover_url = 'shared-covers/' || o.name));
 $$;
 
-revoke all on function my_shared_books_missing_photo(), my_unused_shared_covers() from public, anon;
-grant execute on function my_shared_books_missing_photo(), my_unused_shared_covers() to authenticated;
+revoke all on function my_shared_books_missing_photo(), my_outdated_photo_copies(), my_unused_shared_covers() from public, anon;
+grant execute on function my_shared_books_missing_photo(), my_outdated_photo_copies(), my_unused_shared_covers() to authenticated;

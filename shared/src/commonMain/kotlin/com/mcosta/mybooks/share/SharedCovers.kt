@@ -14,6 +14,12 @@ interface SharedCovers {
     /** The shared ids of this account's books whose photo others can't see yet, a few at a time; none when the server can't say. */
     suspend fun missing(): List<String> = emptyList()
 
+    /** Whether there is a copy for [shareId]. */
+    suspend fun exists(shareId: String): Boolean = false
+
+    /** The ids of this account's books that aren't shared but whose photo a club or a year card shows as it was before a new one. */
+    suspend fun outdated(): List<String> = emptyList()
+
     /** Removes the copies nothing uses any more. Never throws: what is left goes at the next start. */
     suspend fun removeUnused() {}
 

@@ -383,14 +383,19 @@ class AppContainer(
      * user whose sync stopped (the session had expired, or signing out failed) gets it started again.
      */
     suspend fun syncNow() {
+        space.shareWaiting()
         sessions?.syncNow()
     }
 
     /** The active library, as the book clubs use it. */
     fun clubLibrary(): ClubLibrary = space.let { DeviceClubLibrary(it.repository, it::bookUuid, it::bookByUuid, ::syncNow, it.clubCovers) }
 
-    /** The network is back: the active library's sync retries now, and a session left idle while offline ends now. */
+    /**
+     * The network is back: the active library's sync and what waits to be shared go now, and a session left idle while
+     * offline ends now.
+     */
     fun connectivityRestored() {
+        space.shareWaiting()
         sync?.connectivityRestored()
         idleSession?.let { idle -> applicationScope.launch { idle.endIfIdle() } }
     }
@@ -420,6 +425,8 @@ internal fun sharingFor(
     exclusions: ShareExclusions? = null,
     bookIdOf: suspend (String) -> Long? = { null },
     coverStore: CoverStore? = null,
+    clubsMayShow: (String) -> Boolean = { false },
+    photoIsCurrent: suspend (Long) -> Boolean = { true },
     loadBook: suspend (Long) -> Book?,
 ): Sharing? {
     if (social == null || id !is LibraryId.Account) return null
@@ -431,15 +438,16 @@ internal fun sharingFor(
     val lock = ShareLock()
     val publisher = Publisher(
         dao, loadBook, social.activity, activeOwner, scope, lock = lock, covers = social.sharedCovers, coverStore = coverStore,
-        uuidOf = uuidOf, bookIdOf = bookIdOf,
+        uuidOf = uuidOf, bookIdOf = bookIdOf, signedIn = { status.state.value.userId }, clubsMayShow = clubsMayShow,
+        photoIsCurrent = photoIsCurrent,
     )
     val tracker = ShareTracker(
         dao, activeOwner, onPending = publisher::requestSync, lock = lock, uuidOf = uuidOf,
-        exclusions = exclusions, bookIdOf = bookIdOf,
+        exclusions = exclusions, bookIdOf = bookIdOf, onPhotoReplaced = publisher::photoReplaced,
     )
     status = SharingStatus(
         social, scope, onActivated = publisher::requestSync, onDisabled = tracker::forgetOwner, session = ownSession,
-        removeUnusedCopies = { social.sharedCovers?.removeUnused() },
+        removeUnusedCopies = publisher::removeUnusedCopies,
     )
     return Sharing(tracker, status, publisher)
 }

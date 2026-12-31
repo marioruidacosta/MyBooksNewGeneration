@@ -68,9 +68,19 @@ export async function shrinkToJpeg(
   }
 }
 
+type UploadOptions = {
+  origin?: ChangeOrigin
+  /** For a picture nobody chose by hand: whether the book still wants it. One chosen by hand always goes before it. */
+  stillWanted?: () => boolean
+}
+
+/** The uploads going on for each photo's path, one after the other: the last to land is the cover. */
+const turns = new Map<string, { last: Promise<unknown>; count: number; byHand: number }>()
+
 /**
  * Puts [blob] (already a JPEG within the limits) at `covers/<owner>/<book>.jpg`, then marks the book's cover as a
- * photo. The cover's time is stamped anew on every upload: phones fetch a new photo when that time moves.
+ * photo. The cover's time is stamped anew on every upload: phones fetch a new photo when that time moves. False when the
+ * picture was no longer wanted ([UploadOptions.stillWanted]).
  */
 export async function uploadCover(
   owner: string,
@@ -78,11 +88,29 @@ export async function uploadCover(
   blob: Blob,
   store: Pick<LibraryStore, 'edit'>,
   storage: CoverStorage,
-  origin?: ChangeOrigin,
-): Promise<void> {
+  { origin, stillWanted }: UploadOptions = {},
+): Promise<boolean> {
   const path = photoPath(owner, bookId)
-  const { error } = await storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
-  if (error) throw new Error(error.message)
-  forgetSignedUrl(storage, path)
-  store.edit('books', bookId, { cover_url: 'photo' }, { restamp: ['cover_url'], ...(origin && { origin }) })
+  const turn = turns.get(path) ?? { last: Promise.resolve(), count: 0, byHand: 0 }
+  turns.set(path, turn)
+  turn.count++
+  if (!stillWanted) turn.byHand++
+  const wanted = () => !stillWanted || (turn.byHand === 0 && stillWanted())
+  const run = turn.last.then(async () => {
+    if (!wanted()) return false
+    const { error } = await storage.from(BUCKET).upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+    if (error) throw new Error(error.message)
+    forgetSignedUrl(storage, path)
+    // Another photo or no cover was chosen meanwhile: that stays.
+    if (!wanted()) return false
+    store.edit('books', bookId, { cover_url: 'photo' }, { restamp: ['cover_url'], ...(origin && { origin }) })
+    return true
+  })
+  turn.last = run.catch(() => undefined)
+  try {
+    return await run
+  } finally {
+    if (!stillWanted) turn.byHand--
+    if (--turn.count === 0) turns.delete(path)
+  }
 }

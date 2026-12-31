@@ -40,15 +40,17 @@ describe('the public copies of cover photos', () => {
     const { api, calls } = server({ covers: names(1), 'shared-covers': names(103) })
     await api.deleteAccount()
     expect(calls).toEqual([
-      'remove 1 covers me/b0.jpg', 'remove 100 shared-covers me/b0.jpg', 'remove 3 shared-covers me/b100.jpg', 'delete_my_account',
+      'remove 100 shared-covers me/b0.jpg', 'remove 3 shared-covers me/b100.jpg', 'remove 1 covers me/b0.jpg', 'delete_my_account',
     ])
   })
 
   it('theAccountStaysWhenItsPublicCopiesCannotBeRemoved', async () => {
     for (const failing of ['list', 'remove'] as const) {
-      const { api, calls } = server({ 'shared-covers': names(1) }, [], failing)
+      const { api, calls } = server({ covers: names(1), 'shared-covers': names(1) }, [], failing)
       await expect(api.deleteAccount()).rejects.toMatchObject({ kind: 'offline' })
       expect(calls).not.toContain('delete_my_account')
+      // Nor are the reader's own photos gone then.
+      expect(calls.filter((c) => c.includes(' covers '))).toEqual([])
     }
   })
 

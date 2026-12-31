@@ -198,6 +198,34 @@ class SupabaseSocialTest : MainDispatcherTest() {
         Json.parseToJsonElement(body).jsonObject.getValue("prefixes").jsonArray.map { it.jsonPrimitive.content }
 
     @Test
+    fun thePhotosStayWhenTheirPublicCopiesCannotBeRemoved() = runTest {
+        val social = social(
+            mapOf(
+                "/storage/v1/object/list/covers" to listOf(200 to coverObjects(1..1)),
+                "/storage/v1/object/list/shared-covers" to listOf(500 to """{"message":"broken"}"""),
+            ),
+        )
+        assertFailsWith<SocialException> { social.services.profiles.deleteAccount() }
+        assertTrue(requests.none { it.first.url.encodedPath == "/storage/v1/object/covers" })
+    }
+
+    @Test
+    fun whetherAPublicCopyIsThere() = runTest {
+        val covers = social(
+            mapOf("/storage/v1/object/list/shared-covers" to listOf(200 to coverObjects(1..12), 200 to coverObjects(11..12))),
+        ).services.sharedCovers!!
+        assertTrue(covers.exists("b1"))
+        assertTrue(requests.last().second.replace(" ", "").contains("\"search\":\"b1.jpg\""), requests.last().second)
+        assertFalse(covers.exists("b1"))
+    }
+
+    @Test
+    fun outdatedPublicCopiesAreListed() = runTest {
+        val covers = social(mapOf("/rest/v1/rpc/my_outdated_photo_copies" to listOf(200 to """["b1"]"""))).services.sharedCovers!!
+        assertEquals(listOf("b1"), covers.outdated())
+    }
+
+    @Test
     fun publicCopiesNothingUsesAreRemovedAHundredAtATime() = runTest {
         val covers = social(
             mapOf("/rest/v1/rpc/my_unused_shared_covers" to listOf(200 to (1..103).joinToString(",", "[", "]") { "\"me/b$it.jpg\"" }, 200 to "[]")),

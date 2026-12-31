@@ -317,9 +317,9 @@ internal class SupabaseSocial(
             val avatar = client.from("profiles").select { filter { eq("id", me) } }.decodeSingleOrNull<ProfileRow>()?.avatarPath
             if (avatar != null) runCatching { client.storage.from("avatars").delete(avatar) }
             // The library's cover photos and their public copies go first: they'd outlive the account (or keep it from
-            // being deleted).
-            emptyFolder("covers", me)
+            // being deleted). The copies before the photos: if that fails, the reader still has both.
             emptyFolder(SHARED_COVERS, me)
+            emptyFolder("covers", me)
             client.postgrest.rpc("delete_my_account")
             // The account is gone server-side; only the local session is left to clear.
             client.auth.clearSession()
@@ -564,6 +564,12 @@ internal class SupabaseSocial(
         }
 
         override suspend fun missing(): List<String> = call { idsOrNone("my_shared_books_missing_photo") }
+
+        override suspend fun exists(shareId: String): Boolean = call {
+            client.storage.from(SHARED_COVERS).list(me()) { search = "$shareId.jpg" }.any { it.name == "$shareId.jpg" }
+        }
+
+        override suspend fun outdated(): List<String> = call { idsOrNone("my_outdated_photo_copies") }
 
         override suspend fun removeUnused() {
             try {

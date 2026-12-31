@@ -317,10 +317,10 @@ export function createCommunityApi(client: SupabaseClient, me: string) {
       } | null
       if (row?.avatar_path) await client.storage.from('avatars').remove([row.avatar_path]).catch(() => undefined)
       // The library's cover photos and their public copies go first: they would outlive the account, or keep it from
-      // being deleted.
+      // being deleted. The copies before the photos: if that fails, the reader still has both.
       try {
-        await emptyMyFolder('covers')
         await emptyMyFolder(SHARED_COVERS)
+        await emptyMyFolder('covers')
       } catch (e) {
         throw toError(e)
       }

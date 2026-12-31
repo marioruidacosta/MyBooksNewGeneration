@@ -55,6 +55,23 @@ class ShareTrackerTest {
     }
 
     @Test
+    fun aReplacedPhotoIsToldOfWhetherTheBookIsSharedOrNot() = runTest {
+        val replaced = mutableListOf<Long>()
+        val tracker = ShareTracker(shares, activeOwner = { owner }, onPending = {}, onPhotoReplaced = { replaced += it })
+        val photo = Book(id = 1, title = "Dune", status = ReadingStatus.READ, coverUrl = "cover:a.jpg")
+        val newer = photo.copy(coverUrl = "cover:b.jpg")
+        tracker.setExcluded(photo, true)
+        tracker.changed(photo, newer)
+        owner = null
+        tracker.changed(photo.copy(id = 2), newer.copy(id = 2))
+        // A first cover, a link, or the same photo replaces none.
+        tracker.changed(null, newer.copy(id = 3))
+        tracker.changed(photo.copy(id = 4), newer.copy(id = 4, coverUrl = "https://covers.openlibrary.org/b/id/1-M.jpg"))
+        tracker.changed(photo.copy(id = 5), photo.copy(id = 5, rating = 3))
+        assertEquals(listOf(1L, 2L), replaced)
+    }
+
+    @Test
     fun beforeKeptWhileStillPending() = runTest {
         val id = oldBook(Book(title = "Dune", status = ReadingStatus.READ))
         repo.setRating(id, 4)

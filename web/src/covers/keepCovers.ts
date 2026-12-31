@@ -97,11 +97,10 @@ async function keep(
     const image = await fetchImage(link as string)
     if (image === null) return false
     const jpeg = await shrink(image)
-    // Only if the cover is still that link (it may have been changed meanwhile).
-    if (store.books().find((b) => b.id === book.id)?.coverUrl !== link) return false
-    // Not a change made by hand: it goes to the community only if the book is there already.
-    await uploadCover(owner, book.id, jpeg, store, storage, 'bulk')
-    return true
+    // Not a change made by hand: it goes to the community only if the book is there already. And only while the cover is
+    // still that link: it may be changed at any moment.
+    const stillWanted = () => store.books().find((b) => b.id === book.id)?.coverUrl === link
+    return await uploadCover(owner, book.id, jpeg, store, storage, { origin: 'bulk', stillWanted })
   } catch {
     // Left as a link: tried again after the next reload.
     return false
