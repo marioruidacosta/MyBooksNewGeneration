@@ -11,54 +11,10 @@ import { BOOK_LIMITS } from '../sync/limits'
 import type { Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { ADD_TO, authorsText, createBook } from './addBook'
+import { EMPTY, fillBlanks, text, whole, type Form } from './bookForm'
 import { normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from './lookup'
 
-export type Form = {
-  title: string
-  authors: string
-  isbn: string
-  publisher: string
-  edition: string
-  translator: string
-  series: string
-  seriesNumber: string
-  year: string
-  pages: string
-  coverUrl: string
-  description: string
-  notes: string
-  rating: number | null
-}
-
-const EMPTY: Form = {
-  title: '', authors: '', isbn: '', publisher: '', edition: '', translator: '', series: '', seriesNumber: '', year: '',
-  pages: '', coverUrl: '', description: '', notes: '', rating: null,
-}
-
 const NOT_FOUND = 'Book not found. Enter the details manually.'
-
-/** This form with its empty fields taken from [found]; what was typed stays (as the app's `fillBlanks`). */
-function fillBlanks(form: Form, found: Found, authors: string): Form {
-  const or = (typed: string, from: string | number | null | undefined) => (typed.trim() !== '' || from == null ? typed : String(from))
-  return {
-    ...form,
-    title: or(form.title, found.title),
-    authors: or(form.authors, authors),
-    publisher: or(form.publisher, found.publisher),
-    edition: or(form.edition, found.edition),
-    translator: or(form.translator, found.translator),
-    year: or(form.year, found.year),
-    pages: or(form.pages, found.pages),
-    coverUrl: or(form.coverUrl, found.coverUrl),
-    description: or(form.description, found.description),
-  }
-}
-
-const text = (s: string, limit?: number): string | null => {
-  const t = s.trim()
-  return t === '' ? null : limit === undefined ? t : t.slice(0, limit)
-}
-const whole = (s: string): number | null => (/^\d+$/.test(s.trim()) ? Number.parseInt(s.trim(), 10) : null)
 
 type Props = {
   store: LibraryStore

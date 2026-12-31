@@ -37,22 +37,21 @@ const stoner: Book = {
 }
 
 describe('the order of the book page', () => {
-  it('friendsWhoHaveThisBookIsTheLastSection', async () => {
+  it('isAsOnThePhoneApp', async () => {
     const store = new LibraryStore({ api: sync, owner: 'order-test', pollMs: 0, retryDelays: [60_000] })
     await store.load()
-    store.create(stoner)
+    store.create({ ...stoner, description: 'A quiet life.', series: 'Alone' })
     render(
       <CommunityProvider api={api} nav={nav}>
         <BookPage store={store} owner="me" id="b1" onBack={() => {}} />
       </CommunityProvider>,
     )
-    const friends = await screen.findByRole('heading', { name: 'Friends who have this book' })
-    const readers = await screen.findByRole('heading', { name: 'What readers say' })
-    const sections = [...document.querySelectorAll('.book-main section, .book-main fieldset')]
-    expect(sections.at(-1)).toBe(friends.closest('section'))
-    // The readers' reviews stay where they were, before the cover.
-    const cover = screen.getByRole('region', { name: 'Cover' })
-    expect(readers.compareDocumentPosition(cover) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    await screen.findByRole('heading', { name: 'Friends who have this book' })
+    await screen.findByRole('heading', { name: 'Community reviews' })
+    const names = [...document.querySelectorAll('.book-main .book-section')].map((s) => s.querySelector('h2, legend')?.textContent ?? s.textContent)
+    expect(names).toEqual([
+      'Reading', 'Tags', 'Description', 'Series', 'Lend this book', 'Friends who have this book', 'Community reviews', 'Quotes', 'Notes', 'Sharing',
+    ])
     await store.close()
   })
 

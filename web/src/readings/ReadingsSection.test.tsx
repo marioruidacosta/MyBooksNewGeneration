@@ -96,7 +96,7 @@ describe('the readings of a book', () => {
       await show({ ...(begun ? again : {}), status }, [second, first])
       expect(section()).toHaveTextContent(started)
       const done = within(section()).getByRole('button', { name: 'Mark as read' })
-      expect(within(section()).getByLabelText('Current page')).toHaveValue(begun ? 52 : null)
+      expect(within(section()).queryAllByRole('button', { name: 'Update' })).toHaveLength(begun ? 1 : 0)
       const table = within(section()).getByRole('table', { name: 'Earlier readings' })
       const add = within(section()).getByRole('button', { name: 'Add an earlier reading' })
       expect(done.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -104,12 +104,12 @@ describe('the readings of a book', () => {
       expect(rows()).toEqual([['5 Dec 2026', '27 Dec 2026'], ['Not set', '12 Mar 2024']])
     }, T)
 
-  it('whileReadAgainTheProgressIsInAtAGlance', async () => {
+  it('whileReadAgainTheProgressIsInReadingOnly', async () => {
     await show(again, [second, first])
     expect(screen.getAllByRole('progressbar')).toHaveLength(1)
-    expect(within(summary()).getByRole('progressbar', { name: 'Dune progress' })).toHaveAttribute('aria-valuenow', '18')
-    expect(summary()).toHaveTextContent('Page 52 of 288')
-    expect(summary()).toHaveTextContent('Started14 Feb 2027')
+    expect(within(section()).getByRole('progressbar', { name: 'Dune progress' })).toHaveAttribute('aria-valuenow', '18')
+    expect(section()).toHaveTextContent('Page 52 of 288 · 18%')
+    expect(summary()).not.toHaveTextContent('14 Feb 2027')
   }, T)
 
   it('changesTheDaysOfAReading', async () => {
@@ -204,7 +204,7 @@ describe('the readings of a book', () => {
     try {
       await show(read)
       expect(summary().compareDocumentPosition(section()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(section().parentElement).toHaveClass('book-form')
+      expect(section().parentElement).toHaveClass('book-main')
     } finally {
       // @ts-expect-error jsdom has no matchMedia.
       delete window.matchMedia

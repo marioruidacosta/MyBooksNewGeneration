@@ -26,8 +26,10 @@ import { pageTitle } from './shell/pageTitle'
 import { AddPage } from './add/AddPage'
 import { ManualAdd } from './add/ManualAdd'
 import { BookPage } from './book/BookPage'
+import { EditBookPage } from './book/EditBookPage'
 import { CoverContext } from './covers/storage'
 import { JumpBox } from './jump/JumpBox'
+import { SearchContext } from './jump/searchContext'
 import { LibraryPage } from './library/LibraryPage'
 import { PageBoundary } from './PageBoundary'
 import { UpdateNotice } from './pwa/UpdateNotice'
@@ -100,16 +102,17 @@ interface RouterContext {
   signedIn: boolean
 }
 
-/** Ctrl K from any signed-in page: a book to open, or an ISBN to add. */
-function Jump({ store, compact }: { store: Store; compact: boolean }) {
-  const books = useSyncExternalStore(store.subscribe, () => store.books())
+/** The search of any signed-in page (Ctrl K): a book of yours to open, or another to add. */
+function Jump({ store, compact, search, onSearch }: { store: Store; compact: boolean; search: string | null; onSearch: (query: string | null) => void }) {
   const navigate = useNavigate()
   return (
     <JumpBox
-      books={books}
+      store={store}
       compact={compact}
+      search={search}
+      onSearch={onSearch}
       onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
-      onAddIsbn={(isbn) => void navigate({ to: '/add/manual', search: { isbn } })}
+      onAddYourself={(isbn) => void navigate({ to: '/add/manual', search: isbn === null ? {} : { isbn } })}
     />
   )
 }
@@ -206,7 +209,11 @@ function Shell() {
   // In the installed app, the ebooks of books gone (here or on another device) go too.
   useEbookPruning(store, store && isInstalled() ? shelfFor(store.owner) : null)
   const publisher = useContext(SharingContext)
+  /** The search's words while it is open, or null. */
+  const [search, setSearch] = useState<string | null>(null)
+  const openSearch = useCallback((query = '') => setSearch(query), [])
   return (
+    <SearchContext.Provider value={openSearch}>
     <WithCommunity>
     <FollowSuggestions />
     <ToastProvider pinned={<UpdateNotice watcher={updates} store={store} publisher={publisher} />}>
@@ -232,7 +239,7 @@ function Shell() {
           <div className="app-bar__tools">
             {/* First, so the empty "all saved" status leaves the search, the bell and the picture side by side. */}
             <SaveBadge store={store} />
-            <Jump store={store} compact={phone} />
+            <Jump store={store} compact={phone} search={search} onSearch={setSearch} />
             <NoticesBell />
             <MeButton onSignOut={() => void signOut()} wide={!phone} />
           </div>
@@ -244,6 +251,7 @@ function Shell() {
     </NoticesRoot>
     </ToastProvider>
     </WithCommunity>
+    </SearchContext.Provider>
   )
 }
 
@@ -580,12 +588,36 @@ function BookRoute() {
       id={id}
       onBack={back.go}
       backLabel={back.label}
+      onEdit={() => void navigate({ to: '/book/$id/edit', params: { id }, search: from ? { from } : {} })}
       onOpenShelf={(shelfId) => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } })}
       onAddBookcase={() => void navigate({ to: '/physical/new' })}
       onOpenBook={(other) => void navigate({ to: '/book/$id', params: { id: other }, search: from ? { from } : {} })}
       onAddToSeries={(start) => void navigate({ to: '/add/manual', search: start })}
       onRead={() => void navigate({ to: '/book/$id/read', params: { id } })}
       onSetGoal={() => void navigate({ to: '/challenges' })}
+    />
+  )
+}
+
+/** Changing a book's details; Save and Cancel go back to the book, which still knows where it was opened from. */
+function EditBookRoute() {
+  const store = useStore()
+  const { id } = editBookRoute.useParams()
+  const { from } = editBookRoute.useSearch()
+  const owner = useContext(CoverContext)?.owner
+  if (!owner) throw new Error('EditBookRoute: no signed-in account')
+  const navigate = useNavigate()
+  const router = useRouter()
+  return (
+    <EditBookPage
+      store={store}
+      owner={owner}
+      id={id}
+      onClose={() => {
+        // Back, so that the browser's Back from the book doesn't open the form again.
+        if (router.history.canGoBack()) router.history.back()
+        else void navigate({ to: '/book/$id', params: { id }, search: from ? { from } : {}, replace: true })
+      }}
     />
   )
 }
@@ -731,6 +763,13 @@ const bookRoute = createRoute({
   validateSearch: bookSearch,
   beforeLoad: requireSession,
   component: BookRoute,
+})
+const editBookRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/book/$id/edit',
+  validateSearch: bookSearch,
+  beforeLoad: requireSession,
+  component: EditBookRoute,
 })
 const addRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -972,7 +1011,7 @@ const brainshelfRoute = createRoute({
   beforeLoad: requireSession,
 })
 
-const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, clubsRoute, clubRoute, inviteRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
+const routeTree = rootRoute.addChildren([signInRoute, libraryRoute, bookRoute, editBookRoute, addRoute, manualAddRoute, importRoute, tidyRoute, challengesRoute, yearReviewRoute, communityRoute, activityEntryRoute, clubsRoute, clubRoute, inviteRoute, peopleRoute, personRoute, accountRoute, newsRoute, releasesRoute, notificationsRoute, favouriteAuthorsRoute, favouritePublishersRoute, quotesRoute, physicalRoute, newBookcaseRoute, unplacedRoute, bookcaseRoute, shelfRoute, shelfScanRoute, scanRoute, editBookcaseRoute, readerRoute, brainshelfPages(brainshelfRoute)])
 
 const router = createRouter({
   routeTree,
