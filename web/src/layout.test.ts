@@ -69,7 +69,7 @@ describe('where things stand', () => {
   })
 
   it('aBooksPageAndTheNewBooksWindowNeverGrowWiderThanTheScreen', () => {
-    for (const grid of ['.book-main', '.book-form', '.author-panel', '.cover-author']) {
+    for (const grid of ['.book-main', '.edit-book', '.author-panel', '.cover-author']) {
       expect(rule(theme, grid), grid).toMatch(/grid-template-columns: minmax\(0, 1fr\)|min-width: 0/)
     }
     expect(rule(theme, '.book-main')).toContain('grid-template-columns: minmax(0, 1fr)')
@@ -89,7 +89,7 @@ describe('where things stand', () => {
 
   it('aButtonOfWordsAloneStartsWhereTheTextAboveItDoes', () => {
     const flush = theme.match(/:is\(([^{}]*)\) \{ margin-inline-start: calc\(-0\.9rem - 1px\); \}/)?.[1] ?? ''
-    for (const button of ['.feed-review button.quiet', '.feed-book__suggest', '.notice-row__actions', '.physical-back', '.community-join__leave']) {
+    for (const button of ['.feed-review button.quiet', '.edit-book__bar > button.quiet', '.feed-book__suggest', '.notice-row__actions', '.physical-back', '.community-join__leave']) {
       expect(flush, button).toContain(button)
     }
   })

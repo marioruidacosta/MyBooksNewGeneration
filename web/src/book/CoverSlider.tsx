@@ -4,26 +4,17 @@ import { STATUS_LABELS } from '../library/filters'
 import type { Book } from '../sync/model'
 import { formatDay } from '../text/dates'
 import { authorKey, searchKey } from '../text/keys'
+import { bookDetails } from './bookDetails'
 import { bookFacts, factRows, type BookFacts } from './wikidataFacts'
 import { authorInfo, type AuthorInfo } from './wikipediaAuthor'
 
 const PANELS = ['Cover', 'Details', 'Author'] as const
 
-/** The details panel: label and value per line, as the app's bookDetails. */
-function bookDetails(b: Book): [string, string][] {
-  const rows: [string, string | null][] = [
-    ['Publisher', b.publisher?.trim() ? b.publisher : null],
-    ['Edition', b.edition?.trim() ? b.edition : null],
-    ['Translated by', b.translator?.trim() ? b.translator : null],
-    ['Published', b.publishedYear !== null ? String(b.publishedYear) : null],
-    ['Pages', b.pageCount !== null ? String(b.pageCount) : null],
-    ['ISBN', b.isbn],
-    ['Added', b.dateAdded > 0 ? formatDay(b.dateAdded) : null],
-    ['Started', b.dateStarted !== null ? formatDay(b.dateStarted) : null],
-    ['Finished', b.dateRead !== null ? formatDay(b.dateRead) : null],
-  ]
-  return rows.filter((r): r is [string, string] => r[1] !== null)
-}
+/** The days it was read, after its details. */
+const daysRead = (b: Book): [string, string][] => [
+  ...(b.dateStarted !== null ? [['Started', formatDay(b.dateStarted)] as [string, string]] : []),
+  ...(b.dateRead !== null ? [['Finished', formatDay(b.dateRead)] as [string, string]] : []),
+]
 
 const otherCount = (n: number) => `${String(n)} other ${n === 1 ? 'book' : 'books'}`
 
@@ -142,7 +133,7 @@ export function CoverSlider({ book, books, onOpenBook, fetchAuthor = authorInfo,
         <div className="cover-slider__panel" role="tabpanel" aria-label="Details">
           <div className="cover-details">
             <dl>
-              {[...bookDetails(book), ...(facts ? factRows(facts, book.title) : [])].map(([label, value]) => (
+              {[...bookDetails(book), ...daysRead(book), ...(facts ? factRows(facts, book.title) : [])].map(([label, value]) => (
                 <div key={label}>
                   <dt>{label}</dt>
                   <dd>{value}</dd>

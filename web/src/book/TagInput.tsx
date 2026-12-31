@@ -5,6 +5,8 @@ import { useSaved } from './useSaved'
 
 type Props = {
   label: string
+  /** Under a heading that says it already: the label is only read out. */
+  bare?: boolean
   tags: string[]
   /** Tags already used in the library, offered as you type. */
   suggestions: string[]
@@ -16,7 +18,7 @@ type Props = {
  * The book's tags as chips with a box to add more: Enter or a comma adds what is typed, the × on a chip (or Backspace in
  * the empty box) removes one. Every change is saved at once; a list longer than the server accepts is refused.
  */
-export function TagInput({ label, tags, suggestions, onChange }: Props) {
+export function TagInput({ label, bare = false, tags, suggestions, onChange }: Props) {
   const id = useId()
   const listId = `${id}-tags`
   const [text, setText] = useState('')
@@ -69,7 +71,7 @@ export function TagInput({ label, tags, suggestions, onChange }: Props) {
   const open = suggestions.filter((s) => !shown.includes(s))
 
   return (
-    <div className="field field--wide">
+    <div className={bare ? 'field field--wide field--bare' : 'field field--wide'}>
       <div className="field__head">
         <label htmlFor={id}>{label}</label>
         <SavedMark saved={saved} />

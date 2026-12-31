@@ -1,7 +1,5 @@
-import { useEffect, useState, useSyncExternalStore, type CSSProperties, type DragEvent } from 'react'
-import { defaultLookup, normalizeIsbn, type Lookup } from '../add/lookup'
-import { IsbnKeypad } from '../scan/IsbnKeypad'
-import { fillEmpty } from '../tidy/fillEmpty'
+import { useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { Icon } from '../clubs/ClubUi'
 import { coverColorCss } from '../covers/coverColor'
 import { CoverImage } from '../covers/CoverImage'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
@@ -21,27 +19,24 @@ import { READINGS_PREFIX } from '../readings/readings'
 import { useIsShared } from '../share/SharingContext'
 import { STATUSES, type Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
-import { BOOK_LIMITS, tooLongMessage } from '../sync/limits'
-import { formatDay } from '../text/dates'
-import { problemText } from '../ui/problemText'
+import { BOOK_LIMITS } from '../sync/limits'
 import { useToast } from '../ui/toastContext'
 import { usePhone } from '../ui/usePhone'
 import { UpNextButton } from '../upnext/UpNextButton'
 import { AtAGlance } from './AtAGlance'
 import { CoverSlider } from './CoverSlider'
-import { DateField } from './DateField'
 import { LoanSection } from './LoanSection'
 import { SeriesSection, type SeriesStart } from './SeriesSection'
 import { FinishDialog } from './FinishDialog'
 import { Field } from './Field'
-import { parseWhole } from './parse'
-import { atTheEnd, progressChange } from './progress'
+import { atTheEnd } from './progress'
+import { ReadingNow } from './ReadingNow'
+import { TagsSection } from './TagsSection'
 import { undoStatus } from './undoStatus'
 import { useStatusMove } from './useStatusMove'
 import { QuoteList } from './QuoteList'
 import { shelfFor, type EbookShelf } from '../ebooks/shelf'
 import { isInstalled } from '../pwa/installed'
-import { TagInput } from './TagInput'
 
 type Props = {
   store: LibraryStore
@@ -49,6 +44,8 @@ type Props = {
   owner: string
   id: string
   onBack?: () => void
+  /** Opens the page that changes its details and cover. */
+  onEdit?: () => void
   /** What Back says: where it returns to. */
   backLabel?: string
   onOpenShelf?: (shelfId: string) => void
@@ -63,8 +60,6 @@ type Props = {
   shrink?: (file: Blob) => Promise<Blob>
   /** Where a cover is found for a book without one; a test brings its own. */
   coverSources?: CoverSources
-  /** The book catalogues, for an ISBN entered here; a test brings its own. */
-  lookup?: Lookup
   /** The app installed on the Home Screen (ebooks are added and read there); left out, this browser is asked. */
   installed?: boolean
   /** The ebooks kept on this device; left out, the signed-in account's. */
@@ -75,29 +70,13 @@ type Props = {
   onSetGoal?: () => void
 }
 
-/** Pasting a picture anywhere but in a text box sets it as the cover. */
-function PasteCover({ onFile }: { onFile: (file: File) => void }) {
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const target = e.target
-      if (target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
-      const file = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith('image/'))
-      if (!file) return
-      e.preventDefault()
-      onFile(file)
-    }
-    document.addEventListener('paste', onPaste)
-    return () => document.removeEventListener('paste', onPaste)
-  }, [onFile])
-  return null
-}
-
-const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
-
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
-/** One book: every field saved as focus leaves it, status and score, quotes and the cover. */
-export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, onAddToSeries, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, lookup = defaultLookup, installed = isInstalled(), shelf, onRead = () => {}, onSetGoal }: Props) {
+/**
+ * One book, to read: its status and score, how far it was read, its tags, description, friends, reviews and quotes. Only
+ * notes and review stay open for typing; its details and cover are changed on a page of their own (Edit).
+ */
+export function BookPage({ store, owner, id, onBack, onEdit, backLabel = 'Back to the library', onOpenShelf, onAddBookcase, onOpenBook, onAddToSeries, storage = supabase.storage, shrink = shrinkToJpeg, coverSources = defaultCoverSources, installed = isInstalled(), shelf, onRead = () => {}, onSetGoal }: Props) {
   const book = useSyncExternalStore(store.subscribe, () => store.book(id))
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   // Kept apart from the book, so read anew when it changes.
@@ -105,13 +84,9 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   const earlier = readingsOf(store, id)
   const phone = usePhone()
   const toast = useToast()
-  const [coverLink, setCoverLink] = useState('')
-  const [coverError, setCoverError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
   // The progress just reached the end: "Finished?".
   const [finishing, setFinishing] = useState(false)
   const { move, dialogs } = useStatusMove(store, onSetGoal)
-  const [typingIsbn, setTypingIsbn] = useState(false)
   const shared = useIsShared(id)
 
   if (!book) {
@@ -130,88 +105,16 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
   const edit = (fields: Record<string, unknown>) => store.edit('books', id, fields)
   const suggestions = allTags(store.books())
 
-  /** A nullable text: empty means none. */
-  const nullableText = (field: string, current: string | null) => (text: string) => {
-    const next = text.trim() === '' ? null : text.trim()
-    if (next === current) return false
-    edit({ [field]: next })
-    return true
-  }
   /** A text that is always there ('' when empty), kept as typed. */
   const plainText = (field: string, current: string) => (text: string) => {
     if (text === current) return false
     edit({ [field]: text })
     return true
   }
-  const whole = (field: string, current: number | null) => (text: string) => {
-    const next = parseWhole(text)
-    if (next === undefined || next === current) return false
-    edit({ [field]: next })
-    return true
-  }
-  /** The page also sets the percentage that follows from the page count; without a count the percentage stays. */
-  const currentPage = (text: string) => {
-    const next = parseWhole(text)
-    if (next === undefined || next === book.currentPage) return false
-    const change = next !== null && book.pageCount !== null && book.pageCount > 0 ? progressChange(book, { page: next }) : { current_page: next }
+  /** Saves what the Reading section changed; reaching the end asks "Finished?". */
+  const saveReading = (change: Record<string, unknown>) => {
     edit(change)
     if (atTheEnd(book, change)) setFinishing(true)
-    return true
-  }
-  /** Past 100% is 100%: the end of the book, which asks "Finished?". */
-  const percent = (text: string) => {
-    const typed = parseWhole(text)
-    const next = typed === undefined || typed === null ? typed : Math.min(100, typed)
-    if (next === undefined || next === book.progressPercent) return false
-    const change = { progress_percent: next }
-    edit(change)
-    if (atTheEnd(book, change)) setFinishing(true)
-    return true
-  }
-  /**
-   * The ISBN, typed or from the keypad. A complete, valid one is looked up, and what the catalogues know fills only
-   * the fields still empty (as the app does); nothing already there is overwritten.
-   */
-  const isbn = (text: string) => {
-    const next = text.trim() === '' ? null : text.trim()
-    if (next === book.isbn) return false
-    edit({ isbn: next })
-    const isbn13 = next === null ? null : normalizeIsbn(next)
-    if (isbn13) {
-      void lookup
-        .lookupIsbn(isbn13)
-        .then((found) => {
-          const now = store.book(id)
-          if (!found || !now) return
-          const fill = fillEmpty(now, found)
-          delete fill.isbn
-          if (Object.keys(fill).length > 0) edit(fill)
-        })
-        .catch(() => {})
-    }
-    return true
-  }
-  const day = (field: string) => (next: number | null) => {
-    edit({ [field]: next })
-    return true
-  }
-  const show = (n: number | null) => (n === null ? '' : String(n))
-
-  const setCover = async (file: File | undefined) => {
-    if (!file) return
-    if (!file.type.startsWith('image/')) {
-      setCoverError('That file is not a picture.')
-      return
-    }
-    setCoverError(null)
-    setBusy(true)
-    try {
-      await uploadCover(owner, id, await shrink(file), store, storage)
-    } catch (e) {
-      setCoverError(problemText(e, "The cover couldn't be saved. Check your connection and try again."))
-    } finally {
-      setBusy(false)
-    }
   }
 
   const removeBook = () => {
@@ -224,21 +127,6 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
     }
     onBack?.()
     deleteBooks(store, [book], toast, `Deleted “${book.title}”`)
-  }
-
-  const useLink = () => {
-    const link = coverLink.trim()
-    if (!/^https?:\/\/\S+$/i.test(link)) {
-      setCoverError('Paste a web link that starts with http:// or https://.')
-      return
-    }
-    if (link.length > BOOK_LIMITS.cover_url) {
-      setCoverError(tooLongMessage('That link', BOOK_LIMITS.cover_url))
-      return
-    }
-    setCoverError(null)
-    edit({ cover_url: link })
-    setCoverLink('')
   }
 
   const facts = [
@@ -259,23 +147,25 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
       <main
         className="book-page"
         style={{ '--cloth': coverColorCss(book.title) } as CSSProperties}
-        onDragOver={(e) => {
-          if (hasFiles(e)) e.preventDefault()
-        }}
-        onDrop={(e) => {
-          if (!hasFiles(e)) return
-          e.preventDefault()
-          void setCover(e.dataTransfer.files[0])
-        }}
       >
-        <PasteCover onFile={(file) => void setCover(file)} />
         <header className="book-hero">
           <div className="book-hero__inner">
-            {onBack && (
-              <button type="button" className="back" onClick={onBack}>
-                {backLabel}
+            <div className="book-hero__top">
+              {onBack && (
+                <button type="button" className="back" onClick={onBack}>
+                  {backLabel}
+                </button>
+              )}
+              <span className="book-hero__space" />
+              {onEdit && (
+                <button type="button" className={phone ? 'back back--icon' : 'back'} aria-label="Edit book" onClick={onEdit}>
+                  {phone ? <Icon name="pen" /> : 'Edit'}
+                </button>
+              )}
+              <button type="button" className={phone ? 'back back--icon' : 'back'} aria-label="Delete book" onClick={removeBook}>
+                {phone ? <Icon name="bin" /> : 'Delete'}
               </button>
-            )}
+            </div>
             {phone ? (
               <CoverSlider key={book.id} book={book} books={books} onOpenBook={onOpenBook} />
             ) : (
@@ -325,6 +215,7 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
         <div className="book-body">
           <AtAGlance
             book={book}
+            details={!phone}
             onReadAgain={() => setStatus('READING', 'Reading it again')}
             upNext={<UpNextButton key={`next ${id}`} store={store} book={book} />}
             suggest={<SuggestToFriend key={`suggest ${id}`} book={book} />}
@@ -353,139 +244,43 @@ export function BookPage({ store, owner, id, onBack, backLabel = 'Back to the li
               })
             }
           />
-          <form className="book-form" onSubmit={(e) => e.preventDefault()}>
-            <fieldset className="book-section">
-              <legend>Reading</legend>
-              {/* A Read book has only its readings, each with its own days. */}
-              {book.status !== 'READ' && (
-                <>
-                  <p className="reading-started">{book.dateStarted !== null ? `Started on ${formatDay(book.dateStarted)}` : 'Start date not set'}</p>
-                  <div className="book-fields">
-                    <DateField label="Finished" value={book.dateRead} onCommit={day('date_read')} />
-                    <Field kind="number" label="Current page" shown={show(book.currentPage)} onCommit={currentPage} />
-                    <Field kind="number" label="Progress (%)" shown={show(book.progressPercent)} onCommit={percent} />
-                  </div>
-                  <button type="button" className="primary reading-done" onClick={() => setStatus('READ')}>
-                    Mark as read
-                  </button>
-                </>
-              )}
-              <Readings key={`readings ${id}`} store={store} book={book} earlier={earlier} />
-            </fieldset>
-
-            <fieldset className="book-section">
-              <legend>Your notes</legend>
-              <div className="book-fields">
-                <Field kind="area" label="Notes" limit={BOOK_LIMITS.notes} shown={book.notes} onCommit={plainText('notes', book.notes)} />
-              </div>
-            </fieldset>
-
-            <SharingSection
-              id={id}
-              shared={shared}
-              review={(label) => (
-                <Field kind="area" label={label} limit={BOOK_LIMITS.review} shown={book.review} onCommit={plainText('review', book.review)} />
-              )}
-            />
-
-            <fieldset className="book-section">
-              <legend>About the book</legend>
-              <div className="book-fields">
-                <Field
-                  label="Title"
-                  limit={BOOK_LIMITS.title}
-                  shown={book.title}
-                  onCommit={(t) => {
-                    // A book can't lose its title.
-                    if (t.trim() === '' || t.trim() === book.title) return false
-                    edit({ title: t.trim() })
-                    return true
-                  }}
-                />
-                <Field
-                  label="Authors"
-                  limit={BOOK_LIMITS.authors}
-                  shown={book.authors}
-                  onCommit={(t) => {
-                    if (t.trim() === book.authors) return false
-                    edit({ authors: t.trim() })
-                    return true
-                  }}
-                />
-                <div className="field-with-button">
-                  <Field label="ISBN" limit={BOOK_LIMITS.isbn} shown={book.isbn ?? ''} onCommit={isbn} />
-                  <button type="button" className="quiet" aria-label="Enter ISBN with the keypad" onClick={() => setTypingIsbn(true)}>
-                    ⌨
-                  </button>
-                </div>
-                {typingIsbn && <IsbnKeypad onLookUp={(isbn13) => isbn(isbn13)} onClose={() => setTypingIsbn(false)} />}
-                <Field label="Publisher" shown={book.publisher ?? ''} onCommit={nullableText('publisher', book.publisher)} />
-                <Field label="Edition" limit={BOOK_LIMITS.edition} shown={book.edition ?? ''} onCommit={nullableText('edition', book.edition)} />
-                <Field label="Translator" limit={BOOK_LIMITS.translator} shown={book.translator ?? ''} onCommit={nullableText('translator', book.translator)} />
-                <Field kind="number" label="Year" shown={show(book.publishedYear)} onCommit={whole('published_year', book.publishedYear)} />
-                <Field kind="number" label="Pages" shown={show(book.pageCount)} onCommit={whole('page_count', book.pageCount)} />
-                <Field label="Series" limit={BOOK_LIMITS.series} shown={book.series ?? ''} onCommit={nullableText('series', book.series)} />
-                <Field label="Series number" limit={BOOK_LIMITS.series_number} shown={book.seriesNumber ?? ''} onCommit={nullableText('series_number', book.seriesNumber)} />
-                <TagInput label="Tags" tags={book.tags} suggestions={suggestions} onChange={(tags) => edit({ tags })} />
-                <Field kind="area" label="Description" limit={BOOK_LIMITS.description} shown={book.description ?? ''} onCommit={(t) => {
-                  const next = t.trim() === '' ? null : t
-                  if (next === book.description) return false
-                  edit({ description: next })
-                  return true
-                }} />
-              </div>
-            </fieldset>
-          </form>
-
-          <SeriesSection book={book} books={books} onOpenBook={onOpenBook} onAdd={onAddToSeries} />
-          <LoanSection key={id} store={store} book={book} />
-
-          <QuoteList store={store} bookId={id} currentPage={book.currentPage} />
-          <BookReviews book={book} />
-
-          <section className="book-section cover-panel" aria-label="Cover">
-            <h2>Cover</h2>
-            <label className="field">
-              <span>Upload cover</span>
-              <input
-                type="file"
-                accept="image/*"
-                disabled={busy}
-                onChange={(e) => {
-                  const file = e.target.files?.[0]
-                  e.target.value = ''
-                  void setCover(file)
-                }}
-              />
-            </label>
-            <p className="hint">Or drop or paste a picture anywhere on this page.</p>
-            <label className="field">
-              <span>Cover link</span>
-              <input type="url" maxLength={BOOK_LIMITS.cover_url} value={coverLink} onChange={(e) => setCoverLink(e.target.value)} />
-            </label>
-            <div className="cover-actions">
-              <button type="button" onClick={useLink} disabled={coverLink.trim() === ''}>
-                Use link
-              </button>
-              <button type="button" className="danger" onClick={() => edit({ cover_url: null })} disabled={book.coverUrl === null}>
-                Remove cover
-              </button>
-            </div>
-            {busy && <p role="status">Uploading cover…</p>}
-            {coverError && (
-              <p className="error" role="alert">
-                {coverError}
-              </p>
+          <fieldset className="book-section">
+            <legend>Reading</legend>
+            {(book.status === 'READING' || book.status === 'DID_NOT_FINISH') && (
+              <ReadingNow key={`now ${id}`} book={book} onSave={saveReading} onMarkRead={() => setStatus('READ')} />
             )}
-          </section>
-
-          <p className="hint added">Added {formatDay(book.dateAdded)}</p>
+            {/* A Read book has only its readings, each with its own days. */}
+            {(book.status === 'TO_READ' || book.status === 'WISHLIST') && (
+              <>
+                <p className="reading-started">Start date not set</p>
+                <button type="button" className="primary" onClick={() => setStatus('READ')}>Mark as read</button>
+              </>
+            )}
+            <Readings key={`readings ${id}`} store={store} book={book} earlier={earlier} />
+          </fieldset>
+          <TagsSection key={`tags ${id}`} tags={book.tags} suggestions={suggestions} onChange={(tags) => edit({ tags })} />
+          {book.description?.trim() && (
+            <section className="book-section" aria-labelledby="description-title">
+              <h2 id="description-title">Description</h2>
+              <p className="book-description">{book.description.trim()}</p>
+            </section>
+          )}
+          <SeriesSection book={book} books={books} onOpenBook={onOpenBook} onAdd={onAddToSeries} />
+          <LoanSection key={`loan ${id}`} store={store} book={book} />
           <BookFriends book={book} />
-          <p className="book-delete">
-            <button type="button" className="danger" onClick={removeBook}>
-              Delete book
-            </button>
-          </p>
+          <BookReviews book={book} />
+          <QuoteList key={`quotes ${id}`} store={store} bookId={id} currentPage={book.currentPage} />
+          <section className="book-section">
+            <h2>Notes</h2>
+            <Field key={`notes ${id}`} kind="area" label="Notes" bare placeholder="Private: only you see them" limit={BOOK_LIMITS.notes} shown={book.notes} onCommit={plainText('notes', book.notes)} />
+          </section>
+          <SharingSection
+            id={id}
+            shared={shared}
+            review={(label) => (
+              <Field key={`review ${id}`} kind="area" rows={3} label={label} limit={BOOK_LIMITS.review} shown={book.review} onCommit={plainText('review', book.review)} />
+            )}
+          />
           </div>
         </div>
         {finishing && (

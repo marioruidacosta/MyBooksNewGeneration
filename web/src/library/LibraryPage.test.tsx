@@ -12,6 +12,7 @@ import { CoverContext } from '../covers/storage'
 import { ToastProvider } from '../ui/Toast'
 import { COLUMN_STORAGE_KEY, VIEW_STORAGE_KEY } from './columns'
 import { clearMedia, setPhone } from '../test-media'
+import { SearchContext } from '../jump/searchContext'
 import { LibraryPage } from './LibraryPage'
 import { CHALLENGE_PREFIX } from '../year/datedChallenge'
 
@@ -66,13 +67,15 @@ async function open(books: Book[]) {
   return store
 }
 
-function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void; onOpenChallenges?: () => void; quote?: boolean } = {}) {
+function show(store: LibraryStore, extra: { onAdd?: () => void; onOpen?: (id: string) => void; onOpenChallenges?: () => void; openSearch?: (query?: string) => void; quote?: boolean } = {}) {
   const onAdd = extra.onAdd ?? vi.fn()
   const onOpen = extra.onOpen ?? vi.fn()
   const page = () => (
-    <ToastProvider>
-      <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={extra.onOpenChallenges} quote={extra.quote} />
-    </ToastProvider>
+    <SearchContext.Provider value={extra.openSearch ?? vi.fn()}>
+      <ToastProvider>
+        <LibraryPage store={store} today={new Date(2026, 10, 3)} onAdd={onAdd} onOpen={onOpen} onOpenChallenges={extra.onOpenChallenges} quote={extra.quote} />
+      </ToastProvider>
+    </SearchContext.Provider>
   )
   const view = render(page())
   return { onAdd, onOpen, unmount: view.unmount, again: () => render(page()) }
@@ -702,11 +705,34 @@ describe('LibraryPage', () => {
     expect(screen.queryByText('Add your first books')).not.toBeInTheDocument()
   }, T)
 
+  it('aSearchTheLibraryCannotAnswerGoesOutside', async () => {
+    const store = await open([book('a', { title: 'Alpha', status: 'READ' })])
+    const user = userEvent.setup({ delay: null })
+    const openSearch = vi.fn()
+    show(store, { openSearch })
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), ' silas marner ')
+    expect(screen.getByText('No book in your library matches “silas marner”.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Search outside your library' }))
+    expect(openSearch).toHaveBeenCalledTimes(1)
+    expect(openSearch).toHaveBeenCalledWith('silas marner')
+
+    // A book that is only hidden by another filter is in the library.
+    await user.clear(screen.getByRole('searchbox', { name: 'Search' }))
+    await user.type(screen.getByRole('searchbox', { name: 'Search' }), 'alpha')
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Filter by status' }), 'TO_READ')
+    expect(screen.getByText('No book matches.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Search outside your library' })).not.toBeInTheDocument()
+  }, T)
+
   it('anEmptyLibraryOnlineOffersToAddTheFirstBooks', async () => {
     const store = await open([])
-    show(store)
+    const openSearch = vi.fn()
+    show(store, { openSearch })
     const first = screen.getByRole('region', { name: 'Add your first books' })
     expect(within(first).getAllByRole('button').map((b) => b.textContent)).toEqual(['Scan', 'Import', 'Search'])
+    await userEvent.setup().click(within(first).getByRole('button', { name: 'Search' }))
+    expect(openSearch).toHaveBeenCalledTimes(1)
+    expect(openSearch).toHaveBeenCalledWith()
     expect(screen.queryByText(/Press n/)).not.toBeInTheDocument()
     expect(screen.queryByText(/You're offline/)).not.toBeInTheDocument()
   }, T)

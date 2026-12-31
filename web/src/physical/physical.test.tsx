@@ -17,6 +17,7 @@ import { ShelfPage } from './ShelfPage'
 import { WithoutPlacePage } from './WithoutPlacePage'
 import { WhereItIs } from './WhereItIs'
 import { BookPage } from '../book/BookPage'
+import { EditBookPage } from '../book/EditBookPage'
 import { bookcasesOf } from './places'
 
 const api: SyncApi = {
@@ -494,11 +495,11 @@ describe('where a book is', () => {
     const user = userEvent.setup()
     saved(windowCase)
     store.create(book('Target', { shelfId: 's2', shelfPosition: 5 }))
-    render(<BookPage store={store} owner="me" id="Target" onBack={() => {}} />)
+    render(<EditBookPage store={store} owner="me" id="Target" onClose={() => {}} />)
     const title = screen.getByLabelText('Title')
     await user.clear(title)
     await user.type(title, 'Renamed')
-    await user.tab()
+    await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(store.book('Target')).toMatchObject({ title: 'Renamed', shelfId: 's2', shelfPosition: 5 })
   })
 })

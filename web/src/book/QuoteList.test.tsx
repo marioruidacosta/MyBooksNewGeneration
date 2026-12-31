@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto'
 import { IDBFactory } from 'fake-indexeddb'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { rowKey, type SyncApi } from '../sync/api'
@@ -42,18 +42,102 @@ afterEach(async () => {
 })
 
 const newQuote = () => screen.getByRole('textbox', { name: 'New quote' })
-const quotePage = () => screen.getByRole('spinbutton', { name: 'Quote page' })
+const quotePage = () => screen.getByRole('textbox', { name: 'Quote page' })
+const add = (user: { click: (el: Element) => Promise<void> }) => user.click(screen.getByRole('button', { name: 'Add a quote' }))
+
+describe('the quotes of a book', () => {
+  const two = () => {
+    store.createQuote({ id: 'q1', bookId: 'b1', text: 'It is raining', page: 12, dateAdded: 1, position: null, deleted: false })
+    store.createQuote({ id: 'q2', bookId: 'b1', text: 'Second', page: null, dateAdded: 2, position: null, deleted: false })
+  }
+
+  it('areThereToRead', () => {
+    two()
+    render(<QuoteList store={store} bookId="b1" />)
+    expect(screen.getAllByRole('listitem').map((q) => q.textContent)).toEqual(['It is rainingPage 12Edit', 'SecondEdit'])
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('oneIsAddedAndAnotherAfterIt', async () => {
+    const user = userEvent.setup({ delay: null })
+    render(<QuoteList store={store} bookId="b1" />)
+    await add(user)
+    expect(newQuote()).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Add quote' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Write the quote first.')
+    await user.type(newQuote(), 'It is raining')
+    await user.type(quotePage(), '1.5')
+    await user.click(screen.getByRole('button', { name: 'Add quote' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('The page must be a whole number.')
+    await user.clear(quotePage())
+    await user.type(quotePage(), '-3')
+    await user.click(screen.getByRole('button', { name: 'Add quote' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('The page must be 0 or more.')
+    expect(store.quotes('b1')).toHaveLength(0)
+    await user.clear(quotePage())
+    await user.type(quotePage(), '12')
+    await user.click(screen.getByRole('button', { name: 'Add quote' }))
+    expect(store.quotes('b1')).toMatchObject([{ bookId: 'b1', text: 'It is raining', page: 12 }])
+    // The form goes, and the way to add another is back, with the focus.
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add a quote' })).toHaveFocus()
+  })
+
+  it('oneIsChangedOnlyWithSave', async () => {
+    two()
+    const user = userEvent.setup({ delay: null })
+    const edit = vi.spyOn(store, 'edit')
+    render(<QuoteList store={store} bookId="b1" />)
+    await user.click(screen.getByRole('button', { name: 'Edit quote 1' }))
+    const form = within(screen.getAllByRole('listitem')[0])
+    expect(form.getByRole('textbox', { name: 'Quote' })).toHaveValue('It is raining')
+    expect(form.getByRole('textbox', { name: 'Quote page' })).toHaveValue('12')
+    await user.type(form.getByRole('textbox', { name: 'Quote' }), ' hard')
+    await user.click(form.getByRole('button', { name: 'Cancel' }))
+    expect(edit).not.toHaveBeenCalled()
+    expect(screen.getByText('It is raining')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Edit quote 1' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(edit).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Edit quote 1' }))
+    await user.type(screen.getByRole('textbox', { name: 'Quote' }), ' hard')
+    await user.clear(screen.getByRole('textbox', { name: 'Quote page' }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(store.quotes('b1')[0]).toMatchObject({ text: 'It is raining hard', page: null })
+    expect(screen.getByRole('button', { name: 'Edit quote 1' })).toHaveFocus()
+  })
+
+  it('oneOverTheLimitOrEmptyIsNotSaved', async () => {
+    two()
+    const user = userEvent.setup({ delay: null })
+    const edit = vi.spyOn(store, 'edit')
+    render(<QuoteList store={store} bookId="b1" />)
+    await user.click(screen.getByRole('button', { name: 'Edit quote 2' }))
+    const box = screen.getByRole('textbox', { name: 'Quote' })
+    expect(box).toHaveAttribute('maxlength', '5000')
+    fireEvent.change(box, { target: { value: 'x'.repeat(5001) } })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Quote is too long (5000 characters at most)')
+    fireEvent.change(box, { target: { value: ' ' } })
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Write the quote first.')
+    expect(edit).not.toHaveBeenCalled()
+  })
+})
 
 describe('a quote from a photo', () => {
   it('aPhotoBecomesTheNewQuoteWithThePage', async () => {
     const user = userEvent.setup()
     render(<QuoteList store={store} bookId="b1" currentPage={42} pageReader={readerOf(async () => ({ words: page, size }))} />)
+    await add(user)
     await user.upload(screen.getByLabelText('From a photo'), photo)
     await user.click(await screen.findByRole('button', { name: 'rei' }))
     await user.click(screen.getByRole('button', { name: 'tion' }))
     await user.click(screen.getByRole('button', { name: 'Use this' }))
     expect(newQuote()).toHaveValue('rei construction')
-    expect(quotePage()).toHaveValue(42)
+    expect(quotePage()).toHaveValue('42')
     expect(screen.queryByRole('button', { name: 'Use this' })).not.toBeInTheDocument()
     // Nothing is saved until Add quote.
     expect(store.quotes('b1')).toHaveLength(0)
@@ -65,16 +149,18 @@ describe('a quote from a photo', () => {
     const user = userEvent.setup()
     const long = Array.from({ length: 1200 }, (_, i) => word('palavra', i, 0))
     render(<QuoteList store={store} bookId="b1" pageReader={readerOf(async () => ({ words: long, size: { width: 200, height: 40_000 } }))} />)
+    await add(user)
     await user.upload(screen.getByLabelText('From a photo'), photo)
     await user.click(await screen.findByRole('button', { name: 'Whole page' }))
     expect((newQuote() as HTMLTextAreaElement).value).toHaveLength(5000)
-    expect(quotePage()).toHaveValue(null)
+    expect(quotePage()).toHaveValue('')
     // 1,200 boxes take about 4 s on their own; the whole suite at once makes it slower.
   }, 15_000)
 
   it('aPhotoWithNoTextSaysSo', async () => {
     const user = userEvent.setup()
     render(<QuoteList store={store} bookId="b1" pageReader={readerOf(async () => ({ words: [], size }))} />)
+    await add(user)
     await user.type(newQuote(), 'draft')
     await user.upload(screen.getByLabelText('From a photo'), photo)
     expect(await screen.findByText('No text found in the photo')).toBeInTheDocument()
@@ -88,6 +174,7 @@ describe('a quote from a photo', () => {
   it('aFailingReaderSaysWhatToDo', async () => {
     const user = userEvent.setup()
     render(<QuoteList store={store} bookId="b1" pageReader={readerOf(async () => Promise.reject(new Error('offline')))} />)
+    await add(user)
     await user.upload(screen.getByLabelText('From a photo'), photo)
     expect(await screen.findByText("Couldn't read the page. Check your connection and try again, or type the quote.")).toBeInTheDocument()
   })
@@ -95,6 +182,7 @@ describe('a quote from a photo', () => {
   it('retakeOpensTheCameraAgainAndKeepsThePhotoUntilANewOne', async () => {
     const user = userEvent.setup()
     render(<QuoteList store={store} bookId="b1" pageReader={readerOf(async () => ({ words: page, size }))} />)
+    await add(user)
     await user.type(newQuote(), 'draft')
     await user.upload(screen.getByLabelText('From a photo'), photo)
     const click = vi.spyOn(HTMLInputElement.prototype, 'click')
@@ -114,6 +202,7 @@ describe('a quote from a photo', () => {
     }
     const pageReader = vi.fn(readerOf(read))
     render(<QuoteList store={store} bookId="b1" pageReader={pageReader} />)
+    await add(user)
     await user.upload(screen.getByLabelText('From a photo'), photo)
     expect(await screen.findByText("Couldn't read the page. Check your connection and try again, or type the quote.")).toBeInTheDocument()
     await user.upload(screen.getByLabelText('From a photo'), photo)
@@ -124,6 +213,7 @@ describe('a quote from a photo', () => {
 
   it('theInputAsksForTheCamera', () => {
     render(<QuoteList store={store} bookId="b1" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Add a quote' }))
     const input = screen.getByLabelText('From a photo')
     expect(input).toHaveAttribute('accept', 'image/*')
     expect(input).toHaveAttribute('capture', 'environment')
@@ -135,7 +225,8 @@ describe('a quote from a photo', () => {
     store.createQuote({ id: 'q2', bookId: 'b1', text: 'Second', page: null, dateAdded: 2, position: null, deleted: false })
     const before = store.quotes('b1')
     render(<ToastProvider><QuoteList store={store} bookId="b1" /></ToastProvider>)
-    await user.click(screen.getByRole('button', { name: 'Delete quote 1' }))
+    await user.click(screen.getByRole('button', { name: 'Edit quote 1' }))
+    await user.click(screen.getByRole('button', { name: 'Delete quote' }))
     expect(store.quotes('b1').map((q) => q.id)).toEqual(['q2'])
     expect(screen.getByText('Quote deleted')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Undo' }))

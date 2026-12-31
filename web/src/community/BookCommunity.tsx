@@ -30,8 +30,8 @@ function FriendsWithBook({ community, isbn }: { community: Community; isbn: stri
   const { data } = useLoaded(() => community.api.friendsWithBook(isbn), `friends:${isbn}`)
   if (!data || data.length === 0) return null
   return (
-    <section className="book-community__part" aria-labelledby="book-friends">
-      <h3 id="book-friends">Friends who have this book</h3>
+    <section className="book-section book-community" aria-labelledby="book-friends">
+      <h2 id="book-friends">Friends who have this book</h2>
       <ul className="person-list">
         {data.map((f) => (
           <PersonRow
@@ -39,9 +39,9 @@ function FriendsWithBook({ community, isbn }: { community: Community; isbn: stri
             person={f.person}
             detail={
               <>
+                {f.review && <span className="book-community__review">{f.review}</span>}
                 {friendWithBookText(f)}
                 {f.rating !== null && <span role="img" aria-label={starsLabel(f.rating) ?? undefined}> · {starsText(f.rating)}</span>}
-                {f.review && <span className="book-community__quote">“{f.review}”</span>}
               </>
             }
           />
@@ -98,8 +98,8 @@ function Reviews({ community, isbn }: { community: Community; isbn: string }) {
     }
   }
   return (
-    <section className="book-community__part" aria-labelledby="book-readers">
-      <h3 id="book-readers">What readers say</h3>
+    <section className="book-section book-community" aria-labelledby="book-readers">
+      <h2 id="book-readers">Community reviews</h2>
       {score.ratings > 0 && <ScoreBars score={score} />}
       {reviews.filter((r) => r.review).length > 0 && (
         <ul className="book-reviews">
@@ -138,20 +138,12 @@ export function SuggestToFriend({ book }: { book: Book }) {
 export function BookReviews({ book }: { book: Book }) {
   const community = useOptionalCommunity()
   if (!community?.profile || !book.isbn) return null
-  return (
-    <div className="book-community" key={book.isbn}>
-      <Reviews community={community} isbn={book.isbn} />
-    </div>
-  )
+  return <Reviews key={book.isbn} community={community} isbn={book.isbn} />
 }
 
-/** Which friends have the book: the last section of its page, and just as quiet. */
+/** Which friends have the book, just as quiet. */
 export function BookFriends({ book }: { book: Book }) {
   const community = useOptionalCommunity()
   if (!community?.profile || !book.isbn) return null
-  return (
-    <div className="book-community" key={book.isbn}>
-      <FriendsWithBook community={community} isbn={book.isbn} />
-    </div>
-  )
+  return <FriendsWithBook key={book.isbn} community={community} isbn={book.isbn} />
 }

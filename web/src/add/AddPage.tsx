@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { shelfFor, type EbookShelf } from '../ebooks/shelf'
+import { useOpenSearch } from '../jump/searchContext'
 import { isInstalled } from '../pwa/installed'
 import type { LibraryStore } from '../sync/store'
 import { AddEbook } from './AddEbook'
@@ -24,8 +25,9 @@ type Props = {
 
 const NO_SHELF: Promise<EbookShelf | null> = Promise.resolve(null)
 
-/** Add books: scan with the camera, Enter manually (a screen of its own), an ebook file, a list of pasted ISBNs. */
+/** Add books: scan with the camera, search by title or author, Enter manually (a screen of its own), an ebook file, a list of pasted ISBNs. */
 export function AddPage({ store, lookup = defaultLookup, onOpen, onManual, onScan, installed = isInstalled(), shelf, onRead = () => {} }: Props) {
+  const openSearch = useOpenSearch()
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   return (
     <main className="add-page">
@@ -39,6 +41,12 @@ export function AddPage({ store, lookup = defaultLookup, onOpen, onManual, onSca
             <p className="hint">One book or a whole pile: barcodes, printed ISBNs or covers.</p>
           </section>
         )}
+        <section className="add-way" aria-label="Search by title or author">
+          <button type="button" onClick={() => openSearch()}>
+            Search by title or author
+          </button>
+          <p className="hint">For a book you don't have in your hand.</p>
+        </section>
         <section className="add-way" aria-label="Enter manually">
           <button type="button" onClick={onManual}>
             Enter manually
