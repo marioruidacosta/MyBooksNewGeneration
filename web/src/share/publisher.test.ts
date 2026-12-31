@@ -1089,6 +1089,10 @@ describe('the publisher', () => {
     rpc.failures = [new Error('offline')]
     a.store.edit('books', 'b1', { status: 'READ' })
     while (rpc.of('publish_book').length === 0) await new Promise((r) => setTimeout(r, 1))
+    // The tab writes its kept publish after the failed call, in its own time: the others can only adopt what is there.
+    await vi.waitFor(async () => {
+      expect((await storedPublishes()).map((k) => k.id)).toEqual(['b1'])
+    })
     // The tab dies without closing (no clean goodbye); minutes pass.
     const later = Date.now() + 3 * 60_000
     const now = vi.spyOn(Date, 'now').mockImplementation(() => later)

@@ -173,8 +173,30 @@ describe('the readings of a book', () => {
     expect(section()).toHaveTextContent('Mark as read')
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByText('Earlier readings')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Add an earlier reading' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Read again' })).not.toBeInTheDocument()
+  }, T)
+
+  /** Begun, so it may have been read before: only the button, and the list from the first reading added. */
+  it.each(['READING', 'DID_NOT_FINISH'] as const)('aBookBegunForTheFirstTime_%s_canGetAnEarlierReading', async (status) => {
+    const user = await show({ ...again, status })
+    const buttons = within(section()).getAllByRole('button').map((b) => b.textContent)
+    expect(buttons.slice(-2)).toEqual(['Mark as read', 'Add an earlier reading'])
+    await user.click(within(section()).getByRole('button', { name: 'Add an earlier reading' }))
+    const sheet = screen.getByRole('dialog', { name: 'Add an earlier reading' })
+    fireEvent.change(within(sheet).getByLabelText('Finished'), { target: { value: '2024-03-12' } })
+    await user.click(within(sheet).getByRole('button', { name: 'Save' }))
+    expect(rows()).toEqual([['Not set', '12 Mar 2024']])
+    expect(store.book('1')).toMatchObject({ ...again, status, dateRead: null })
+    // The last one deleted leaves the button.
+    await user.click(screen.getByRole('button', { name: 'Change: Finished 12 Mar 2024' }))
+    await user.click(screen.getByRole('button', { name: 'Delete this reading' }))
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
+    expect(within(section()).getByRole('button', { name: 'Add an earlier reading' })).toBeInTheDocument()
+  }, T)
+
+  it.each(['TO_READ', 'WISHLIST'] as const)('aBookNotBegun_%s_hasNoButtonForOne', async (status) => {
+    await show({ status })
+    expect(screen.queryByRole('button', { name: 'Add an earlier reading' })).not.toBeInTheDocument()
   }, T)
 
   it('onAPhoneItIsWhereItIsOnAComputer', async () => {
