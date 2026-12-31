@@ -25,6 +25,7 @@ import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -42,6 +43,15 @@ class SharedCoversTest {
         val uploaded = mutableListOf<String>()
         val removed = mutableListOf<String>()
         var fail = false
+
+        /** The shared books the server lists without their photo, and how often it was asked. */
+        var lacking = emptyList<String>()
+        var asked = 0
+        override suspend fun missing(): List<String> {
+            asked++
+            if (fail) error("offline")
+            return lacking
+        }
         override suspend fun upload(shareId: String, jpeg: ByteArray): String {
             if (fail) error("offline")
             uploaded += shareId
@@ -59,8 +69,8 @@ class SharedCoversTest {
 
     private fun TestScope.publisher() = Publisher(
         shares, loadBook = { books.getById(it)?.toBook() }, activity = fake.activityService,
-        activeOwner = { ana }, scope = backgroundScope, covers = covers, coverStore = coverStore, prefs = prefs,
-        uuidOf = { "u$it" },
+        activeOwner = { ana }, scope = backgroundScope, covers = covers, coverStore = coverStore,
+        uuidOf = { "u$it" }, bookIdOf = { it.removePrefix("u").toLongOrNull() },
     )
 
     private suspend fun book(cover: String?): Long =
@@ -73,7 +83,6 @@ class SharedCoversTest {
 
     @Test
     fun aPhotoCoverIsPublishedAsItsPublicCopyUploadedOnce() = runTest {
-        prefs.set(SHARED_PHOTO_COVERS, "1")
         val id = book(coverStore.save(byteArrayOf(1, 2, 3)))
         row(id)
         val publisher = publisher()
@@ -89,19 +98,44 @@ class SharedCoversTest {
     }
 
     @Test
-    fun whenTheUploadFailsTheBookIsPublishedWithoutACover() = runTest {
-        prefs.set(SHARED_PHOTO_COVERS, "1")
+    fun aFailedPhotoUploadKeepsTheBookWaiting() = runTest {
         covers.fail = true
         val id = book(coverStore.save(byteArrayOf(1)))
         row(id)
+        val publisher = publisher()
+        publisher.syncNow()
+        // The change goes out at once, without the photo (the server keeps the cover there was).
+        assertNull(fake.published.single().first.coverUrl)
+        assertTrue(shares.get(id)!!.pending)
+
+        covers.fail = false
+        publisher.syncNow()
+        assertEquals("shared-covers/$ana/s$id.jpg", fake.published.last().first.coverUrl)
+        assertFalse(shares.get(id)!!.pending)
+    }
+
+    @Test
+    fun aFailedPhotoUploadDoesNotHoldBackTheOtherBooks() = runTest {
+        covers.fail = true
+        row(book(coverStore.save(byteArrayOf(1))))
+        val other = book("https://covers.openlibrary.org/b/id/1-M.jpg")
+        row(other)
+        publisher().syncNow()
+        assertEquals(2, fake.published.size)
+        assertFalse(shares.get(other)!!.pending)
+    }
+
+    @Test
+    fun aPhotoThatIsNotOnThisPhoneIsNotTriedAgain() = runTest {
+        val id = book("${CoverStore.PREFIX}gone.jpg")
+        row(id)
         publisher().syncNow()
         assertNull(fake.published.single().first.coverUrl)
-        assertTrue(!shares.get(id)!!.pending)
+        assertFalse(shares.get(id)!!.pending)
     }
 
     @Test
     fun unpublishingRemovesTheCopy() = runTest {
-        prefs.set(SHARED_PHOTO_COVERS, "1")
         val id = book(coverStore.save(byteArrayOf(1)))
         row(id, deleted = true)
         publisher().syncNow()
@@ -110,18 +144,43 @@ class SharedCoversTest {
     }
 
     @Test
-    fun booksSharedBeforeAreSentAgainOnceWithTheirPhoto() = runTest {
-        val photo = book(coverStore.save(byteArrayOf(1)))
-        val link = book("https://covers.openlibrary.org/b/id/1-M.jpg")
-        row(photo, pending = false)
-        row(link, pending = false)
+    fun booksWithoutTheirPhotoAreRepairedOncePerStart() = runTest {
+        suspend fun photo() = book(coverStore.save(byteArrayOf(1)))
+        suspend fun shared(id: Long) = row(id, pending = false).copy(shareId = "u$id").also { shares.upsert(it) }
+        val known = photo().also { shared(it) }
+        // Shared from another device: this phone has nothing about it.
+        val elsewhere = photo()
+        val excluded = photo().also { shares.upsert(shared(it).copy(excluded = true)) }
+        val deleted = photo().also { shares.upsert(shared(it).copy(deleted = true)) }
+        // Here its cover is still a link: the device with the photo sends it.
+        val link = book("https://covers.openlibrary.org/b/id/1-M.jpg").also { shared(it) }
+        val fine = photo().also { shared(it) }
+        covers.lacking = listOf(known, elsewhere, excluded, deleted, link).map { "u$it" } + "u999"
+
         val publisher = publisher()
         publisher.syncNow()
-        assertEquals(listOf("s$photo"), fake.published.map { it.first.shareId })
-        assertEquals("1", prefs.get(SHARED_PHOTO_COVERS))
+        assertEquals(setOf("u$known", "u$elsewhere"), fake.published.map { it.first.shareId }.toSet())
+        assertTrue(fake.published.all { it.first.coverUrl == "shared-covers/$ana/${it.first.shareId}.jpg" })
+        assertFalse(shares.get(elsewhere)!!.pending)
+        assertFalse(shares.get(fine)!!.pending)
 
         publisher.syncNow()
+        assertEquals(2, fake.published.size)
+        assertEquals(1, covers.asked)
+    }
+
+    @Test
+    fun aServerWithoutTheRepairListIsFine() = runTest {
+        covers.fail = true
+        val id = book("https://covers.openlibrary.org/b/id/1-M.jpg")
+        row(id)
+        val publisher = publisher()
+        publisher.syncNow()
+        // The changes still go out, and the list is asked for again.
         assertEquals(1, fake.published.size)
+        covers.fail = false
+        publisher.syncNow()
+        assertEquals(2, covers.asked)
     }
 
     @Test

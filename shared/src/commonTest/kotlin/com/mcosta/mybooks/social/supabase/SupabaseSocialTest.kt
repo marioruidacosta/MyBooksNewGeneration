@@ -478,6 +478,24 @@ class SupabaseSocialTest : MainDispatcherTest() {
     }
 
     @Test
+    fun sharedBooksMissingTheirPhoto() = runTest {
+        val path = "/rest/v1/rpc/my_shared_books_missing_photo"
+        val covers = social(
+            mapOf(
+                path to listOf(
+                    200 to """["b1","b2"]""",
+                    // The server doesn't have the list yet.
+                    404 to """{"code":"PGRST202","message":"Could not find the function public.my_shared_books_missing_photo","details":null,"hint":null}""",
+                    500 to """{"code":"XX000","message":"broken","details":null,"hint":null}""",
+                ),
+            )
+        ).services.sharedCovers!!
+        assertEquals(listOf("b1", "b2"), covers.missing())
+        assertEquals(emptyList(), covers.missing())
+        assertFailsWith<SocialException> { covers.missing() }
+    }
+
+    @Test
     fun invalidDataMapsToRejected() = runTest {
         val social = social(
             mapOf("/rest/v1/rpc/publish_book" to listOf(400 to """{"code":"22023","message":"invalid book","details":null,"hint":null}"""))

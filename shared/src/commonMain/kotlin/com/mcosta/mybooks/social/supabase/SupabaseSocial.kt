@@ -200,6 +200,13 @@ internal class SupabaseSocial(
 
     private suspend fun myFriendships(): List<FriendshipRow> = client.from("friendships").select().decodeList()
 
+    /** The names [function] lists; none when the server doesn't have it yet. */
+    private suspend fun idsOrNone(function: String): List<String> = try {
+        client.postgrest.rpc(function).decodeList<String>()
+    } catch (e: PostgrestRestException) {
+        if (e.code == "PGRST202") emptyList() else throw e
+    }
+
     /** Every object in `covers/<owner>/`: listed a page at a time, then removed [COVERS_PAGE] at a time. */
     private suspend fun removeCoverPhotos(owner: String) {
         val bucket = client.storage.from("covers")
@@ -549,6 +556,8 @@ internal class SupabaseSocial(
         override suspend fun remove(shareId: String) {
             client.storage.from(SHARED_COVERS).delete("${me()}/$shareId.jpg")
         }
+
+        override suspend fun missing(): List<String> = call { idsOrNone("my_shared_books_missing_photo") }
 
         override suspend fun forIsbn(isbn: String): String? {
             val result = client.postgrest.rpc("shared_cover_for", buildJsonObject { put("isbn", isbn) })
