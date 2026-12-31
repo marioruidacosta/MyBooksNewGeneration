@@ -171,7 +171,6 @@ set local role authenticated;
 select is((select array_agg(m order by m) from my_outdated_photo_copies() m), array[pg_temp.book(40), pg_temp.book(41), pg_temp.book(42)],
   'replaced_photos_of_books_not_shared_are_listed');
 reset role;
-delete from storage.objects where bucket_id = 'shared-covers';
 delete from club_books;
 delete from activities;
 
