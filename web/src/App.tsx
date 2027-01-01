@@ -102,16 +102,27 @@ interface RouterContext {
   signedIn: boolean
 }
 
+/** How many pages back the library is, when the page shown was opened from it; the library itself is 0. */
+const useStepsToLibrary = () => useLocation({ select: (l) => (l.pathname === '/' ? 0 : l.state.stepsToLibrary) })
+
+/** What the next page opened keeps of it: one page further from the library. */
+const oneFurther = (steps: number | undefined) => (steps === undefined ? {} : { state: { stepsToLibrary: steps + 1 } })
+
 /** The search of any signed-in page (Ctrl K): a book of yours to open, or another to add. */
 function Jump({ store, compact, search, onSearch }: { store: Store; compact: boolean; search: string | null; onSearch: (query: string | null) => void }) {
   const navigate = useNavigate()
+  const steps = useStepsToLibrary()
+  const pathname = useLocation({ select: (l) => l.pathname })
   return (
     <JumpBox
       store={store}
       compact={compact}
       search={search}
       onSearch={onSearch}
-      onOpen={(id) => void navigate({ to: '/book/$id', params: { id } })}
+      onOpen={(id) => {
+        // The book already shown: nothing to open, and the browser's Back has no second visit to it to go through.
+        if (pathname !== `/book/${id}`) void navigate({ to: '/book/$id', params: { id }, ...oneFurther(steps) })
+      }}
       onAddYourself={(isbn) => void navigate({ to: '/add/manual', search: isbn === null ? {} : { isbn } })}
     />
   )
@@ -259,7 +270,7 @@ function LibraryRoute() {
   const store = useStore()
   const navigate = useNavigate()
   const onAdd = useCallback(() => void navigate({ to: '/add' }), [navigate])
-  const onOpen = useCallback((id: string) => void navigate({ to: '/book/$id', params: { id } }), [navigate])
+  const onOpen = useCallback((id: string) => void navigate({ to: '/book/$id', params: { id }, ...oneFurther(0) }), [navigate])
   const onOpenChallenges = useCallback((focus?: ChallengeFocus) => void navigate({ to: '/challenges', search: focus ?? {} }), [navigate])
   return (
     <LibraryPage
@@ -563,6 +574,8 @@ function BookRoute() {
   const owner = useContext(CoverContext)?.owner
   if (!owner) throw new Error('BookRoute: no signed-in account')
   const navigate = useNavigate()
+  const router = useRouter()
+  const steps = useStepsToLibrary()
   const { from } = bookRoute.useSearch()
   const shelfId = from?.startsWith('shelf:') ? from.slice('shelf:'.length) : null
   const clubId = from?.startsWith('club:') ? from.slice('club:'.length) : null
@@ -580,7 +593,11 @@ function BookRoute() {
               ? { label: 'Back to the club', go: () => void navigate({ to: '/community/club/$id', params: { id: clubId } }) }
               : from === 'community'
                 ? { label: 'Back to the community', go: () => void navigate({ to: '/community' }) }
-                : { label: 'Back to the library', go: () => void navigate({ to: '/' }) }
+                : {
+                    label: 'Back to the library',
+                    // Opened from there: back to that visit, as far down the list as it was left. Else the library anew.
+                    go: () => (steps ? router.history.go(-steps) : void navigate({ to: '/' })),
+                  }
   return (
     <BookPage
       store={store}
@@ -591,9 +608,9 @@ function BookRoute() {
       onEdit={() => void navigate({ to: '/book/$id/edit', params: { id }, search: from ? { from } : {} })}
       onOpenShelf={(shelfId) => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } })}
       onAddBookcase={() => void navigate({ to: '/physical/new' })}
-      onOpenBook={(other) => void navigate({ to: '/book/$id', params: { id: other }, search: from ? { from } : {} })}
+      onOpenBook={(other) => void navigate({ to: '/book/$id', params: { id: other }, search: from ? { from } : {}, ...oneFurther(steps) })}
       onAddToSeries={(start) => void navigate({ to: '/add/manual', search: start })}
-      onRead={() => void navigate({ to: '/book/$id/read', params: { id } })}
+      onRead={() => void navigate({ to: '/book/$id/read', params: { id }, ...oneFurther(steps) })}
       onSetGoal={() => void navigate({ to: '/challenges' })}
     />
   )
@@ -627,10 +644,11 @@ function ReaderRoute() {
   const store = useStore()
   const { id } = readerRoute.useParams()
   const navigate = useNavigate()
+  const steps = useStepsToLibrary()
   return (
     <PageBoundary>
       <Suspense fallback={loadingPage}>
-        <ReaderPage store={store} bookId={id} shelf={shelfFor(store.owner)} onClose={() => void navigate({ to: '/book/$id', params: { id } })} />
+        <ReaderPage store={store} bookId={id} shelf={shelfFor(store.owner)} onClose={() => void navigate({ to: '/book/$id', params: { id }, ...oneFurther(steps) })} />
       </Suspense>
     </PageBoundary>
   )
@@ -1024,6 +1042,9 @@ const router = createRouter({
 declare module '@tanstack/react-router' {
   interface Register {
     router: typeof router
+  }
+  interface HistoryState {
+    stepsToLibrary?: number
   }
 }
 

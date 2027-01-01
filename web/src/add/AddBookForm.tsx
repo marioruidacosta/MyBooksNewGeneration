@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useId, useRef, useState, type ChangeEvent } from 'react'
 import { shrinkToJpeg, uploadCover } from '../covers/coverUpload'
 import { GeneratedCover } from '../covers/generated'
 import type { CoverStorage } from '../covers/storage'
 import { STATUS_LABELS } from '../library/filters'
+import { goToField } from '../ui/goToField'
 import { problemText } from '../ui/problemText'
 import { placeAtEnd } from '../physical/places'
 import { IsbnKeypad } from '../scan/IsbnKeypad'
@@ -11,7 +12,7 @@ import { BOOK_LIMITS } from '../sync/limits'
 import type { Status } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { ADD_TO, authorsText, createBook } from './addBook'
-import { EMPTY, fillBlanks, text, whole, type Form } from './bookForm'
+import { EMPTY, fillBlanks, INVALID_ISBN, text, whole, type Form } from './bookForm'
 import { normalizeIsbn, NotFoundWithErrors, type Found, type Lookup } from './lookup'
 
 const NOT_FOUND = 'Book not found. Enter the details manually.'
@@ -43,7 +44,9 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
   const [start, setStart] = useState<Form>({ ...EMPTY, ...initial })
   const [looking, setLooking] = useState(false)
   const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
+  // What is wrong and with which field; about the picture, it has no field.
+  const [error, setError] = useState<{ at: 'title' | 'isbn' | null; message: string } | null>(null)
+  const ids = useId()
   const [keypad, setKeypad] = useState(false)
   const [photo, setPhoto] = useState<{ blob: Blob; url: string } | null>(null)
   const [adding, setAdding] = useState(false)
@@ -60,7 +63,7 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
 
   const update = (change: Partial<Form>) => {
     setForm((f) => ({ ...f, ...change }))
-    setError('')
+    setError(null)
   }
 
   const isbnChanged = (value: string) => {
@@ -106,22 +109,22 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
       setForm((f) => ({ ...f, isbn: initialIsbn }))
       setStart((s) => ({ ...s, isbn: initialIsbn }))
       lookUpBlanks(isbn, true)
-    } else setError("That ISBN isn't valid. Check the digits.")
+    } else setError({ at: 'isbn', message: "That ISBN isn't valid. Check the digits." })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialIsbn])
 
   const choosePhoto = async (file: File | undefined) => {
     if (!file) return
     if (!file.type.startsWith('image/')) {
-      setError('That file is not a picture.')
+      setError({ at: null, message: 'That file is not a picture.' })
       return
     }
     try {
       const blob = await shrink(file)
       setPhoto({ blob, url: URL.createObjectURL(blob) })
-      setError('')
+      setError(null)
     } catch (e) {
-      setError(problemText(e, "That picture can't be used. Choose another one."))
+      setError({ at: null, message: problemText(e, "That picture can't be used. Choose another one.") })
     }
   }
 
@@ -133,13 +136,19 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
     void choosePhoto(file)
   }
 
+  /** The Add buttons are at the foot of a long form: the field with the problem comes into view. */
+  const refuse = (at: 'title' | 'isbn', message: string) => {
+    setError({ at, message })
+    goToField(ids + at)
+  }
+
   const add = async (status: Status) => {
     if (addingRef.current) return
-    if (form.title.trim() === '') return setError('Title is required')
+    if (form.title.trim() === '') return refuse('title', 'Title is required')
     const typed = form.isbn.trim()
     const isbn = typed === '' ? null : normalizeIsbn(typed)
-    if (typed !== '' && !isbn) return setError('Invalid ISBN')
-    if (isbn && store.books().some((b) => b.isbn === isbn)) return setError('This ISBN is already in your library')
+    if (typed !== '' && !isbn) return refuse('isbn', INVALID_ISBN)
+    if (isbn && store.books().some((b) => b.isbn === isbn)) return refuse('isbn', 'This ISBN is already in your library')
     addingRef.current = true
     setAdding(true)
     const found: Found = {
@@ -159,13 +168,19 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
     onOpen(id)
   }
 
+  /** What ties a field to what is wrong with it, for a screen reader. */
+  const wrong = (at: 'title' | 'isbn') => ({
+    id: ids + at, 'aria-invalid': error?.at === at || undefined, 'aria-describedby': error?.at === at ? `${ids}error` : undefined,
+  })
+  const problem = (at: 'title' | 'isbn') => error?.at === at && <small id={`${ids}error`} className="error" role="alert">{error.message}</small>
+
   const field = (label: string, key: keyof Omit<Form, 'rating'>, opts: { limit?: number; type?: string; area?: boolean } = {}) => (
     <label className="field">
       <span>{label}</span>
       {opts.area ? (
         <textarea value={form[key]} maxLength={opts.limit} rows={4} onChange={(e) => update({ [key]: e.target.value })} />
       ) : (
-        <input type={opts.type ?? 'text'} value={form[key]} maxLength={opts.limit} onChange={(e) => update({ [key]: e.target.value })} />
+        <input type={opts.type ?? 'text'} {...(key === 'title' ? wrong('title') : {})} value={form[key]} maxLength={opts.limit} onChange={(e) => update({ [key]: e.target.value })} />
       )}
     </label>
   )
@@ -179,9 +194,9 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
         </p>
       )}
       {message && <p className="hint">{message}</p>}
-      {error && (
+      {error?.at === null && (
         <p className="error" role="alert">
-          {error}
+          {error.message}
         </p>
       )}
       <div className="add-form__top">
@@ -203,6 +218,7 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
         </div>
         <div className="add-form__names">
           {field('Title *', 'title', { limit: BOOK_LIMITS.title })}
+          {problem('title')}
           {field('Authors', 'authors', { limit: BOOK_LIMITS.authors })}
         </div>
       </div>
@@ -224,6 +240,7 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
         <label className="field">
           <span>ISBN</span>
           <input
+            {...wrong('isbn')}
             inputMode="numeric"
             enterKeyHint="search"
             value={form.isbn}
@@ -248,6 +265,7 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
           Look up
         </button>
       </div>
+      {problem('isbn')}
       {keypad && <IsbnKeypad onLookUp={(isbn) => isbnChanged(isbn)} onClose={() => setKeypad(false)} />}
       {field('Publisher', 'publisher')}
       {field('Edition', 'edition', { limit: BOOK_LIMITS.edition })}

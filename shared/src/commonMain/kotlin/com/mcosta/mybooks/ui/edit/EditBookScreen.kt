@@ -4,6 +4,7 @@ import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.filled.Dialpad
@@ -41,6 +42,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -65,6 +72,7 @@ import com.mcosta.mybooks.ui.look.Scaffold
 import com.mcosta.mybooks.ui.look.flushEnd
 import com.mcosta.mybooks.ui.look.flushStart
 import com.mcosta.mybooks.ui.theme.LocalLookStyle
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class, ExperimentalComposeUiApi::class)
 @Composable
@@ -94,6 +102,25 @@ fun EditBookScreen(
     var leaving by rememberSaveable { mutableStateOf(false) }
     BackHandler(enabled = state.changed && !leaving) { leaving = true }
     if (leaving) LeaveQuestion(onLeave = { leaving = false; onBack() }, onStay = { leaving = false })
+
+    // The buttons stay in place while the form scrolls: what is wrong is said at its field, which comes into view.
+    val spots = remember { EditField.entries.associateWith { FieldSpot() } }
+    // Kept when the phone turns, so that the form goes to the field once per refusal.
+    var shownRefusals by rememberSaveable { mutableIntStateOf(0) }
+    val scroll = rememberScrollState()
+    val form = remember { Spot() }
+    // Room above the field, whose label sits on its edge.
+    val above = with(LocalDensity.current) { 16.dp.toPx() }
+    LaunchedEffect(state.refusals) {
+        if (state.refusals == shownRefusals) return@LaunchedEffect
+        shownRefusals = state.refusals
+        val spot = spots[state.errorAt] ?: return@LaunchedEffect
+        val top = spot.place.at?.let { form.at?.localPositionOf(it, Offset.Zero)?.y }
+        if (top != null) scroll.animateScrollTo((top - above).roundToInt())
+        // After the scroll: the field taking the focus would otherwise scroll only until its text is in sight.
+        spot.focus.requestFocus()
+    }
+    fun errorAt(field: EditField) = state.error.takeIf { state.errorAt == field }
 
     LaunchedEffect(state.savedId) { state.savedId?.let(onSaved) }
 
@@ -137,7 +164,8 @@ fun EditBookScreen(
                 .padding(padding)
                 .fillMaxSize()
                 .imePadding()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
+                .onPlaced { form.at = it }
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -148,7 +176,7 @@ fun EditBookScreen(
             state.message?.let {
                 Text(it, color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.bodyMedium)
             }
-            state.error?.let {
+            state.error?.takeIf { state.errorAt == null }?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, textDecoration = errorLine, style = MaterialTheme.typography.bodyMedium)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -158,14 +186,17 @@ fun EditBookScreen(
                     choosePhoto?.let { CoverPhotoButton("Choose photo", it) }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Field("Title *", f.title) { v -> viewModel.update { it.copy(title = v) } }
+                    Field("Title *", f.title, modifier = Modifier.fillMaxWidth().spot(spots.getValue(EditField.TITLE)), error = errorAt(EditField.TITLE)) { v -> viewModel.update { it.copy(title = v) } }
                     Field("Authors", f.authors) { v -> viewModel.update { it.copy(authors = v) } }
                 }
             }
             if (!isNew) StatusSelector(f.status, viewModel::setStatus, Modifier.fillMaxWidth())
             RatingStars(f.rating, onRate = { r -> viewModel.update { it.copy(rating = r) } }, modifier = Modifier.flushStart(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Field("ISBN", f.isbn, modifier = Modifier.weight(1f), keyboardOptions = isbnKeyboardOptions) { v -> viewModel.isbnChanged(v) }
+                Field(
+                    "ISBN", f.isbn, modifier = Modifier.weight(1f).spot(spots.getValue(EditField.ISBN)),
+                    keyboardOptions = isbnKeyboardOptions, error = errorAt(EditField.ISBN),
+                ) { v -> viewModel.isbnChanged(v) }
                 IconButton(onClick = { typingIsbn = true }) { Icon(Icons.Filled.Dialpad, "Enter ISBN with the keypad") }
                 TextButton(onClick = viewModel::lookUp, modifier = Modifier.flushEnd(), enabled = state.canLookUp) { Text("Look up") }
             }
@@ -200,6 +231,18 @@ fun EditBookScreen(
     }
 }
 
+/** Where a field is, to bring it into view and put the cursor in it. */
+private class Spot {
+    var at: LayoutCoordinates? = null
+}
+
+private class FieldSpot {
+    val focus = FocusRequester()
+    val place = Spot()
+}
+
+private fun Modifier.spot(spot: FieldSpot) = onPlaced { spot.place.at = it }.focusRequester(spot.focus)
+
 @Composable
 private fun Field(
     label: String,
@@ -208,6 +251,8 @@ private fun Field(
     modifier: Modifier = Modifier.fillMaxWidth(),
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+    /** What is wrong with it, said under it. */
+    error: String? = null,
     onChange: (String) -> Unit,
 ) {
     OutlinedTextField(
@@ -218,6 +263,8 @@ private fun Field(
         minLines = if (singleLine) 1 else 3,
         keyboardOptions = keyboardOptions,
         modifier = modifier,
+        isError = error != null,
+        supportingText = error?.let { { Text(it, textDecoration = errorLine) } },
     )
 }
 

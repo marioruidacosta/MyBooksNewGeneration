@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type DragEvent } from 'react'
 import { useRouter } from '@tanstack/react-router'
 import { authorsText } from '../add/addBook'
-import { fillBlanks, whole, type Form as AddForm } from '../add/bookForm'
+import { fillBlanks, INVALID_ISBN, whole, type Form as AddForm } from '../add/bookForm'
 import { LeaveDialog, LeaveGuard } from '../add/LeaveDialog'
 import { defaultLookup, normalizeIsbn, type Found, type Lookup } from '../add/lookup'
 import { CoverImage } from '../covers/CoverImage'
@@ -12,6 +12,7 @@ import { supabase } from '../supabase'
 import { BOOK_LIMITS, tooLongMessage } from '../sync/limits'
 import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
+import { goToField } from '../ui/goToField'
 import { problemText } from '../ui/problemText'
 
 type Props = {
@@ -87,7 +88,7 @@ function problemOf(form: Form, start: Form, isbnTaken: (isbn: string) => boolean
     if (at === 'pages' && whole(typed) === null) return { at, message: 'The number of pages must be a whole number.' }
     if (at === 'isbn') {
       const isbn = normalizeIsbn(typed)
-      if (!isbn) return { at, message: 'Invalid ISBN' }
+      if (!isbn) return { at, message: INVALID_ISBN }
       if (isbnTaken(isbn)) return { at, message: 'This ISBN is already in your library' }
     }
     const { label, limit } = FIELDS[at]
@@ -224,7 +225,7 @@ function EditBook({ store, owner, id, book, onClose, lookup = defaultLookup, sto
     const problem = problemOf(form, start, (isbn) => store.books().some((b) => b.id !== id && b.isbn === isbn))
     if (problem) {
       setError(problem)
-      document.getElementById(`${ids}${problem.at}`)?.focus()
+      goToField(`${ids}${problem.at}`)
       return
     }
     setError(null)

@@ -38,11 +38,18 @@ data class BookForm(
     val translator: String = "",
 )
 
+/** The fields a book can be refused for. */
+enum class EditField { TITLE, ISBN }
+
 data class EditState(
     val form: BookForm = BookForm(),
     val loading: Boolean = false,
     val message: String? = null,
     val error: String? = null,
+    /** The field [error] is about; null when it is about none of them. */
+    val errorAt: EditField? = null,
+    /** How many times saving was refused: each time the form goes to the field, also for the same problem. */
+    val refusals: Int = 0,
     val saving: Boolean = false,
     val savedId: Long? = null,
     /** The form as it was opened or looked up: what differs was typed or chosen here. */
@@ -143,7 +150,7 @@ class EditBookViewModel(
     }
 
     fun update(transform: (BookForm) -> BookForm) {
-        _state.update { it.copy(form = transform(it.form), error = null) }
+        _state.update { it.copy(form = transform(it.form), error = null, errorAt = null) }
     }
 
     fun setStatus(status: ReadingStatus) = update { it.copy(status = status) }
@@ -186,19 +193,19 @@ class EditBookViewModel(
         )
         viewModelScope.launch {
             // Only what the form changed is saved: a change synced in while it was open stays.
-            val error = when (val r = repo.save(book, base = original, readUndated = readUndated)) {
+            val (error, at) = when (val r = repo.save(book, base = original, readUndated = readUndated)) {
                 is SaveResult.Saved -> {
                     if (placeOnShelf != null && original == null) repo.placeAtEnd(r.id, placeOnShelf)
-                    _state.update { it.copy(savedId = r.id, error = null, saving = false) }
+                    _state.update { it.copy(savedId = r.id, error = null, errorAt = null, saving = false) }
                     return@launch
                 }
-                SaveResult.InvalidTitle -> "Title is required"
-                SaveResult.DuplicateIsbn -> "This ISBN is already in your library"
-                SaveResult.InvalidIsbn -> "Invalid ISBN"
-                SaveResult.InvalidRating -> "Score must be from 1 to 5"
-                SaveResult.InvalidReview -> "Review is too long (2000 characters max)"
+                SaveResult.InvalidTitle -> "Title is required" to EditField.TITLE
+                SaveResult.DuplicateIsbn -> "This ISBN is already in your library" to EditField.ISBN
+                SaveResult.InvalidIsbn -> "Invalid ISBN. Check the digits, or leave it empty." to EditField.ISBN
+                SaveResult.InvalidRating -> "Score must be from 1 to 5" to null
+                SaveResult.InvalidReview -> "Review is too long (2000 characters max)" to null
             }
-            _state.update { it.copy(error = error, saving = false) }
+            _state.update { it.copy(error = error, errorAt = at, refusals = it.refusals + 1, saving = false) }
         }
     }
 }

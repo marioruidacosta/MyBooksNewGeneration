@@ -22,10 +22,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.mcosta.mybooks.notifications.NoticeSwitches
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,6 +64,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import com.mcosta.mybooks.ui.look.Scaffold
 import com.mcosta.mybooks.ui.theme.lookRing
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -71,7 +79,19 @@ fun SettingsScreen(
     /** Opens the favourite authors page; null hides its row. */
     onOpenFavouriteAuthors: (() -> Unit)? = null,
     onOpenFavouritePublishers: (() -> Unit)? = null,
+    /** Opened to import a library: it starts at Backup, whose buttons do that, with Goodreads' under them. */
+    atBackup: Boolean = false,
 ) {
+    val scroll = rememberScrollState()
+    var backupAt by remember { mutableStateOf<Int?>(null) }
+    // Once: coming back to this page leaves it where it was.
+    var arrived by rememberSaveable { mutableStateOf(!atBackup) }
+    LaunchedEffect(backupAt) {
+        val y = backupAt
+        if (arrived || y == null) return@LaunchedEffect
+        scroll.scrollTo(y)
+        arrived = true
+    }
     val message by viewModel.message.collectAsStateWithLifecycle()
     val coverProgress by viewModel.coverProgress.collectAsStateWithLifecycle()
     val look by viewModel.look.collectAsStateWithLifecycle()
@@ -88,7 +108,7 @@ fun SettingsScreen(
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.padding(padding).verticalScroll(scroll).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (accountLabel != null && onOpenAccount != null) {
@@ -211,7 +231,7 @@ fun SettingsScreen(
                 }
                 HorizontalDivider()
             }
-            Text("Backup", style = MaterialTheme.typography.titleMedium)
+            Text("Backup", Modifier.onGloballyPositioned { backupAt = it.positionInParent().y.roundToInt() }, style = MaterialTheme.typography.titleMedium)
             Text(
                 "Save your whole library, including cover photos, to a .zip file, or restore it " +
                     "(older .json backups work too). Importing merges: matching books are updated, " +

@@ -81,6 +81,52 @@ describe('AddPage', () => {
     expect(store.books()).toHaveLength(1)
   })
 
+  it.each([
+    ['Title *', {}, 'Title is required'],
+    ['ISBN', { isbn: '978123' }, 'Invalid ISBN. Check the digits, or leave it empty.'],
+    ['ISBN', { isbn: ISBN }, 'This ISBN is already in your library'],
+  ])('aProblemWith %s IsSaidBesideItAndTheFieldIsShown: %o', async (label, typed, message) => {
+    const user = userEvent.setup({ delay: null })
+    const store = await open([book('a', { isbn: ISBN, title: 'Blindness' })])
+    const onAdded = vi.fn()
+    render(<ManualAdd store={store} lookup={lookupOf({})} onAdded={onAdded} onBack={vi.fn()} />)
+    if ('isbn' in typed) {
+      await user.type(screen.getByLabelText('Title *'), 'Seeing')
+      await user.type(screen.getByLabelText('ISBN'), typed.isbn)
+      await waitFor(() => expect(addTo('To read')).toBeEnabled())
+    }
+    await user.click(addTo('To read'))
+    // The Add buttons are at the foot: the field takes the focus, which brings it and its message into view.
+    const field = screen.getByLabelText(label)
+    expect(field).toHaveFocus()
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription(message)
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(onAdded).not.toHaveBeenCalled()
+    await user.type(field, '1')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(field).toBeValid()
+  })
+
+  // A field that already has the focus isn't scrolled to by focusing it again, and some browsers stop it under the top bar.
+  it('eachRefusalBringsTheFieldToTheMiddleOfTheScreen', async () => {
+    const shown: string[] = []
+    Element.prototype.scrollIntoView = function (this: Element, how) {
+      shown.push(`${this.getAttribute('aria-describedby') === null ? 'before' : 'with'} its message, ${JSON.stringify(how)}`)
+    }
+    try {
+      const user = userEvent.setup({ delay: null })
+      const store = await open()
+      render(<ManualAdd store={store} lookup={lookupOf({})} onAdded={vi.fn()} onBack={vi.fn()} />)
+      await user.click(addTo('To read'))
+      await user.click(addTo('To read'))
+      expect(shown).toHaveLength(2)
+      expect(shown[1]).toBe('with its message, {"block":"center"}')
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView
+    }
+  })
+
   it('authorsTakeTheLibrarySpelling', async () => {
     const user = userEvent.setup({ delay: null })
     const store = await open([book('a', { title: 'Other', authors: 'Han Kang' })])
