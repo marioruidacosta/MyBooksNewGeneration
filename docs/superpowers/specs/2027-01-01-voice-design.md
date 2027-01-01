@@ -9,6 +9,9 @@ Approved by the owner on 2027-01-01 from drawn mockups (phone and computer, ever
   to add (To read or To buy), and where a book is. A card shows the book and the change; nothing is written without a tap.
 - **Notes, the review and quotes have their own microphone.** The words are added at the end of what is there.
 - While it listens: examples, English or Português (the last choice is kept on the device), and Stop.
+- A note, a review or a quote listens until Stop, or half a minute without words (which is said). The search takes one
+  phrase, and waits ten seconds for it. Browsers and phones often end a stretch of speech with no words though there was
+  speech; that alone never ends the listening.
 
 ## Rules
 

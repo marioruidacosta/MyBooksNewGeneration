@@ -94,6 +94,7 @@ class VoiceCommandsTest {
         assertEquals(SpeechProblem.NOT_ALLOWED, speechProblem(SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS))
         assertEquals(SpeechProblem.NETWORK, speechProblem(SpeechRecognizer.ERROR_NETWORK))
         assertEquals(SpeechProblem.LANGUAGE, speechProblem(SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE))
-        assertEquals(SpeechProblem.OTHER, speechProblem(SpeechRecognizer.ERROR_RECOGNIZER_BUSY))
+        assertEquals(SpeechProblem.BUSY, speechProblem(SpeechRecognizer.ERROR_RECOGNIZER_BUSY))
+        assertEquals(SpeechProblem.OTHER, speechProblem(SpeechRecognizer.ERROR_CLIENT))
     }
 }

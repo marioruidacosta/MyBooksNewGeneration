@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
+import android.os.SystemClock
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -20,6 +21,9 @@ import java.util.Locale
 
 /** How long the phone may take to hand over the last words after Stop. */
 private const val LAST_WORDS_MS = 2_000L
+
+/** Before listening again after a stretch without words: the phone may still be closing the last one. */
+private const val RESTART_MS = 250L
 
 /** Android's [SpeechRecognizer]: the phone's own, usually Google's. */
 class AndroidSpeechInput(private val activity: ComponentActivity, private val results: ActivityResults) : SpeechInput {
@@ -40,7 +44,7 @@ class AndroidSpeechInput(private val activity: ComponentActivity, private val re
         private val spoken = language
         private var recognizer: SpeechRecognizer? = null
         private var waiting: Job? = null
-        private val stretches = SpeechStretches(keepGoing, ::begin, onText) { problem ->
+        private val stretches = SpeechStretches(keepGoing, ::begin, SystemClock::elapsedRealtime, onText) { problem ->
             close()
             onEnd(problem)
         }
@@ -53,7 +57,20 @@ class AndroidSpeechInput(private val activity: ComponentActivity, private val re
             }
         }
 
-        private fun begin() {
+        /** Between two stretches: nothing is listening. */
+        private var pausing = false
+
+        private fun begin(afterSilence: Boolean) {
+            if (!afterSilence) return listen()
+            pausing = true
+            waiting = activity.lifecycleScope.launch {
+                delay(RESTART_MS)
+                pausing = false
+                listen()
+            }
+        }
+
+        private fun listen() {
             val r = recognizer ?: SpeechRecognizer.createSpeechRecognizer(activity).also {
                 it.setRecognitionListener(this)
                 recognizer = it
@@ -76,8 +93,8 @@ class AndroidSpeechInput(private val activity: ComponentActivity, private val re
             if (stretches.over) return
             stretches.stop()
             val listening = recognizer
-            // Not listening yet (the phone is still asking for the microphone).
-            if (listening == null) {
+            // Not listening (the phone is still asking for the microphone, or between two stretches).
+            if (listening == null || pausing) {
                 waiting?.cancel()
                 return stretches.ended(null)
             }
@@ -132,6 +149,7 @@ internal fun localeTag(language: SpokenLanguage, phone: Locale): String = when (
 
 internal fun speechProblem(error: Int): SpeechProblem = when (error) {
     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> SpeechProblem.NOTHING_HEARD
+    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> SpeechProblem.BUSY
     SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> SpeechProblem.NOT_ALLOWED
     SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT, SpeechRecognizer.ERROR_SERVER -> SpeechProblem.NETWORK
     SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> SpeechProblem.LANGUAGE

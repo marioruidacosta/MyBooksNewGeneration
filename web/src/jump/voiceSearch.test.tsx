@@ -84,8 +84,10 @@ describe('speaking to the search', () => {
     await user.click(screen.getByRole('radio', { name: 'Português' }))
     expect(screen.getByText('“Acabei Emma”')).toBeInTheDocument()
     FakeRecognition.last.fail('no-speech')
+    expect(screen.getByRole('heading', { name: 'Listening…' })).toBeInTheDocument()
+    FakeRecognition.last.fail('audio-capture')
     expect(screen.queryByText('Listening…')).not.toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('Nothing was heard. Try again.')
+    expect(screen.getByRole('alert')).toHaveTextContent('No microphone was found.')
   })
   it('aTitleIsSearchedAsIfTyped', async () => {
     await say('piranesi')

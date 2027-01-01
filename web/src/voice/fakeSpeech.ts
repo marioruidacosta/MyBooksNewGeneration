@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react'
 import { vi } from 'vitest'
 
-/** Stands in for the browser's speech recognition in tests: [say] and [hush] act as a person and the browser would. */
+/** Stands in for the browser's speech recognition in tests: its methods act as a person and the browser would. */
 export class FakeRecognition {
   static all: FakeRecognition[] = []
   static get last(): FakeRecognition {
@@ -9,10 +9,12 @@ export class FakeRecognition {
   }
   lang = ''
   interimResults = false
+  continuous = false
   aborted = false
   onresult: ((e: unknown) => void) | null = null
   onerror: ((e: { error: string }) => void) | null = null
   onend: (() => void) | null = null
+  onaudiostart: (() => void) | null = null
   start = vi.fn()
   stop = vi.fn(() => this.onend?.())
   abort = vi.fn(() => {
@@ -20,6 +22,17 @@ export class FakeRecognition {
   })
   constructor() {
     FakeRecognition.all.push(this)
+  }
+  /** The microphone is open. */
+  ready() {
+    act(() => this.onaudiostart?.())
+  }
+  /** All that was heard since it started, each phrase with whether it is final. */
+  results(...phrases: [text: string, final: boolean][]) {
+    act(() => this.onresult?.({ results: phrases.map(([transcript, isFinal]) => Object.assign([{ transcript }], { isFinal })) }))
+  }
+  end() {
+    act(() => this.onend?.())
   }
   /** Heard so far, the browser still listening. */
   partly(text: string) {
