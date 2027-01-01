@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import com.mcosta.mybooks.data.covers.PhotoShrinker
@@ -103,6 +105,18 @@ class AlwaysBottomBarUiTest {
         // Its tab goes back to the tab's own screen.
         compose.onNodeWithText("Home").performClick()
         waitFor { shown("Add your first books") }
+    }
+
+    /** From an empty library, Import opened Settings at its top, far above the buttons that import. */
+    @Test
+    fun importOnAnEmptyLibraryShowsTheImportButtons() {
+        compose.setContent { App(container(), services) }
+        waitFor { shown("Add your first books") }
+        compose.onNodeWithText("Import").performScrollTo().performClick()
+        waitFor { shown("Backup") }
+        compose.waitForIdle()
+        compose.onNodeWithText("Backup").assertIsDisplayed()
+        compose.onNodeWithText("  Import library").assertIsDisplayed()
     }
 
     @Test

@@ -100,7 +100,7 @@ describe('the Edit book page', () => {
     ['Title', '  ', 'Title is required'],
     ['Year', '19x5', 'The year must be a whole number.'],
     ['Pages', '-3', 'The number of pages must be a whole number.'],
-    ['ISBN', '978123', 'Invalid ISBN'],
+    ['ISBN', '978123', 'Invalid ISBN. Check the digits, or leave it empty.'],
     ['ISBN', '9781590171998', 'This ISBN is already in your library'],
     ['Series', 'x'.repeat(101), 'Series is too long'],
   ])('aProblemWith%sIsSaidAndNothingIsSaved: %s', async (label, value, message) => {

@@ -1,5 +1,8 @@
 import type { Found } from './lookup'
 
+/** What to do about an ISBN that isn't one, in both forms. */
+export const INVALID_ISBN = 'Invalid ISBN. Check the digits, or leave it empty.'
+
 /** What a book's details form holds, each as typed. */
 export type Form = {
   title: string

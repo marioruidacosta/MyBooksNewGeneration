@@ -102,6 +102,7 @@ class EditBookViewModelTest : MainDispatcherTest() {
         vm.update { it.copy(title = "Other", isbn = "9780441013593") }
         vm.save()
         assertEquals("This ISBN is already in your library", vm.state.value.error)
+        assertEquals(EditField.ISBN, vm.state.value.errorAt)
         assertNull(vm.state.value.savedId)
     }
 
@@ -110,6 +111,18 @@ class EditBookViewModelTest : MainDispatcherTest() {
         val vm = EditBookViewModel(repo, bookId = null, isbn = null)
         vm.save()
         assertEquals("Title is required", vm.state.value.error)
+        assertEquals(EditField.TITLE, vm.state.value.errorAt)
+    }
+
+    /** The form goes to the field each time Add is tapped, also when the same thing is still wrong. */
+    @Test
+    fun eachRefusalIsCounted() = runTest {
+        val vm = EditBookViewModel(repo, bookId = null, isbn = null)
+        vm.add(ReadingStatus.TO_READ)
+        vm.add(ReadingStatus.TO_READ)
+        assertEquals(2, vm.state.value.refusals)
+        vm.update { it.copy(title = "Emma") }
+        assertNull(vm.state.value.errorAt)
     }
 
     @Test
@@ -117,7 +130,8 @@ class EditBookViewModelTest : MainDispatcherTest() {
         val vm = EditBookViewModel(repo, bookId = null, isbn = null)
         vm.update { it.copy(title = "X", isbn = "123") }
         vm.save()
-        assertEquals("Invalid ISBN", vm.state.value.error)
+        assertEquals("Invalid ISBN. Check the digits, or leave it empty.", vm.state.value.error)
+        assertEquals(EditField.ISBN, vm.state.value.errorAt)
     }
 
     /** A new book goes to the choice tapped; as Read, with no read date (read long ago, most likely). */

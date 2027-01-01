@@ -371,6 +371,110 @@ describe('going back from a book', () => {
     await waitFor(() => expect(window.location.pathname).toBe(`/MyBooksNewGeneration/app${path}`))
   })
 
+  describe('back to the library', () => {
+    const visit = () => (window.history.state as { __TSR_key?: string } | null)?.__TSR_key
+    const inLibrary = () => screen.findByRole('searchbox', { name: 'Search' })
+    const seriesOfTwo: SyncApi = {
+      ...api,
+      pull: async (after) => after > 0 ? { rows: [], last: after } : {
+        rows: [{ ...stoner, series: 'Plains', seriesNumber: '1' }, { ...stoner, id: 'b2', title: 'Augustus', series: 'Plains', seriesNumber: '2' }].map((b, i) => {
+          const fields = bookToFields(b)
+          return { table: 'books', id: b.id, fields, times: Object.fromEntries(Object.keys(fields).map((f) => [f, 1])), seq: i + 1 }
+        }),
+        last: 2,
+      },
+    }
+    /** The library opened with both books, and which visit to it this is. */
+    const openLibrary = async () => {
+      // As the router marks the page a visit starts on.
+      window.history.replaceState({ __TSR_key: 'left-here', __TSR_index: 0 }, '', '/MyBooksNewGeneration/app/')
+      const user = userEvent.setup({ delay: null })
+      render(<App createApi={() => seriesOfTwo} />)
+      await inLibrary()
+      await screen.findAllByRole('link', { name: 'Stoner' })
+      return { user, left: 'left-here' }
+    }
+    const openFromList = async (user: ReturnType<typeof userEvent.setup>) => {
+      await user.click(screen.getAllByRole('link', { name: 'Stoner' })[0])
+      await screen.findByRole('button', { name: 'Back to the library' })
+      expect(window.location.pathname).toBe('/MyBooksNewGeneration/app/book/b1')
+    }
+
+    // The same visit, as the browser's Back: the router then scrolls it to where it was left.
+    it('returnsToThePlaceItWasLeftAt', async () => {
+      const { user, left } = await openLibrary()
+      await openFromList(user)
+      expect(visit()).not.toBe(left)
+      await user.click(screen.getByRole('button', { name: 'Back to the library' }))
+      await inLibrary()
+      await waitFor(() => expect(visit()).toBe(left))
+    })
+
+    it('alsoFromAnotherBookOfTheSeries', async () => {
+      const { user, left } = await openLibrary()
+      await openFromList(user)
+      await user.click(within(screen.getByRole('region', { name: 'Series' })).getByRole('button', { name: /Augustus/ }))
+      await waitFor(() => expect(window.location.pathname).toBe('/MyBooksNewGeneration/app/book/b2'))
+      await user.click(await screen.findByRole('button', { name: 'Back to the library' }))
+      await inLibrary()
+      await waitFor(() => expect(visit()).toBe(left))
+    })
+
+    it('alsoAfterEditingTheBook', async () => {
+      const { user, left } = await openLibrary()
+      await openFromList(user)
+      await user.click(await screen.findByRole('button', { name: /^Edit/ }))
+      await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+      await user.click(await screen.findByRole('button', { name: 'Back to the library' }))
+      await inLibrary()
+      await waitFor(() => expect(visit()).toBe(left))
+    })
+
+    it('alsoFromABookFoundWithTheSearch', async () => {
+      const { user, left } = await openLibrary()
+      await user.click(screen.getByRole('button', { name: 'Search for a book' }))
+      await user.type(screen.getByRole('combobox', { name: 'Search for a book' }), 'augustus')
+      await user.click(await screen.findByRole('option', { name: /Augustus/ }))
+      await user.click(await screen.findByRole('button', { name: 'Back to the library' }))
+      await inLibrary()
+      await waitFor(() => expect(visit()).toBe(left))
+    })
+
+    it('alsoWhenTheBookIsDeleted', async () => {
+      const { user, left } = await openLibrary()
+      await openFromList(user)
+      await user.click(within(screen.getByRole('region', { name: 'Series' })).getByRole('button', { name: /Augustus/ }))
+      await waitFor(() => expect(window.location.pathname).toBe('/MyBooksNewGeneration/app/book/b2'))
+      await user.click(screen.getByRole('button', { name: 'Delete book' }))
+      await inLibrary()
+      await waitFor(() => expect(visit()).toBe(left))
+      expect(screen.queryByRole('link', { name: 'Augustus' })).not.toBeInTheDocument()
+    })
+
+    it('searchingForTheBookShownStaysOnIt', async () => {
+      const { user } = await openLibrary()
+      await openFromList(user)
+      const shown = visit()
+      await user.click(screen.getByRole('button', { name: 'Search for a book' }))
+      await user.type(screen.getByRole('combobox', { name: 'Search for a book' }), 'stoner')
+      await user.click(await screen.findByRole('option', { name: /Stoner/ }))
+      await waitFor(() => expect(screen.queryByRole('combobox', { name: 'Search for a book' })).not.toBeInTheDocument())
+      // No second visit to the same page, which the browser's Back would have to go through.
+      expect(visit()).toBe(shown)
+    })
+
+    it('opensTheLibraryForABookReachedByItsLink', async () => {
+      window.history.pushState({}, '', '/MyBooksNewGeneration/app/book/b1')
+      const before = window.history.length
+      const user = userEvent.setup({ delay: null })
+      render(<App createApi={() => seriesOfTwo} />)
+      await user.click(await screen.findByRole('button', { name: 'Back to the library' }))
+      await inLibrary()
+      expect(window.location.pathname).toBe('/MyBooksNewGeneration/app/')
+      expect(window.history.length).toBe(before + 1)
+    })
+  })
+
   it('anUnknownOriginGoesBackToTheLibrary', async () => {
     window.history.pushState({}, '', '/MyBooksNewGeneration/app/book/nope?from=https://example.com')
     render(<App createApi={() => api} />)

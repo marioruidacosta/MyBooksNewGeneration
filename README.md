@@ -8,7 +8,8 @@ The new generation of [MyBooks](https://github.com/marioruidacosta/MyBooks): the
 A personal book library for Android and iPhone. Scan a book's barcode to add it, give it a 1–5 star score,
 keep notes, and track every book as **Reading** (with start date and progress), **To read** (you own it),
 **Read**, **Did not finish** or **To buy**.
-All data stays on the phone; you can export/import it as a .zip backup from Settings.
+Your library is kept on your devices and on the server of your account, so all your devices show the same books; you can
+also export/import it as a .zip backup from Settings.
 
 ## Features
 
@@ -37,7 +38,7 @@ All data stays on the phone; you can export/import it as a .zip backup from Sett
   shows the book).
 - **Community** (optional, needs a Supabase project, see [docs/social-setup.md](docs/social-setup.md)):
   sign in with an email code, choose a username, find people, send and accept friend requests,
-  block and report, choose who sees your activity, delete your account. Your library stays on the phone.
+  block and report, choose who sees your activity, delete your account. Your library itself is private to your account.
 - **Invitation link** (community): Community → People has a personal link to share or copy. Whoever opens it on the website and
   accepts becomes a friend at once; someone without an account can create one there first. A link works for 30 days, a new one
   turns the old one off, and it never works for someone you blocked.

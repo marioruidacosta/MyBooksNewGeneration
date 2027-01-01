@@ -246,6 +246,8 @@ object Routes {
     fun bookcaseEdit(id: String? = null) = if (id == null) "physical/edit" else "physical/edit?id=$id"
     fun physicalShelf(id: String) = "physical/shelf/$id"
     const val SETTINGS = "settings"
+    /** Settings, shown from its Backup part on: where a library is imported. */
+    const val SETTINGS_IMPORT = "settings/import"
     /** One activity (where a like notification opens). */
     const val ACTIVITY_ENTRY = "activity/entry/{id}"
     fun activityEntry(id: Long) = "activity/entry/$id"
@@ -497,7 +499,7 @@ fun MyBooksNavHost(
                     onPasteIsbns = { nav.navigate(Routes.PASTE_ISBNS) },
                     // One scan screen: the live camera, or Google's scanner opened again after each book.
                     onScan = { nav.navigate(Routes.SCAN_SEVERAL) },
-                    onImport = { nav.navigate(Routes.SETTINGS) },
+                    onImport = { nav.navigate(Routes.SETTINGS_IMPORT) },
                     arriving = syncStatus == SyncStatus.Syncing,
                 )
             }
@@ -873,13 +875,14 @@ fun MyBooksNavHost(
                     onDone = { nav.popBackStack() },
                 )
             }
-            screen(Routes.SETTINGS) {
+            for (route in listOf(Routes.SETTINGS, Routes.SETTINGS_IMPORT)) screen(route) {
                 SettingsScreen(
                     viewModel = viewModel { SettingsViewModel(container.repository, services.documents, covers = container.coverFinder, appearance = container.appearance, releaseAlerts = container.releaseAlerts, monthlyAlerts = services.monthlyAlerts, suggestionAlerts = container.suggestionAlerts, suggestionPlatform = services.suggestionAlerts, noticeSwitches = container.noticeSwitches, noticePlatform = services.notices, loanReminder = container.loanReminder) },
                     accountLabel = social?.let { "Your account" },
                     onOpenAccount = social?.let { { nav.navigate(Routes.ACCOUNT) } },
                     onOpenFavouriteAuthors = { nav.navigate(Routes.FAVOURITE_AUTHORS) },
                     onOpenFavouritePublishers = { nav.navigate(Routes.FAVOURITE_PUBLISHERS) },
+                    atBackup = route == Routes.SETTINGS_IMPORT,
                 )
             }
             // Each row opens its page on top of this one, so back comes here.
