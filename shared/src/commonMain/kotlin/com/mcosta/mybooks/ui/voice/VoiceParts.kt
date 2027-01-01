@@ -77,7 +77,7 @@ val LocalSpeechInput = staticCompositionLocalOf<SpeechInput?> { null }
 
 /** Listening as a screen needs it: on or off, in which language, and what went wrong. */
 @Stable
-class ListeningState internal constructor(private val speech: SpeechInput, private val keepGoing: Boolean, private val onText: (String, Boolean) -> Unit, private val onDone: () -> Unit) {
+class ListeningState internal constructor(private val speech: SpeechInput, private val onText: (String, Boolean) -> Unit, private val onDone: () -> Unit) {
     var on by mutableStateOf(false)
         private set
     var problem by mutableStateOf<SpeechProblem?>(null)
@@ -86,13 +86,18 @@ class ListeningState internal constructor(private val speech: SpeechInput, priva
         private set
     private var session: Listening? = null
 
+    /** Nobody ended it: after a pause it listens again. */
+    private var goesOn = false
+
     fun start() {
         session?.abandon()
         problem = null
         on = true
+        goesOn = true
         language = speech.language
-        session = speech.listen(keepGoing, onText) { wrong ->
+        session = speech.listen(onText) { wrong ->
             session = null
+            goesOn = false
             on = false
             problem = wrong
             onDone()
@@ -100,15 +105,27 @@ class ListeningState internal constructor(private val speech: SpeechInput, priva
     }
 
     fun stop() {
+        goesOn = false
         session?.stop()
     }
 
-    /** Stops and forgets what was being said. */
+    /** Stops at once, and forgets what was being said. */
     fun cancel() {
+        goesOn = false
+        pause()
+    }
+
+    /** As [cancel], until [resume]. */
+    fun pause() {
         session?.abandon()
         session = null
         on = false
         problem = null
+    }
+
+    /** Listens again after [pause], unless it was ended. */
+    fun resume() {
+        if (goesOn && !on) start()
     }
 
     /** Another language starts again at once: nothing said in it was understood. */
@@ -121,11 +138,11 @@ class ListeningState internal constructor(private val speech: SpeechInput, priva
 
 /** Null where the phone can't listen. Leaving the screen or the app stops it. */
 @Composable
-fun rememberListening(keepGoing: Boolean, onDone: () -> Unit = {}, onText: (text: String, final: Boolean) -> Unit): ListeningState? {
+fun rememberListening(onDone: () -> Unit = {}, onText: (text: String, final: Boolean) -> Unit): ListeningState? {
     val speech = LocalSpeechInput.current ?: return null
     val heard by rememberUpdatedState(onText)
     val done by rememberUpdatedState(onDone)
-    val state = remember(speech) { ListeningState(speech, keepGoing, { text, final -> heard(text, final) }, { done() }) }
+    val state = remember(speech) { ListeningState(speech, { text, final -> heard(text, final) }, { done() }) }
     DisposableEffect(state) { onDispose { state.cancel() } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { state.stop() }
     return state
@@ -179,7 +196,22 @@ private val examples = mapOf(
     SpokenLanguage.PORTUGUESE to listOf("Estou na página 150 de Emma", "Acabei Emma", "Adiciona Dune para ler", "Onde está Piranesi?"),
 )
 
-/** What the search shows while it listens: what can be said, the language and Stop. */
+/** Listening, in one line: for a text, and for a search with its results. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ListeningStrip(listening: ListeningState, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier.fillMaxWidth().padding(top = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Wave(24.dp, 3.dp, 2.dp)
+        Text("Listening…", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+        LanguageChoice(listening.language, listening::speak)
+        OutlinedButton(onClick = listening::stop) { Text("Stop") }
+    }
+}
+
+/** What the search shows until something is said: what can be said, the language and Stop. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ListeningPanel(listening: ListeningState, modifier: Modifier = Modifier) {
@@ -267,7 +299,6 @@ private class Spoken {
  * A text box ([field]) with a microphone: what is said is added at the end, as it is heard. [field] gets what keeps its
  * end free for the microphone (a trailing icon), or null where the phone can't listen.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SpokenField(
     /** What the text is, for the microphone's name: "Speak your notes". */
@@ -283,7 +314,7 @@ fun SpokenField(
 ) {
     val now by rememberUpdatedState(value)
     val spoken = remember { Spoken() }
-    val listening = rememberListening(keepGoing = true, onDone = onDone) { said, final ->
+    val listening = rememberListening(onDone = onDone) { said, final ->
         // Typed in meanwhile: the words go after that.
         val typed = now
         if (spoken.written != typed && typed != spoken.before) spoken.before = typed
@@ -304,20 +335,12 @@ fun SpokenField(
                 }
             }
         }
-        if (listening.on) FlowRow(
-            Modifier.fillMaxWidth().padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Wave(24.dp, 3.dp, 2.dp)
-            Text("Listening…", Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-            LanguageChoice(listening.language, listening::speak)
-            OutlinedButton(onClick = listening::stop) { Text("Stop") }
-        }
+        if (listening.on) ListeningStrip(listening)
         SpeechProblemText(listening.problem)
     }
 }
 
-/** Why listening ended without words. */
+/** Why listening ended by itself. */
 @Composable
 fun SpeechProblemText(problem: SpeechProblem?, modifier: Modifier = Modifier) {
     if (problem != null) Text(

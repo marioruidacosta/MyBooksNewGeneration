@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { canListen } from './speech'
 import { useListening } from './useListening'
-import { LanguageChoice, MicButton, Wave } from './VoiceParts'
+import { ListeningStrip, MicButton } from './VoiceParts'
 
 /** [said] after what is there: a space between, and a capital to start a sentence. */
 export function joined(before: string, said: string): string {
@@ -39,7 +39,7 @@ export function Dictation({ label, value, limit, onChange, onDone, children }: P
     now.current = text
     onChange(text)
     if (final) before.current = text
-  }, true)
+  })
 
   const done = useRef(onDone)
   done.current = onDone
@@ -68,14 +68,7 @@ export function Dictation({ label, value, limit, onChange, onDone, children }: P
           }}
         />
       </div>
-      {on && (
-        <div className="voice-strip">
-          <Wave />
-          <span role="status">Listening…</span>
-          <LanguageChoice language={language} onChange={speak} />
-          <button type="button" onClick={stop}>Stop</button>
-        </div>
-      )}
+      {on && <ListeningStrip language={language} onLanguage={speak} onStop={stop} />}
       {problem && <small role="alert">{problem}</small>}
     </div>
   )

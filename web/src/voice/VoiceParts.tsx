@@ -20,7 +20,7 @@ export function MicButton({ on, label, onClick }: { on: boolean; label: string; 
 }
 
 const BARS = [10, 18, 30, 22, 40, 46, 28, 38, 24, 34, 16, 26, 12]
-export function Wave() {
+function Wave() {
   return (
     <span className="voice-wave" aria-hidden="true">
       {BARS.map((h, i) => <span key={i} style={{ height: `${String((h / 46) * 100)}%`, animationDelay: `${String(i * -130)}ms` }} />)}
@@ -28,7 +28,7 @@ export function Wave() {
   )
 }
 
-export function LanguageChoice({ language, onChange }: { language: Language; onChange: (language: Language) => void }) {
+function LanguageChoice({ language, onChange }: { language: Language; onChange: (language: Language) => void }) {
   const name = useId()
   return (
     <span className="voice-language" role="radiogroup" aria-label="Speak in">
@@ -46,8 +46,22 @@ const EXAMPLES: Record<Language, string[]> = {
   pt: ['Estou na página 150 de Emma', 'Acabei Emma', 'Adiciona Dune para ler', 'Onde está Piranesi?'],
 }
 
-/** What the search shows while it listens: what can be said, the language and Stop. */
-export function ListeningPanel({ language, onLanguage, onStop }: { language: Language; onLanguage: (language: Language) => void; onStop: () => void }) {
+type WhileListening = { language: Language; onLanguage: (language: Language) => void; onStop: () => void }
+
+/** Listening, in one line: for a text, and for a search with its results. */
+export function ListeningStrip({ language, onLanguage, onStop }: WhileListening) {
+  return (
+    <div className="voice-strip" data-voice>
+      <Wave />
+      <span role="status">Listening…</span>
+      <LanguageChoice language={language} onChange={onLanguage} />
+      <button type="button" onClick={onStop}>Stop</button>
+    </div>
+  )
+}
+
+/** What the search shows until something is said: what can be said, the language and Stop. */
+export function ListeningPanel({ language, onLanguage, onStop }: WhileListening) {
   return (
     <div className="voice-listening" data-voice>
       <Wave />

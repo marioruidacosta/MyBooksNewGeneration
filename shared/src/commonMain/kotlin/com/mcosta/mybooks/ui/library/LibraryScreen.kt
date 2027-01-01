@@ -82,6 +82,8 @@ import com.mcosta.mybooks.ui.look.LinearProgressIndicator
 import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.look.TopAppBar
 import com.mcosta.mybooks.ui.voice.ListeningPanel
+import com.mcosta.mybooks.ui.voice.ListeningState
+import com.mcosta.mybooks.ui.voice.ListeningStrip
 import com.mcosta.mybooks.ui.voice.MicButton
 import com.mcosta.mybooks.ui.voice.SpeechProblemText
 import com.mcosta.mybooks.ui.voice.VoiceAct
@@ -135,20 +137,24 @@ fun LibraryScreen(
     var query by rememberSaveable { mutableStateOf(state.query) }
     /** The words were spoken: they can ask for something, also once corrected. Typed ones are always a search. */
     var spoken by rememberSaveable { mutableStateOf(false) }
-    val listening = if (voice == null) null else rememberListening(keepGoing = false) { text, final ->
+    val voiceLibrary = voice?.library?.collectAsStateWithLifecycle()?.value
+    var listening: ListeningState? = null
+    if (voice != null) listening = rememberListening { text, final ->
         query = if (final) withoutStop(text) else text
         if (final) {
             spoken = true
             viewModel.setQuery(query)
+            // What is said while it asks to confirm is no answer.
+            if (voiceLibrary != null && commandIn(query, voiceLibrary.books) != null) listening?.pause()
         }
     }
-    val voiceLibrary = voice?.library?.collectAsStateWithLifecycle()?.value
+    // Another language starts again: a phrase half said is dropped.
+    LaunchedEffect(listening?.language) { if (listening?.on == true) query = state.query }
     val command = remember(spoken, listening?.on, query, voiceLibrary?.books) {
         if (spoken && listening?.on == false && voiceLibrary != null) commandIn(query, voiceLibrary.books) else null
     }
     if (outside != null) {
         val searched = when {
-            listening?.on == true -> ""
             command != null -> (command as? Heard.Add)?.title.orEmpty()
             else -> state.query
         }
@@ -185,8 +191,9 @@ fun LibraryScreen(
         Unit
     }
     /** A spoken command was done: the search starts afresh, and it can be taken back. */
-    val onSpokenDone = { done: VoiceDone ->
+    val onSpokenDone = { done: VoiceDone, listensOn: Boolean ->
         searchFor("")
+        if (listensOn) listening?.resume()
         scope.launch {
             val undo = done.undo
             if (undo == null) snackbar.showSnackbar(done.message)
@@ -297,20 +304,27 @@ fun LibraryScreen(
             )
             SpeechProblemText(listening?.problem, Modifier.padding(horizontal = 16.dp))
             if (listening?.on == true) {
-                ListeningPanel(listening)
-                return@Column
+                if (state.query.isBlank()) {
+                    ListeningPanel(listening)
+                    return@Column
+                }
+                ListeningStrip(listening, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp))
             }
             if (command != null && voice != null && voiceLibrary != null) {
                 var chosen by rememberSaveable(query) { mutableStateOf<Long?>(null) }
                 val found = outside?.state?.collectAsStateWithLifecycle()?.value ?: OutsideSearchState()
                 VoiceCardView(voiceCard(command, voiceLibrary, chosen, found), onChoose = { chosen = it }, onAct = { act ->
                     when (act) {
-                        is VoiceAct.Search -> searchFor(act.words)
+                        is VoiceAct.Search -> {
+                            searchFor(act.words)
+                            listening?.resume()
+                        }
                         is VoiceAct.Open -> onOpenBook(act.id)
                         is VoiceAct.OpenShelf -> onOpenShelf(act.shelfId)
-                        is VoiceAct.Update -> voice.update(act, onSpokenDone)
-                        is VoiceAct.Finish -> voice.finish(act, onSpokenDone)
-                        is VoiceAct.Add -> voice.add(act, onSpokenDone)
+                        is VoiceAct.Update -> voice.update(act) { onSpokenDone(it, true) }
+                        // "Finished!" opens over the search.
+                        is VoiceAct.Finish -> voice.finish(act) { onSpokenDone(it, false) }
+                        is VoiceAct.Add -> voice.add(act) { onSpokenDone(it, true) }
                         is VoiceAct.Retry -> outside?.retry(act.section)
                     }
                 })

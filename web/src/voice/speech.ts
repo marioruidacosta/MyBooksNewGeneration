@@ -59,7 +59,6 @@ const localeOf = (language: Language): string => {
 /** What went wrong, for the person. */
 function problemOf(error: string): string {
   switch (error) {
-    case 'no-speech': return 'Nothing was heard. Try again.'
     case 'not-allowed':
     case 'service-not-allowed': return "The microphone isn't allowed. Allow it in the browser's settings for this site, then try again."
     case 'audio-capture': return 'No microphone was found.'
@@ -73,7 +72,7 @@ function problemOf(error: string): string {
 const LAST_WORDS_MS = 2_000
 
 /** Without any words for this long, the microphone is turned off: a note leaves time to think. */
-const QUIET_MS = { note: 30_000, phrase: 10_000 }
+const QUIET_MS = 30_000
 /** Between a stretch without words and the next, so that a browser that ends at once isn't asked again and again. */
 const RESTART_MS = 250
 
@@ -83,17 +82,15 @@ const hearsOn = () => !/Android/i.test(navigator.userAgent)
 const wordsIn = (phrases: Phrase[]) => phrases.map((p) => p[0].transcript).join(' ').replace(/\s+/g, ' ').trim()
 
 type Options = {
-  /** Goes on after a pause, until stopped or long without words; otherwise it ends with the first phrase. */
-  keepGoing: boolean
-  /** The words of the phrase so far, then once more when they are [final]. */
+  /** The words of the phrase so far, then once more when they are [final]. It may stop or leave the listening. */
   onText: (text: string, final: boolean) => void
   onEnd: (problem: string | null) => void
 }
 
 export type Listening = { stop: () => void; abandon: () => void }
 
-/** Starts listening. [Listening.stop] keeps what was said; [Listening.abandon] says nothing more. */
-export function listen(language: Language, { keepGoing, onText, onEnd }: Options): Listening {
+/** Listens phrase after phrase, until stopped or long without words. [Listening.stop] keeps what was said; [Listening.abandon] says nothing more. */
+export function listen(language: Language, { onText, onEnd }: Options): Listening {
   const Recogniser = recognition()
   let over = false
   let stopping = false
@@ -124,10 +121,10 @@ export function listen(language: Language, { keepGoing, onText, onEnd }: Options
   const waitForWords = () => {
     clearTimeout(quiet)
     quiet = setTimeout(() => {
-      const said = settle()
+      settle()
       current?.abort()
-      finish(keepGoing ? 'Nothing was heard for a while, so the microphone is off.' : said ? null : problemOf('no-speech'))
-    }, keepGoing ? QUIET_MS.note : QUIET_MS.phrase)
+      finish('Nothing was heard for a while, so the microphone is off.')
+    }, QUIET_MS)
   }
   const begin = () => {
     restart = undefined
@@ -139,7 +136,7 @@ export function listen(language: Language, { keepGoing, onText, onEnd }: Options
     let error: string | null = null
     r.lang = localeOf(language)
     r.interimResults = true
-    r.continuous = keepGoing && hearsOn()
+    r.continuous = hearsOn()
     // Only now: the person may first have to allow the microphone.
     r.onaudiostart = () => {
       if (!over && quiet === undefined) waitForWords()
@@ -153,7 +150,9 @@ export function listen(language: Language, { keepGoing, onText, onEnd }: Options
         if (phrase !== '') words = phrase
         // Taken back, with nothing after it yet.
         else if (settled < phrases.length) continue
-        if (settle()) waitForWords()
+        const said = settle()
+        if (over) return
+        if (said) waitForWords()
       }
       const heard = wordsIn(phrases.slice(settled))
       if (heard === '') return
@@ -168,7 +167,8 @@ export function listen(language: Language, { keepGoing, onText, onEnd }: Options
     r.onend = () => {
       if (over) return
       const said = settle()
-      if (stopping || (said && !keepGoing)) return finish(null)
+      if (over) return
+      if (stopping) return finish(null)
       if (error !== null && error !== 'no-speech') return finish(problemOf(error))
       if (said) return begin()
       if (quiet === undefined) waitForWords()

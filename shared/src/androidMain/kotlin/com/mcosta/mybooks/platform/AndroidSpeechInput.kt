@@ -34,17 +34,17 @@ class AndroidSpeechInput(private val activity: ComponentActivity, private val re
             ?: if (Locale.getDefault().language == "pt") SpokenLanguage.PORTUGUESE else SpokenLanguage.ENGLISH
         set(value) = kept.edit { putString("language", value.name) }
 
-    override fun listen(keepGoing: Boolean, onText: (String, Boolean) -> Unit, onEnd: (SpeechProblem?) -> Unit): Listening {
-        val session = Session(keepGoing, onText, onEnd)
+    override fun listen(onText: (String, Boolean) -> Unit, onEnd: (SpeechProblem?) -> Unit): Listening {
+        val session = Session(onText, onEnd)
         session.open()
         return session
     }
 
-    private inner class Session(keepGoing: Boolean, onText: (String, Boolean) -> Unit, onEnd: (SpeechProblem?) -> Unit) : Listening, RecognitionListener {
+    private inner class Session(onText: (String, Boolean) -> Unit, onEnd: (SpeechProblem?) -> Unit) : Listening, RecognitionListener {
         private val spoken = language
         private var recognizer: SpeechRecognizer? = null
         private var waiting: Job? = null
-        private val stretches = SpeechStretches(keepGoing, ::begin, SystemClock::elapsedRealtime, onText) { problem ->
+        private val stretches = SpeechStretches(::begin, SystemClock::elapsedRealtime, onText) { problem ->
             close()
             onEnd(problem)
         }

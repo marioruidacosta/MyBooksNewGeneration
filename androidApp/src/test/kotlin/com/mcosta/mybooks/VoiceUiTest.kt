@@ -102,7 +102,9 @@ class VoiceUiTest {
         override var language = SpokenLanguage.ENGLISH
         var heard: ((String, Boolean) -> Unit)? = null
         var end: ((SpeechProblem?) -> Unit)? = null
-        override fun listen(keepGoing: Boolean, onText: (String, Boolean) -> Unit, onEnd: (SpeechProblem?) -> Unit): Listening {
+        var times = 0
+        override fun listen(onText: (String, Boolean) -> Unit, onEnd: (SpeechProblem?) -> Unit): Listening {
+            times++
             heard = onText
             end = onEnd
             return object : Listening {
@@ -147,7 +149,7 @@ class VoiceUiTest {
     private fun say(words: String) {
         compose.onNodeWithContentDescription("Speak").performClick()
         compose.waitForIdle()
-        compose.runOnIdle { speech.heard!!(words, false); speech.heard!!(words, true); speech.end!!(null) }
+        compose.runOnIdle { speech.heard!!(words, false); speech.heard!!(words, true) }
         compose.waitForIdle()
     }
 
@@ -165,6 +167,61 @@ class VoiceUiTest {
         compose.onNodeWithText("Undo").performClick()
         until { stored(id).currentPage == 132 }
         assertEquals(53, stored(id).progressPercent)
+    }
+
+    @Test
+    fun theNextPhraseIsTheNextSearch() {
+        save(emma)
+        save(Book(title = "Piranesi", authors = "Susanna Clarke"))
+        search()
+        say("Piranesi.")
+        until { shows("Susanna Clarke") && !shows("Jane Austen") }
+        assertTrue(shows("Listening…"))
+        compose.runOnIdle { speech.heard!!("Emma", false); speech.heard!!("Emma", true) }
+        until { shows("Jane Austen") && !shows("Susanna Clarke") }
+        assertEquals(1, speech.times)
+        // Another language drops a phrase half said.
+        compose.runOnIdle { speech.heard!!("Pira", false) }
+        compose.onNodeWithText("Português").performClick()
+        compose.waitForIdle()
+        compose.onNode(hasSetTextAction()).assertTextContains("Emma")
+        compose.onNodeWithText("Stop").performClick()
+        compose.waitForIdle()
+        assertTrue(shows("Jane Austen") && !shows("Listening…"))
+    }
+
+    @Test
+    fun aCommandPausesListeningUntilItIsAnswered() {
+        save(emma)
+        search()
+        say("I'm on page 150 of Emma")
+        assertTrue(!shows("Listening…"))
+        assertEquals(null, speech.heard)
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        assertTrue(shows("Listening…"))
+        assertEquals(2, speech.times)
+        compose.runOnIdle { speech.heard!!("I'm on page 160 of Emma", true) }
+        compose.waitForIdle()
+        compose.onNodeWithText("Update").performClick()
+        until { speech.times == 3 && shows("Listening…") }
+    }
+
+    @Test
+    fun afterFinishedOrTypingItDoesntListenAgain() {
+        val id = save(emma)
+        search()
+        say("I'm on page 150 of Emma")
+        compose.onNode(hasSetTextAction()).performTextReplacement("I finished Emma")
+        compose.waitForIdle()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        assertEquals(1, speech.times)
+        say("I finished Emma")
+        compose.onNodeWithText("Mark as read").performClick()
+        until { stored(id).status == ReadingStatus.READ }
+        compose.waitForIdle()
+        assertEquals(2, speech.times)
     }
 
     @Test
@@ -305,13 +362,19 @@ class VoiceUiTest {
         val input = AndroidSpeechInput(activity, ActivityResults(activity))
         input.language = SpokenLanguage.PORTUGUESE
         val log = mutableListOf<String>()
-        input.listen(false, { text, final -> log += "$text $final" }, { log += "end $it" })
+        val listening = input.listen({ text, final -> log += "$text $final" }, { log += "end $it" })
         shadowOf(Looper.getMainLooper()).idle()
         val phone = shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer())
         assertEquals("pt-PT", phone.lastRecognizerIntent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE))
         phone.triggerOnPartialResults(words("Acabei"))
         phone.triggerOnResults(words("Acabei Emma"))
-        assertEquals(listOf("Acabei false", "Acabei Emma false", "Acabei Emma true", "end null"), log)
+        // On to the next phrase by itself, also after one it didn't understand.
+        phone.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH)
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(1))
+        phone.triggerOnResults(words("Onde está Emma"))
+        listening.stop()
+        phone.triggerOnError(SpeechRecognizer.ERROR_NO_MATCH)
+        assertEquals(listOf("Acabei false", "Acabei Emma false", "Acabei Emma true", "Onde está Emma false", "Onde está Emma true", "end null"), log)
         assertEquals(SpokenLanguage.PORTUGUESE, AndroidSpeechInput(activity, ActivityResults(activity)).language)
     }
 
@@ -336,6 +399,9 @@ class VoiceUiTest {
         fun everyLook(name: String) = Look.entries.forEach { look = it; shoot("$name-${it.name}") }
         compose.onNodeWithContentDescription("Speak").performClick()
         everyLook("listen")
+        compose.runOnIdle { speech.heard!!("Middlemarch", true) }
+        until { shows("George Eliot") }
+        everyLook("results")
         compose.onNodeWithText("Stop").performClick()
         say("I'm on page 250 of Middlemarch")
         everyLook("confirm")
