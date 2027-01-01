@@ -123,6 +123,8 @@ function Jump({ store, compact, search, onSearch }: { store: Store; compact: boo
         // The book already shown: nothing to open, and the browser's Back has no second visit to it to go through.
         if (pathname !== `/book/${id}`) void navigate({ to: '/book/$id', params: { id }, ...oneFurther(steps) })
       }}
+      onOpenShelf={(shelfId) => void navigate({ to: '/physical/shelf/$shelfId', params: { shelfId } })}
+      onSetGoal={() => void navigate({ to: '/challenges' })}
       onAddYourself={(isbn) => void navigate({ to: '/add/manual', search: isbn === null ? {} : { isbn } })}
     />
   )

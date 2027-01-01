@@ -9,6 +9,15 @@
     <!-- The scanner's own camera screen (a wide frame, printed ISBNs); asked when it opens. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Speaking to the search, or a note, a review or a quote; asked the first time the microphone is pressed. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <!-- To find the phone's speech to text. -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+    </queries>
 
     <application
         android:name=".MyBooksApp"

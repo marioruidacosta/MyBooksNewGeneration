@@ -81,6 +81,19 @@ import com.mcosta.mybooks.ui.look.DropdownMenu
 import com.mcosta.mybooks.ui.look.LinearProgressIndicator
 import com.mcosta.mybooks.ui.look.OutlinedTextField
 import com.mcosta.mybooks.ui.look.TopAppBar
+import com.mcosta.mybooks.ui.voice.ListeningPanel
+import com.mcosta.mybooks.ui.voice.MicButton
+import com.mcosta.mybooks.ui.voice.SpeechProblemText
+import com.mcosta.mybooks.ui.voice.VoiceAct
+import com.mcosta.mybooks.ui.voice.VoiceCardView
+import com.mcosta.mybooks.ui.voice.VoiceDone
+import com.mcosta.mybooks.ui.voice.VoiceViewModel
+import com.mcosta.mybooks.ui.voice.rememberListening
+import com.mcosta.mybooks.ui.voice.voiceCard
+import com.mcosta.mybooks.voice.Heard
+import com.mcosta.mybooks.voice.commandIn
+import com.mcosta.mybooks.voice.withoutStop
+import androidx.compose.ui.platform.LocalFocusManager
 import kotlinx.coroutines.launch
 import com.mcosta.mybooks.ui.components.motionItem
 import com.mcosta.mybooks.ui.sharedCover
@@ -112,16 +125,44 @@ fun LibraryScreen(
     onOpenRelease: (month: String, id: String) -> Unit = { _, _ -> },
     onOpenCatalogBook: (AuthorBook) -> Unit = {},
     onAddYourself: (isbn: String?) -> Unit = {},
+    /** The Search tab: what is said can also be a command; null has no microphone. */
+    voice: VoiceViewModel? = null,
+    onOpenShelf: (String) -> Unit = {},
     /** Pull-to-refresh: syncs the library now; null while sync is off (no pull-to-refresh). */
     onRefresh: (suspend () -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(state.query) }
+    /** The words were spoken: they can ask for something, also once corrected. Typed ones are always a search. */
+    var spoken by rememberSaveable { mutableStateOf(false) }
+    val listening = if (voice == null) null else rememberListening(keepGoing = false) { text, final ->
+        query = if (final) withoutStop(text) else text
+        if (final) {
+            spoken = true
+            viewModel.setQuery(query)
+        }
+    }
+    val voiceLibrary = voice?.library?.collectAsStateWithLifecycle()?.value
+    val command = remember(spoken, listening?.on, query, voiceLibrary?.books) {
+        if (spoken && listening?.on == false && voiceLibrary != null) commandIn(query, voiceLibrary.books) else null
+    }
     if (outside != null) {
-        LaunchedEffect(state.query) { outside.onQuery(state.query) }
+        val searched = when {
+            listening?.on == true -> ""
+            command != null -> (command as? Heard.Add)?.title.orEmpty()
+            else -> state.query
+        }
+        LaunchedEffect(searched) { outside.onQuery(searched) }
+    }
+    /** Searches for these words, as if they had been typed. */
+    val searchFor = { words: String ->
+        spoken = false
+        query = words
+        viewModel.setQuery(words)
     }
     var sortMenuOpen by remember { mutableStateOf(false) }
     val searchFocus = remember { FocusRequester() }
+    val focus = LocalFocusManager.current
     var searchFocused by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (focusSearch && !searchFocused) {
@@ -140,6 +181,16 @@ fun LibraryScreen(
         scope.launch {
             val moved = if (swipeTarget(book) == ReadingStatus.READ) "Marked as Read" else "Moved to To read"
             if (offerUndo(moved)) viewModel.undoStatus(book)
+        }
+        Unit
+    }
+    /** A spoken command was done: the search starts afresh, and it can be taken back. */
+    val onSpokenDone = { done: VoiceDone ->
+        searchFor("")
+        scope.launch {
+            val undo = done.undo
+            if (undo == null) snackbar.showSnackbar(done.message)
+            else if (offerUndo(done.message)) undo()?.let { snackbar.showSnackbar(it) }
         }
         Unit
     }
@@ -221,12 +272,50 @@ fun LibraryScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             OutlinedTextField(
                 value = query,
-                onValueChange = { query = it; viewModel.setQuery(it) },
-                placeholder = { Text("Search title, author or ISBN") },
+                onValueChange = {
+                    listening?.cancel()
+                    if (it.isEmpty()) spoken = false
+                    query = it
+                    viewModel.setQuery(it)
+                },
+                placeholder = { Text(if (listening?.on == true) "Listening…" else "Search title, author or ISBN") },
                 leadingIcon = { Icon(Icons.Filled.Search, null) },
+                trailingIcon = listening?.let {
+                    {
+                        MicButton(it.on, "Speak") {
+                            if (it.on) it.stop() else {
+                                searchFor("")
+                                // Speaking needs no keyboard.
+                                focus.clearFocus()
+                                it.start()
+                            }
+                        }
+                    }
+                },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp).focusRequester(searchFocus),
             )
+            SpeechProblemText(listening?.problem, Modifier.padding(horizontal = 16.dp))
+            if (listening?.on == true) {
+                ListeningPanel(listening)
+                return@Column
+            }
+            if (command != null && voice != null && voiceLibrary != null) {
+                var chosen by rememberSaveable(query) { mutableStateOf<Long?>(null) }
+                val found = outside?.state?.collectAsStateWithLifecycle()?.value ?: OutsideSearchState()
+                VoiceCardView(voiceCard(command, voiceLibrary, chosen, found), onChoose = { chosen = it }, onAct = { act ->
+                    when (act) {
+                        is VoiceAct.Search -> searchFor(act.words)
+                        is VoiceAct.Open -> onOpenBook(act.id)
+                        is VoiceAct.OpenShelf -> onOpenShelf(act.shelfId)
+                        is VoiceAct.Update -> voice.update(act, onSpokenDone)
+                        is VoiceAct.Finish -> voice.finish(act, onSpokenDone)
+                        is VoiceAct.Add -> voice.add(act, onSpokenDone)
+                        is VoiceAct.Retry -> outside?.retry(act.section)
+                    }
+                })
+                return@Column
+            }
             if (state.tags.isNotEmpty()) TagChips(state.tags, state.tag, viewModel::chooseTag)
             if (outside != null && query.isNotBlank()) {
                 val outsideState by outside.state.collectAsStateWithLifecycle()

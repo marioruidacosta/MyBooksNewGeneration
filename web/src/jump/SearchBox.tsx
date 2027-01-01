@@ -8,6 +8,11 @@ import type { Book } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { normalizeIsbn } from '../text/isbn'
 import { libraryIndex } from '../text/keys'
+import { CommandCard } from '../voice/CommandCard'
+import { commandIn } from '../voice/commands'
+import { canListen } from '../voice/speech'
+import { useListening } from '../voice/useListening'
+import { ListeningPanel, MicButton } from '../voice/VoiceParts'
 import { isbnQuery, useOutsideSearch, type OutsideBook, type Section, type SectionName } from './outside'
 import { OutsideDialog } from './OutsideDialog'
 
@@ -30,6 +35,9 @@ type Props = {
   /** On a phone: with a button to close it (there is no Escape key). */
   compact: boolean
   onOpen: (id: string) => void
+  onOpenShelf: (shelfId: string) => void
+  /** Marks a book as read, with its "Finished!". */
+  onFinish: (book: Book) => void
   /** "Add it yourself", with the ISBN typed, if any. */
   onAddYourself: (isbn: string | null) => void
   onClose: () => void
@@ -41,7 +49,7 @@ const outsideOptions = (section: SectionName, s: Section): Option[] =>
     : s.state === 'failed' ? [{ key: `retry:${section}`, kind: 'retry', section }] : []
 
 /** One search for everything: your own books, the new books in Portugal and the public sources, and adding from there. */
-export function SearchBox({ store, lookup, releases, initialQuery, compact, onOpen, onAddYourself, onClose }: Props) {
+export function SearchBox({ store, lookup, releases, initialQuery, compact, onOpen, onOpenShelf, onFinish, onAddYourself, onClose }: Props) {
   const books = useSyncExternalStore(store.subscribe, () => store.books())
   const [query, setQuery] = useState(initialQuery)
   /** The highlighted row, or null for the first one. */
@@ -53,7 +61,30 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
   const listId = useId()
   /** Whether the press that began the current click was on the backdrop itself; null when no press was seen. */
   const pressedOutside = useRef<boolean | null>(null)
-  const outside = useOutsideSearch(query, lookup, releases, initialQuery)
+  const [speaks] = useState(canListen)
+  /** The words were spoken: they can ask for something, also once corrected. Typed ones are always a search. */
+  const [spoken, setSpoken] = useState(false)
+  const [asked, setAsked] = useState(initialQuery)
+  const voice = useListening((text, final) => {
+    setQuery(final ? text.replace(/[.?!…]+$/, '') : text)
+    setActive(null)
+    setShowAll(false)
+    if (!final) return
+    setSpoken(true)
+    setAsked(text.replace(/[.?!…]+$/, ''))
+  })
+  const command = useMemo(() => (spoken && !voice.on ? commandIn(query, books) : null), [spoken, voice.on, query, books])
+  const searching = voice.on || command !== null ? '' : query
+  const outside = useOutsideSearch(searching, lookup, releases, asked)
+  /** Searches for these words, as if they had been typed. */
+  const searchFor = (words: string) => {
+    setQuery(words)
+    setAsked(words)
+    setSpoken(false)
+    setActive(null)
+    setShowAll(false)
+    inputRef.current?.focus()
+  }
 
   useEffect(() => {
     const returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -61,15 +92,15 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
     return () => returnTo?.focus()
   }, [])
 
-  const isbn = isbnQuery(query)
-  const typed = query.trim() !== ''
+  const isbn = isbnQuery(searching)
+  const typed = searching.trim() !== ''
   const own = useMemo(() => {
-    if (query.trim() === '') return []
-    const isbn13 = normalizeIsbn(query)
+    if (searching.trim() === '') return []
+    const isbn13 = normalizeIsbn(searching)
     // A typed ISBN finds its book whatever the hyphens and whether it is a 10 or a 13; that book comes first.
     const owner = isbn13 === null ? undefined : books.find((b) => b.isbn === isbn13)
-    return books.filter((b) => b === owner || matchesQuery(b, query)).sort((a, b) => Number(b === owner) - Number(a === owner))
-  }, [books, query])
+    return books.filter((b) => b === owner || matchesQuery(b, searching)).sort((a, b) => Number(b === owner) - Number(a === owner))
+  }, [books, searching])
   const index = useMemo(() => libraryIndex(books), [books])
   const has = ({ found }: OutsideBook) => index.contains({ isbn: found.isbn, title: found.title, authors: found.authors.join(', ') })
 
@@ -176,7 +207,7 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
     </div>
   )
   const { months } = outside
-  const searching = months ? `Searching… ${String(months.done)} of ${String(months.total)} months` : 'Searching…'
+  const searchingMonths = months ? `Searching… ${String(months.done)} of ${String(months.total)} months` : 'Searching…'
   const noteOf = (s: Section, busyNote: string, none: string) => (s.state === 'searching' ? busyNote : s.state === 'empty' ? none : null)
 
   const onTab = (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -207,8 +238,8 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
           aria-modal="true"
           aria-label="Search"
           onMouseDown={(e) => {
-            // A click inside the box never takes the focus out of the field.
-            if (e.target !== inputRef.current) {
+            // A click inside the box never takes the focus out of the field. Speaking needs no keyboard on the screen.
+            if (e.target !== inputRef.current && !(e.target as Element).closest('[data-voice]')) {
               e.preventDefault()
               inputRef.current?.focus()
             }
@@ -220,6 +251,20 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
               <span aria-hidden="true">×</span>
             </button>
           )}
+          {speaks && (
+            <span className={compact ? 'jump-mic jump-mic--beside' : 'jump-mic'} data-voice>
+              <MicButton
+                on={voice.on} label="Speak"
+                onClick={() => {
+                  if (voice.on) return voice.stop()
+                  setQuery('')
+                  setSpoken(false)
+                  inputRef.current?.blur()
+                  voice.start()
+                }}
+              />
+            </span>
+          )}
           <input
             ref={inputRef}
             type="text"
@@ -230,9 +275,11 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
             aria-activedescendant={options.length > 0 ? optionId(current) : undefined}
             aria-autocomplete="list"
             autoComplete="off"
-            placeholder="Title, author or ISBN"
+            placeholder={voice.on ? 'Listening…' : 'Title, author or ISBN'}
             value={query}
             onChange={(e) => {
+              voice.cancel()
+              if (e.target.value === '') setSpoken(false)
               setQuery(e.target.value)
               setActive(null)
               setShowAll(false)
@@ -246,11 +293,21 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
                 move(current - 1)
               } else if (e.key === 'Enter') {
                 e.preventDefault()
-                choose(options[current])
+                if (command) e.currentTarget.closest('.jump-box')?.querySelector<HTMLElement>('[data-voice-main]')?.click()
+                else choose(options[current])
               }
             }}
           />
           <div ref={results} className="jump-results">
+            {voice.problem && <p className="jump-note error" role="alert">{voice.problem}</p>}
+            {voice.on && <ListeningPanel language={voice.language} onLanguage={voice.speak} onStop={voice.stop} />}
+            {command && (
+              <CommandCard
+                key={JSON.stringify(command)}
+                store={store} command={command} lookup={lookup} releases={releases}
+                onOpen={onOpen} onOpenShelf={onOpenShelf} onFinish={onFinish} onSearch={searchFor} onDone={onClose}
+              />
+            )}
             <div id={listId} role="listbox" aria-label="Matching books" className="jump-list">
               {typed && (
                 <>
@@ -258,7 +315,7 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
                   {isbn === 'invalid' && <p role="presentation" className="jump-note error">Not a valid ISBN. Check the digits.</p>}
                   {outside.shown && (
                     <>
-                      {group('releases', 'New books in Portugal', releaseOptions, noteOf(outside.releases, searching, 'No new books in Portugal found'))}
+                      {group('releases', 'New books in Portugal', releaseOptions, noteOf(outside.releases, searchingMonths, 'No new books in Portugal found'))}
                       {group('online', 'Public sources', onlineOptions, noteOf(outside.online, 'Searching…', 'Nothing found online'))}
                     </>
                   )}

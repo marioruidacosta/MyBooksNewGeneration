@@ -605,6 +605,8 @@ fun MyBooksNavHost(
                         onOpenRelease = { month, id -> nav.navigate(Routes.releaseBook(month, id)) },
                         onOpenCatalogBook = { nav.navigate("catalog/${container.catalogBooks.put(it)}") },
                         onAddYourself = { nav.navigate(Routes.add(it)) },
+                        voice = viewModel { com.mcosta.mybooks.ui.voice.VoiceViewModel(container.repository, container.bookcases.bookcases) },
+                        onOpenShelf = { nav.navigate(Routes.physicalShelf(it)) },
                     )
                 }
             }
