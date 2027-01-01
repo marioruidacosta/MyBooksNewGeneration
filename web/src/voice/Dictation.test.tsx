@@ -46,6 +46,16 @@ describe('a text box with a microphone', () => {
     expect(mic()).toBeInTheDocument()
     expect(onDone).toHaveBeenLastCalledWith('Read it again before Thursday')
   })
+  it('everyPhraseIsAddedAlsoAfterOneNotUnderstood', async () => {
+    const user = userEvent.setup()
+    render(<Notes />)
+    await user.click(mic())
+    FakeRecognition.last.results(['read it again', true])
+    FakeRecognition.last.results(['read it again', true], ['', true])
+    FakeRecognition.last.results(['read it again', true], ['', true], ['before Thursday', true])
+    expect(box()).toHaveValue('Read it again before Thursday')
+    expect(screen.getByText('Listening…')).toBeInTheDocument()
+  })
   it('whatIsTypedMeanwhileStays', async () => {
     const user = userEvent.setup()
     render(<Notes />)
