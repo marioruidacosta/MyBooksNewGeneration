@@ -76,6 +76,7 @@ fun App(
                                 LocalViewModelStoreOwner provides spaceOwner,
                                 LocalCoverStore provides space.coverStore,
                                 LocalPlatformServices provides services,
+                                com.mcosta.mybooks.ui.voice.LocalSpeechInput provides services.speech,
                             ) {
                                 MyBooksNavHost(container, openRoute, onOpened = onOpened)
                             }

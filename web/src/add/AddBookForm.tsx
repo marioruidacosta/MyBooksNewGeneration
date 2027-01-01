@@ -10,6 +10,7 @@ import { IsbnKeypad } from '../scan/IsbnKeypad'
 import { supabase } from '../supabase'
 import { BOOK_LIMITS } from '../sync/limits'
 import type { Status } from '../sync/model'
+import { Dictation } from '../voice/Dictation'
 import type { LibraryStore } from '../sync/store'
 import { ADD_TO, authorsText, createBook } from './addBook'
 import { EMPTY, fillBlanks, INVALID_ISBN, text, whole, type Form } from './bookForm'
@@ -174,15 +175,24 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
   })
   const problem = (at: 'title' | 'isbn') => error?.at === at && <small id={`${ids}error`} className="error" role="alert">{error.message}</small>
 
-  const field = (label: string, key: keyof Omit<Form, 'rating'>, opts: { limit?: number; type?: string; area?: boolean } = {}) => (
-    <label className="field">
-      <span>{label}</span>
-      {opts.area ? (
-        <textarea value={form[key]} maxLength={opts.limit} rows={4} onChange={(e) => update({ [key]: e.target.value })} />
-      ) : (
-        <input type={opts.type ?? 'text'} {...(key === 'title' ? wrong('title') : {})} value={form[key]} maxLength={opts.limit} onChange={(e) => update({ [key]: e.target.value })} />
-      )}
-    </label>
+  const field = (label: string, key: keyof Omit<Form, 'rating'>, opts: { limit?: number; type?: string; area?: boolean; speak?: string } = {}) => (
+    opts.speak !== undefined ? (
+      <div className="field">
+        <label htmlFor={ids + key}>{label}</label>
+        <Dictation label={opts.speak} value={form[key]} limit={opts.limit} onChange={(text) => update({ [key]: text })}>
+          <textarea id={ids + key} value={form[key]} maxLength={opts.limit} rows={4} onChange={(e) => update({ [key]: e.target.value })} />
+        </Dictation>
+      </div>
+    ) : (
+      <label className="field">
+        <span>{label}</span>
+        {opts.area ? (
+          <textarea value={form[key]} maxLength={opts.limit} rows={4} onChange={(e) => update({ [key]: e.target.value })} />
+        ) : (
+          <input type={opts.type ?? 'text'} {...(key === 'title' ? wrong('title') : {})} value={form[key]} maxLength={opts.limit} onChange={(e) => update({ [key]: e.target.value })} />
+        )}
+      </label>
+    )
   )
 
   const cover = photo?.url ?? (/^https:\/\//.test(form.coverUrl) ? form.coverUrl : null)
@@ -289,7 +299,7 @@ export function AddBookForm({ store, lookup, onOpen, onChanged, initialIsbn, ini
         field('Cover URL', 'coverUrl', { type: 'url', limit: BOOK_LIMITS.cover_url })
       )}
       {field('Description', 'description', { area: true, limit: BOOK_LIMITS.description })}
-      {field('Notes (private)', 'notes', { area: true, limit: BOOK_LIMITS.notes })}
+      {field('Notes (private)', 'notes', { speak: 'Speak your notes', limit: BOOK_LIMITS.notes })}
       <div className="add-to" role="group" aria-label="Add to">
         <span>Add to:</span>
         {(shelfId === undefined ? ADD_TO : ADD_TO.filter((s) => s !== 'WISHLIST')).map((status, i) => (

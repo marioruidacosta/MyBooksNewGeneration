@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.detail
 
+import com.mcosta.mybooks.ui.voice.SpokenField
 import com.mcosta.mybooks.ui.look.errorLine
 import com.mcosta.mybooks.ui.components.plainError
 import androidx.compose.foundation.clickable
@@ -166,15 +167,18 @@ private fun QuoteDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it.take(MAX_QUOTE_LENGTH) },
-                    placeholder = { Text("The passage you want to keep") },
-                    minLines = 4,
-                    maxLines = 12,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                SpokenField("Speak the quote", text, { text = it }, MAX_QUOTE_LENGTH) { trailing ->
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it.take(MAX_QUOTE_LENGTH) },
+                        placeholder = { Text("The passage you want to keep") },
+                        trailingIcon = trailing,
+                        minLines = 4,
+                        maxLines = 12,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 OutlinedTextField(
                     value = page,
                     onValueChange = { v -> page = v.filter { it.isDigit() }.take(5) },

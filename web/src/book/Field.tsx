@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { tooLongMessage } from '../sync/limits'
+import { Dictation } from '../voice/Dictation'
 import { SavedMark } from './SavedMark'
 import { useSaved } from './useSaved'
 
@@ -21,19 +22,21 @@ type Props = {
   placeholder?: string
   /** Lines of an area. */
   rows?: number
+  /** An area that can be spoken: the microphone's name, like "Speak your notes". */
+  speak?: string
   /** The largest number a number box accepts: a bigger one is refused with a message, like `limit`. */
   max?: number
 }
 
 /** A box that keeps what is typed until focus leaves, then hands it over once; untouched boxes never save. */
-export function Field({ label, shown, onCommit, kind = 'text', limit, max, bare = false, placeholder, rows = 4 }: Props) {
+export function Field({ label, shown, onCommit, kind = 'text', limit, max, bare = false, placeholder, rows = 4, speak }: Props) {
   const id = useId()
   const [draft, setDraft] = useState<string | null>(null)
   const [tooLong, setTooLong] = useState(false)
   const [tooBig, setTooBig] = useState(false)
   const [saved, flash] = useSaved()
   const value = draft ?? shown
-  const finish = (box: HTMLInputElement | HTMLTextAreaElement) => {
+  const finish = (box?: HTMLInputElement | HTMLTextAreaElement) => {
     if (draft === null) return
     setDraft(null)
     // Pasted or filled in past what the box allows: not saved, and said so.
@@ -48,7 +51,7 @@ export function Field({ label, shown, onCommit, kind = 'text', limit, max, bare 
     }
     setTooBig(false)
     // A number box reports partly typed text ("12e", "-") as empty with badInput: that is a typo, not a clearing.
-    if ('validity' in box && box.validity?.badInput) return
+    if (box?.validity?.badInput) return
     if (draft !== shown && onCommit(draft)) flash()
   }
   const common = {
@@ -66,7 +69,11 @@ export function Field({ label, shown, onCommit, kind = 'text', limit, max, bare 
         <SavedMark saved={saved} />
       </div>
       {kind === 'area' ? (
-        <textarea rows={rows} {...common} />
+        speak === undefined ? <textarea rows={rows} {...common} /> : (
+          <Dictation label={speak} value={value} limit={limit} onChange={setDraft} onDone={() => finish()}>
+            <textarea rows={rows} {...common} />
+          </Dictation>
+        )
       ) : (
         <input type={kind === 'number' ? 'number' : 'text'} min={kind === 'number' ? 0 : undefined} max={kind === 'number' ? max : undefined} {...common} />
       )}

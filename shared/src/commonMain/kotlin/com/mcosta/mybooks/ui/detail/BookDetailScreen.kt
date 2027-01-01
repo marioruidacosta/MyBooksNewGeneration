@@ -1,5 +1,7 @@
 package com.mcosta.mybooks.ui.detail
 
+import androidx.compose.ui.platform.LocalDensity
+import com.mcosta.mybooks.ui.voice.SpokenField
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -307,28 +309,37 @@ fun BookDetailScreen(
                     onMessage = { scope.launch { snackbar.showSnackbar(it) } },
                 )
                 SectionCard("Notes") {
-                    OutlinedTextField(
-                        value = notes,
-                        onValueChange = viewModel::editNotes,
-                        placeholder = { Text("Private: only you see them") },
-                        minLines = 4,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .onFocusChanged { if (!it.isFocused) viewModel.saveNotes() },
-                    )
+                    SpokenField("Speak your notes", notes, viewModel::editNotes, onDone = viewModel::saveNotes) { trailing ->
+                        OutlinedTextField(
+                            value = notes,
+                            onValueChange = viewModel::editNotes,
+                            placeholder = { Text("Private: only you see them") },
+                            trailingIcon = trailing,
+                            minLines = 4,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { if (!it.isFocused) viewModel.saveNotes() },
+                        )
+                    }
                 }
                 if (sharing.hasProfile || sharing.activeOwner != null) SectionCard("Sharing") {
                     if (sharing.hasProfile) {
-                        OutlinedTextField(
-                            value = review,
-                            onValueChange = viewModel::editReview,
-                            label = { Text("Review (shared with friends)") },
-                            supportingText = { Text("${review.length} / $MAX_REVIEW_LENGTH") },
-                            minLines = 3,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .onFocusChanged { if (!it.isFocused) viewModel.saveReview() },
-                        )
+                        SpokenField(
+                            "Speak your review", review, viewModel::editReview, MAX_REVIEW_LENGTH, onDone = viewModel::saveReview,
+                            below = with(LocalDensity.current) { MaterialTheme.typography.bodySmall.lineHeight.toDp() } + 4.dp,
+                        ) { trailing ->
+                            OutlinedTextField(
+                                value = review,
+                                onValueChange = viewModel::editReview,
+                                label = { Text("Review (shared with friends)") },
+                                supportingText = { Text("${review.length} / $MAX_REVIEW_LENGTH") },
+                                trailingIcon = trailing,
+                                minLines = 3,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .onFocusChanged { if (!it.isFocused) viewModel.saveReview() },
+                            )
+                        }
                     }
                     if (sharing.activeOwner != null) {
                         Row(verticalAlignment = Alignment.CenterVertically) {

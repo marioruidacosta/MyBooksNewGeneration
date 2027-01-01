@@ -1,5 +1,6 @@
 package com.mcosta.mybooks.ui.edit
 
+import com.mcosta.mybooks.ui.voice.SpokenField
 import com.mcosta.mybooks.ui.look.errorLine
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -221,7 +222,9 @@ fun EditBookScreen(
                 Field("Cover URL", f.coverUrl, KeyboardType.Uri) { v -> viewModel.update { it.copy(coverUrl = v) } }
             }
             Field("Description", f.description, singleLine = false) { v -> viewModel.update { it.copy(description = v) } }
-            Field("Notes (private)", f.notes, singleLine = false) { v -> viewModel.update { it.copy(notes = v) } }
+            SpokenField("Speak your notes", f.notes, { v -> viewModel.update { it.copy(notes = v) } }) { trailing ->
+                Field("Notes (private)", f.notes, singleLine = false, trailing = trailing) { v -> viewModel.update { it.copy(notes = v) } }
+            }
             if (showReview) {
                 Field("Review (shared with friends)", f.review, singleLine = false) { v ->
                     viewModel.update { it.copy(review = v.take(MAX_REVIEW_LENGTH)) }
@@ -253,12 +256,14 @@ private fun Field(
     keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = keyboardType),
     /** What is wrong with it, said under it. */
     error: String? = null,
+    trailing: (@Composable () -> Unit)? = null,
     onChange: (String) -> Unit,
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
         label = { Text(label) },
+        trailingIcon = trailing,
         singleLine = singleLine,
         minLines = if (singleLine) 1 else 3,
         keyboardOptions = keyboardOptions,

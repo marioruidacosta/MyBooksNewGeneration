@@ -103,4 +103,6 @@ class PlatformServices(
     val ebooks: EbookPlatform? = null,
     /** Null where choosing an existing photo isn't available (iPhone for now): the option is then hidden. */
     val photoPicker: CoverPhotoPicker? = null,
+    /** Null where the phone has no speech to text (and on iPhone for now): there is no microphone then. */
+    val speech: SpeechInput? = null,
 )

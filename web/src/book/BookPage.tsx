@@ -272,13 +272,13 @@ export function BookPage({ store, owner, id, onBack, onEdit, backLabel = 'Back t
           <QuoteList key={`quotes ${id}`} store={store} bookId={id} currentPage={book.currentPage} />
           <section className="book-section">
             <h2>Notes</h2>
-            <Field key={`notes ${id}`} kind="area" label="Notes" bare placeholder="Private: only you see them" limit={BOOK_LIMITS.notes} shown={book.notes} onCommit={plainText('notes', book.notes)} />
+            <Field key={`notes ${id}`} kind="area" label="Notes" speak="Speak your notes" bare placeholder="Private: only you see them" limit={BOOK_LIMITS.notes} shown={book.notes} onCommit={plainText('notes', book.notes)} />
           </section>
           <SharingSection
             id={id}
             shared={shared}
             review={(label) => (
-              <Field key={`review ${id}`} kind="area" rows={3} label={label} limit={BOOK_LIMITS.review} shown={book.review} onCommit={plainText('review', book.review)} />
+              <Field key={`review ${id}`} kind="area" rows={3} label={label} speak="Speak your review" limit={BOOK_LIMITS.review} shown={book.review} onCommit={plainText('review', book.review)} />
             )}
           />
           </div>

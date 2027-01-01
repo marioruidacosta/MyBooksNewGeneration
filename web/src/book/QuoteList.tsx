@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import { Icon } from '../clubs/ClubUi'
 import { browserPageReader, type PageReader } from '../quotes/pageReader'
 import type { PageWord } from '../quotes/pageText'
@@ -8,6 +8,7 @@ import type { Quote } from '../sync/model'
 import type { LibraryStore } from '../sync/store'
 import { problemText } from '../ui/problemText'
 import { useToast } from '../ui/toastContext'
+import { Dictation } from '../voice/Dictation'
 import { parseWhole } from './parse'
 
 type Props = {
@@ -127,6 +128,7 @@ function QuoteForm({ label, save, text: start, page: startPage, onSave, onCancel
   const [shot, setShot] = useState<{ photo: Blob; words: PageWord[]; size: { width: number; height: number } } | null>(null)
   const [photoProblem, setPhotoProblem] = useState('')
 
+  const textId = useId()
   useEffect(() => box.current?.focus(), [])
   // The reader (and its language data) is loaded on the first photo, and let go with the form.
   useEffect(
@@ -181,16 +183,24 @@ function QuoteForm({ label, save, text: start, page: startPage, onSave, onCancel
 
   return (
     <div className="quote-form">
-      <label className="field">
-        <span>{label}</span>
-        <textarea
-          ref={box} rows={3} maxLength={MAX_QUOTE_TEXT} value={text}
-          onChange={(e) => {
-            setText(e.target.value)
+      <div className="field">
+        <label htmlFor={textId}>{label}</label>
+        <Dictation
+          label="Speak the quote" value={text} limit={MAX_QUOTE_TEXT}
+          onChange={(said) => {
+            setText(said)
             setProblem('')
           }}
-        />
-      </label>
+        >
+          <textarea
+            id={textId} ref={box} rows={3} maxLength={MAX_QUOTE_TEXT} value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              setProblem('')
+            }}
+          />
+        </Dictation>
+      </div>
       <label className="field">
         <span>Quote page</span>
         <input

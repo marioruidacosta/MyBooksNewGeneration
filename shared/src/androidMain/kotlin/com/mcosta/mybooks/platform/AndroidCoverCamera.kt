@@ -3,6 +3,7 @@ package com.mcosta.mybooks.platform
 import android.content.ActivityNotFoundException
 import android.content.ContentResolver
 import android.net.Uri
+import android.speech.SpeechRecognizer
 import androidx.activity.ComponentActivity
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContract
@@ -151,5 +152,6 @@ fun androidPlatformServices(
         notices = notices,
         ebooks = ebooks?.invoke(results),
         photoPicker = AndroidCoverPhotoPicker(activity, results),
+        speech = if (SpeechRecognizer.isRecognitionAvailable(activity)) AndroidSpeechInput(activity, results) else null,
     )
 }
