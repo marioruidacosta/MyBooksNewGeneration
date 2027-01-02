@@ -10,9 +10,9 @@ import { normalizeIsbn } from '../text/isbn'
 import { libraryIndex } from '../text/keys'
 import { CommandCard } from '../voice/CommandCard'
 import { commandIn } from '../voice/commands'
-import { canListen } from '../voice/speech'
+import { canListen, type Language } from '../voice/speech'
 import { useListening } from '../voice/useListening'
-import { ListeningPanel, MicButton } from '../voice/VoiceParts'
+import { ListeningPanel, ListeningStrip, MicButton } from '../voice/VoiceParts'
 import { isbnQuery, useOutsideSearch, type OutsideBook, type Section, type SectionName } from './outside'
 import { OutsideDialog } from './OutsideDialog'
 
@@ -65,25 +65,42 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
   /** The words were spoken: they can ask for something, also once corrected. Typed ones are always a search. */
   const [spoken, setSpoken] = useState(false)
   const [asked, setAsked] = useState(initialQuery)
+  /** The last whole phrase: what is searched for while the next one is being said. */
+  const [heard, setHeard] = useState('')
   const voice = useListening((text, final) => {
-    setQuery(final ? text.replace(/[.?!…]+$/, '') : text)
+    if (!final) return setQuery(text)
+    const words = text.replace(/[.?!…]+$/, '')
+    setQuery(words)
+    setHeard(words)
+    setAsked(words)
+    setSpoken(true)
     setActive(null)
     setShowAll(false)
-    if (!final) return
-    setSpoken(true)
-    setAsked(text.replace(/[.?!…]+$/, ''))
+    // What is said while it asks to confirm is no answer.
+    if (commandIn(words, books)) voice.pause()
   })
   const command = useMemo(() => (spoken && !voice.on ? commandIn(query, books) : null), [spoken, voice.on, query, books])
-  const searching = voice.on || command !== null ? '' : query
+  const searching = command !== null ? '' : voice.on ? heard : query
   const outside = useOutsideSearch(searching, lookup, releases, asked)
-  /** Searches for these words, as if they had been typed. */
+  /** Drops a phrase half said. */
+  const dropHalf = () => {
+    if (voice.on) setQuery(heard)
+  }
+  const speakIn = (language: Language) => {
+    dropHalf()
+    voice.speak(language)
+  }
+  /** Searches for these words, as if they had been typed, and listens on if a command had paused that. */
   const searchFor = (words: string) => {
     setQuery(words)
+    setHeard(words)
     setAsked(words)
     setSpoken(false)
     setActive(null)
     setShowAll(false)
-    inputRef.current?.focus()
+    // Speaking needs no keyboard on the screen.
+    if (voice.resume()) inputRef.current?.closest('.jump-box')?.querySelector<HTMLElement>('.voice-mic')?.focus()
+    else inputRef.current?.focus()
   }
 
   useEffect(() => {
@@ -129,6 +146,8 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
       setActive(`book:${own[LIBRARY_PREVIEW].id}`)
     } else if (o.kind === 'retry') outside.retry(o.section)
     else {
+      dropHalf()
+      voice.cancel()
       setActive(o.key)
       setDetails(o.hit)
     }
@@ -258,6 +277,7 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
                 onClick={() => {
                   if (voice.on) return voice.stop()
                   setQuery('')
+                  setHeard('')
                   setSpoken(false)
                   inputRef.current?.blur()
                   voice.start()
@@ -298,9 +318,10 @@ export function SearchBox({ store, lookup, releases, initialQuery, compact, onOp
               }
             }}
           />
+          {voice.on && heard !== '' && <ListeningStrip language={voice.language} onLanguage={speakIn} onStop={voice.stop} />}
           <div ref={results} className="jump-results">
             {voice.problem && <p className="jump-note error" role="alert">{voice.problem}</p>}
-            {voice.on && <ListeningPanel language={voice.language} onLanguage={voice.speak} onStop={voice.stop} />}
+            {voice.on && heard === '' && <ListeningPanel language={voice.language} onLanguage={speakIn} onStop={voice.stop} />}
             {command && (
               <CommandCard
                 key={JSON.stringify(command)}

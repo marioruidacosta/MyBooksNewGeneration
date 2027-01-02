@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FakeRecognition, fakeSpeech } from './fakeSpeech'
-import { listen } from './speech'
+import { listen, type Listening } from './speech'
 
 const log: string[] = []
-const start = (keepGoing: boolean) => {
-  const listening = listen('en', {
-    keepGoing,
-    onText: (text, final) => log.push(final ? `final ${text}` : text),
+const start = () => {
+  const listening: Listening = listen('en', {
+    onText: (text, final) => {
+      log.push(final ? `final ${text}` : text)
+      if (final && text === 'enough') listening.abandon()
+    },
     onEnd: (problem) => log.push(`end ${String(problem)}`),
   })
   FakeRecognition.last.ready()
@@ -27,9 +29,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('a note', () => {
+describe('listening', () => {
   it('oneRecogniserHearsPhraseAfterPhrase', () => {
-    start(true)
+    start()
     expect(last().continuous).toBe(true)
     last().results(['one', true])
     last().results(['one', true], ['tw', false])
@@ -38,14 +40,14 @@ describe('a note', () => {
     expect(FakeRecognition.all).toHaveLength(1)
   })
   it('aPhraseNotUnderstoodDoesntEndIt', () => {
-    start(true)
+    start()
     last().results(['one', true])
     last().results(['one', true], ['', true])
     last().results(['one', true], ['', true], ['three', true])
     expect(log).toEqual(['final one', 'final three'])
   })
   it.each([null, 'no-speech'])('anEmptyStretchStartsTheNext (%s)', (error) => {
-    start(true)
+    start()
     last().say('one')
     if (error) last().fail(error)
     else last().end()
@@ -55,14 +57,14 @@ describe('a note', () => {
     expect(log).toEqual(['one', 'final one', 'two', 'final two'])
   })
   it('wordsShownAreKeptWhenTheBrowserTakesThemBack', () => {
-    start(true)
+    start()
     last().results(['the ending', false])
     last().results(['', true])
     last().results(['', true], ['again', true])
     expect(log).toEqual(['the ending', 'final the ending', 'final again'])
   })
   it('halfAMinuteWithoutWordsTurnsItOffAndSaysSo', () => {
-    start(true)
+    start()
     vi.advanceTimersByTime(20_000)
     last().results(['one', true])
     vi.advanceTimersByTime(29_000)
@@ -72,13 +74,13 @@ describe('a note', () => {
     expect(last().aborted).toBe(true)
   })
   it('aProblemAfterWordsIsSaid', () => {
-    start(true)
+    start()
     last().partly('one')
     last().fail('network')
     expect(log).toEqual(['one', 'final one', 'end Speaking needs an internet connection. Check it and try again.'])
   })
   it('stopBetweenStretchesEndsItAtOnce', () => {
-    const listening = start(true)
+    const listening = start()
     last().end()
     listening.stop()
     vi.advanceTimersByTime(60_000)
@@ -86,7 +88,7 @@ describe('a note', () => {
     expect(FakeRecognition.all).toHaveLength(1)
   })
   it('leavingBetweenStretchesStartsNothing', () => {
-    const listening = start(true)
+    const listening = start()
     last().end()
     listening.abandon()
     vi.advanceTimersByTime(60_000)
@@ -96,36 +98,25 @@ describe('a note', () => {
   // Chrome on Android repeats the words in continuous mode.
   it('onAnAndroidBrowserItListensStretchByStretch', () => {
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ANDROID)
-    start(true)
+    start()
     expect(last().continuous).toBe(false)
   })
-})
-
-describe('a search', () => {
-  it('itEndsWithItsPhrase', () => {
-    start(false)
-    expect(last().continuous).toBe(false)
-    last().say('emma')
-    expect(log).toEqual(['emma', 'final emma', 'end null'])
+  it('leavingAtAPhraseStartsNothing', () => {
+    start()
+    last().say('enough')
+    vi.advanceTimersByTime(60_000)
+    expect(log).toEqual(['enough', 'final enough'])
+    expect(FakeRecognition.all).toHaveLength(1)
   })
-  it('aPhraseNotUnderstoodCanBeSaidAgain', () => {
-    start(false)
-    last().end()
-    vi.advanceTimersByTime(RESTART)
-    last().say('emma')
-    expect(log).toEqual(['emma', 'final emma', 'end null'])
-  })
-  it('tenSecondsWithoutWordsIsSaid', () => {
-    start(false)
-    last().fail('no-speech')
-    vi.advanceTimersByTime(9_000)
-    expect(log).toEqual([])
-    vi.advanceTimersByTime(1_000)
-    expect(log).toEqual(['end Nothing was heard. Try again.'])
+  it('leavingAtAPhraseSaysNothingOfTheNext', () => {
+    start()
+    last().results(['enough', true], ['more', true], ['and', false])
+    expect(log).toEqual(['final enough'])
   })
   it('theTimeToAllowTheMicrophoneDoesntCount', () => {
-    listen('en', { keepGoing: false, onText: () => {}, onEnd: (p) => log.push(`end ${String(p)}`) })
+    listen('en', { onText: () => {}, onEnd: (p) => log.push(`end ${String(p)}`) })
     vi.advanceTimersByTime(60_000)
     expect(log).toEqual([])
   })
 })
+
